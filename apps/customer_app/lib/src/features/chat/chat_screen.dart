@@ -96,7 +96,7 @@ class _ChatScreenState extends State<ChatScreen> {
           TextButton.icon(
             onPressed: () {},
             icon: const Icon(Icons.account_balance_wallet_outlined, size: 17),
-            label: const Text('40 وحدة'),
+            label: const Text('رصيد تجريبي'),
           ),
           const SizedBox(width: 8),
         ],

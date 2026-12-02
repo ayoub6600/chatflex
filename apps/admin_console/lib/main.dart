@@ -1,3 +1,4 @@
+import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -123,9 +124,85 @@ class AdminDashboard extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 24),
+            const _DemoOperations(),
           ],
         );
       },
+    ),
+  );
+}
+
+class _DemoOperations extends StatefulWidget {
+  const _DemoOperations();
+
+  @override
+  State<_DemoOperations> createState() => _DemoOperationsState();
+}
+
+class _DemoOperationsState extends State<_DemoOperations> {
+  final _api = ChatFlexApiClient(
+    baseUrl: const String.fromEnvironment(
+      'CHATFLEX_API_URL',
+      defaultValue: 'http://127.0.0.1:8000',
+    ),
+  );
+  late Future<List<Map<String, dynamic>>> _operations = _api.demoInvoices();
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'عمليات الفواتير التجريبية',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                ),
+              ),
+              IconButton(
+                tooltip: 'تحديث',
+                onPressed: () =>
+                    setState(() => _operations = _api.demoInvoices()),
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+          FutureBuilder<List<Map<String, dynamic>>>(
+            future: _operations,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const LinearProgressIndicator();
+              }
+              if (snapshot.hasError) {
+                return const Text(
+                  'شغّل الخادم المحلي لعرض العمليات التجريبية.',
+                );
+              }
+              final items = snapshot.data ?? [];
+              if (items.isEmpty) {
+                return const Text('لا توجد عمليات تجريبية بعد.');
+              }
+              return Column(
+                children: [
+                  for (final item in items)
+                    ListTile(
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: Text('عملية تجريبية #${item['id']}'),
+                      subtitle: Text(
+                        'خُصم ${item['units']} وحدات تجريبية · الرصيد ${item['balance_after']}',
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
     ),
   );
 }

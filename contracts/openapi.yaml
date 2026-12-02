@@ -7,6 +7,68 @@ servers:
   - url: http://127.0.0.1:8000/api/v1
     description: Local development
 paths:
+  /demo/invoices:
+    get:
+      operationId: listDemoInvoices
+      summary: List recent local mock invoice operations
+      responses:
+        '200':
+          description: Demo operation history
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, units, balance_after, created_at]
+                      properties:
+                        id: { type: integer }
+                        units: { type: integer }
+                        balance_after: { type: integer }
+                        created_at: { type: string }
+        '404':
+          description: Unavailable outside local and testing environments
+    post:
+      operationId: executeDemoInvoice
+      summary: Execute a local mock invoice task and debit demo units
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image, prompt, request_key]
+              properties:
+                image: { type: string, format: binary }
+                prompt: { type: string, maxLength: 2000 }
+                request_key: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Mock result; repeated requests with the same key are idempotent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [id, units, balance_after, result]
+                    properties:
+                      id: { type: integer }
+                      units: { type: integer }
+                      balance_after: { type: integer }
+                      result: { type: string }
+        '404':
+          description: Unavailable outside local and testing environments
+        '409':
+          description: Request key reused for a different image or prompt
+        '422':
+          description: Invalid request or insufficient demo balance
   /demo/quotes:
     post:
       operationId: createDemoQuote

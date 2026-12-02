@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:math';
 
 import 'package:api_client/api_client.dart';
 import 'package:file_picker/file_picker.dart';
@@ -22,6 +23,8 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
   Uint8List? _image;
   String? _filename;
   int? _quote;
+  Map<String, dynamic>? _result;
+  String? _requestKey;
   String? _error;
   bool _busy = false;
 
@@ -50,10 +53,50 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
         _image = bytes;
         _filename = file.name;
         _quote = null;
+        _result = null;
+        _requestKey = null;
         _error = null;
       });
     } catch (_) {
       if (mounted) setState(() => _error = 'تعذّر فتح الصورة. حاول مرة أخرى.');
+    }
+  }
+
+  String _newRequestKey() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes
+        .map((value) => value.toRadixString(16).padLeft(2, '0'))
+        .join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
+  Future<void> _execute() async {
+    if (_image == null || _filename == null || _quote == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    _requestKey ??= _newRequestKey();
+    try {
+      final result = await _api.executeDemoInvoice(
+        image: _image!,
+        filename: _filename!,
+        prompt: _prompt.text.trim(),
+        requestKey: _requestKey!,
+      );
+      if (mounted) setState(() => _result = result);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error =
+              'تعذّر تنفيذ التجربة. تحقق من الخادم أو الرصيد ثم أعد المحاولة.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -121,9 +164,11 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
               controller: _prompt,
               maxLines: 3,
               maxLength: 2000,
-              onChanged: (_) {
-                if (_quote != null) setState(() => _quote = null);
-              },
+              onChanged: (_) => setState(() {
+                _quote = null;
+                _result = null;
+                _requestKey = null;
+              }),
               decoration: const InputDecoration(labelText: 'شنو تبي تعرف؟'),
             ),
             const SizedBox(height: 12),
@@ -161,8 +206,21 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'هذا تقدير تجريبي فقط. لم يُخصم رصيد، وتنفيذ الفاتورة قيد التطوير.',
+                        'رصيد تجريبي فقط؛ التنفيذ لا يحلل الصورة فعليًا.',
                       ),
+                      const SizedBox(height: 12),
+                      if (_result == null)
+                        FilledButton(
+                          onPressed: _busy ? null : _execute,
+                          child: const Text('وافق ونفّذ التجربة'),
+                        ),
+                      if (_result != null) ...[
+                        Text(_result!['result'] as String),
+                        const SizedBox(height: 8),
+                        Text(
+                          'الرصيد التجريبي المتبقي: ${_result!['balance_after']} وحدة',
+                        ),
+                      ],
                     ],
                   ),
                 ),

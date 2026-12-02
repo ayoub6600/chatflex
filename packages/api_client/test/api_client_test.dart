@@ -35,8 +35,8 @@ void main() {
           onRequest: (options, handler) {
             expect(options.path, '/api/v1/demo/quotes');
             final form = options.data as FormData;
-          expect(form.fields.single.key, 'prompt');
-          expect(form.fields.single.value, 'اشرح الفاتورة');
+            expect(form.fields.single.key, 'prompt');
+            expect(form.fields.single.value, 'اشرح الفاتورة');
             expect(form.files.single.key, 'image');
             handler.resolve(
               Response<Map<String, dynamic>>(

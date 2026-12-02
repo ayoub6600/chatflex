@@ -12,6 +12,7 @@
 | Laravel API v1 | يعمل | health وmodel catalog |
 | AI abstraction | يعمل | Interface + Mock Provider فقط |
 | تقدير تجريبي للفواتير | موصول من Flutter إلى API | رفع صورة وسؤال، يعيد تقدير وحدتين؛ local/testing فقط ولا يخزن الصورة |
+| رحلة فاتورة تجريبية | تعمل محليًا | موافقة، خصم تجريبي ذري، نتيجة وهمية، وسجل في الإدارة؛ الطلب المعاد بالمفتاح نفسه لا يخصم مرتين |
 | Typed Dart client | يعمل | health وmodel catalog |
 | Tests | ناجحة | Flutter packages/apps + Laravel |
 | OpenAPI | أولي | يغطي endpoints الحالية |
@@ -22,7 +23,7 @@
 - قاعدة بيانات محادثات ورسائل.
 - streaming ورفع الملفات والتخزين.
 - مزوّد AI رسمي ومفاتيح production.
-- Wallet/Ledger والدفع الحقيقي.
+- Wallet/Ledger والدفع الحقيقي، والحجز والتحرير للمهمات طويلة المدة.
 - WebRTC الصوتي وRealtime sessions.
 - WhatsApp Business أو مزود Telephony.
 - MCP host وتطبيق سطح المكتب الآمن.
@@ -31,7 +32,7 @@
 
 ## الخطوة التالية الموصى بها
 
-إكمال vertical slice: Wallet hold → مهمة AI Mock → نتيجة → خصم/تحرير الحجز → ظهور العملية في لوحة الإدارة. لا توجد محفظة أو خصومات حقيقية بعد.
+الخطوة التالية: مصادقة المستخدم وعزل بياناته، ثم Wallet/Ledger حقيقي بوحدات وعمليات حجز وتحرير وتدقيق واختبارات تنافسية قبل ربط أي دفع أو مزود مدفوع. الرصيد الحالي مشترك محلي تجريبي، ولا يصلح للإنتاج.
 
 بعد نجاحه نربط مزوّد نص/رؤية رسمي واحد خلف نفس `AiProvider`، مع budget limits وtelemetry.
 

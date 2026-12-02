@@ -38,4 +38,29 @@ class ChatFlexApiClient {
     );
     return (response.data!['data'] as Map<String, dynamic>)['units'] as int;
   }
+
+  Future<Map<String, dynamic>> executeDemoInvoice({
+    required Uint8List image,
+    required String filename,
+    required String prompt,
+    required String requestKey,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/demo/invoices',
+      data: FormData.fromMap({
+        'image': MultipartFile.fromBytes(image, filename: filename),
+        'prompt': prompt,
+        'request_key': requestKey,
+      }),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> demoInvoices() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/demo/invoices',
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
 }
