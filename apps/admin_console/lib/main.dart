@@ -6,6 +6,7 @@ import 'package:shared_models/shared_models.dart';
 
 import 'session/admin_api.dart';
 import 'session/admin_gate.dart';
+import 'session/ai_settings_panel.dart';
 
 void main() => runApp(ChatFlexAdminApp());
 
@@ -493,6 +494,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Widget _modelCatalog() => ListView(
     padding: EdgeInsets.all(24),
     children: [
+      if (_api is AdminApi) ...[
+        AiSettingsPanel(
+          api: _api,
+          onSaved: () => setState(() => _models = _api.modelCatalog()),
+        ),
+        const SizedBox(height: 24),
+      ],
       Text(
         context.l10n.serverModels,
         style: Theme.of(context).textTheme.headlineSmall,

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
+use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
@@ -62,17 +64,32 @@ class ConversationController extends Controller
             'messages' => $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at'])]]);
     }
 
-    public function message(Request $request, int $id, AiProvider $provider): JsonResponse
+    public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid']]);
         $data['request_key'] = strtolower($data['request_key']);
         $hash = hash('sha256', $data['content']);
         try {
-            $operationId = DB::table('conversation_requests')->insertGetId([
-                'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
-                'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            $operationId = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request) {
+                $id = DB::table('conversation_requests')->insertGetId([
+                    'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
+                    'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $runtime->admit($request->user()->id, $provider->id());
+
+                return $id;
+            });
+        } catch (AiAdmissionDenied $denied) {
+            $reset = now('UTC')->startOfDay()->addDay();
+            $payload = ['code' => $denied->reason];
+            if ($denied->status === 429) {
+                $payload['retry_at'] = $reset->toIso8601String();
+            }
+            $response = response()->json($payload, $denied->status)
+                ->header('Cache-Control', 'no-store');
+
+            return $denied->status === 429 ? $response->header('Retry-After', max(1, (int) ceil(now('UTC')->diffInSeconds($reset, absolute: true)))) : $response;
         } catch (QueryException $e) {
             $existing = DB::table('conversation_requests')->where('conversation_id', $conversation->id)->where('request_key', $data['request_key'])->first();
             if (! $existing) {
@@ -106,6 +123,7 @@ class ConversationController extends Controller
                     'status' => 'completed', 'provider' => $provider->id(), 'user_message_id' => $userMessage->id,
                     'assistant_message_id' => $assistantMessage->id, 'updated_at' => now(),
                     'input_tokens' => $measured ? $input : null, 'output_tokens' => $measured ? $output : null,
+                    'model_id' => mb_substr($result->model, 0, 160),
                 ]);
 
                 return [$userMessage->only(['id', 'role', 'content', 'created_at']), $assistantMessage->only(['id', 'role', 'content', 'created_at'])];

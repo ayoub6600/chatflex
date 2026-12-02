@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Ai\AiRuntime;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class UsageController extends Controller
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, AiRuntime $runtime): JsonResponse
     {
         $start = now('UTC')->startOfWeek(CarbonInterface::MONDAY);
         $end = $start->copy()->addWeek();
@@ -27,6 +28,7 @@ class UsageController extends Controller
             'input_tokens' => $measuredCount > 0 ? (int) $totals->input_total : null,
             'output_tokens' => $measuredCount > 0 ? (int) $totals->output_total : null,
             'plan_limit' => null,
+            'daily_requests' => $runtime->accountUsage($request->user()->id),
         ]])->header('Cache-Control', 'no-store');
     }
 }

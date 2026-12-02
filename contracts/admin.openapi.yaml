@@ -5,6 +5,42 @@ info:
 servers:
   - url: http://127.0.0.1:8000
 paths:
+  /admin/api/ai-settings:
+    get:
+      summary: Read provider settings, readiness booleans and today's admitted platform attempts
+      description: Returns provider, free_model, max_output_tokens, platform_daily_limit, account_daily_limit, revision, storage_ready, free_key_configured, live_activation_allowed, platform_attempts_today and mail_ready. Never returns credentials or key fragments. Key presence does not prove connectivity. No provider request is made.
+      responses:
+        '200': {description: Settings and readiness, no-store}
+        '401': {description: Admin cookie session required}
+        '403': {description: Admin role required}
+    put:
+      summary: Update trial routing with CSRF, revision checking and an admin audit event
+      description: Mock or explicitly free OpenRouter only. Live saves require a server key and CHATFLEX_ALLOW_ADMIN_LIVE_AI=true. Settings apply to new requests; provider calls already running may finish. Unknown fields including credentials are rejected. An untouched override inherits the existing server provider; saving creates an explicit override.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [provider, free_model, max_output_tokens, platform_daily_limit, account_daily_limit, revision, _token]
+              properties:
+                provider: {type: string, enum: [mock, openrouter_free]}
+                free_model: {type: string, maxLength: 160, description: 'openrouter/free or a model ID ending in :free'}
+                max_output_tokens: {type: integer, minimum: 1, maximum: 2048}
+                platform_daily_limit: {type: integer, minimum: 1, maximum: 1000}
+                account_daily_limit: {type: integer, minimum: 1, maximum: 100, description: Must not exceed platform_daily_limit}
+                revision: {type: integer, minimum: 1}
+                _token: {type: string}
+      responses:
+        '200': {description: Saved settings and incremented revision}
+        '401': {description: Admin cookie session required}
+        '403': {description: Admin role required}
+        '409': {description: 'code=settings_conflict; reload before saving'}
+        '419': {description: CSRF validation failed}
+        '422': {description: Invalid or unauthorized settings}
+        '429': {description: Too many updates}
+        '503': {description: Settings storage not initialized}
   /admin/auth/csrf:
     get:
       summary: Start a session and retrieve its CSRF token, no-store

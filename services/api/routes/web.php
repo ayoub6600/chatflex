@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
@@ -19,6 +20,8 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::get('/auth/me', [AdminSessionController::class, 'me']);
         Route::post('/auth/logout', [AdminSessionController::class, 'logout']);
         Route::get('/api/models', ModelCatalogController::class);
+        Route::get('/api/ai-settings', [AdminAiSettingsController::class, 'show']);
+        Route::put('/api/ai-settings', [AdminAiSettingsController::class, 'update'])->middleware('throttle:10,1');
         Route::get('/api/operations', [DemoInvoiceController::class, 'index']);
     });
 });

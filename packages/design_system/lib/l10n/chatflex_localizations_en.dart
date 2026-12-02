@@ -104,7 +104,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get catalogReadOnly =>
-      'Read only. Provider, key and plan management is not connected yet.';
+      'Read only catalog. Manage free OpenRouter routing and limits in the panel above. Provider keys and paid plans are managed separately.';
 
   @override
   String get refreshCatalog => 'Refresh catalog';
@@ -811,4 +811,155 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get accountInvalidDetails =>
       'Check the entered details and try again.';
+
+  @override
+  String get aiControls => 'Assistant settings';
+
+  @override
+  String get aiControlsIntro =>
+      'Manage the trial provider and daily request limits. Changes apply to new requests; requests already running may finish.';
+
+  @override
+  String get aiSettingsLoadError =>
+      'Could not load assistant settings. Try again.';
+
+  @override
+  String get aiSettingsSaveError =>
+      'Could not save settings. Check your connection and try again.';
+
+  @override
+  String get aiSettingsInvalid =>
+      'Check the model, limits and permission to activate the live provider.';
+
+  @override
+  String get aiSettingsConflict =>
+      'Settings changed in another session. Reload before saving.';
+
+  @override
+  String get aiSettingsSaved => 'Assistant settings applied.';
+
+  @override
+  String get aiStorageMissing =>
+      'Assistant settings are unavailable. Contact the server administrator.';
+
+  @override
+  String get providerLabel => 'Provider for new requests';
+
+  @override
+  String get mockProvider => 'Local preview without a provider connection';
+
+  @override
+  String get freeProvider => 'OpenRouter — Free models only';
+
+  @override
+  String get freeModelLabel => 'Free OpenRouter model ID';
+
+  @override
+  String get freeModelHelp =>
+      'Use openrouter/free or a model ID ending in :free.';
+
+  @override
+  String get freeModelInvalid => 'Enter a valid free model ID.';
+
+  @override
+  String get maxOutputTokens => 'Maximum output tokens per reply';
+
+  @override
+  String get platformDailyLimit => 'Platform requests per day';
+
+  @override
+  String get accountDailyLimit => 'Account requests per day';
+
+  @override
+  String get accountLimitTooHigh =>
+      'The account limit cannot exceed the platform limit.';
+
+  @override
+  String get saveAiSettings => 'Save assistant settings';
+
+  @override
+  String get reloadAiSettings => 'Reload settings';
+
+  @override
+  String get confirmAiSettings => 'Apply assistant settings?';
+
+  @override
+  String get applySettings => 'Apply';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get liveDataNotice =>
+      'Activating a live provider sends user messages and limited conversation context to that provider.';
+
+  @override
+  String get trialLimitsNote =>
+      'These are internal request limits, not a bill or a provider quota guarantee. New attempts count even if the provider fails; replaying a saved reply does not count again. Limits reset daily in UTC.';
+
+  @override
+  String get freeKeyReady => 'OpenRouter key configured on the server';
+
+  @override
+  String get freeKeyMissing => 'OpenRouter key needed on the server';
+
+  @override
+  String get activationAllowed => 'Live provider activation allowed';
+
+  @override
+  String get activationBlocked => 'Live activation requires server permission';
+
+  @override
+  String get mailReady => 'Email configured for testing';
+
+  @override
+  String get mailMissing => 'Email delivery is not configured yet';
+
+  @override
+  String get keyPresenceNote =>
+      'Key status confirms presence only. A live test is needed to verify connectivity. Keys are managed on the server.';
+
+  @override
+  String get dailyTrialRequests => 'Your requests today';
+
+  @override
+  String get dailyTrialInactive =>
+      'Live daily request limits do not apply to the local preview.';
+
+  @override
+  String get dailyTrialReached =>
+      'You reached your daily request limit. It resets at midnight UTC.';
+
+  @override
+  String get platformTrialReached =>
+      'The platform reached its daily trial limit. Try again after midnight UTC.';
+
+  @override
+  String get aiSettingsChanged =>
+      'Assistant settings changed. Retry the same message.';
+
+  @override
+  String integerRange(Object min, Object max) {
+    return 'Enter a number from $min to $max.';
+  }
+
+  @override
+  String activeAiProvider(Object provider) {
+    return 'Current provider: $provider';
+  }
+
+  @override
+  String dailyAttemptCount(Object used, Object limit) {
+    return 'Attempts today: $used of $limit';
+  }
+
+  @override
+  String aiSettingsSummary(
+    Object provider,
+    Object model,
+    Object platform,
+    Object account,
+  ) {
+    return 'Provider: $provider\nFree model: $model\nPlatform limit: $platform\nAccount limit: $account';
+  }
 }

@@ -10,6 +10,8 @@ use RuntimeException;
 
 final class OpenRouterFreeProvider implements AiProvider
 {
+    public function __construct(private readonly ?string $configuredModel = null, private readonly ?int $configuredOutputTokens = null) {}
+
     public function id(): string
     {
         return 'openrouter_free';
@@ -42,7 +44,7 @@ final class OpenRouterFreeProvider implements AiProvider
             ->post('https://openrouter.ai/api/v1/chat/completions', [
                 'model' => $model,
                 'messages' => $messages,
-                'max_tokens' => max(1, min(2048, (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
+                'max_tokens' => max(1, min(2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
                 'provider' => ['max_price' => ['prompt' => 0, 'completion' => 0, 'request' => 0]],
             ]);
         $content = $response->json('choices.0.message.content');
@@ -58,7 +60,7 @@ final class OpenRouterFreeProvider implements AiProvider
 
     private function model(): string
     {
-        $model = config('chatflex.openrouter_free.model');
+        $model = $this->configuredModel ?? config('chatflex.openrouter_free.model');
         if (! is_string($model) || ($model !== 'openrouter/free' && ! str_ends_with($model, ':free'))) {
             throw new RuntimeException('Only explicitly free OpenRouter models are allowed.');
         }

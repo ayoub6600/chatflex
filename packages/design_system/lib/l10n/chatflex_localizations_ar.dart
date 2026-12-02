@@ -102,7 +102,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get catalogReadOnly =>
-      'عرض فقط؛ التحكم في المزوّدين والمفاتيح والباقات لم يُربط بعد.';
+      'الكتالوج للعرض فقط. إعدادات تجربة OpenRouter وحدودها تُدار من اللوحة أعلاه؛ مفاتيح المزوّد والباقات المدفوعة تُدار بشكل منفصل.';
 
   @override
   String get refreshCatalog => 'تحديث القائمة';
@@ -793,4 +793,153 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get accountInvalidDetails => 'تحقق من البيانات المدخلة وحاول مجددًا.';
+
+  @override
+  String get aiControls => 'إعدادات المساعد';
+
+  @override
+  String get aiControlsIntro =>
+      'تحكم في مزوّد التجربة وحدود الطلبات اليومية. التغييرات تسري على الطلبات الجديدة؛ الطلبات الجارية قد تكتمل.';
+
+  @override
+  String get aiSettingsLoadError => 'تعذّر تحميل إعدادات المساعد. حاول مجددًا.';
+
+  @override
+  String get aiSettingsSaveError =>
+      'تعذّر حفظ الإعدادات. تحقق من الاتصال وحاول مجددًا.';
+
+  @override
+  String get aiSettingsInvalid =>
+      'تحقق من الموديل والحدود وصلاحية تفعيل المزوّد الحقيقي.';
+
+  @override
+  String get aiSettingsConflict =>
+      'تغيّرت الإعدادات من جلسة أخرى. حدّث الإعدادات قبل الحفظ.';
+
+  @override
+  String get aiSettingsSaved => 'تم تطبيق إعدادات المساعد.';
+
+  @override
+  String get aiStorageMissing =>
+      'إعدادات المساعد غير متاحة حاليًا. تواصل مع مسؤول السيرفر.';
+
+  @override
+  String get providerLabel => 'المزوّد للطلبات الجديدة';
+
+  @override
+  String get mockProvider => 'تجربة محلية بدون اتصال بمزوّد';
+
+  @override
+  String get freeProvider => 'OpenRouter — موديلات مجانية فقط';
+
+  @override
+  String get freeModelLabel => 'معرّف موديل OpenRouter المجاني';
+
+  @override
+  String get freeModelHelp =>
+      'استخدم openrouter/free أو معرّفًا ينتهي بـ :free.';
+
+  @override
+  String get freeModelInvalid => 'اكتب معرّف موديل مجاني صحيحًا.';
+
+  @override
+  String get maxOutputTokens => 'أقصى توكنات للرد';
+
+  @override
+  String get platformDailyLimit => 'طلبات المنصة في اليوم';
+
+  @override
+  String get accountDailyLimit => 'طلبات الحساب في اليوم';
+
+  @override
+  String get accountLimitTooHigh => 'حد الحساب لا يتجاوز حد المنصة.';
+
+  @override
+  String get saveAiSettings => 'حفظ إعدادات المساعد';
+
+  @override
+  String get reloadAiSettings => 'تحديث الإعدادات';
+
+  @override
+  String get confirmAiSettings => 'تطبيق إعدادات المساعد؟';
+
+  @override
+  String get applySettings => 'تطبيق';
+
+  @override
+  String get cancel => 'إلغاء';
+
+  @override
+  String get liveDataNotice =>
+      'عند تفعيل المزوّد الحقيقي، تُرسل رسالة المستخدم وسياق محدود من المحادثة إلى المزوّد المحدد.';
+
+  @override
+  String get trialLimitsNote =>
+      'هذه حدودنا الداخلية للطلبات، وليست فاتورة أو ضمانًا لحصة المزوّد. المحاولات الجديدة تُحسب حتى عند فشل المزوّد؛ إعادة نتيجة محفوظة لا تُحسب مجددًا. يتجدد الحد يوميًا بتوقيت UTC.';
+
+  @override
+  String get freeKeyReady => 'مفتاح OpenRouter مهيأ على السيرفر';
+
+  @override
+  String get freeKeyMissing => 'مفتاح OpenRouter مطلوب على السيرفر';
+
+  @override
+  String get activationAllowed => 'تفعيل المزوّد الحقيقي مسموح';
+
+  @override
+  String get activationBlocked => 'تفعيل المزوّد الحقيقي يحتاج إذن السيرفر';
+
+  @override
+  String get mailReady => 'البريد مهيأ للاختبار';
+
+  @override
+  String get mailMissing => 'إرسال البريد لم يُهيأ بعد';
+
+  @override
+  String get keyPresenceNote =>
+      'حالة المفتاح تعني وجوده فقط؛ نجاح الربط يحتاج تجربة حقيقية. المفاتيح تُدار على السيرفر.';
+
+  @override
+  String get dailyTrialRequests => 'طلباتك اليوم';
+
+  @override
+  String get dailyTrialInactive =>
+      'الحصة اليومية للمزوّد الحقيقي غير مفعّلة في المعاينة المحلية.';
+
+  @override
+  String get dailyTrialReached =>
+      'وصلت لحد الطلبات اليومي لحسابك. يتجدد الحد عند منتصف الليل بتوقيت UTC.';
+
+  @override
+  String get platformTrialReached =>
+      'وصلت المنصة لحد التجربة اليومي. حاول بعد تجدد الحد عند منتصف الليل بتوقيت UTC.';
+
+  @override
+  String get aiSettingsChanged =>
+      'تغيّرت إعدادات المساعد. أعد المحاولة بنفس الرسالة.';
+
+  @override
+  String integerRange(Object min, Object max) {
+    return 'أدخل عددًا من $min إلى $max.';
+  }
+
+  @override
+  String activeAiProvider(Object provider) {
+    return 'المزوّد الحالي: $provider';
+  }
+
+  @override
+  String dailyAttemptCount(Object used, Object limit) {
+    return 'المحاولات اليوم: $used من $limit';
+  }
+
+  @override
+  String aiSettingsSummary(
+    Object provider,
+    Object model,
+    Object platform,
+    Object account,
+  ) {
+    return 'المزوّد: $provider\nالموديل المجاني: $model\nحد المنصة: $platform\nحد الحساب: $account';
+  }
 }

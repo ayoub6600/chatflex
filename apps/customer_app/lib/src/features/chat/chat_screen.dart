@@ -380,15 +380,24 @@ class _ChatScreenState extends State<ChatScreen> {
         final inProgress =
             status == 409 && data is Map && data['status'] == 'pending';
         final providerFailed = data is Map && data['status'] == 'failed';
+        final settingsChanged =
+            data is Map && data['code'] == 'ai_settings_changed';
+        final quotaCode = data is Map ? data['code'] : null;
         final retryable =
             status == null ||
             inProgress ||
+            settingsChanged ||
             status == 429 ||
             (status >= 500 && !providerFailed);
         setState(() {
           pending.canRetry = retryable;
           _answers[pending.position] = _Reply.notice(
-            (l10n) => retryable ? l10n.replyRetrySafe : l10n.requestFailed,
+            (l10n) => switch (quotaCode) {
+              'account_daily_limit' => l10n.dailyTrialReached,
+              'platform_daily_limit' => l10n.platformTrialReached,
+              'ai_settings_changed' => l10n.aiSettingsChanged,
+              _ => retryable ? l10n.replyRetrySafe : l10n.requestFailed,
+            },
           );
           if (!retryable) _pendingText = null;
         });

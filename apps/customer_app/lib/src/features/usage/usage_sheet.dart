@@ -28,6 +28,15 @@ class _UsageSheetState extends State<UsageSheet> {
       future: _usage,
       builder: (context, snapshot) {
         final data = snapshot.data;
+        final daily = data?['daily_requests'];
+        final dailyActive =
+            daily is Map &&
+            daily['applies'] == true &&
+            daily['used'] is int &&
+            daily['limit'] is int &&
+            (daily['limit'] as int) > 0;
+        final dailyUsed = dailyActive ? daily['used'] as int : 0;
+        final dailyLimit = dailyActive ? daily['limit'] as int : 1;
         return SafeArea(
           child: SingleChildScrollView(
             child: Padding(
@@ -79,6 +88,11 @@ class _UsageSheetState extends State<UsageSheet> {
                     child: Semantics(
                       label: data == null
                           ? context.l10n.usageUnavailable
+                          : dailyActive
+                          ? context.l10n.dailyAttemptCount(
+                              dailyUsed,
+                              dailyLimit,
+                            )
                           : context.l10n.weeklyReplyCount(
                               data['completed_replies'] as Object,
                             ),
@@ -88,26 +102,48 @@ class _UsageSheetState extends State<UsageSheet> {
                         child: Stack(
                           alignment: Alignment.center,
                           children: [
-                            Positioned.fill(
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    width: 8,
-                                    color: scheme.outline.withValues(
-                                      alpha: .18,
+                            if (dailyActive)
+                              Positioned.fill(
+                                child: CircularProgressIndicator(
+                                  value: (dailyUsed / dailyLimit).clamp(
+                                    0.0,
+                                    1.0,
+                                  ),
+                                  strokeWidth: 8,
+                                  backgroundColor: scheme.outline.withValues(
+                                    alpha: .18,
+                                  ),
+                                ),
+                              )
+                            else
+                              Positioned.fill(
+                                child: DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      width: 8,
+                                      color: scheme.outline.withValues(
+                                        alpha: .18,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                            Text(
-                              data == null
-                                  ? '—'
-                                  : '${data['completed_replies']}',
-                              style: TextStyle(
-                                fontSize: 30,
-                                fontWeight: FontWeight.w700,
+                            Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  data == null
+                                      ? '—'
+                                      : dailyActive
+                                      ? '$dailyUsed/$dailyLimit'
+                                      : '${data['completed_replies']}',
+                                  style: TextStyle(
+                                    fontSize: 30,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -115,6 +151,13 @@ class _UsageSheetState extends State<UsageSheet> {
                       ),
                     ),
                   ),
+                  if (dailyActive)
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(context.l10n.dailyTrialRequests),
+                      ),
+                    ),
                   SizedBox(height: 24),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -172,6 +215,25 @@ class _UsageSheetState extends State<UsageSheet> {
                     title: Text(context.l10n.planLimit),
                     trailing: Text(context.l10n.notAvailableYet),
                   ),
+                  if (data?['daily_requests'] is Map) ...[
+                    const Divider(),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l10n.dailyTrialRequests),
+                      subtitle: Text(
+                        (data!['daily_requests'] as Map)['applies'] == true
+                            ? context.l10n.trialLimitsNote
+                            : context.l10n.dailyTrialInactive,
+                      ),
+                    ),
+                    if ((data['daily_requests'] as Map)['applies'] == true)
+                      Text(
+                        context.l10n.dailyAttemptCount(
+                          (data['daily_requests'] as Map)['used'] as int,
+                          (data['daily_requests'] as Map)['limit'] as int,
+                        ),
+                      ),
+                  ],
                   Divider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,

@@ -30,7 +30,7 @@
   "noDemoOperations": "No demo operations yet.",
   "pageInDevelopment": "This page is in development.",
   "serverModels": "Models available from the server",
-  "catalogReadOnly": "Read only. Provider, key and plan management is not connected yet.",
+  "catalogReadOnly": "Read only catalog. Manage free OpenRouter routing and limits in the panel above. Provider keys and paid plans are managed separately.",
   "refreshCatalog": "Refresh catalog",
   "modelsLoadError": "Could not load models. Check the server connection and try again.",
   "noModels": "No models are configured yet.",
@@ -338,5 +338,89 @@
   "refreshAccount": "Refresh account status",
   "yourAccount": "Your account",
   "passwordMaxLength": "Use no more than 255 characters",
-  "accountInvalidDetails": "Check the entered details and try again."
+  "accountInvalidDetails": "Check the entered details and try again.",
+  "aiControls": "Assistant settings",
+  "aiControlsIntro": "Manage the trial provider and daily request limits. Changes apply to new requests; requests already running may finish.",
+  "aiSettingsLoadError": "Could not load assistant settings. Try again.",
+  "aiSettingsSaveError": "Could not save settings. Check your connection and try again.",
+  "aiSettingsInvalid": "Check the model, limits and permission to activate the live provider.",
+  "aiSettingsConflict": "Settings changed in another session. Reload before saving.",
+  "aiSettingsSaved": "Assistant settings applied.",
+  "aiStorageMissing": "Assistant settings are unavailable. Contact the server administrator.",
+  "providerLabel": "Provider for new requests",
+  "mockProvider": "Local preview without a provider connection",
+  "freeProvider": "OpenRouter — Free models only",
+  "freeModelLabel": "Free OpenRouter model ID",
+  "freeModelHelp": "Use openrouter/free or a model ID ending in :free.",
+  "freeModelInvalid": "Enter a valid free model ID.",
+  "maxOutputTokens": "Maximum output tokens per reply",
+  "platformDailyLimit": "Platform requests per day",
+  "accountDailyLimit": "Account requests per day",
+  "accountLimitTooHigh": "The account limit cannot exceed the platform limit.",
+  "saveAiSettings": "Save assistant settings",
+  "reloadAiSettings": "Reload settings",
+  "confirmAiSettings": "Apply assistant settings?",
+  "applySettings": "Apply",
+  "cancel": "Cancel",
+  "liveDataNotice": "Activating a live provider sends user messages and limited conversation context to that provider.",
+  "trialLimitsNote": "These are internal request limits, not a bill or a provider quota guarantee. New attempts count even if the provider fails; replaying a saved reply does not count again. Limits reset daily in UTC.",
+  "freeKeyReady": "OpenRouter key configured on the server",
+  "freeKeyMissing": "OpenRouter key needed on the server",
+  "activationAllowed": "Live provider activation allowed",
+  "activationBlocked": "Live activation requires server permission",
+  "mailReady": "Email configured for testing",
+  "mailMissing": "Email delivery is not configured yet",
+  "keyPresenceNote": "Key status confirms presence only. A live test is needed to verify connectivity. Keys are managed on the server.",
+  "dailyTrialRequests": "Your requests today",
+  "dailyTrialInactive": "Live daily request limits do not apply to the local preview.",
+  "dailyTrialReached": "You reached your daily request limit. It resets at midnight UTC.",
+  "platformTrialReached": "The platform reached its daily trial limit. Try again after midnight UTC.",
+  "aiSettingsChanged": "Assistant settings changed. Retry the same message.",
+  "integerRange": "Enter a number from {min} to {max}.",
+  "@integerRange": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "activeAiProvider": "Current provider: {provider}",
+  "@activeAiProvider": {
+    "placeholders": {
+      "provider": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyAttemptCount": "Attempts today: {used} of {limit}",
+  "@dailyAttemptCount": {
+    "placeholders": {
+      "used": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "aiSettingsSummary": "Provider: {provider}\nFree model: {model}\nPlatform limit: {platform}\nAccount limit: {account}",
+  "@aiSettingsSummary": {
+    "placeholders": {
+      "provider": {
+        "type": "Object"
+      },
+      "model": {
+        "type": "Object"
+      },
+      "platform": {
+        "type": "Object"
+      },
+      "account": {
+        "type": "Object"
+      }
+    }
+  }
 }

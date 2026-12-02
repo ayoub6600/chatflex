@@ -96,7 +96,7 @@ paths:
     get:
       security: [{bearerAuth: []}]
       summary: Current user's completed replies and reported tokens in the current UTC Monday-based week
-      description: Counts each completed stored operation once. Token sums cover only operations with valid provider counts; unknown counts are null. No billing or plan limit is implied.
+      description: Counts each completed stored operation once. Token sums cover only operations with valid provider counts; unknown counts are null. Also returns daily_requests (available, applies, used, limit, resets_at, timezone=UTC). Daily usage counts admitted live attempts including failures across conversations and providers; it is separate from weekly replies and provider tokens. Missing settings storage returns unknown daily counts rather than zero. No billing or subscription limit is implied.
       responses:
         '200': {description: Weekly usage with measured coverage and no-store caching}
         '401': {description: Authentication required}
@@ -229,9 +229,15 @@ paths:
         '200': {description: Previously saved result returned for the same request}
         '401': {description: Authentication required}
         '404': {description: Not found or not owned}
-        '409': {description: Request key conflicts or request is pending or failed}
+        '409': {description: Request key conflicts or request is pending or failed; ai_settings_changed allows retry with the same request key}
         '422': {description: Invalid content or request key}
-        '503': {description: Provider could not complete the request}
+        '429':
+          description: Live daily account or platform attempt limit reached; includes code and retry_at in UTC. Rejected admission reserves no attempt or request key. Completed replays remain available.
+          headers:
+            Retry-After:
+              description: Seconds until the next UTC daily window
+              schema: {type: integer, minimum: 1}
+        '503': {description: Provider could not complete the request or AI settings storage is unavailable}
   /demo/invoices:
     get:
       operationId: listDemoInvoices

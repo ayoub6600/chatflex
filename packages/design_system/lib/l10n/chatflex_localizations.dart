@@ -284,7 +284,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @catalogReadOnly.
   ///
   /// In en, this message translates to:
-  /// **'Read only. Provider, key and plan management is not connected yet.'**
+  /// **'Read only catalog. Manage free OpenRouter routing and limits in the panel above. Provider keys and paid plans are managed separately.'**
   String get catalogReadOnly;
 
   /// No description provided for @refreshCatalog.
@@ -1528,6 +1528,257 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Check the entered details and try again.'**
   String get accountInvalidDetails;
+
+  /// No description provided for @aiControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant settings'**
+  String get aiControls;
+
+  /// No description provided for @aiControlsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage the trial provider and daily request limits. Changes apply to new requests; requests already running may finish.'**
+  String get aiControlsIntro;
+
+  /// No description provided for @aiSettingsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load assistant settings. Try again.'**
+  String get aiSettingsLoadError;
+
+  /// No description provided for @aiSettingsSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save settings. Check your connection and try again.'**
+  String get aiSettingsSaveError;
+
+  /// No description provided for @aiSettingsInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the model, limits and permission to activate the live provider.'**
+  String get aiSettingsInvalid;
+
+  /// No description provided for @aiSettingsConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings changed in another session. Reload before saving.'**
+  String get aiSettingsConflict;
+
+  /// No description provided for @aiSettingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant settings applied.'**
+  String get aiSettingsSaved;
+
+  /// No description provided for @aiStorageMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant settings are unavailable. Contact the server administrator.'**
+  String get aiStorageMissing;
+
+  /// No description provided for @providerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider for new requests'**
+  String get providerLabel;
+
+  /// No description provided for @mockProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Local preview without a provider connection'**
+  String get mockProvider;
+
+  /// No description provided for @freeProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter — Free models only'**
+  String get freeProvider;
+
+  /// No description provided for @freeModelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Free OpenRouter model ID'**
+  String get freeModelLabel;
+
+  /// No description provided for @freeModelHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use openrouter/free or a model ID ending in :free.'**
+  String get freeModelHelp;
+
+  /// No description provided for @freeModelInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid free model ID.'**
+  String get freeModelInvalid;
+
+  /// No description provided for @maxOutputTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum output tokens per reply'**
+  String get maxOutputTokens;
+
+  /// No description provided for @platformDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Platform requests per day'**
+  String get platformDailyLimit;
+
+  /// No description provided for @accountDailyLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Account requests per day'**
+  String get accountDailyLimit;
+
+  /// No description provided for @accountLimitTooHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'The account limit cannot exceed the platform limit.'**
+  String get accountLimitTooHigh;
+
+  /// No description provided for @saveAiSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Save assistant settings'**
+  String get saveAiSettings;
+
+  /// No description provided for @reloadAiSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Reload settings'**
+  String get reloadAiSettings;
+
+  /// No description provided for @confirmAiSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply assistant settings?'**
+  String get confirmAiSettings;
+
+  /// No description provided for @applySettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get applySettings;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @liveDataNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Activating a live provider sends user messages and limited conversation context to that provider.'**
+  String get liveDataNotice;
+
+  /// No description provided for @trialLimitsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These are internal request limits, not a bill or a provider quota guarantee. New attempts count even if the provider fails; replaying a saved reply does not count again. Limits reset daily in UTC.'**
+  String get trialLimitsNote;
+
+  /// No description provided for @freeKeyReady.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter key configured on the server'**
+  String get freeKeyReady;
+
+  /// No description provided for @freeKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenRouter key needed on the server'**
+  String get freeKeyMissing;
+
+  /// No description provided for @activationAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Live provider activation allowed'**
+  String get activationAllowed;
+
+  /// No description provided for @activationBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Live activation requires server permission'**
+  String get activationBlocked;
+
+  /// No description provided for @mailReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Email configured for testing'**
+  String get mailReady;
+
+  /// No description provided for @mailMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Email delivery is not configured yet'**
+  String get mailMissing;
+
+  /// No description provided for @keyPresenceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Key status confirms presence only. A live test is needed to verify connectivity. Keys are managed on the server.'**
+  String get keyPresenceNote;
+
+  /// No description provided for @dailyTrialRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Your requests today'**
+  String get dailyTrialRequests;
+
+  /// No description provided for @dailyTrialInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Live daily request limits do not apply to the local preview.'**
+  String get dailyTrialInactive;
+
+  /// No description provided for @dailyTrialReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You reached your daily request limit. It resets at midnight UTC.'**
+  String get dailyTrialReached;
+
+  /// No description provided for @platformTrialReached.
+  ///
+  /// In en, this message translates to:
+  /// **'The platform reached its daily trial limit. Try again after midnight UTC.'**
+  String get platformTrialReached;
+
+  /// No description provided for @aiSettingsChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant settings changed. Retry the same message.'**
+  String get aiSettingsChanged;
+
+  /// No description provided for @integerRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from {min} to {max}.'**
+  String integerRange(Object min, Object max);
+
+  /// No description provided for @activeAiProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Current provider: {provider}'**
+  String activeAiProvider(Object provider);
+
+  /// No description provided for @dailyAttemptCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts today: {used} of {limit}'**
+  String dailyAttemptCount(Object used, Object limit);
+
+  /// No description provided for @aiSettingsSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider: {provider}\nFree model: {model}\nPlatform limit: {platform}\nAccount limit: {account}'**
+  String aiSettingsSummary(
+    Object provider,
+    Object model,
+    Object platform,
+    Object account,
+  );
 }
 
 class _ChatFlexLocalizationsDelegate

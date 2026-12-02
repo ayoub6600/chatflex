@@ -30,7 +30,7 @@
   "noDemoOperations": "لا توجد عمليات تجريبية بعد.",
   "pageInDevelopment": "هذه الصفحة قيد التطوير.",
   "serverModels": "الموديلات المتاحة من الخادم",
-  "catalogReadOnly": "عرض فقط؛ التحكم في المزوّدين والمفاتيح والباقات لم يُربط بعد.",
+  "catalogReadOnly": "الكتالوج للعرض فقط. إعدادات تجربة OpenRouter وحدودها تُدار من اللوحة أعلاه؛ مفاتيح المزوّد والباقات المدفوعة تُدار بشكل منفصل.",
   "refreshCatalog": "تحديث القائمة",
   "modelsLoadError": "تعذّر تحميل الموديلات. تحقق من اتصال الخادم ثم أعد المحاولة.",
   "noModels": "لا توجد موديلات مهيأة حاليًا.",
@@ -338,5 +338,89 @@
   "refreshAccount": "تحديث حالة الحساب",
   "yourAccount": "حسابك",
   "passwordMaxLength": "كلمة المرور لا تتجاوز 255 حرفًا",
-  "accountInvalidDetails": "تحقق من البيانات المدخلة وحاول مجددًا."
+  "accountInvalidDetails": "تحقق من البيانات المدخلة وحاول مجددًا.",
+  "aiControls": "إعدادات المساعد",
+  "aiControlsIntro": "تحكم في مزوّد التجربة وحدود الطلبات اليومية. التغييرات تسري على الطلبات الجديدة؛ الطلبات الجارية قد تكتمل.",
+  "aiSettingsLoadError": "تعذّر تحميل إعدادات المساعد. حاول مجددًا.",
+  "aiSettingsSaveError": "تعذّر حفظ الإعدادات. تحقق من الاتصال وحاول مجددًا.",
+  "aiSettingsInvalid": "تحقق من الموديل والحدود وصلاحية تفعيل المزوّد الحقيقي.",
+  "aiSettingsConflict": "تغيّرت الإعدادات من جلسة أخرى. حدّث الإعدادات قبل الحفظ.",
+  "aiSettingsSaved": "تم تطبيق إعدادات المساعد.",
+  "aiStorageMissing": "إعدادات المساعد غير متاحة حاليًا. تواصل مع مسؤول السيرفر.",
+  "providerLabel": "المزوّد للطلبات الجديدة",
+  "mockProvider": "تجربة محلية بدون اتصال بمزوّد",
+  "freeProvider": "OpenRouter — موديلات مجانية فقط",
+  "freeModelLabel": "معرّف موديل OpenRouter المجاني",
+  "freeModelHelp": "استخدم openrouter/free أو معرّفًا ينتهي بـ :free.",
+  "freeModelInvalid": "اكتب معرّف موديل مجاني صحيحًا.",
+  "maxOutputTokens": "أقصى توكنات للرد",
+  "platformDailyLimit": "طلبات المنصة في اليوم",
+  "accountDailyLimit": "طلبات الحساب في اليوم",
+  "accountLimitTooHigh": "حد الحساب لا يتجاوز حد المنصة.",
+  "saveAiSettings": "حفظ إعدادات المساعد",
+  "reloadAiSettings": "تحديث الإعدادات",
+  "confirmAiSettings": "تطبيق إعدادات المساعد؟",
+  "applySettings": "تطبيق",
+  "cancel": "إلغاء",
+  "liveDataNotice": "عند تفعيل المزوّد الحقيقي، تُرسل رسالة المستخدم وسياق محدود من المحادثة إلى المزوّد المحدد.",
+  "trialLimitsNote": "هذه حدودنا الداخلية للطلبات، وليست فاتورة أو ضمانًا لحصة المزوّد. المحاولات الجديدة تُحسب حتى عند فشل المزوّد؛ إعادة نتيجة محفوظة لا تُحسب مجددًا. يتجدد الحد يوميًا بتوقيت UTC.",
+  "freeKeyReady": "مفتاح OpenRouter مهيأ على السيرفر",
+  "freeKeyMissing": "مفتاح OpenRouter مطلوب على السيرفر",
+  "activationAllowed": "تفعيل المزوّد الحقيقي مسموح",
+  "activationBlocked": "تفعيل المزوّد الحقيقي يحتاج إذن السيرفر",
+  "mailReady": "البريد مهيأ للاختبار",
+  "mailMissing": "إرسال البريد لم يُهيأ بعد",
+  "keyPresenceNote": "حالة المفتاح تعني وجوده فقط؛ نجاح الربط يحتاج تجربة حقيقية. المفاتيح تُدار على السيرفر.",
+  "dailyTrialRequests": "طلباتك اليوم",
+  "dailyTrialInactive": "الحصة اليومية للمزوّد الحقيقي غير مفعّلة في المعاينة المحلية.",
+  "dailyTrialReached": "وصلت لحد الطلبات اليومي لحسابك. يتجدد الحد عند منتصف الليل بتوقيت UTC.",
+  "platformTrialReached": "وصلت المنصة لحد التجربة اليومي. حاول بعد تجدد الحد عند منتصف الليل بتوقيت UTC.",
+  "aiSettingsChanged": "تغيّرت إعدادات المساعد. أعد المحاولة بنفس الرسالة.",
+  "integerRange": "أدخل عددًا من {min} إلى {max}.",
+  "@integerRange": {
+    "placeholders": {
+      "min": {
+        "type": "Object"
+      },
+      "max": {
+        "type": "Object"
+      }
+    }
+  },
+  "activeAiProvider": "المزوّد الحالي: {provider}",
+  "@activeAiProvider": {
+    "placeholders": {
+      "provider": {
+        "type": "Object"
+      }
+    }
+  },
+  "dailyAttemptCount": "المحاولات اليوم: {used} من {limit}",
+  "@dailyAttemptCount": {
+    "placeholders": {
+      "used": {
+        "type": "Object"
+      },
+      "limit": {
+        "type": "Object"
+      }
+    }
+  },
+  "aiSettingsSummary": "المزوّد: {provider}\nالموديل المجاني: {model}\nحد المنصة: {platform}\nحد الحساب: {account}",
+  "@aiSettingsSummary": {
+    "placeholders": {
+      "provider": {
+        "type": "Object"
+      },
+      "model": {
+        "type": "Object"
+      },
+      "platform": {
+        "type": "Object"
+      },
+      "account": {
+        "type": "Object"
+      }
+    }
+  }
 }

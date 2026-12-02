@@ -38,6 +38,28 @@ class AdminApi extends ChatFlexApiClient {
   final Dio http;
   VoidCallback? onSessionLost;
 
+  Future<AiRuntimeSettings> aiSettings() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/ai-settings',
+    );
+    return AiRuntimeSettings.fromJson(
+      result.data!['data'] as Map<String, dynamic>,
+    );
+  }
+
+  Future<AiRuntimeSettings> updateAiSettings(
+    Map<String, dynamic> settings,
+  ) async {
+    final csrf = await http.get<Map<String, dynamic>>('/admin/auth/csrf');
+    final result = await http.put<Map<String, dynamic>>(
+      '/admin/api/ai-settings',
+      data: {...settings, '_token': csrf.data!['csrf_token']},
+    );
+    return AiRuntimeSettings.fromJson(
+      result.data!['data'] as Map<String, dynamic>,
+    );
+  }
+
   @override
   bool get secureAuthenticationTransport {
     final url = http.options.baseUrl.isEmpty
