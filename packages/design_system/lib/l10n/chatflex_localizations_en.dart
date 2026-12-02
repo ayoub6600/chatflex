@@ -1,0 +1,715 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'chatflex_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
+  ChatFlexLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get preview => 'Preview';
+
+  @override
+  String get overview => 'Overview';
+
+  @override
+  String get operations => 'Operations';
+
+  @override
+  String get users => 'Users';
+
+  @override
+  String get models => 'Models';
+
+  @override
+  String get plansUsage => 'Plans and usage';
+
+  @override
+  String get agents => 'AI employees';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get adminWorkspace => 'Admin workspace';
+
+  @override
+  String get administration => 'Administration';
+
+  @override
+  String get developmentEnvironment => 'Development environment';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get demo => 'Demo';
+
+  @override
+  String get logout => 'Sign out';
+
+  @override
+  String get dashboardWelcome => 'Welcome to ChatFlex Admin';
+
+  @override
+  String get dashboardIntro =>
+      'Monitor platform activity and operations in one place.';
+
+  @override
+  String get accountsPending => 'Available when account reporting is connected';
+
+  @override
+  String get conversations => 'Conversations';
+
+  @override
+  String get conversationMetricsPending =>
+      'Available when conversation reporting is connected';
+
+  @override
+  String get demoOperations => 'Demo operations';
+
+  @override
+  String get liveLogBelow => 'Live log below';
+
+  @override
+  String get revenue => 'Revenue';
+
+  @override
+  String get paymentsDisconnected => 'Payments are not connected';
+
+  @override
+  String get recentOperations => 'Recent operations';
+
+  @override
+  String get localDemoData => 'Demo data from the local server';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get operationsLoadError =>
+      'Could not load operations. Check that the local server is running.';
+
+  @override
+  String get noDemoOperations => 'No demo operations yet.';
+
+  @override
+  String get pageInDevelopment => 'This page is in development.';
+
+  @override
+  String get serverModels => 'Models available from the server';
+
+  @override
+  String get catalogReadOnly =>
+      'Read only. Provider, key and plan management is not connected yet.';
+
+  @override
+  String get refreshCatalog => 'Refresh catalog';
+
+  @override
+  String get modelsLoadError =>
+      'Could not load models. Check the server connection and try again.';
+
+  @override
+  String get noModels => 'No models are configured yet.';
+
+  @override
+  String get free => 'Free';
+
+  @override
+  String get unavailable => 'Unavailable';
+
+  @override
+  String get providerDependent => 'Depends on provider';
+
+  @override
+  String get adminLoginError =>
+      'Could not sign in. Check your credentials, account access and connection.';
+
+  @override
+  String get sessionLogoutError =>
+      'Could not end the session. Check your connection and try again.';
+
+  @override
+  String get ownerWorkspace => 'Owner workspace';
+
+  @override
+  String get adminLoginIntro =>
+      'Sign in with an administrator account to manage ChatFlex.';
+
+  @override
+  String get email => 'Email address';
+
+  @override
+  String get invalidEmail => 'Enter a valid email address';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get passwordRequired => 'Enter your password';
+
+  @override
+  String get adminLogin => 'Sign in to Admin';
+
+  @override
+  String get adminAccessHint =>
+      'Admin access is granted on the server to an existing account.';
+
+  @override
+  String get invoicePrompt => 'Explain this invoice';
+
+  @override
+  String get imageTooLarge => 'Choose an image no larger than 5 MB.';
+
+  @override
+  String get imageOpenError => 'Could not open the image. Try again.';
+
+  @override
+  String get demoExecuteError =>
+      'Could not run the demo. Check the server or balance and try again.';
+
+  @override
+  String get imageQuestionRequired =>
+      'Choose an image and enter your question first.';
+
+  @override
+  String get quoteLoadError =>
+      'Could not get an estimate. Check that the local server is running and try again.';
+
+  @override
+  String get invoiceDemo => 'Invoice demo';
+
+  @override
+  String get invoiceStart => 'Start with your invoice image';
+
+  @override
+  String get invoiceIntro =>
+      'Choose an image and ask a question to get a demo estimate before continuing.';
+
+  @override
+  String get chooseImage => 'Choose an image';
+
+  @override
+  String get questionLabel => 'What would you like to know?';
+
+  @override
+  String get calculateEstimate => 'Calculate estimate';
+
+  @override
+  String get demoImageDisclaimer =>
+      'Demo balance only. This operation does not analyze the image.';
+
+  @override
+  String get approveDemo => 'Approve and run demo';
+
+  @override
+  String get httpsRequired => 'Sign-in requires a secure HTTPS connection.';
+
+  @override
+  String get loginError =>
+      'Could not sign in. Check your credentials or server connection and try again.';
+
+  @override
+  String get firstStep => 'Your first step';
+
+  @override
+  String get yourSpaceAwaits => 'Your space awaits';
+
+  @override
+  String get welcomeChatFlex => 'Welcome to ChatFlex';
+
+  @override
+  String get welcomeBack => 'Welcome back';
+
+  @override
+  String get registerIntro =>
+      'Create an account and keep all your conversations in one place.';
+
+  @override
+  String get loginIntro => 'Sign in and pick up where you left off.';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get nameRequired => 'Enter your name';
+
+  @override
+  String get passwordMinimum => 'At least 12 characters';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get invalidPassword => 'Check your password';
+
+  @override
+  String get createAccount => 'Create account';
+
+  @override
+  String get login => 'Sign in';
+
+  @override
+  String get alreadyHaveAccount => 'I already have an account';
+
+  @override
+  String get newAccount => 'Create a new account';
+
+  @override
+  String get otherMethods => 'Other ways to sign in';
+
+  @override
+  String get googleSoon => 'Continue with Google · Coming soon';
+
+  @override
+  String get appleSoon => 'Continue with Apple · Coming soon';
+
+  @override
+  String get deviceTheme => 'System';
+
+  @override
+  String get deviceThemeHint => 'Follow your device settings';
+
+  @override
+  String get warmTheme => 'Warm';
+
+  @override
+  String get warmThemeHint => 'Calm daylight colors';
+
+  @override
+  String get darkTheme => 'Dark';
+
+  @override
+  String get carbonOrange => 'Carbon Orange';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get savedOnDevice => 'Your choice is saved on this device.';
+
+  @override
+  String get appearanceSaveError =>
+      'Could not save your appearance. Try again.';
+
+  @override
+  String get aiEmployee => 'AI employee';
+
+  @override
+  String get agentTitle => 'Create an employee that learns your business';
+
+  @override
+  String get agentIntro =>
+      'Define its role, permissions, channels and when it needs your approval. This is a local preview; WhatsApp and phone calls are not connected.';
+
+  @override
+  String get whatsappBusiness => 'WhatsApp Business';
+
+  @override
+  String get whatsappHint =>
+      'Send and reply only within templates and permissions you approve.';
+
+  @override
+  String get scheduling => 'Follow-up and scheduling';
+
+  @override
+  String get schedulingHint =>
+      'Track tasks and reminders, with quiet hours and an immediate stop control.';
+
+  @override
+  String get voiceCalls => 'Voice calls';
+
+  @override
+  String get voiceCallsHint =>
+      'Calls through an official telephony provider, with consent, disclosure and a complete audit log.';
+
+  @override
+  String get mcpTools => 'MCP and desktop tools';
+
+  @override
+  String get mcpToolsHint =>
+      'Connect to specific desktop tools without unrestricted access.';
+
+  @override
+  String get agentPlanned =>
+      'Implementation is planned after the first paid workflow.';
+
+  @override
+  String get createDemoAgent => 'Create a demo employee';
+
+  @override
+  String get currentUtcWeek => 'Current week · UTC';
+
+  @override
+  String get yourUsage => 'Your usage';
+
+  @override
+  String get refreshUsage => 'Refresh usage';
+
+  @override
+  String get usageIntro =>
+      'Saved replies and token counts reported by the provider.';
+
+  @override
+  String get usageSignIn => 'Sign in to view your usage.';
+
+  @override
+  String get usageLoadError =>
+      'Could not load usage. Check your connection and select Refresh.';
+
+  @override
+  String get usageUnavailable => 'Usage data is unavailable';
+
+  @override
+  String get weeklyReplies => 'Saved replies this week';
+
+  @override
+  String get notAvailableYet => 'Not available yet';
+
+  @override
+  String get providerTokens => 'Provider-reported tokens';
+
+  @override
+  String get unavailableFeminine => 'Unavailable';
+
+  @override
+  String get planLimit => 'Plan limit';
+
+  @override
+  String get plansPayments => 'Plans and payments';
+
+  @override
+  String get paymentsPlanned =>
+      'In development. Payments are not available yet.';
+
+  @override
+  String get searchConversations => 'Search conversations';
+
+  @override
+  String get searchHint => 'Search titles or words in messages';
+
+  @override
+  String get searchError =>
+      'Could not search. Check your connection and try again.';
+
+  @override
+  String get searchStart => 'Enter a word to search your saved conversations.';
+
+  @override
+  String get searchEmpty => 'No matching conversations.';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get mutedPreview => 'Muted · Preview';
+
+  @override
+  String get listeningStatus => 'Listening to you';
+
+  @override
+  String get thinkingStatus => 'Thinking it through';
+
+  @override
+  String get speakingStatus => 'Speaking to you';
+
+  @override
+  String get voicePreview => 'Preview only · Voice is not connected';
+
+  @override
+  String get animationStates => 'Preview animation states';
+
+  @override
+  String get listening => 'Listening';
+
+  @override
+  String get thinking => 'Thinking';
+
+  @override
+  String get speaking => 'Speaking';
+
+  @override
+  String get motion => 'Motion';
+
+  @override
+  String get unmute => 'Unmute';
+
+  @override
+  String get mute => 'Mute';
+
+  @override
+  String get updateLinkError => 'Could not open the update link. Try again.';
+
+  @override
+  String get updateRequired => 'Update required';
+
+  @override
+  String get updateIntro =>
+      'Update ChatFlex to continue with the latest improvements.';
+
+  @override
+  String get updateApp => 'Update app';
+
+  @override
+  String get updateLinkUnavailable =>
+      'The update link is unavailable. Contact support.';
+
+  @override
+  String get checkAgain => 'Check again';
+
+  @override
+  String get webLoginPlanned =>
+      'Web sign-in is in development. Use the mobile or desktop app for now.';
+
+  @override
+  String get localLogoutOnly =>
+      'Signed out on this device, but the server session could not be revoked because of a connection issue.';
+
+  @override
+  String get logoutError =>
+      'Could not sign out. Check your connection and try again.';
+
+  @override
+  String get guestMessagesUnsaved =>
+      'Earlier guest messages were not saved. Start a new conversation to save future messages.';
+
+  @override
+  String get sessionSaveError =>
+      'Could not save your session or load conversations. Try again.';
+
+  @override
+  String get reopenConversation =>
+      'Reopen the conversation to check the result.';
+
+  @override
+  String get conversationLoadError => 'Could not load the conversation.';
+
+  @override
+  String get previousMessagePending =>
+      'Retry the previous message or start a new conversation.';
+
+  @override
+  String get guestPreview =>
+      'This is a local preview. Sign in to save conversations. The live assistant is still being connected.';
+
+  @override
+  String get preparingReply => 'Preparing a reply…';
+
+  @override
+  String get calculatingEstimate => 'Calculating a demo estimate…';
+
+  @override
+  String get quoteError =>
+      'Could not calculate the estimate. Check the server and try again.';
+
+  @override
+  String get historyRefreshError =>
+      'Your message was saved, but the conversation list could not be refreshed.';
+
+  @override
+  String get replyRetrySafe =>
+      'Could not confirm the reply. You can safely retry.';
+
+  @override
+  String get requestFailed =>
+      'Could not complete the request. Start a new conversation to try again.';
+
+  @override
+  String get invalidImage => 'Choose a valid image no larger than 5 MB.';
+
+  @override
+  String get executeError =>
+      'Could not run the operation. Check the balance and server, then try again.';
+
+  @override
+  String get addImage => 'Add an image';
+
+  @override
+  String get imageDemoHint => 'Try uploading an image and estimating the cost';
+
+  @override
+  String get file => 'File';
+
+  @override
+  String get comingSoon => 'Coming soon';
+
+  @override
+  String get yourAiSpace => 'Your space for AI';
+
+  @override
+  String get newConversation => 'New conversation';
+
+  @override
+  String get searchSignIn => 'Sign in to search your saved conversations.';
+
+  @override
+  String get noSavedConversations => 'No saved conversations yet.';
+
+  @override
+  String get conversationPlaceholder => 'Your conversations will appear here.';
+
+  @override
+  String get signIn => 'Sign in';
+
+  @override
+  String get saveConversations => 'Save your conversations';
+
+  @override
+  String get manageSession => 'Manage session';
+
+  @override
+  String get usagePlan => 'Usage and plan';
+
+  @override
+  String get inDevelopment => 'In development';
+
+  @override
+  String get usage => 'Usage';
+
+  @override
+  String get loadingConversation => 'Loading conversation';
+
+  @override
+  String get howCanWeHelp => 'How can we help?';
+
+  @override
+  String get chatIntro => 'Tell us what you need, in your own words.';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get removeImage => 'Remove image';
+
+  @override
+  String get messagePlaceholder => 'Write a message…';
+
+  @override
+  String get addAttachment => 'Add attachment';
+
+  @override
+  String get automaticSelection => 'Automatic selection';
+
+  @override
+  String get modelSelectionPending =>
+      'Model selection will be available when the provider is connected.';
+
+  @override
+  String get autoModel => 'Auto';
+
+  @override
+  String get voiceConversation => 'Voice conversation';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get chatFooter =>
+      'Live voice is in development · Check important answers';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageSaveError => 'Could not save your language. Try again.';
+
+  @override
+  String get languageAppearance => 'Language and appearance';
+
+  @override
+  String get modelLocalDescription =>
+      'Local model for developing and testing the user experience at no cost.';
+
+  @override
+  String get modelVoiceDescription =>
+      'Demo catalog entry for the live voice workflow.';
+
+  @override
+  String get modelOpenAiDescription =>
+      'Text model connected through the server.';
+
+  @override
+  String get modelFreeDescription =>
+      'Text preview with a free model. Availability and limits may change.';
+
+  @override
+  String get demoResult =>
+      'Demo result: the invoice image was received. Image analysis is not connected yet.';
+
+  @override
+  String demoOperation(Object id) {
+    return 'Demo operation #$id';
+  }
+
+  @override
+  String balanceAfter(Object count) {
+    return 'Balance after operation: $count units';
+  }
+
+  @override
+  String unitsDeducted(Object count) {
+    return '−$count units';
+  }
+
+  @override
+  String invoiceEstimate(Object count) {
+    return 'Estimate: $count demo units';
+  }
+
+  @override
+  String demoBalanceRemaining(Object count) {
+    return 'Remaining demo balance: $count units';
+  }
+
+  @override
+  String weeklyReplyCount(Object count) {
+    return 'Saved replies this week: $count';
+  }
+
+  @override
+  String measuredRepliesHint(Object count) {
+    return 'From $count replies only. This is not a billing statement or a plan percentage.';
+  }
+
+  @override
+  String inputTokens(Object count) {
+    return 'Input: $count';
+  }
+
+  @override
+  String outputTokens(Object count) {
+    return 'Output: $count';
+  }
+
+  @override
+  String octopusSemantics(Object status) {
+    return 'Animated octopus, $status, preview only';
+  }
+
+  @override
+  String logoutNamed(Object name) {
+    return 'Sign out · $name';
+  }
+
+  @override
+  String accountNamed(Object name) {
+    return 'Account · $name';
+  }
+
+  @override
+  String chatEstimate(Object count) {
+    return 'Demo estimate: $count units. Approve to run the demo.';
+  }
+
+  @override
+  String demoResultBalance(Object result, Object count) {
+    return '$result\nDemo balance: $count units';
+  }
+}

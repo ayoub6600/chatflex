@@ -7,7 +7,7 @@ import 'package:shared_models/shared_models.dart';
 import 'session/admin_api.dart';
 import 'session/admin_gate.dart';
 
-void main() => runApp(const ChatFlexAdminApp());
+void main() => runApp(ChatFlexAdminApp());
 
 class ChatFlexAdminApp extends StatefulWidget {
   const ChatFlexAdminApp({super.key, this.api});
@@ -18,21 +18,44 @@ class ChatFlexAdminApp extends StatefulWidget {
 
 class _ChatFlexAdminAppState extends State<ChatFlexAdminApp> {
   late final AdminApi _api = widget.api ?? AdminApi();
+  final _language = LanguageSettings(storageKey: 'chatflex_admin_language');
+
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    title: 'ChatFlex Admin',
-    debugShowCheckedModeBanner: false,
-    locale: const Locale('ar', 'LY'),
-    supportedLocales: const [Locale('ar', 'LY'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ChatFlexTheme.light(),
-    darkTheme: ChatFlexTheme.dark(),
-    home: AdminGate(
-      api: _api,
-      dashboard: (user, logout) => AdminDashboard(
-        api: _api,
-        userName: user['name'] as String,
-        onLogout: logout,
+  void initState() {
+    super.initState();
+    _language.load();
+  }
+
+  @override
+  void dispose() {
+    _language.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _language,
+    builder: (context, _) => LanguageSettingsScope(
+      settings: _language,
+      child: MaterialApp(
+        title: 'ChatFlex Admin',
+        debugShowCheckedModeBanner: false,
+        locale: _language.locale,
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        theme: ChatFlexTheme.light(),
+        darkTheme: ChatFlexTheme.dark(),
+        home: AdminGate(
+          api: _api,
+          dashboard: (user, logout) => AdminDashboard(
+            api: _api,
+            userName: user['name'] as String,
+            onLogout: logout,
+          ),
+        ),
       ),
     ),
   );
@@ -42,7 +65,7 @@ class AdminDashboard extends StatefulWidget {
   const AdminDashboard({
     super.key,
     this.api,
-    this.userName = 'معاينة',
+    this.userName = '',
     this.onLogout,
   });
   final ChatFlexApiClient? api;
@@ -56,7 +79,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   late final _api =
       widget.api ??
       ChatFlexApiClient(
-        baseUrl: const String.fromEnvironment(
+        baseUrl: String.fromEnvironment(
           'CHATFLEX_API_URL',
           defaultValue: 'http://127.0.0.1:8000',
         ),
@@ -64,61 +87,63 @@ class _AdminDashboardState extends State<AdminDashboard> {
   late Future<List<Map<String, dynamic>>> _operations = _api.demoInvoices();
   late Future<List<ModelSummary>> _models = _api.modelCatalog();
   int _selected = 0;
-  final _sections = const [
-    ('نظرة عامة', Icons.grid_view_rounded),
-    ('العمليات', Icons.receipt_long_outlined),
-    ('المستخدمون', Icons.people_outline_rounded),
-    ('الموديلات', Icons.auto_awesome_outlined),
-    ('الباقات والاستخدام', Icons.donut_small_rounded),
-    ('الموظفون الذكيون', Icons.support_agent_outlined),
-    ('الإعدادات', Icons.settings_outlined),
+  List<(String, IconData)> get _sections => [
+    (context.l10n.overview, Icons.grid_view_rounded),
+    (context.l10n.operations, Icons.receipt_long_outlined),
+    (context.l10n.users, Icons.people_outline_rounded),
+    (context.l10n.models, Icons.auto_awesome_outlined),
+    (context.l10n.plansUsage, Icons.donut_small_rounded),
+    (context.l10n.agents, Icons.support_agent_outlined),
+    (context.l10n.settings, Icons.settings_outlined),
   ];
 
   Widget _sidebar({bool drawer = false}) => Container(
     width: 250,
-    color: const Color(0xFF191716),
+    color: Color(0xFF191716),
     child: SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(20, 24, 20, 28),
             child: Row(
               children: [
                 ChatFlexMark(size: 42, backgroundColor: Color(0xFF2B2623)),
                 SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ChatFlex',
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ChatFlex',
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 18,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'مساحة الإدارة',
-                      style: TextStyle(color: Colors.white54, fontSize: 11),
-                    ),
-                  ],
+                      Text(
+                        context.l10n.adminWorkspace,
+                        style: TextStyle(color: Colors.white54, fontSize: 11),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 22),
             child: Text(
-              'الإدارة',
+              context.l10n.administration,
               style: TextStyle(color: Colors.white38, fontSize: 11),
             ),
           ),
-          const SizedBox(height: 10),
+          SizedBox(height: 10),
           for (var index = 0; index < _sections.length; index++)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2),
               child: Material(
                 color: Colors.transparent,
                 child: ListTile(
@@ -137,7 +162,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   leading: Icon(_sections[index].$2, size: 20),
                   title: Text(
                     _sections[index].$1,
-                    style: const TextStyle(fontSize: 13),
+                    style: TextStyle(fontSize: 13),
                   ),
                   onTap: () {
                     setState(() => _selected = index);
@@ -146,19 +171,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
               ),
             ),
-          const Spacer(),
-          const Divider(color: Colors.white12),
+          Spacer(),
+          Divider(color: Colors.white12),
           ListTile(
-            leading: const CircleAvatar(
+            leading: CircleAvatar(
               backgroundColor: Color(0xFF493026),
               child: Icon(Icons.person_outline, color: Colors.white),
             ),
             title: Text(
-              widget.userName,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              widget.userName.isEmpty ? context.l10n.preview : widget.userName,
+              style: TextStyle(color: Colors.white, fontSize: 13),
             ),
-            subtitle: const Text(
-              'بيئة تجريبية',
+            subtitle: Text(
+              context.l10n.developmentEnvironment,
               style: TextStyle(color: Colors.white54, fontSize: 11),
             ),
           ),
@@ -183,7 +208,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   children: [
                     Container(
                       height: 72,
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      padding: EdgeInsets.symmetric(horizontal: wide ? 24 : 12),
                       decoration: BoxDecoration(
                         border: Border(
                           bottom: BorderSide(
@@ -196,36 +221,42 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           if (!wide)
                             Builder(
                               builder: (context) => IconButton(
-                                tooltip: 'القائمة',
+                                tooltip: context.l10n.menu,
                                 onPressed: () =>
                                     Scaffold.of(context).openDrawer(),
-                                icon: const Icon(Icons.menu),
+                                icon: Icon(Icons.menu),
                               ),
                             ),
                           Expanded(
                             child: Text(
                               _sections[_selected].$1,
-                              style: const TextStyle(
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: 18,
                               ),
                             ),
                           ),
-                          const Chip(
-                            avatar: Icon(
-                              Icons.circle,
-                              size: 9,
-                              color: ChatFlexColors.orange,
+                          const LanguageMenu(),
+                          if (wide)
+                            Chip(
+                              avatar: Icon(
+                                Icons.circle,
+                                size: 9,
+                                color: ChatFlexColors.orange,
+                              ),
+                              label: Text(context.l10n.demo),
                             ),
-                            label: Text('تجريبي'),
-                          ),
-                          const SizedBox(width: 12),
-                          const CircleAvatar(child: Icon(Icons.person_outline)),
+                          if (wide) ...[
+                            SizedBox(width: 12),
+                            CircleAvatar(child: Icon(Icons.person_outline)),
+                          ],
                           if (widget.onLogout != null)
                             IconButton(
-                              tooltip: 'تسجيل الخروج',
+                              tooltip: context.l10n.logout,
                               onPressed: widget.onLogout,
-                              icon: const Icon(Icons.logout),
+                              icon: Icon(Icons.logout),
                             ),
                         ],
                       ),
@@ -239,20 +270,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
                               children: [
                                 if (_selected == 0) ...[
                                   Text(
-                                    'أهلًا بك في لوحة ChatFlex',
+                                    context.l10n.dashboardWelcome,
                                     style: Theme.of(context)
                                         .textTheme
                                         .headlineSmall
                                         ?.copyWith(fontWeight: FontWeight.w800),
                                   ),
-                                  const SizedBox(height: 6),
+                                  SizedBox(height: 6),
                                   Text(
-                                    'تابع نشاط المنصة وعملياتها من مكان واحد.',
+                                    context.l10n.dashboardIntro,
                                     style: TextStyle(
                                       color: scheme.onSurfaceVariant,
                                     ),
                                   ),
-                                  const SizedBox(height: 26),
+                                  SizedBox(height: 26),
                                   LayoutBuilder(
                                     builder: (context, box) {
                                       final width = box.maxWidth >= 900
@@ -267,54 +298,58 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                           _metric(
                                             width,
                                             Icons.people_outline,
-                                            'المستخدمون',
+                                            context.l10n.users,
                                             '—',
-                                            'تتوفر بعد ربط الحسابات',
+                                            context.l10n.accountsPending,
                                           ),
                                           _metric(
                                             width,
                                             Icons.chat_bubble_outline,
-                                            'المحادثات',
+                                            context.l10n.conversations,
                                             '—',
-                                            'تتوفر بعد حفظ المحادثات',
+                                            context
+                                                .l10n
+                                                .conversationMetricsPending,
                                           ),
                                           _metric(
                                             width,
                                             Icons.receipt_long_outlined,
-                                            'العمليات التجريبية',
+                                            context.l10n.demoOperations,
                                             '—',
-                                            'السجل المباشر بالأسفل',
+                                            context.l10n.liveLogBelow,
                                           ),
                                           _metric(
                                             width,
                                             Icons
                                                 .account_balance_wallet_outlined,
-                                            'الإيراد',
+                                            context.l10n.revenue,
                                             '—',
-                                            'الدفع غير متصل',
+                                            context.l10n.paymentsDisconnected,
                                           ),
                                         ],
                                       );
                                     },
                                   ),
-                                  const SizedBox(height: 28),
+                                  SizedBox(height: 28),
                                 ],
                                 Card(
                                   child: Padding(
-                                    padding: const EdgeInsets.all(20),
+                                    padding: EdgeInsets.all(20),
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
-                                            const Expanded(
+                                            Expanded(
                                               child: Column(
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
                                                 children: [
                                                   Text(
-                                                    'العمليات الأخيرة',
+                                                    context
+                                                        .l10n
+                                                        .recentOperations,
                                                     style: TextStyle(
                                                       fontWeight:
                                                           FontWeight.w800,
@@ -323,7 +358,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                                   ),
                                                   SizedBox(height: 4),
                                                   Text(
-                                                    'بيانات تجريبية من الخادم المحلي',
+                                                    context.l10n.localDemoData,
                                                     style: TextStyle(
                                                       fontSize: 12,
                                                     ),
@@ -332,16 +367,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                               ),
                                             ),
                                             IconButton(
-                                              tooltip: 'تحديث',
+                                              tooltip: context.l10n.refresh,
                                               onPressed: () => setState(() {
                                                 _operations = _api
                                                     .demoInvoices();
                                               }),
-                                              icon: const Icon(Icons.refresh),
+                                              icon: Icon(Icons.refresh),
                                             ),
                                           ],
                                         ),
-                                        const Divider(height: 32),
+                                        Divider(height: 32),
                                         FutureBuilder<
                                           List<Map<String, dynamic>>
                                         >(
@@ -349,17 +384,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                           builder: (context, snapshot) {
                                             if (snapshot.connectionState !=
                                                 ConnectionState.done) {
-                                              return const LinearProgressIndicator();
+                                              return LinearProgressIndicator();
                                             }
                                             if (snapshot.hasError) {
-                                              return const Text(
-                                                'تعذّر تحميل العمليات. تأكد من تشغيل الخادم المحلي.',
+                                              return Text(
+                                                context
+                                                    .l10n
+                                                    .operationsLoadError,
                                               );
                                             }
                                             final items = snapshot.data ?? [];
                                             if (items.isEmpty) {
-                                              return const Text(
-                                                'لا توجد عمليات تجريبية بعد.',
+                                              return Text(
+                                                context.l10n.noDemoOperations,
                                               );
                                             }
                                             return Column(
@@ -374,7 +411,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                                               .withValues(
                                                                 alpha: .12,
                                                               ),
-                                                      child: const Icon(
+                                                      child: Icon(
                                                         Icons
                                                             .receipt_long_outlined,
                                                         color: ChatFlexColors
@@ -382,14 +419,25 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                                       ),
                                                     ),
                                                     title: Text(
-                                                      'عملية تجريبية #${item['id']}',
+                                                      context.l10n
+                                                          .demoOperation(
+                                                            item['id']
+                                                                as Object,
+                                                          ),
                                                     ),
                                                     subtitle: Text(
-                                                      'الرصيد بعد العملية: ${item['balance_after']} وحدة',
+                                                      context.l10n.balanceAfter(
+                                                        item['balance_after']
+                                                            as Object,
+                                                      ),
                                                     ),
                                                     trailing: Text(
-                                                      '−${item['units']} وحدة',
-                                                      style: const TextStyle(
+                                                      context.l10n
+                                                          .unitsDeducted(
+                                                            item['units']
+                                                                as Object,
+                                                          ),
+                                                      style: TextStyle(
                                                         fontWeight:
                                                             FontWeight.w700,
                                                       ),
@@ -414,16 +462,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                     size: 42,
                                     color: scheme.onSurfaceVariant,
                                   ),
-                                  const SizedBox(height: 16),
+                                  SizedBox(height: 16),
                                   Text(
                                     _sections[_selected].$1,
                                     style: Theme.of(context)
                                         .textTheme
                                         .titleLarge,
                                   ),
-                                  const SizedBox(height: 8),
+                                  SizedBox(height: 8),
                                   Text(
-                                    'هذه الصفحة قيد التطوير.',
+                                    context.l10n.pageInDevelopment,
                                     style: TextStyle(
                                       color: scheme.onSurfaceVariant,
                                     ),
@@ -443,58 +491,56 @@ class _AdminDashboardState extends State<AdminDashboard> {
   );
 
   Widget _modelCatalog() => ListView(
-    padding: const EdgeInsets.all(24),
+    padding: EdgeInsets.all(24),
     children: [
       Text(
-        'الموديلات المتاحة من الخادم',
+        context.l10n.serverModels,
         style: Theme.of(context).textTheme.headlineSmall,
       ),
-      const SizedBox(height: 8),
-      const Text(
-        'عرض فقط؛ التحكم في المزوّدين والمفاتيح والباقات لم يُربط بعد.',
-      ),
-      const SizedBox(height: 16),
+      SizedBox(height: 8),
+      Text(context.l10n.catalogReadOnly),
+      SizedBox(height: 16),
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
           onPressed: () => setState(() {
             _models = _api.modelCatalog();
           }),
-          icon: const Icon(Icons.refresh),
-          label: const Text('تحديث القائمة'),
+          icon: Icon(Icons.refresh),
+          label: Text(context.l10n.refreshCatalog),
         ),
       ),
-      const SizedBox(height: 12),
+      SizedBox(height: 12),
       FutureBuilder<List<ModelSummary>>(
         future: _models,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const LinearProgressIndicator();
+            return LinearProgressIndicator();
           }
           if (snapshot.hasError) {
-            return const Text(
-              'تعذّر تحميل الموديلات. تحقق من اتصال الخادم ثم أعد المحاولة.',
-            );
+            return Text(context.l10n.modelsLoadError);
           }
           final models = snapshot.data ?? [];
           if (models.isEmpty) {
-            return const Text('لا توجد موديلات مهيأة حاليًا.');
+            return Text(context.l10n.noModels);
           }
           return Column(
             children: [
               for (final model in models)
                 Card(
                   child: ListTile(
-                    leading: const CircleAvatar(
+                    leading: CircleAvatar(
                       child: Icon(Icons.auto_awesome_outlined),
                     ),
                     title: Text(model.name),
-                    subtitle: Text('${model.provider} · ${model.description}'),
+                    subtitle: Text(
+                      '${model.provider} · ${_modelDescription(model)}',
+                    ),
                     trailing: Text(switch (model.relativeCost) {
-                      'free' => 'مجاني',
-                      'included' => 'تجريبي',
-                      'disabled' => 'غير متاح',
-                      _ => 'حسب المزوّد',
+                      'free' => context.l10n.free,
+                      'included' => context.l10n.demo,
+                      'disabled' => context.l10n.unavailable,
+                      _ => context.l10n.providerDependent,
                     }),
                   ),
                 ),
@@ -504,6 +550,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
     ],
   );
+
+  String _modelDescription(ModelSummary model) =>
+      switch ((model.provider, model.id)) {
+        ('mock', 'chatflex-balanced') => context.l10n.modelLocalDescription,
+        ('mock', 'chatflex-live-preview') => context.l10n.modelVoiceDescription,
+        ('openai', _) => context.l10n.modelOpenAiDescription,
+        ('openrouter_free', _) => context.l10n.modelFreeDescription,
+        _ => model.description,
+      };
 
   Widget _metric(
     double width,
@@ -515,7 +570,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     width: width,
     child: Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -533,12 +588,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Icon(icon, color: ChatFlexColors.orangeStrong, size: 20),
               ],
             ),
-            const SizedBox(height: 18),
+            SizedBox(height: 18),
             Text(
               value,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 5),
+            SizedBox(height: 5),
             Text(
               note,
               style: TextStyle(

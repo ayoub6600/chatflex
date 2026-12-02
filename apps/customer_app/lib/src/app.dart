@@ -28,35 +28,44 @@ class ChatFlexApp extends StatefulWidget {
 
 class _ChatFlexAppState extends State<ChatFlexApp> {
   late final ThemeSettings _settings;
+  final _language = LanguageSettings(storageKey: 'chatflex_customer_language');
 
   @override
   void initState() {
     super.initState();
     _settings = ThemeSettings()..load();
+    _language.load();
   }
 
   @override
   void dispose() {
     _settings.dispose();
+    _language.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _settings,
-    builder: (context, _) => MaterialApp.router(
-      title: 'ChatFlex',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('ar', 'LY'),
-      supportedLocales: const [Locale('ar', 'LY'), Locale('en')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ChatFlexTheme.light(),
-      darkTheme: ChatFlexTheme.dark(),
-      themeMode: _settings.mode,
-      routerConfig: _router,
-      builder: (context, child) => ThemeSettingsScope(
-        settings: _settings,
-        child: AppUpdateGate(child: child!),
+    listenable: Listenable.merge([_settings, _language]),
+    builder: (context, _) => LanguageSettingsScope(
+      settings: _language,
+      child: MaterialApp.router(
+        title: 'ChatFlex',
+        debugShowCheckedModeBanner: false,
+        locale: _language.locale,
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        theme: ChatFlexTheme.light(),
+        darkTheme: ChatFlexTheme.dark(),
+        themeMode: _settings.mode,
+        routerConfig: _router,
+        builder: (context, child) => ThemeSettingsScope(
+          settings: _settings,
+          child: AppUpdateGate(child: child!),
+        ),
       ),
     ),
   );

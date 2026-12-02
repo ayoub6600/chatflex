@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,34 +79,45 @@ class AppearanceSettings extends StatelessWidget {
       (
         ThemeMode.system,
         Icons.brightness_auto_outlined,
-        'حسب الجهاز',
-        'يتبع إعدادات جهازك',
+        context.l10n.deviceTheme,
+        context.l10n.deviceThemeHint,
       ),
       (
         ThemeMode.light,
         Icons.light_mode_outlined,
-        'دافئ',
-        'ألوان نهارية هادئة',
+        context.l10n.warmTheme,
+        context.l10n.warmThemeHint,
       ),
-      (ThemeMode.dark, Icons.dark_mode_outlined, 'ليلي', 'كاربون أورنج'),
+      (
+        ThemeMode.dark,
+        Icons.dark_mode_outlined,
+        context.l10n.darkTheme,
+        context.l10n.carbonOrange,
+      ),
     ];
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ListTile(
+              leading: const Icon(Icons.translate_rounded),
+              title: Text(context.l10n.language),
+              trailing: const LanguageMenu(),
+            ),
+            const Divider(),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: Text(
-                'المظهر',
+                context.l10n.appearance,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(horizontal: 16),
-              child: Text('يُحفظ اختيارك على هذا الجهاز.'),
+              child: Text(context.l10n.savedOnDevice),
             ),
             for (final (mode, icon, title, subtitle) in choices)
               Semantics(
@@ -116,14 +128,14 @@ class AppearanceSettings extends StatelessWidget {
                   subtitle: Text(subtitle),
                   selected: settings.mode == mode,
                   trailing: settings.mode == mode
-                      ? const Icon(Icons.check_circle)
+                      ? Icon(Icons.check_circle)
                       : null,
                   onTap: () async {
                     final saved = await settings.select(mode);
                     if (!saved && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('تعذّر حفظ المظهر. حاول مجددًا.'),
+                        SnackBar(
+                          content: Text(context.l10n.appearanceSaveError),
                         ),
                       );
                     }

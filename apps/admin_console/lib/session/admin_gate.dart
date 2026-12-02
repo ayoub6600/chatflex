@@ -20,7 +20,8 @@ class _AdminGateState extends State<AdminGate> {
   Map<String, dynamic>? _user;
   bool _checking = true;
   bool _busy = false;
-  String? _error;
+  bool _submitted = false;
+  String Function(ChatFlexLocalizations)? _error;
 
   @override
   void initState() {
@@ -42,6 +43,7 @@ class _AdminGateState extends State<AdminGate> {
   }
 
   Future<void> _login() async {
+    setState(() => _submitted = true);
     if (!_form.currentState!.validate()) return;
     setState(() {
       _busy = true;
@@ -53,10 +55,7 @@ class _AdminGateState extends State<AdminGate> {
       if (mounted) setState(() => _user = user);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error =
-              'تعذّر الدخول. تحقق من البيانات وصلاحية الحساب والاتصال.',
-        );
+        setState(() => _error = (l10n) => l10n.adminLoginError);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -70,9 +69,7 @@ class _AdminGateState extends State<AdminGate> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر إلغاء الجلسة. تحقق من الاتصال وحاول مجددًا.'),
-          ),
+          SnackBar(content: Text(context.l10n.sessionLogoutError)),
         );
       }
     }
@@ -89,78 +86,83 @@ class _AdminGateState extends State<AdminGate> {
   @override
   Widget build(BuildContext context) {
     if (_checking) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (_user != null) return widget.dashboard(_user!, _logout);
     return Scaffold(
+      appBar: AppBar(actions: const [LanguageMenu()]),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            constraints: BoxConstraints(maxWidth: 440),
             child: Form(
               key: _form,
+              autovalidateMode: _submitted
+                  ? AutovalidateMode.always
+                  : AutovalidateMode.disabled,
               child: ListView(
                 shrinkWrap: true,
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(28),
                 children: [
-                  const Align(
+                  Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: ChatFlexMark(size: 64),
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
                   Text(
-                    'مساحة المالك',
+                    context.l10n.ownerWorkspace,
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  const SizedBox(height: 8),
-                  const Text('سجّل بحساب مفعّل للإدارة لمتابعة ChatFlex.'),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 8),
+                  Text(context.l10n.adminLoginIntro),
+                  SizedBox(height: 24),
                   TextFormField(
                     controller: _email,
                     textDirection: TextDirection.ltr,
                     keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.username],
-                    decoration: const InputDecoration(
-                      labelText: 'البريد الإلكتروني',
-                    ),
+                    autofillHints: [AutofillHints.username],
+                    decoration: InputDecoration(labelText: context.l10n.email),
                     validator: (v) => v != null && v.contains('@')
                         ? null
-                        : 'اكتب بريدًا صحيحًا',
+                        : context.l10n.invalidEmail,
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   TextFormField(
                     controller: _password,
                     textDirection: TextDirection.ltr,
                     obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: const InputDecoration(labelText: 'كلمة المرور'),
-                    validator: (v) =>
-                        v == null || v.isEmpty ? 'اكتب كلمة المرور' : null,
+                    autofillHints: [AutofillHints.password],
+                    decoration: InputDecoration(
+                      labelText: context.l10n.password,
+                    ),
+                    validator: (v) => v == null || v.isEmpty
+                        ? context.l10n.passwordRequired
+                        : null,
                   ),
                   if (_error != null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
-                        _error!,
+                        _error!(context.l10n),
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                         ),
                       ),
                     ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
                   FilledButton(
                     onPressed: _busy ? null : _login,
                     child: _busy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('دخول الإدارة'),
+                        : Text(context.l10n.adminLogin),
                   ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    'صلاحية الإدارة تُفعّل من السيرفر لحساب موجود.',
+                  SizedBox(height: 16),
+                  Text(
+                    context.l10n.adminAccessHint,
                     textAlign: TextAlign.center,
                   ),
                 ],

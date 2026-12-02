@@ -22,7 +22,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     super.initState();
     _animation = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 5),
+      duration: Duration(seconds: 5),
     )..repeat();
   }
 
@@ -36,11 +36,11 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final status = _muted
-        ? 'الصوت مكتوم · معاينة'
+        ? context.l10n.mutedPreview
         : switch (_state) {
-            _VoiceState.listening => 'نسمع فيك',
-            _VoiceState.thinking => 'نفكر معاك',
-            _VoiceState.speaking => 'نتكلم معاك',
+            _VoiceState.listening => context.l10n.listeningStatus,
+            _VoiceState.thinking => context.l10n.thinkingStatus,
+            _VoiceState.speaking => context.l10n.speakingStatus,
           };
     return Material(
       color: Colors.transparent,
@@ -65,7 +65,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
           ),
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+              padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
               child: Column(
                 children: [
                   Expanded(
@@ -76,12 +76,12 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                           width: 120,
                           height: 120,
                           child: Semantics(
-                            label: 'الأخطبوط المتحرك، $status، معاينة فقط',
+                            label: context.l10n.octopusSemantics(status),
                             image: true,
                             child: AnimatedBuilder(
                               animation: _animation,
                               builder: (context, _) => CustomPaint(
-                                size: const Size(200, 200),
+                                size: Size(200, 200),
                                 painter: _OrbPainter(
                                   MediaQuery.disableAnimationsOf(context)
                                       ? 0
@@ -97,10 +97,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 7,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                     decoration: BoxDecoration(
                       color: scheme.surface.withValues(alpha: .94),
                       borderRadius: BorderRadius.circular(24),
@@ -109,7 +106,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 240),
+                          duration: Duration(milliseconds: 240),
                           child: Text(
                             status,
                             key: ValueKey(status),
@@ -121,7 +118,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                           ),
                         ),
                         Text(
-                          'معاينة فقط · الصوت غير متصل',
+                          context.l10n.voicePreview,
                           style: TextStyle(
                             color: scheme.onSurfaceVariant,
                             fontSize: 11,
@@ -130,12 +127,9 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 8,
-                    ),
+                    padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                     decoration: BoxDecoration(
                       color: scheme.surface.withValues(alpha: .94),
                       borderRadius: BorderRadius.circular(32),
@@ -148,46 +142,48 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         PopupMenuButton<_VoiceState>(
-                          tooltip: 'حالات الحركة التجريبية',
+                          tooltip: context.l10n.animationStates,
                           initialValue: _state,
                           onSelected: (value) => setState(() => _state = value),
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: _VoiceState.listening,
-                              child: Text('استماع'),
+                              child: Text(context.l10n.listening),
                             ),
                             PopupMenuItem(
                               value: _VoiceState.thinking,
-                              child: Text('تفكير'),
+                              child: Text(context.l10n.thinking),
                             ),
                             PopupMenuItem(
                               value: _VoiceState.speaking,
-                              child: Text('كلام'),
+                              child: Text(context.l10n.speaking),
                             ),
                           ],
                           child: IgnorePointer(
                             child: _Control(
                               icon: Icons.graphic_eq_rounded,
-                              label: 'الحركة',
+                              label: context.l10n.motion,
                               color: scheme.surfaceContainerHighest,
                               foregroundColor: scheme.onSurface,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 20),
+                        SizedBox(width: 20),
                         _Control(
                           icon: _muted
                               ? Icons.mic_off_rounded
                               : Icons.mic_rounded,
-                          label: _muted ? 'إلغاء الكتم' : 'كتم',
+                          label: _muted
+                              ? context.l10n.unmute
+                              : context.l10n.mute,
                           color: scheme.surfaceContainerHighest,
                           foregroundColor: scheme.onSurface,
                           onPressed: () => setState(() => _muted = !_muted),
                         ),
-                        const SizedBox(width: 20),
+                        SizedBox(width: 20),
                         _Control(
                           icon: Icons.close_rounded,
-                          label: 'إغلاق',
+                          label: context.l10n.close,
                           color: scheme.onSurface,
                           foregroundColor: scheme.surface,
                           onPressed: () => Navigator.of(context).pop(),
@@ -313,23 +309,23 @@ class _OrbPainter extends CustomPainter {
     canvas.drawPath(
       head,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [Color(0xFFFFAD61), Color(0xFFF16622), Color(0xFFBD4C1E)],
-        ).createShader(const Rect.fromLTWH(60, 40, 80, 75)),
+        ).createShader(Rect.fromLTWH(60, 40, 80, 75)),
     );
     final gaze = state == _VoiceState.thinking && !muted
         ? math.sin(phase) * 3
         : 0.0;
     final blink = !muted && progress > .94 && progress < .97;
-    final eyes = Paint()..color = const Color(0xFF552418);
+    final eyes = Paint()..color = Color(0xFF552418);
     for (final x in [86.0, 114.0]) {
       if (blink) {
         canvas.drawRRect(
           RRect.fromRectAndRadius(
             Rect.fromCenter(center: Offset(x + gaze, 81), width: 7, height: 2),
-            const Radius.circular(2),
+            Radius.circular(2),
           ),
           eyes,
         );
@@ -340,7 +336,7 @@ class _OrbPainter extends CustomPainter {
     if (!muted && state == _VoiceState.speaking) {
       canvas.drawOval(
         Rect.fromCenter(
-          center: const Offset(100, 95),
+          center: Offset(100, 95),
           width: 6,
           height: 2 + 4 * (.5 + .5 * math.sin(motion * 2)),
         ),
@@ -379,7 +375,7 @@ class _Control extends StatelessWidget {
         style: IconButton.styleFrom(
           backgroundColor: color,
           foregroundColor: foregroundColor,
-          minimumSize: const Size(50, 50),
+          minimumSize: Size(50, 50),
         ),
         icon: Icon(icon),
       ),

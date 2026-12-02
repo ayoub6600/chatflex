@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+
 import 'dart:typed_data';
 import 'dart:math';
 
@@ -15,14 +17,25 @@ class InvoiceQuoteScreen extends StatefulWidget {
 }
 
 class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
-  final _prompt = TextEditingController(text: 'اشرح لي هذه الفاتورة');
+  final _prompt = TextEditingController();
+  bool _promptInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_promptInitialized) {
+      _prompt.text = context.l10n.invoicePrompt;
+      _promptInitialized = true;
+    }
+  }
+
   final _api = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
   Uint8List? _image;
   String? _filename;
   int? _quote;
   Map<String, dynamic>? _result;
   String? _requestKey;
-  String? _error;
+  String Function(ChatFlexLocalizations)? _error;
   bool _busy = false;
 
   @override
@@ -41,7 +54,7 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
       final length = await file.length();
       if (!mounted) return;
       if (length == null || length > 5 * 1024 * 1024) {
-        setState(() => _error = 'اختر صورة بحجم لا يتجاوز 5 ميغابايت.');
+        setState(() => _error = (l10n) => l10n.imageTooLarge);
         return;
       }
       final bytes = await file.readAsBytes();
@@ -55,7 +68,7 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
         _error = null;
       });
     } catch (_) {
-      if (mounted) setState(() => _error = 'تعذّر فتح الصورة. حاول مرة أخرى.');
+      if (mounted) setState(() => _error = (l10n) => l10n.imageOpenError);
     }
   }
 
@@ -87,10 +100,7 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
       if (mounted) setState(() => _result = result);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error =
-              'تعذّر تنفيذ التجربة. تحقق من الخادم أو الرصيد ثم أعد المحاولة.',
-        );
+        setState(() => _error = (l10n) => l10n.demoExecuteError);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -99,7 +109,7 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
 
   Future<void> _requestQuote() async {
     if (_image == null || _filename == null || _prompt.text.trim().isEmpty) {
-      setState(() => _error = 'اختر صورة واكتب سؤالك أولًا.');
+      setState(() => _error = (l10n) => l10n.imageQuestionRequired);
       return;
     }
     setState(() {
@@ -116,9 +126,7 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
       if (mounted) setState(() => _quote = units);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error = 'تعذّر الحصول على التقدير. تأكد من تشغيل الخادم المحلي وحاول مجددًا.',
-        );
+        setState(() => _error = (l10n) => l10n.quoteLoadError);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -127,36 +135,37 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('تجربة الفاتورة')),
+    appBar: AppBar(
+      title: Text(context.l10n.invoiceDemo),
+      actions: const [LanguageMenu()],
+    ),
     body: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560),
+        constraints: BoxConstraints(maxWidth: 560),
         child: ListView(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           children: [
             Text(
-              'ابدأ بصورة فاتورتك',
+              context.l10n.invoiceStart,
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'اختر صورة واكتب سؤالك لتحصل على تقدير تجريبي قبل التنفيذ.',
-            ),
-            const SizedBox(height: 20),
+            SizedBox(height: 8),
+            Text(context.l10n.invoiceIntro),
+            SizedBox(height: 20),
             OutlinedButton.icon(
               onPressed: _busy ? null : _chooseImage,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(_filename ?? 'اختار صورة'),
+              icon: Icon(Icons.add_photo_alternate_outlined),
+              label: Text(_filename ?? context.l10n.chooseImage),
             ),
             if (_image != null) ...[
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Image.memory(_image!, height: 180, fit: BoxFit.contain),
               ),
             ],
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             TextField(
               controller: _prompt,
               maxLines: 3,
@@ -166,56 +175,58 @@ class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
                 _result = null;
                 _requestKey = null;
               }),
-              decoration: const InputDecoration(labelText: 'شنو تبي تعرف؟'),
+              decoration: InputDecoration(
+                labelText: context.l10n.questionLabel,
+              ),
             ),
-            const SizedBox(height: 12),
+            SizedBox(height: 12),
             FilledButton(
               onPressed: _busy ? null : _requestQuote,
               child: _busy
-                  ? const SizedBox(
+                  ? SizedBox(
                       width: 22,
                       height: 22,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('احسب التقدير'),
+                  : Text(context.l10n.calculateEstimate),
             ),
             if (_error != null)
               Padding(
-                padding: const EdgeInsets.only(top: 16),
+                padding: EdgeInsets.only(top: 16),
                 child: Text(
-                  _error!,
+                  _error!(context.l10n),
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             if (_quote != null)
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'التقدير: $_quote وحدات تجريبية',
-                        style: const TextStyle(
+                        context.l10n.invoiceEstimate(_quote! as Object),
+                        style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 18,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'رصيد تجريبي فقط؛ التنفيذ لا يحلل الصورة فعليًا.',
-                      ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 8),
+                      Text(context.l10n.demoImageDisclaimer),
+                      SizedBox(height: 12),
                       if (_result == null)
                         FilledButton(
                           onPressed: _busy ? null : _execute,
-                          child: const Text('وافق ونفّذ التجربة'),
+                          child: Text(context.l10n.approveDemo),
                         ),
                       if (_result != null) ...[
-                        Text(_result!['result'] as String),
-                        const SizedBox(height: 8),
+                        Text(context.l10n.demoResult),
+                        SizedBox(height: 8),
                         Text(
-                          'الرصيد التجريبي المتبقي: ${_result!['balance_after']} وحدة',
+                          context.l10n.demoBalanceRemaining(
+                            _result!['balance_after'] as Object,
+                          ),
                         ),
                       ],
                     ],

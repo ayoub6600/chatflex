@@ -1,0 +1,1393 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'chatflex_localizations_ar.dart';
+import 'chatflex_localizations_en.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of ChatFlexLocalizations
+/// returned by `ChatFlexLocalizations.of(context)`.
+///
+/// Applications need to include `ChatFlexLocalizations.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/chatflex_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: ChatFlexLocalizations.localizationsDelegates,
+///   supportedLocales: ChatFlexLocalizations.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the ChatFlexLocalizations.supportedLocales
+/// property.
+abstract class ChatFlexLocalizations {
+  ChatFlexLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static ChatFlexLocalizations of(BuildContext context) {
+    return Localizations.of<ChatFlexLocalizations>(
+      context,
+      ChatFlexLocalizations,
+    )!;
+  }
+
+  static const LocalizationsDelegate<ChatFlexLocalizations> delegate =
+      _ChatFlexLocalizationsDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('ar'),
+    Locale('en'),
+  ];
+
+  /// No description provided for @preview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get preview;
+
+  /// No description provided for @overview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get overview;
+
+  /// No description provided for @operations.
+  ///
+  /// In en, this message translates to:
+  /// **'Operations'**
+  String get operations;
+
+  /// No description provided for @users.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get users;
+
+  /// No description provided for @models.
+  ///
+  /// In en, this message translates to:
+  /// **'Models'**
+  String get models;
+
+  /// No description provided for @plansUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans and usage'**
+  String get plansUsage;
+
+  /// No description provided for @agents.
+  ///
+  /// In en, this message translates to:
+  /// **'AI employees'**
+  String get agents;
+
+  /// No description provided for @settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settings;
+
+  /// No description provided for @adminWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin workspace'**
+  String get adminWorkspace;
+
+  /// No description provided for @administration.
+  ///
+  /// In en, this message translates to:
+  /// **'Administration'**
+  String get administration;
+
+  /// No description provided for @developmentEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Development environment'**
+  String get developmentEnvironment;
+
+  /// No description provided for @menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menu;
+
+  /// No description provided for @demo.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo'**
+  String get demo;
+
+  /// No description provided for @logout.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get logout;
+
+  /// No description provided for @dashboardWelcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to ChatFlex Admin'**
+  String get dashboardWelcome;
+
+  /// No description provided for @dashboardIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Monitor platform activity and operations in one place.'**
+  String get dashboardIntro;
+
+  /// No description provided for @accountsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Available when account reporting is connected'**
+  String get accountsPending;
+
+  /// No description provided for @conversations.
+  ///
+  /// In en, this message translates to:
+  /// **'Conversations'**
+  String get conversations;
+
+  /// No description provided for @conversationMetricsPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Available when conversation reporting is connected'**
+  String get conversationMetricsPending;
+
+  /// No description provided for @demoOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo operations'**
+  String get demoOperations;
+
+  /// No description provided for @liveLogBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'Live log below'**
+  String get liveLogBelow;
+
+  /// No description provided for @revenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get revenue;
+
+  /// No description provided for @paymentsDisconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments are not connected'**
+  String get paymentsDisconnected;
+
+  /// No description provided for @recentOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent operations'**
+  String get recentOperations;
+
+  /// No description provided for @localDemoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo data from the local server'**
+  String get localDemoData;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @operationsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load operations. Check that the local server is running.'**
+  String get operationsLoadError;
+
+  /// No description provided for @noDemoOperations.
+  ///
+  /// In en, this message translates to:
+  /// **'No demo operations yet.'**
+  String get noDemoOperations;
+
+  /// No description provided for @pageInDevelopment.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is in development.'**
+  String get pageInDevelopment;
+
+  /// No description provided for @serverModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Models available from the server'**
+  String get serverModels;
+
+  /// No description provided for @catalogReadOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Read only. Provider, key and plan management is not connected yet.'**
+  String get catalogReadOnly;
+
+  /// No description provided for @refreshCatalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh catalog'**
+  String get refreshCatalog;
+
+  /// No description provided for @modelsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load models. Check the server connection and try again.'**
+  String get modelsLoadError;
+
+  /// No description provided for @noModels.
+  ///
+  /// In en, this message translates to:
+  /// **'No models are configured yet.'**
+  String get noModels;
+
+  /// No description provided for @free.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get free;
+
+  /// No description provided for @unavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get unavailable;
+
+  /// No description provided for @providerDependent.
+  ///
+  /// In en, this message translates to:
+  /// **'Depends on provider'**
+  String get providerDependent;
+
+  /// No description provided for @adminLoginError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in. Check your credentials, account access and connection.'**
+  String get adminLoginError;
+
+  /// No description provided for @sessionLogoutError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not end the session. Check your connection and try again.'**
+  String get sessionLogoutError;
+
+  /// No description provided for @ownerWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner workspace'**
+  String get ownerWorkspace;
+
+  /// No description provided for @adminLoginIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with an administrator account to manage ChatFlex.'**
+  String get adminLoginIntro;
+
+  /// No description provided for @email.
+  ///
+  /// In en, this message translates to:
+  /// **'Email address'**
+  String get email;
+
+  /// No description provided for @invalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address'**
+  String get invalidEmail;
+
+  /// No description provided for @password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get password;
+
+  /// No description provided for @passwordRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password'**
+  String get passwordRequired;
+
+  /// No description provided for @adminLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Admin'**
+  String get adminLogin;
+
+  /// No description provided for @adminAccessHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin access is granted on the server to an existing account.'**
+  String get adminAccessHint;
+
+  /// No description provided for @invoicePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain this invoice'**
+  String get invoicePrompt;
+
+  /// No description provided for @imageTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image no larger than 5 MB.'**
+  String get imageTooLarge;
+
+  /// No description provided for @imageOpenError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the image. Try again.'**
+  String get imageOpenError;
+
+  /// No description provided for @demoExecuteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not run the demo. Check the server or balance and try again.'**
+  String get demoExecuteError;
+
+  /// No description provided for @imageQuestionRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image and enter your question first.'**
+  String get imageQuestionRequired;
+
+  /// No description provided for @quoteLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not get an estimate. Check that the local server is running and try again.'**
+  String get quoteLoadError;
+
+  /// No description provided for @invoiceDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice demo'**
+  String get invoiceDemo;
+
+  /// No description provided for @invoiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with your invoice image'**
+  String get invoiceStart;
+
+  /// No description provided for @invoiceIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image and ask a question to get a demo estimate before continuing.'**
+  String get invoiceIntro;
+
+  /// No description provided for @chooseImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an image'**
+  String get chooseImage;
+
+  /// No description provided for @questionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'What would you like to know?'**
+  String get questionLabel;
+
+  /// No description provided for @calculateEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate estimate'**
+  String get calculateEstimate;
+
+  /// No description provided for @demoImageDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo balance only. This operation does not analyze the image.'**
+  String get demoImageDisclaimer;
+
+  /// No description provided for @approveDemo.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve and run demo'**
+  String get approveDemo;
+
+  /// No description provided for @httpsRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in requires a secure HTTPS connection.'**
+  String get httpsRequired;
+
+  /// No description provided for @loginError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign in. Check your credentials or server connection and try again.'**
+  String get loginError;
+
+  /// No description provided for @firstStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Your first step'**
+  String get firstStep;
+
+  /// No description provided for @yourSpaceAwaits.
+  ///
+  /// In en, this message translates to:
+  /// **'Your space awaits'**
+  String get yourSpaceAwaits;
+
+  /// No description provided for @welcomeChatFlex.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to ChatFlex'**
+  String get welcomeChatFlex;
+
+  /// No description provided for @welcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back'**
+  String get welcomeBack;
+
+  /// No description provided for @registerIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an account and keep all your conversations in one place.'**
+  String get registerIntro;
+
+  /// No description provided for @loginIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in and pick up where you left off.'**
+  String get loginIntro;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @nameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your name'**
+  String get nameRequired;
+
+  /// No description provided for @passwordMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 12 characters'**
+  String get passwordMinimum;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// No description provided for @showPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// No description provided for @invalidPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your password'**
+  String get invalidPassword;
+
+  /// No description provided for @createAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get createAccount;
+
+  /// No description provided for @login.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get login;
+
+  /// No description provided for @alreadyHaveAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'I already have an account'**
+  String get alreadyHaveAccount;
+
+  /// No description provided for @newAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new account'**
+  String get newAccount;
+
+  /// No description provided for @otherMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Other ways to sign in'**
+  String get otherMethods;
+
+  /// No description provided for @googleSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google · Coming soon'**
+  String get googleSoon;
+
+  /// No description provided for @appleSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple · Coming soon'**
+  String get appleSoon;
+
+  /// No description provided for @deviceTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get deviceTheme;
+
+  /// No description provided for @deviceThemeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow your device settings'**
+  String get deviceThemeHint;
+
+  /// No description provided for @warmTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm'**
+  String get warmTheme;
+
+  /// No description provided for @warmThemeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm daylight colors'**
+  String get warmThemeHint;
+
+  /// No description provided for @darkTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get darkTheme;
+
+  /// No description provided for @carbonOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Carbon Orange'**
+  String get carbonOrange;
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @savedOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice is saved on this device.'**
+  String get savedOnDevice;
+
+  /// No description provided for @appearanceSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your appearance. Try again.'**
+  String get appearanceSaveError;
+
+  /// No description provided for @aiEmployee.
+  ///
+  /// In en, this message translates to:
+  /// **'AI employee'**
+  String get aiEmployee;
+
+  /// No description provided for @agentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an employee that learns your business'**
+  String get agentTitle;
+
+  /// No description provided for @agentIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Define its role, permissions, channels and when it needs your approval. This is a local preview; WhatsApp and phone calls are not connected.'**
+  String get agentIntro;
+
+  /// No description provided for @whatsappBusiness.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp Business'**
+  String get whatsappBusiness;
+
+  /// No description provided for @whatsappHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Send and reply only within templates and permissions you approve.'**
+  String get whatsappHint;
+
+  /// No description provided for @scheduling.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow-up and scheduling'**
+  String get scheduling;
+
+  /// No description provided for @schedulingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Track tasks and reminders, with quiet hours and an immediate stop control.'**
+  String get schedulingHint;
+
+  /// No description provided for @voiceCalls.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice calls'**
+  String get voiceCalls;
+
+  /// No description provided for @voiceCallsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Calls through an official telephony provider, with consent, disclosure and a complete audit log.'**
+  String get voiceCallsHint;
+
+  /// No description provided for @mcpTools.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP and desktop tools'**
+  String get mcpTools;
+
+  /// No description provided for @mcpToolsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to specific desktop tools without unrestricted access.'**
+  String get mcpToolsHint;
+
+  /// No description provided for @agentPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Implementation is planned after the first paid workflow.'**
+  String get agentPlanned;
+
+  /// No description provided for @createDemoAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a demo employee'**
+  String get createDemoAgent;
+
+  /// No description provided for @currentUtcWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Current week · UTC'**
+  String get currentUtcWeek;
+
+  /// No description provided for @yourUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Your usage'**
+  String get yourUsage;
+
+  /// No description provided for @refreshUsage.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh usage'**
+  String get refreshUsage;
+
+  /// No description provided for @usageIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved replies and token counts reported by the provider.'**
+  String get usageIntro;
+
+  /// No description provided for @usageSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to view your usage.'**
+  String get usageSignIn;
+
+  /// No description provided for @usageLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load usage. Check your connection and select Refresh.'**
+  String get usageLoadError;
+
+  /// No description provided for @usageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage data is unavailable'**
+  String get usageUnavailable;
+
+  /// No description provided for @weeklyReplies.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved replies this week'**
+  String get weeklyReplies;
+
+  /// No description provided for @notAvailableYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available yet'**
+  String get notAvailableYet;
+
+  /// No description provided for @providerTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider-reported tokens'**
+  String get providerTokens;
+
+  /// No description provided for @unavailableFeminine.
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get unavailableFeminine;
+
+  /// No description provided for @planLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan limit'**
+  String get planLimit;
+
+  /// No description provided for @plansPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans and payments'**
+  String get plansPayments;
+
+  /// No description provided for @paymentsPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'In development. Payments are not available yet.'**
+  String get paymentsPlanned;
+
+  /// No description provided for @searchConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'Search conversations'**
+  String get searchConversations;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search titles or words in messages'**
+  String get searchHint;
+
+  /// No description provided for @searchError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not search. Check your connection and try again.'**
+  String get searchError;
+
+  /// No description provided for @searchStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a word to search your saved conversations.'**
+  String get searchStart;
+
+  /// No description provided for @searchEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching conversations.'**
+  String get searchEmpty;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @mutedPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Muted · Preview'**
+  String get mutedPreview;
+
+  /// No description provided for @listeningStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to you'**
+  String get listeningStatus;
+
+  /// No description provided for @thinkingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking it through'**
+  String get thinkingStatus;
+
+  /// No description provided for @speakingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking to you'**
+  String get speakingStatus;
+
+  /// No description provided for @voicePreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview only · Voice is not connected'**
+  String get voicePreview;
+
+  /// No description provided for @animationStates.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview animation states'**
+  String get animationStates;
+
+  /// No description provided for @listening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening'**
+  String get listening;
+
+  /// No description provided for @thinking.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking'**
+  String get thinking;
+
+  /// No description provided for @speaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaking'**
+  String get speaking;
+
+  /// No description provided for @motion.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion'**
+  String get motion;
+
+  /// No description provided for @unmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get unmute;
+
+  /// No description provided for @mute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get mute;
+
+  /// No description provided for @updateLinkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the update link. Try again.'**
+  String get updateLinkError;
+
+  /// No description provided for @updateRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Update required'**
+  String get updateRequired;
+
+  /// No description provided for @updateIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ChatFlex to continue with the latest improvements.'**
+  String get updateIntro;
+
+  /// No description provided for @updateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Update app'**
+  String get updateApp;
+
+  /// No description provided for @updateLinkUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The update link is unavailable. Contact support.'**
+  String get updateLinkUnavailable;
+
+  /// No description provided for @checkAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get checkAgain;
+
+  /// No description provided for @webLoginPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'Web sign-in is in development. Use the mobile or desktop app for now.'**
+  String get webLoginPlanned;
+
+  /// No description provided for @localLogoutOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed out on this device, but the server session could not be revoked because of a connection issue.'**
+  String get localLogoutOnly;
+
+  /// No description provided for @logoutError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign out. Check your connection and try again.'**
+  String get logoutError;
+
+  /// No description provided for @guestMessagesUnsaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier guest messages were not saved. Start a new conversation to save future messages.'**
+  String get guestMessagesUnsaved;
+
+  /// No description provided for @sessionSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your session or load conversations. Try again.'**
+  String get sessionSaveError;
+
+  /// No description provided for @reopenConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Reopen the conversation to check the result.'**
+  String get reopenConversation;
+
+  /// No description provided for @conversationLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the conversation.'**
+  String get conversationLoadError;
+
+  /// No description provided for @previousMessagePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry the previous message or start a new conversation.'**
+  String get previousMessagePending;
+
+  /// No description provided for @guestPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a local preview. Sign in to save conversations. The live assistant is still being connected.'**
+  String get guestPreview;
+
+  /// No description provided for @preparingReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing a reply…'**
+  String get preparingReply;
+
+  /// No description provided for @calculatingEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculating a demo estimate…'**
+  String get calculatingEstimate;
+
+  /// No description provided for @quoteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not calculate the estimate. Check the server and try again.'**
+  String get quoteError;
+
+  /// No description provided for @historyRefreshError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your message was saved, but the conversation list could not be refreshed.'**
+  String get historyRefreshError;
+
+  /// No description provided for @replyRetrySafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not confirm the reply. You can safely retry.'**
+  String get replyRetrySafe;
+
+  /// No description provided for @requestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not complete the request. Start a new conversation to try again.'**
+  String get requestFailed;
+
+  /// No description provided for @invalidImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid image no larger than 5 MB.'**
+  String get invalidImage;
+
+  /// No description provided for @executeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not run the operation. Check the balance and server, then try again.'**
+  String get executeError;
+
+  /// No description provided for @addImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an image'**
+  String get addImage;
+
+  /// No description provided for @imageDemoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try uploading an image and estimating the cost'**
+  String get imageDemoHint;
+
+  /// No description provided for @file.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get file;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get comingSoon;
+
+  /// No description provided for @yourAiSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Your space for AI'**
+  String get yourAiSpace;
+
+  /// No description provided for @newConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'New conversation'**
+  String get newConversation;
+
+  /// No description provided for @searchSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to search your saved conversations.'**
+  String get searchSignIn;
+
+  /// No description provided for @noSavedConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved conversations yet.'**
+  String get noSavedConversations;
+
+  /// No description provided for @conversationPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Your conversations will appear here.'**
+  String get conversationPlaceholder;
+
+  /// No description provided for @signIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signIn;
+
+  /// No description provided for @saveConversations.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your conversations'**
+  String get saveConversations;
+
+  /// No description provided for @manageSession.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage session'**
+  String get manageSession;
+
+  /// No description provided for @usagePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage and plan'**
+  String get usagePlan;
+
+  /// No description provided for @inDevelopment.
+  ///
+  /// In en, this message translates to:
+  /// **'In development'**
+  String get inDevelopment;
+
+  /// No description provided for @usage.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get usage;
+
+  /// No description provided for @loadingConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading conversation'**
+  String get loadingConversation;
+
+  /// No description provided for @howCanWeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'How can we help?'**
+  String get howCanWeHelp;
+
+  /// No description provided for @chatIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell us what you need, in your own words.'**
+  String get chatIntro;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @removeImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove image'**
+  String get removeImage;
+
+  /// No description provided for @messagePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a message…'**
+  String get messagePlaceholder;
+
+  /// No description provided for @addAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add attachment'**
+  String get addAttachment;
+
+  /// No description provided for @automaticSelection.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic selection'**
+  String get automaticSelection;
+
+  /// No description provided for @modelSelectionPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Model selection will be available when the provider is connected.'**
+  String get modelSelectionPending;
+
+  /// No description provided for @autoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get autoModel;
+
+  /// No description provided for @voiceConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice conversation'**
+  String get voiceConversation;
+
+  /// No description provided for @send.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get send;
+
+  /// No description provided for @chatFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Live voice is in development · Check important answers'**
+  String get chatFooter;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @languageSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your language. Try again.'**
+  String get languageSaveError;
+
+  /// No description provided for @languageAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Language and appearance'**
+  String get languageAppearance;
+
+  /// No description provided for @modelLocalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Local model for developing and testing the user experience at no cost.'**
+  String get modelLocalDescription;
+
+  /// No description provided for @modelVoiceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo catalog entry for the live voice workflow.'**
+  String get modelVoiceDescription;
+
+  /// No description provided for @modelOpenAiDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Text model connected through the server.'**
+  String get modelOpenAiDescription;
+
+  /// No description provided for @modelFreeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Text preview with a free model. Availability and limits may change.'**
+  String get modelFreeDescription;
+
+  /// No description provided for @demoResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo result: the invoice image was received. Image analysis is not connected yet.'**
+  String get demoResult;
+
+  /// No description provided for @demoOperation.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo operation #{id}'**
+  String demoOperation(Object id);
+
+  /// No description provided for @balanceAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance after operation: {count} units'**
+  String balanceAfter(Object count);
+
+  /// No description provided for @unitsDeducted.
+  ///
+  /// In en, this message translates to:
+  /// **'−{count} units'**
+  String unitsDeducted(Object count);
+
+  /// No description provided for @invoiceEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimate: {count} demo units'**
+  String invoiceEstimate(Object count);
+
+  /// No description provided for @demoBalanceRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining demo balance: {count} units'**
+  String demoBalanceRemaining(Object count);
+
+  /// No description provided for @weeklyReplyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved replies this week: {count}'**
+  String weeklyReplyCount(Object count);
+
+  /// No description provided for @measuredRepliesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From {count} replies only. This is not a billing statement or a plan percentage.'**
+  String measuredRepliesHint(Object count);
+
+  /// No description provided for @inputTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Input: {count}'**
+  String inputTokens(Object count);
+
+  /// No description provided for @outputTokens.
+  ///
+  /// In en, this message translates to:
+  /// **'Output: {count}'**
+  String outputTokens(Object count);
+
+  /// No description provided for @octopusSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Animated octopus, {status}, preview only'**
+  String octopusSemantics(Object status);
+
+  /// No description provided for @logoutNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out · {name}'**
+  String logoutNamed(Object name);
+
+  /// No description provided for @accountNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Account · {name}'**
+  String accountNamed(Object name);
+
+  /// No description provided for @chatEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo estimate: {count} units. Approve to run the demo.'**
+  String chatEstimate(Object count);
+
+  /// No description provided for @demoResultBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'{result}\nDemo balance: {count} units'**
+  String demoResultBalance(Object result, Object count);
+}
+
+class _ChatFlexLocalizationsDelegate
+    extends LocalizationsDelegate<ChatFlexLocalizations> {
+  const _ChatFlexLocalizationsDelegate();
+
+  @override
+  Future<ChatFlexLocalizations> load(Locale locale) {
+    return SynchronousFuture<ChatFlexLocalizations>(
+      lookupChatFlexLocalizations(locale),
+    );
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['ar', 'en'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_ChatFlexLocalizationsDelegate old) => false;
+}
+
+ChatFlexLocalizations lookupChatFlexLocalizations(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'ar':
+      return ChatFlexLocalizationsAr();
+    case 'en':
+      return ChatFlexLocalizationsEn();
+  }
+
+  throw FlutterError(
+    'ChatFlexLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

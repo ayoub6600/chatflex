@@ -1,0 +1,699 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'chatflex_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Arabic (`ar`).
+class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
+  ChatFlexLocalizationsAr([String locale = 'ar']) : super(locale);
+
+  @override
+  String get preview => 'معاينة';
+
+  @override
+  String get overview => 'نظرة عامة';
+
+  @override
+  String get operations => 'العمليات';
+
+  @override
+  String get users => 'المستخدمون';
+
+  @override
+  String get models => 'الموديلات';
+
+  @override
+  String get plansUsage => 'الباقات والاستخدام';
+
+  @override
+  String get agents => 'الموظفون الذكيون';
+
+  @override
+  String get settings => 'الإعدادات';
+
+  @override
+  String get adminWorkspace => 'مساحة الإدارة';
+
+  @override
+  String get administration => 'الإدارة';
+
+  @override
+  String get developmentEnvironment => 'بيئة تجريبية';
+
+  @override
+  String get menu => 'القائمة';
+
+  @override
+  String get demo => 'تجريبي';
+
+  @override
+  String get logout => 'تسجيل الخروج';
+
+  @override
+  String get dashboardWelcome => 'أهلًا بك في لوحة ChatFlex';
+
+  @override
+  String get dashboardIntro => 'تابع نشاط المنصة وعملياتها من مكان واحد.';
+
+  @override
+  String get accountsPending => 'تتوفر بعد ربط الحسابات';
+
+  @override
+  String get conversations => 'المحادثات';
+
+  @override
+  String get conversationMetricsPending => 'تتوفر بعد حفظ المحادثات';
+
+  @override
+  String get demoOperations => 'العمليات التجريبية';
+
+  @override
+  String get liveLogBelow => 'السجل المباشر بالأسفل';
+
+  @override
+  String get revenue => 'الإيراد';
+
+  @override
+  String get paymentsDisconnected => 'الدفع غير متصل';
+
+  @override
+  String get recentOperations => 'العمليات الأخيرة';
+
+  @override
+  String get localDemoData => 'بيانات تجريبية من الخادم المحلي';
+
+  @override
+  String get refresh => 'تحديث';
+
+  @override
+  String get operationsLoadError =>
+      'تعذّر تحميل العمليات. تأكد من تشغيل الخادم المحلي.';
+
+  @override
+  String get noDemoOperations => 'لا توجد عمليات تجريبية بعد.';
+
+  @override
+  String get pageInDevelopment => 'هذه الصفحة قيد التطوير.';
+
+  @override
+  String get serverModels => 'الموديلات المتاحة من الخادم';
+
+  @override
+  String get catalogReadOnly =>
+      'عرض فقط؛ التحكم في المزوّدين والمفاتيح والباقات لم يُربط بعد.';
+
+  @override
+  String get refreshCatalog => 'تحديث القائمة';
+
+  @override
+  String get modelsLoadError =>
+      'تعذّر تحميل الموديلات. تحقق من اتصال الخادم ثم أعد المحاولة.';
+
+  @override
+  String get noModels => 'لا توجد موديلات مهيأة حاليًا.';
+
+  @override
+  String get free => 'مجاني';
+
+  @override
+  String get unavailable => 'غير متاح';
+
+  @override
+  String get providerDependent => 'حسب المزوّد';
+
+  @override
+  String get adminLoginError =>
+      'تعذّر الدخول. تحقق من البيانات وصلاحية الحساب والاتصال.';
+
+  @override
+  String get sessionLogoutError =>
+      'تعذّر إلغاء الجلسة. تحقق من الاتصال وحاول مجددًا.';
+
+  @override
+  String get ownerWorkspace => 'مساحة المالك';
+
+  @override
+  String get adminLoginIntro => 'سجّل بحساب مفعّل للإدارة لمتابعة ChatFlex.';
+
+  @override
+  String get email => 'البريد الإلكتروني';
+
+  @override
+  String get invalidEmail => 'اكتب بريدًا صحيحًا';
+
+  @override
+  String get password => 'كلمة المرور';
+
+  @override
+  String get passwordRequired => 'اكتب كلمة المرور';
+
+  @override
+  String get adminLogin => 'دخول الإدارة';
+
+  @override
+  String get adminAccessHint => 'صلاحية الإدارة تُفعّل من السيرفر لحساب موجود.';
+
+  @override
+  String get invoicePrompt => 'اشرح لي هذه الفاتورة';
+
+  @override
+  String get imageTooLarge => 'اختر صورة بحجم لا يتجاوز 5 ميغابايت.';
+
+  @override
+  String get imageOpenError => 'تعذّر فتح الصورة. حاول مرة أخرى.';
+
+  @override
+  String get demoExecuteError =>
+      'تعذّر تنفيذ التجربة. تحقق من الخادم أو الرصيد ثم أعد المحاولة.';
+
+  @override
+  String get imageQuestionRequired => 'اختر صورة واكتب سؤالك أولًا.';
+
+  @override
+  String get quoteLoadError =>
+      'تعذّر الحصول على التقدير. تأكد من تشغيل الخادم المحلي وحاول مجددًا.';
+
+  @override
+  String get invoiceDemo => 'تجربة الفاتورة';
+
+  @override
+  String get invoiceStart => 'ابدأ بصورة فاتورتك';
+
+  @override
+  String get invoiceIntro =>
+      'اختر صورة واكتب سؤالك لتحصل على تقدير تجريبي قبل التنفيذ.';
+
+  @override
+  String get chooseImage => 'اختار صورة';
+
+  @override
+  String get questionLabel => 'شنو تبي تعرف؟';
+
+  @override
+  String get calculateEstimate => 'احسب التقدير';
+
+  @override
+  String get demoImageDisclaimer =>
+      'رصيد تجريبي فقط؛ التنفيذ لا يحلل الصورة فعليًا.';
+
+  @override
+  String get approveDemo => 'وافق ونفّذ التجربة';
+
+  @override
+  String get httpsRequired => 'يتطلب تسجيل الدخول اتصال HTTPS آمنًا.';
+
+  @override
+  String get loginError =>
+      'تعذّر الدخول. تحقق من البيانات أو اتصال الخادم وحاول مجددًا.';
+
+  @override
+  String get firstStep => 'خطوتك الأولى';
+
+  @override
+  String get yourSpaceAwaits => 'مساحتك في انتظارك';
+
+  @override
+  String get welcomeChatFlex => 'أهلًا بك في ChatFlex';
+
+  @override
+  String get welcomeBack => 'أهلًا بعودتك';
+
+  @override
+  String get registerIntro => 'أنشئ حسابك وخلّ كل محادثاتك في مكان واحد.';
+
+  @override
+  String get loginIntro => 'سجّل دخولك وكمل من المكان اللي وقفت عنده.';
+
+  @override
+  String get name => 'الاسم';
+
+  @override
+  String get nameRequired => 'اكتب اسمك';
+
+  @override
+  String get passwordMinimum => '12 حرفًا على الأقل';
+
+  @override
+  String get hidePassword => 'إخفاء كلمة المرور';
+
+  @override
+  String get showPassword => 'إظهار كلمة المرور';
+
+  @override
+  String get invalidPassword => 'تحقق من كلمة المرور';
+
+  @override
+  String get createAccount => 'إنشاء حساب';
+
+  @override
+  String get login => 'دخول';
+
+  @override
+  String get alreadyHaveAccount => 'عندي حساب بالفعل';
+
+  @override
+  String get newAccount => 'إنشاء حساب جديد';
+
+  @override
+  String get otherMethods => 'طرق أخرى';
+
+  @override
+  String get googleSoon => 'المتابعة باستخدام Google · قريبًا';
+
+  @override
+  String get appleSoon => 'المتابعة باستخدام Apple · قريبًا';
+
+  @override
+  String get deviceTheme => 'حسب الجهاز';
+
+  @override
+  String get deviceThemeHint => 'يتبع إعدادات جهازك';
+
+  @override
+  String get warmTheme => 'دافئ';
+
+  @override
+  String get warmThemeHint => 'ألوان نهارية هادئة';
+
+  @override
+  String get darkTheme => 'ليلي';
+
+  @override
+  String get carbonOrange => 'كاربون أورنج';
+
+  @override
+  String get appearance => 'المظهر';
+
+  @override
+  String get savedOnDevice => 'يُحفظ اختيارك على هذا الجهاز.';
+
+  @override
+  String get appearanceSaveError => 'تعذّر حفظ المظهر. حاول مجددًا.';
+
+  @override
+  String get aiEmployee => 'الموظف الذكي';
+
+  @override
+  String get agentTitle => 'أنشئ موظفًا يتعلم شغلك';
+
+  @override
+  String get agentIntro =>
+      'تحدد دوره، الصلاحيات، القنوات، ومتى يحتاج موافقتك. هذه شاشة تخطيط محلية؛ لا يوجد اتصال فعلي بواتساب أو الهاتف.';
+
+  @override
+  String get whatsappBusiness => 'واتساب للأعمال';
+
+  @override
+  String get whatsappHint =>
+      'يرد ويرسل فقط ضمن القوالب والصلاحيات التي تعتمدها.';
+
+  @override
+  String get scheduling => 'متابعة وجدولة';
+
+  @override
+  String get schedulingHint =>
+      'يتابع المهام ويذكرك، مع ساعات هدوء وإيقاف فوري.';
+
+  @override
+  String get voiceCalls => 'مكالمات صوتية';
+
+  @override
+  String get voiceCallsHint =>
+      'اتصال عبر مزوّد Telephony رسمي، بموافقة وإفصاح وسجل كامل.';
+
+  @override
+  String get mcpTools => 'MCP وأدوات اللابتوب';
+
+  @override
+  String get mcpToolsHint =>
+      'يرتبط بأدوات محددة من تطبيق سطح المكتب دون صلاحية مفتوحة.';
+
+  @override
+  String get agentPlanned =>
+      'سيبدأ البناء الفعلي لهذه الميزة بعد المسار المدفوع الأول.';
+
+  @override
+  String get createDemoAgent => 'إنشاء موظف تجريبي';
+
+  @override
+  String get currentUtcWeek => 'الأسبوع الحالي بتوقيت UTC';
+
+  @override
+  String get yourUsage => 'استخدامك';
+
+  @override
+  String get refreshUsage => 'تحديث الاستخدام';
+
+  @override
+  String get usageIntro => 'عدد الردود المحفوظة، والتوكنات المتاحة من المزوّد.';
+
+  @override
+  String get usageSignIn => 'سجّل الدخول لعرض استخدامك.';
+
+  @override
+  String get usageLoadError =>
+      'تعذّر تحميل الاستخدام. تحقق من الاتصال واضغط تحديث.';
+
+  @override
+  String get usageUnavailable => 'بيانات الاستخدام غير متاحة';
+
+  @override
+  String get weeklyReplies => 'الردود المحفوظة هذا الأسبوع';
+
+  @override
+  String get notAvailableYet => 'غير متاح بعد';
+
+  @override
+  String get providerTokens => 'توكنات أبلغ عنها المزوّد';
+
+  @override
+  String get unavailableFeminine => 'غير متاحة';
+
+  @override
+  String get planLimit => 'حد الخطة';
+
+  @override
+  String get plansPayments => 'الباقات وطرق الدفع';
+
+  @override
+  String get paymentsPlanned => 'قيد التجهيز، لا توجد عمليات دفع متاحة الآن';
+
+  @override
+  String get searchConversations => 'البحث في المحادثات';
+
+  @override
+  String get searchHint => 'ابحث بعنوان أو كلمة في الرسائل';
+
+  @override
+  String get searchError => 'تعذّر البحث. تحقق من الاتصال وحاول مجددًا.';
+
+  @override
+  String get searchStart => 'اكتب كلمة للبحث في محادثاتك المحفوظة.';
+
+  @override
+  String get searchEmpty => 'لا توجد محادثات مطابقة.';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get mutedPreview => 'الصوت مكتوم · معاينة';
+
+  @override
+  String get listeningStatus => 'نسمع فيك';
+
+  @override
+  String get thinkingStatus => 'نفكر معاك';
+
+  @override
+  String get speakingStatus => 'نتكلم معاك';
+
+  @override
+  String get voicePreview => 'معاينة فقط · الصوت غير متصل';
+
+  @override
+  String get animationStates => 'حالات الحركة التجريبية';
+
+  @override
+  String get listening => 'استماع';
+
+  @override
+  String get thinking => 'تفكير';
+
+  @override
+  String get speaking => 'كلام';
+
+  @override
+  String get motion => 'الحركة';
+
+  @override
+  String get unmute => 'إلغاء الكتم';
+
+  @override
+  String get mute => 'كتم';
+
+  @override
+  String get updateLinkError => 'تعذّر فتح رابط التحديث. حاول مجددًا.';
+
+  @override
+  String get updateRequired => 'تحديث ضروري';
+
+  @override
+  String get updateIntro =>
+      'حدّث ChatFlex للمتابعة والاستفادة من أحدث التحسينات.';
+
+  @override
+  String get updateApp => 'تحديث التطبيق';
+
+  @override
+  String get updateLinkUnavailable =>
+      'رابط التحديث غير متاح حاليًا. تواصل مع الدعم.';
+
+  @override
+  String get checkAgain => 'تحقّق مجددًا';
+
+  @override
+  String get webLoginPlanned =>
+      'تسجيل الدخول للويب قيد التطوير؛ استخدم تطبيق الهاتف الآن.';
+
+  @override
+  String get localLogoutOnly =>
+      'خرجت من هذا الجهاز، لكن تعذّر إلغاء الجلسة على الخادم بسبب الاتصال.';
+
+  @override
+  String get logoutError => 'تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مجددًا.';
+
+  @override
+  String get guestMessagesUnsaved =>
+      'رسائل الضيف السابقة لم تُحفظ؛ ابدأ محادثة جديدة لحفظ الرسائل القادمة.';
+
+  @override
+  String get sessionSaveError =>
+      'تعذّر حفظ الجلسة أو تحميل المحادثات. حاول مجددًا.';
+
+  @override
+  String get reopenConversation => 'تحقّق من نتيجة الطلب بفتح المحادثة مجددًا.';
+
+  @override
+  String get conversationLoadError => 'تعذّر تحميل المحادثة.';
+
+  @override
+  String get previousMessagePending =>
+      'أعد محاولة الرسالة السابقة أو ابدأ محادثة جديدة.';
+
+  @override
+  String get guestPreview =>
+      'هذه معاينة محلية. سجّل الدخول لحفظ المحادثة؛ ربط المساعد الحقيقي قيد التطوير.';
+
+  @override
+  String get preparingReply => 'جاري تجهيز الرد...';
+
+  @override
+  String get calculatingEstimate => 'نحسب التقدير التجريبي...';
+
+  @override
+  String get quoteError => 'تعذّر حساب التقدير. تحقق من الخادم وأعد المحاولة.';
+
+  @override
+  String get historyRefreshError =>
+      'تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.';
+
+  @override
+  String get replyRetrySafe => 'تعذّر تأكيد الرد. يمكنك إعادة المحاولة بأمان.';
+
+  @override
+  String get requestFailed =>
+      'تعذّر إكمال الطلب. ابدأ محادثة جديدة للمحاولة من جديد.';
+
+  @override
+  String get invalidImage => 'اختر صورة صالحة بحجم لا يتجاوز 5 ميغابايت.';
+
+  @override
+  String get executeError =>
+      'تعذّر التنفيذ؛ تحقق من الرصيد والخادم ثم أعد المحاولة.';
+
+  @override
+  String get addImage => 'إضافة صورة';
+
+  @override
+  String get imageDemoHint => 'تجربة رفع صورة وتقدير التكلفة';
+
+  @override
+  String get file => 'ملف';
+
+  @override
+  String get comingSoon => 'قريبًا';
+
+  @override
+  String get yourAiSpace => 'مساحتك للذكاء';
+
+  @override
+  String get newConversation => 'محادثة جديدة';
+
+  @override
+  String get searchSignIn => 'سجّل الدخول للبحث في محادثاتك المحفوظة.';
+
+  @override
+  String get noSavedConversations => 'لا توجد محادثات محفوظة بعد.';
+
+  @override
+  String get conversationPlaceholder => 'محادثاتك ستظهر هنا.';
+
+  @override
+  String get signIn => 'تسجيل الدخول';
+
+  @override
+  String get saveConversations => 'احفظ محادثاتك';
+
+  @override
+  String get manageSession => 'إدارة الجلسة';
+
+  @override
+  String get usagePlan => 'الاستخدام والخطة';
+
+  @override
+  String get inDevelopment => 'قيد التجهيز';
+
+  @override
+  String get usage => 'الاستخدام';
+
+  @override
+  String get loadingConversation => 'جاري تحميل المحادثة';
+
+  @override
+  String get howCanWeHelp => 'كيف نقدر نساعدك؟';
+
+  @override
+  String get chatIntro => 'اكتب طلبك بطريقتك، وخلّينا نبدأ من هنا.';
+
+  @override
+  String get retry => 'إعادة المحاولة';
+
+  @override
+  String get removeImage => 'إزالة الصورة';
+
+  @override
+  String get messagePlaceholder => 'اكتب رسالتك...';
+
+  @override
+  String get addAttachment => 'إضافة مرفق';
+
+  @override
+  String get automaticSelection => 'اختيار تلقائي';
+
+  @override
+  String get modelSelectionPending => 'اختيار الموديل متاح عند ربط المزوّد.';
+
+  @override
+  String get autoModel => 'اختارلي';
+
+  @override
+  String get voiceConversation => 'المحادثة الصوتية';
+
+  @override
+  String get send => 'إرسال';
+
+  @override
+  String get chatFooter =>
+      'المحادثة الصوتية المباشرة قيد التطوير · راجع الإجابات المهمة';
+
+  @override
+  String get language => 'اللغة';
+
+  @override
+  String get languageSaveError => 'تعذّر حفظ اللغة. حاول مجددًا.';
+
+  @override
+  String get languageAppearance => 'اللغة والمظهر';
+
+  @override
+  String get modelLocalDescription =>
+      'نموذج محلي لتطوير الواجهة واختبار رحلة المستخدم بدون تكلفة.';
+
+  @override
+  String get modelVoiceDescription =>
+      'عنصر كتالوج تجريبي لمسار المحادثة الصوتية الفورية.';
+
+  @override
+  String get modelOpenAiDescription => 'نموذج نصي موصول عبر الخادم.';
+
+  @override
+  String get modelFreeDescription =>
+      'تجربة نصية بنموذج مجاني؛ التوفر والحدود يتغيران.';
+
+  @override
+  String get demoResult =>
+      'نتيجة تجريبية: تم استلام صورة الفاتورة. تحليل الصورة الفعلي غير متصل بعد.';
+
+  @override
+  String demoOperation(Object id) {
+    return 'عملية تجريبية #$id';
+  }
+
+  @override
+  String balanceAfter(Object count) {
+    return 'الرصيد بعد العملية: $count وحدة';
+  }
+
+  @override
+  String unitsDeducted(Object count) {
+    return '−$count وحدة';
+  }
+
+  @override
+  String invoiceEstimate(Object count) {
+    return 'التقدير: $count وحدات تجريبية';
+  }
+
+  @override
+  String demoBalanceRemaining(Object count) {
+    return 'الرصيد التجريبي المتبقي: $count وحدة';
+  }
+
+  @override
+  String weeklyReplyCount(Object count) {
+    return 'عدد الردود المحفوظة هذا الأسبوع: $count';
+  }
+
+  @override
+  String measuredRepliesHint(Object count) {
+    return 'من $count ردود فقط؛ ليست كشف فاتورة أو نسبة من خطة.';
+  }
+
+  @override
+  String inputTokens(Object count) {
+    return 'إدخال: $count';
+  }
+
+  @override
+  String outputTokens(Object count) {
+    return 'إخراج: $count';
+  }
+
+  @override
+  String octopusSemantics(Object status) {
+    return 'الأخطبوط المتحرك، $status، معاينة فقط';
+  }
+
+  @override
+  String logoutNamed(Object name) {
+    return 'تسجيل الخروج · $name';
+  }
+
+  @override
+  String accountNamed(Object name) {
+    return 'حساب $name';
+  }
+
+  @override
+  String chatEstimate(Object count) {
+    return 'التقدير التجريبي: $count وحدات. وافق لتجربة التنفيذ.';
+  }
+
+  @override
+  String demoResultBalance(Object result, Object count) {
+    return '$result\nالرصيد التجريبي: $count وحدة';
+  }
+}

@@ -68,7 +68,7 @@ class _AppUpdateGateState extends State<AppUpdateGate>
         build = parsed;
         policy = await _api
             .updatePolicy(platform!)
-            .timeout(const Duration(seconds: 8));
+            .timeout(Duration(seconds: 8));
       }
       final minimum = policy['min_build'];
       if (minimum is! int || minimum < 0) return;
@@ -100,9 +100,8 @@ class _AppUpdateGateState extends State<AppUpdateGate>
       if (await launchUrl(url, mode: LaunchMode.externalApplication)) return;
     } catch (_) {}
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذّر فتح رابط التحديث. حاول مجددًا.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.updateLinkError)));
     }
   }
 
@@ -112,42 +111,43 @@ class _AppUpdateGateState extends State<AppUpdateGate>
     return PopScope(
       canPop: false,
       child: Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          actions: const [LanguageMenu()],
+        ),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
+              constraints: BoxConstraints(maxWidth: 460),
               child: Padding(
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const ChatFlexMark(size: 64),
-                    const SizedBox(height: 24),
+                    ChatFlexMark(size: 64),
+                    SizedBox(height: 24),
                     Text(
-                      'تحديث ضروري',
+                      context.l10n.updateRequired,
                       style: Theme.of(context).textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'حدّث ChatFlex للمتابعة والاستفادة من أحدث التحسينات.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 12),
+                    Text(context.l10n.updateIntro, textAlign: TextAlign.center),
+                    SizedBox(height: 24),
                     if (_url != null)
                       FilledButton.icon(
                         onPressed: _openUpdate,
-                        icon: const Icon(Icons.system_update_alt),
-                        label: const Text('تحديث التطبيق'),
+                        icon: Icon(Icons.system_update_alt),
+                        label: Text(context.l10n.updateApp),
                       )
                     else
-                      const Text(
-                        'رابط التحديث غير متاح حاليًا. تواصل مع الدعم.',
+                      Text(
+                        context.l10n.updateLinkUnavailable,
                         textAlign: TextAlign.center,
                       ),
                     TextButton(
                       onPressed: _check,
-                      child: const Text('تحقّق مجددًا'),
+                      child: Text(context.l10n.checkAgain),
                     ),
                   ],
                 ),

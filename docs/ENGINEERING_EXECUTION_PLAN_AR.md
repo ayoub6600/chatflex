@@ -271,7 +271,7 @@ customer_quote = ceil(
 - Unit: التسعير، Money، Wallet، routing، state machines.
 - Integration: PostgreSQL، Redis، Storage، queues، webhooks.
 - Contract: كل موصل AI/Payment ضد fixtures رسمية.
-- Flutter Widget + Golden: RTL، نهار/ليل، أحجام صغيرة.
+- Flutter Widget + Golden: العربية RTL والإنجليزية LTR، نهار/ليل، أحجام صغيرة وتكبير النص. رسائل الواجهة في ARB مشتركة تحت `packages/design_system/lib/l10n`؛ إعادة التوليد بواسطة `flutter gen-l10n` داخل الحزمة، واختبار تكافؤ المفاتيح والـplaceholders. لا تُترجم بيانات المستخدم تلقائيًا عند تبديل لغة الواجهة.
 - E2E: الرحلات الثمانية الحرجة.
 - Failure injection: timeout، duplicate، unknown provider status، offline success.
 - Load: chat streaming، upload، queue lag، webhook bursts.

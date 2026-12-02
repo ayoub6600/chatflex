@@ -1,3 +1,5 @@
+import 'package:design_system/design_system.dart';
+
 import 'dart:async';
 
 import 'package:api_client/api_client.dart';
@@ -31,7 +33,7 @@ class _ConversationSearchState extends State<ConversationSearch> {
       _results = [];
     });
     if (query.isEmpty) return;
-    _debounce = Timer(const Duration(milliseconds: 350), () async {
+    _debounce = Timer(Duration(milliseconds: 350), () async {
       try {
         final results = await widget.api.conversations(query: query);
         if (!mounted || revision != _revision) return;
@@ -59,7 +61,7 @@ class _ConversationSearchState extends State<ConversationSearch> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('البحث في المحادثات'),
+      title: Text(context.l10n.searchConversations),
       content: SizedBox(
         width: 440,
         height:
@@ -73,28 +75,24 @@ class _ConversationSearchState extends State<ConversationSearch> {
               autofocus: true,
               maxLength: 120,
               onChanged: _change,
-              decoration: const InputDecoration(
-                labelText: 'ابحث بعنوان أو كلمة في الرسائل',
+              decoration: InputDecoration(
+                labelText: context.l10n.searchHint,
                 prefixIcon: Icon(Icons.search),
               ),
             ),
             Expanded(
               child: _loading
-                  ? const Center(child: CircularProgressIndicator())
+                  ? Center(child: CircularProgressIndicator())
                   : _failed
-                  ? const Center(
-                      child: Text('تعذّر البحث. تحقق من الاتصال وحاول مجددًا.'),
-                    )
+                  ? Center(child: Text(context.l10n.searchError))
                   : !_searched
-                  ? const Center(
-                      child: Text('اكتب كلمة للبحث في محادثاتك المحفوظة.'),
-                    )
+                  ? Center(child: Text(context.l10n.searchStart))
                   : _results.isEmpty
-                  ? const Center(child: Text('لا توجد محادثات مطابقة.'))
+                  ? Center(child: Text(context.l10n.searchEmpty))
                   : ListView.builder(
                       itemCount: _results.length,
                       itemBuilder: (context, index) => ListTile(
-                        leading: const Icon(Icons.chat_bubble_outline),
+                        leading: Icon(Icons.chat_bubble_outline),
                         title: Text(_results[index]['title'] as String),
                         onTap: () => Navigator.pop(
                           context,
@@ -109,7 +107,7 @@ class _ConversationSearchState extends State<ConversationSearch> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('إغلاق'),
+          child: Text(context.l10n.close),
         ),
       ],
     );

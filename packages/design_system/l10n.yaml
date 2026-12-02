@@ -1,0 +1,6 @@
+arb-dir: lib/l10n
+template-arb-file: chatflex_en.arb
+output-localization-file: chatflex_localizations.dart
+output-class: ChatFlexLocalizations
+nullable-getter: false
+format: true

@@ -1,0 +1,313 @@
+{
+  "@@locale": "ar",
+  "preview": "معاينة",
+  "overview": "نظرة عامة",
+  "operations": "العمليات",
+  "users": "المستخدمون",
+  "models": "الموديلات",
+  "plansUsage": "الباقات والاستخدام",
+  "agents": "الموظفون الذكيون",
+  "settings": "الإعدادات",
+  "adminWorkspace": "مساحة الإدارة",
+  "administration": "الإدارة",
+  "developmentEnvironment": "بيئة تجريبية",
+  "menu": "القائمة",
+  "demo": "تجريبي",
+  "logout": "تسجيل الخروج",
+  "dashboardWelcome": "أهلًا بك في لوحة ChatFlex",
+  "dashboardIntro": "تابع نشاط المنصة وعملياتها من مكان واحد.",
+  "accountsPending": "تتوفر بعد ربط الحسابات",
+  "conversations": "المحادثات",
+  "conversationMetricsPending": "تتوفر بعد حفظ المحادثات",
+  "demoOperations": "العمليات التجريبية",
+  "liveLogBelow": "السجل المباشر بالأسفل",
+  "revenue": "الإيراد",
+  "paymentsDisconnected": "الدفع غير متصل",
+  "recentOperations": "العمليات الأخيرة",
+  "localDemoData": "بيانات تجريبية من الخادم المحلي",
+  "refresh": "تحديث",
+  "operationsLoadError": "تعذّر تحميل العمليات. تأكد من تشغيل الخادم المحلي.",
+  "noDemoOperations": "لا توجد عمليات تجريبية بعد.",
+  "pageInDevelopment": "هذه الصفحة قيد التطوير.",
+  "serverModels": "الموديلات المتاحة من الخادم",
+  "catalogReadOnly": "عرض فقط؛ التحكم في المزوّدين والمفاتيح والباقات لم يُربط بعد.",
+  "refreshCatalog": "تحديث القائمة",
+  "modelsLoadError": "تعذّر تحميل الموديلات. تحقق من اتصال الخادم ثم أعد المحاولة.",
+  "noModels": "لا توجد موديلات مهيأة حاليًا.",
+  "free": "مجاني",
+  "unavailable": "غير متاح",
+  "providerDependent": "حسب المزوّد",
+  "adminLoginError": "تعذّر الدخول. تحقق من البيانات وصلاحية الحساب والاتصال.",
+  "sessionLogoutError": "تعذّر إلغاء الجلسة. تحقق من الاتصال وحاول مجددًا.",
+  "ownerWorkspace": "مساحة المالك",
+  "adminLoginIntro": "سجّل بحساب مفعّل للإدارة لمتابعة ChatFlex.",
+  "email": "البريد الإلكتروني",
+  "invalidEmail": "اكتب بريدًا صحيحًا",
+  "password": "كلمة المرور",
+  "passwordRequired": "اكتب كلمة المرور",
+  "adminLogin": "دخول الإدارة",
+  "adminAccessHint": "صلاحية الإدارة تُفعّل من السيرفر لحساب موجود.",
+  "invoicePrompt": "اشرح لي هذه الفاتورة",
+  "imageTooLarge": "اختر صورة بحجم لا يتجاوز 5 ميغابايت.",
+  "imageOpenError": "تعذّر فتح الصورة. حاول مرة أخرى.",
+  "demoExecuteError": "تعذّر تنفيذ التجربة. تحقق من الخادم أو الرصيد ثم أعد المحاولة.",
+  "imageQuestionRequired": "اختر صورة واكتب سؤالك أولًا.",
+  "quoteLoadError": "تعذّر الحصول على التقدير. تأكد من تشغيل الخادم المحلي وحاول مجددًا.",
+  "invoiceDemo": "تجربة الفاتورة",
+  "invoiceStart": "ابدأ بصورة فاتورتك",
+  "invoiceIntro": "اختر صورة واكتب سؤالك لتحصل على تقدير تجريبي قبل التنفيذ.",
+  "chooseImage": "اختار صورة",
+  "questionLabel": "شنو تبي تعرف؟",
+  "calculateEstimate": "احسب التقدير",
+  "demoImageDisclaimer": "رصيد تجريبي فقط؛ التنفيذ لا يحلل الصورة فعليًا.",
+  "approveDemo": "وافق ونفّذ التجربة",
+  "httpsRequired": "يتطلب تسجيل الدخول اتصال HTTPS آمنًا.",
+  "loginError": "تعذّر الدخول. تحقق من البيانات أو اتصال الخادم وحاول مجددًا.",
+  "firstStep": "خطوتك الأولى",
+  "yourSpaceAwaits": "مساحتك في انتظارك",
+  "welcomeChatFlex": "أهلًا بك في ChatFlex",
+  "welcomeBack": "أهلًا بعودتك",
+  "registerIntro": "أنشئ حسابك وخلّ كل محادثاتك في مكان واحد.",
+  "loginIntro": "سجّل دخولك وكمل من المكان اللي وقفت عنده.",
+  "name": "الاسم",
+  "nameRequired": "اكتب اسمك",
+  "passwordMinimum": "12 حرفًا على الأقل",
+  "hidePassword": "إخفاء كلمة المرور",
+  "showPassword": "إظهار كلمة المرور",
+  "invalidPassword": "تحقق من كلمة المرور",
+  "createAccount": "إنشاء حساب",
+  "login": "دخول",
+  "alreadyHaveAccount": "عندي حساب بالفعل",
+  "newAccount": "إنشاء حساب جديد",
+  "otherMethods": "طرق أخرى",
+  "googleSoon": "المتابعة باستخدام Google · قريبًا",
+  "appleSoon": "المتابعة باستخدام Apple · قريبًا",
+  "deviceTheme": "حسب الجهاز",
+  "deviceThemeHint": "يتبع إعدادات جهازك",
+  "warmTheme": "دافئ",
+  "warmThemeHint": "ألوان نهارية هادئة",
+  "darkTheme": "ليلي",
+  "carbonOrange": "كاربون أورنج",
+  "appearance": "المظهر",
+  "savedOnDevice": "يُحفظ اختيارك على هذا الجهاز.",
+  "appearanceSaveError": "تعذّر حفظ المظهر. حاول مجددًا.",
+  "aiEmployee": "الموظف الذكي",
+  "agentTitle": "أنشئ موظفًا يتعلم شغلك",
+  "agentIntro": "تحدد دوره، الصلاحيات، القنوات، ومتى يحتاج موافقتك. هذه شاشة تخطيط محلية؛ لا يوجد اتصال فعلي بواتساب أو الهاتف.",
+  "whatsappBusiness": "واتساب للأعمال",
+  "whatsappHint": "يرد ويرسل فقط ضمن القوالب والصلاحيات التي تعتمدها.",
+  "scheduling": "متابعة وجدولة",
+  "schedulingHint": "يتابع المهام ويذكرك، مع ساعات هدوء وإيقاف فوري.",
+  "voiceCalls": "مكالمات صوتية",
+  "voiceCallsHint": "اتصال عبر مزوّد Telephony رسمي، بموافقة وإفصاح وسجل كامل.",
+  "mcpTools": "MCP وأدوات اللابتوب",
+  "mcpToolsHint": "يرتبط بأدوات محددة من تطبيق سطح المكتب دون صلاحية مفتوحة.",
+  "agentPlanned": "سيبدأ البناء الفعلي لهذه الميزة بعد المسار المدفوع الأول.",
+  "createDemoAgent": "إنشاء موظف تجريبي",
+  "currentUtcWeek": "الأسبوع الحالي بتوقيت UTC",
+  "yourUsage": "استخدامك",
+  "refreshUsage": "تحديث الاستخدام",
+  "usageIntro": "عدد الردود المحفوظة، والتوكنات المتاحة من المزوّد.",
+  "usageSignIn": "سجّل الدخول لعرض استخدامك.",
+  "usageLoadError": "تعذّر تحميل الاستخدام. تحقق من الاتصال واضغط تحديث.",
+  "usageUnavailable": "بيانات الاستخدام غير متاحة",
+  "weeklyReplies": "الردود المحفوظة هذا الأسبوع",
+  "notAvailableYet": "غير متاح بعد",
+  "providerTokens": "توكنات أبلغ عنها المزوّد",
+  "unavailableFeminine": "غير متاحة",
+  "planLimit": "حد الخطة",
+  "plansPayments": "الباقات وطرق الدفع",
+  "paymentsPlanned": "قيد التجهيز، لا توجد عمليات دفع متاحة الآن",
+  "searchConversations": "البحث في المحادثات",
+  "searchHint": "ابحث بعنوان أو كلمة في الرسائل",
+  "searchError": "تعذّر البحث. تحقق من الاتصال وحاول مجددًا.",
+  "searchStart": "اكتب كلمة للبحث في محادثاتك المحفوظة.",
+  "searchEmpty": "لا توجد محادثات مطابقة.",
+  "close": "إغلاق",
+  "mutedPreview": "الصوت مكتوم · معاينة",
+  "listeningStatus": "نسمع فيك",
+  "thinkingStatus": "نفكر معاك",
+  "speakingStatus": "نتكلم معاك",
+  "voicePreview": "معاينة فقط · الصوت غير متصل",
+  "animationStates": "حالات الحركة التجريبية",
+  "listening": "استماع",
+  "thinking": "تفكير",
+  "speaking": "كلام",
+  "motion": "الحركة",
+  "unmute": "إلغاء الكتم",
+  "mute": "كتم",
+  "updateLinkError": "تعذّر فتح رابط التحديث. حاول مجددًا.",
+  "updateRequired": "تحديث ضروري",
+  "updateIntro": "حدّث ChatFlex للمتابعة والاستفادة من أحدث التحسينات.",
+  "updateApp": "تحديث التطبيق",
+  "updateLinkUnavailable": "رابط التحديث غير متاح حاليًا. تواصل مع الدعم.",
+  "checkAgain": "تحقّق مجددًا",
+  "webLoginPlanned": "تسجيل الدخول للويب قيد التطوير؛ استخدم تطبيق الهاتف الآن.",
+  "localLogoutOnly": "خرجت من هذا الجهاز، لكن تعذّر إلغاء الجلسة على الخادم بسبب الاتصال.",
+  "logoutError": "تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مجددًا.",
+  "guestMessagesUnsaved": "رسائل الضيف السابقة لم تُحفظ؛ ابدأ محادثة جديدة لحفظ الرسائل القادمة.",
+  "sessionSaveError": "تعذّر حفظ الجلسة أو تحميل المحادثات. حاول مجددًا.",
+  "reopenConversation": "تحقّق من نتيجة الطلب بفتح المحادثة مجددًا.",
+  "conversationLoadError": "تعذّر تحميل المحادثة.",
+  "previousMessagePending": "أعد محاولة الرسالة السابقة أو ابدأ محادثة جديدة.",
+  "guestPreview": "هذه معاينة محلية. سجّل الدخول لحفظ المحادثة؛ ربط المساعد الحقيقي قيد التطوير.",
+  "preparingReply": "جاري تجهيز الرد...",
+  "calculatingEstimate": "نحسب التقدير التجريبي...",
+  "quoteError": "تعذّر حساب التقدير. تحقق من الخادم وأعد المحاولة.",
+  "historyRefreshError": "تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.",
+  "replyRetrySafe": "تعذّر تأكيد الرد. يمكنك إعادة المحاولة بأمان.",
+  "requestFailed": "تعذّر إكمال الطلب. ابدأ محادثة جديدة للمحاولة من جديد.",
+  "invalidImage": "اختر صورة صالحة بحجم لا يتجاوز 5 ميغابايت.",
+  "executeError": "تعذّر التنفيذ؛ تحقق من الرصيد والخادم ثم أعد المحاولة.",
+  "addImage": "إضافة صورة",
+  "imageDemoHint": "تجربة رفع صورة وتقدير التكلفة",
+  "file": "ملف",
+  "comingSoon": "قريبًا",
+  "yourAiSpace": "مساحتك للذكاء",
+  "newConversation": "محادثة جديدة",
+  "searchSignIn": "سجّل الدخول للبحث في محادثاتك المحفوظة.",
+  "noSavedConversations": "لا توجد محادثات محفوظة بعد.",
+  "conversationPlaceholder": "محادثاتك ستظهر هنا.",
+  "signIn": "تسجيل الدخول",
+  "saveConversations": "احفظ محادثاتك",
+  "manageSession": "إدارة الجلسة",
+  "usagePlan": "الاستخدام والخطة",
+  "inDevelopment": "قيد التجهيز",
+  "usage": "الاستخدام",
+  "loadingConversation": "جاري تحميل المحادثة",
+  "howCanWeHelp": "كيف نقدر نساعدك؟",
+  "chatIntro": "اكتب طلبك بطريقتك، وخلّينا نبدأ من هنا.",
+  "retry": "إعادة المحاولة",
+  "removeImage": "إزالة الصورة",
+  "messagePlaceholder": "اكتب رسالتك...",
+  "addAttachment": "إضافة مرفق",
+  "automaticSelection": "اختيار تلقائي",
+  "modelSelectionPending": "اختيار الموديل متاح عند ربط المزوّد.",
+  "autoModel": "اختارلي",
+  "voiceConversation": "المحادثة الصوتية",
+  "send": "إرسال",
+  "chatFooter": "المحادثة الصوتية المباشرة قيد التطوير · راجع الإجابات المهمة",
+  "language": "اللغة",
+  "languageSaveError": "تعذّر حفظ اللغة. حاول مجددًا.",
+  "languageAppearance": "اللغة والمظهر",
+  "modelLocalDescription": "نموذج محلي لتطوير الواجهة واختبار رحلة المستخدم بدون تكلفة.",
+  "modelVoiceDescription": "عنصر كتالوج تجريبي لمسار المحادثة الصوتية الفورية.",
+  "modelOpenAiDescription": "نموذج نصي موصول عبر الخادم.",
+  "modelFreeDescription": "تجربة نصية بنموذج مجاني؛ التوفر والحدود يتغيران.",
+  "demoResult": "نتيجة تجريبية: تم استلام صورة الفاتورة. تحليل الصورة الفعلي غير متصل بعد.",
+  "demoOperation": "عملية تجريبية #{id}",
+  "@demoOperation": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "balanceAfter": "الرصيد بعد العملية: {count} وحدة",
+  "@balanceAfter": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitsDeducted": "−{count} وحدة",
+  "@unitsDeducted": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "invoiceEstimate": "التقدير: {count} وحدات تجريبية",
+  "@invoiceEstimate": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "demoBalanceRemaining": "الرصيد التجريبي المتبقي: {count} وحدة",
+  "@demoBalanceRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "weeklyReplyCount": "عدد الردود المحفوظة هذا الأسبوع: {count}",
+  "@weeklyReplyCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "measuredRepliesHint": "من {count} ردود فقط؛ ليست كشف فاتورة أو نسبة من خطة.",
+  "@measuredRepliesHint": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "inputTokens": "إدخال: {count}",
+  "@inputTokens": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "outputTokens": "إخراج: {count}",
+  "@outputTokens": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "octopusSemantics": "الأخطبوط المتحرك، {status}، معاينة فقط",
+  "@octopusSemantics": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "logoutNamed": "تسجيل الخروج · {name}",
+  "@logoutNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "accountNamed": "حساب {name}",
+  "@accountNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatEstimate": "التقدير التجريبي: {count} وحدات. وافق لتجربة التنفيذ.",
+  "@chatEstimate": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "demoResultBalance": "{result}\nالرصيد التجريبي: {count} وحدة",
+  "@demoResultBalance": {
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  }
+}

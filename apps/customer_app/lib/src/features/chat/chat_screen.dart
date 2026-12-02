@@ -32,6 +32,16 @@ class _PendingText {
   bool canRetry = false;
 }
 
+/// Keep server content verbatim while interface notices follow language changes.
+class _Reply {
+  const _Reply.server(this.content) : notice = null;
+  const _Reply.notice(this.notice) : content = null;
+  final String? content;
+  final String Function(ChatFlexLocalizations)? notice;
+
+  String resolve(ChatFlexLocalizations l10n) => content ?? notice!(l10n);
+}
+
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, this.api});
 
@@ -45,8 +55,8 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _messages = <String>[];
-  final _answers = <String>[];
-  final _storage = const FlutterSecureStorage(
+  final _answers = <_Reply>[];
+  final _storage = FlutterSecureStorage(
     mOptions: MacOsOptions(usesDataProtectionKeychain: false),
   );
   Map<String, dynamic>? _user;
@@ -93,13 +103,8 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _openAccount() async {
     if (kIsWeb) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'تسجيل الدخول للويب قيد التطوير؛ استخدم تطبيق الهاتف الآن.',
-          ),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.webLoginPlanned)));
       return;
     }
     if (_user != null) {
@@ -107,8 +112,8 @@ class _ChatScreenState extends State<ChatScreen> {
         context: context,
         builder: (sheetContext) => SafeArea(
           child: ListTile(
-            leading: const Icon(Icons.logout),
-            title: Text('تسجيل الخروج · ${_user!['name']}'),
+            leading: Icon(Icons.logout),
+            title: Text(context.l10n.logoutNamed(_user!['name'] as Object)),
             onTap: () async {
               Navigator.pop(sheetContext);
               var revoked = true;
@@ -128,22 +133,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   });
                   if (!revoked) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'خرجت من هذا الجهاز، لكن تعذّر إلغاء الجلسة على الخادم بسبب الاتصال.',
-                        ),
-                      ),
+                      SnackBar(content: Text(context.l10n.localLogoutOnly)),
                     );
                   }
                 }
               } catch (_) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مجددًا.',
-                      ),
-                    ),
+                    SnackBar(content: Text(context.l10n.logoutError)),
                   );
                 }
               }
@@ -169,11 +166,7 @@ class _ChatScreenState extends State<ChatScreen> {
         });
         if (_messages.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'رسائل الضيف السابقة لم تُحفظ؛ ابدأ محادثة جديدة لحفظ الرسائل القادمة.',
-              ),
-            ),
+            SnackBar(content: Text(context.l10n.guestMessagesUnsaved)),
           );
         }
       }
@@ -186,11 +179,9 @@ class _ChatScreenState extends State<ChatScreen> {
       } catch (_) {}
       _api.setToken(null);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر حفظ الجلسة أو تحميل المحادثات. حاول مجددًا.'),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.sessionSaveError)));
       }
     }
   }
@@ -199,7 +190,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final generation = ++_generation;
     setState(() {
       if (_awaitingReply && _answers.isNotEmpty) {
-        _answers.last = 'تحقّق من نتيجة الطلب بفتح المحادثة مجددًا.';
+        _answers.last = _Reply.notice((l10n) => l10n.reopenConversation);
       }
       _busy = false;
       _awaitingReply = false;
@@ -220,15 +211,15 @@ class _ChatScreenState extends State<ChatScreen> {
         _answers.clear();
         for (var i = 0; i + 1 < messages.length; i += 2) {
           _messages.add(messages[i]['content'] as String);
-          _answers.add(messages[i + 1]['content'] as String);
+          _answers.add(_Reply.server(messages[i + 1]['content'] as String));
         }
       });
     } catch (_) {
       if (mounted && generation == _generation) {
         setState(() => _loadingConversation = false);
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('تعذّر تحميل المحادثة.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.conversationLoadError)),
+        );
       }
     }
   }
@@ -244,23 +235,22 @@ class _ChatScreenState extends State<ChatScreen> {
     if (value.isEmpty || _busy || _loadingConversation) return;
     if (_pendingText != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('أعد محاولة الرسالة السابقة أو ابدأ محادثة جديدة.'),
-        ),
+        SnackBar(content: Text(context.l10n.previousMessagePending)),
       );
       return;
     }
     final image = _image;
     final filename = _filename;
     final generation = _generation;
+    final guest = _user == null;
     setState(() {
       _messages.add(value);
       _answers.add(
-        image == null
-            ? (_user == null
-                  ? 'هذه معاينة محلية. سجّل الدخول لحفظ المحادثة؛ ربط المساعد الحقيقي قيد التطوير.'
-                  : 'جاري تجهيز الرد...')
-            : 'نحسب التقدير التجريبي...',
+        _Reply.notice(
+          (l10n) => image == null
+              ? (guest ? l10n.guestPreview : l10n.preparingReply)
+              : l10n.calculatingEstimate,
+        ),
       );
       _image = null;
       _filename = null;
@@ -296,8 +286,7 @@ class _ChatScreenState extends State<ChatScreen> {
         return;
       }
       setState(() {
-        _answers[position] =
-            'التقدير التجريبي: $quote وحدات. وافق لتجربة التنفيذ.';
+        _answers[position] = _Reply.notice((l10n) => l10n.chatEstimate(quote));
         _quotedImage = image;
         _quotedFilename = filename;
         _quotedPrompt = value;
@@ -305,8 +294,7 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (_) {
       if (mounted && generation == _generation && position < _answers.length) {
         setState(
-          () => _answers[position] =
-              'تعذّر حساب التقدير. تحقق من الخادم وأعد المحاولة.',
+          () => _answers[position] = _Reply.notice((l10n) => l10n.quoteError),
         );
       }
     } finally {
@@ -323,7 +311,9 @@ class _ChatScreenState extends State<ChatScreen> {
         pending.canRetry = false;
         _busy = true;
         _awaitingReply = true;
-        _answers[pending.position] = 'جاري تجهيز الرد...';
+        _answers[pending.position] = _Reply.notice(
+          (l10n) => l10n.preparingReply,
+        );
       });
     }
     try {
@@ -343,7 +333,9 @@ class _ChatScreenState extends State<ChatScreen> {
       );
       if (!mounted || generation != _generation) return;
       setState(() {
-        _answers[pending.position] = result.last['content'] as String;
+        _answers[pending.position] = _Reply.server(
+          result.last['content'] as String,
+        );
         _pendingText = null;
         _awaitingReply = false;
       });
@@ -355,9 +347,7 @@ class _ChatScreenState extends State<ChatScreen> {
       } catch (_) {
         if (mounted && generation == _generation) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.'),
-            ),
+            SnackBar(content: Text(context.l10n.historyRefreshError)),
           );
         }
       }
@@ -377,9 +367,9 @@ class _ChatScreenState extends State<ChatScreen> {
             (status >= 500 && !providerFailed);
         setState(() {
           pending.canRetry = retryable;
-          _answers[pending.position] = retryable
-              ? 'تعذّر تأكيد الرد. يمكنك إعادة المحاولة بأمان.'
-              : 'تعذّر إكمال الطلب. ابدأ محادثة جديدة للمحاولة من جديد.';
+          _answers[pending.position] = _Reply.notice(
+            (l10n) => retryable ? l10n.replyRetrySafe : l10n.requestFailed,
+          );
           if (!retryable) _pendingText = null;
         });
       }
@@ -412,11 +402,8 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     } catch (_) {
       if (mounted && generation == _generation) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('اختر صورة صالحة بحجم لا يتجاوز 5 ميغابايت.'),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.invalidImage)));
       }
     }
   }
@@ -445,20 +432,19 @@ class _ChatScreenState extends State<ChatScreen> {
       );
       if (mounted && generation == _generation && position < _answers.length) {
         setState(() {
-          _answers[position] =
-              '${result['result']}\nالرصيد التجريبي: ${result['balance_after']} وحدة';
+          _answers[position] = _Reply.notice(
+            (l10n) => l10n.demoResultBalance(
+              l10n.demoResult,
+              result['balance_after'] as Object,
+            ),
+          );
           _quotedImage = null;
         });
       }
     } catch (_) {
       if (mounted && generation == _generation) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'تعذّر التنفيذ؛ تحقق من الرصيد والخادم ثم أعد المحاولة.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.executeError)));
       }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
@@ -502,7 +488,7 @@ class _ChatScreenState extends State<ChatScreen> {
       showDragHandle: true,
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => ClipRRect(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
           child: Material(
@@ -510,23 +496,23 @@ class _ChatScreenState extends State<ChatScreen> {
                 .withValues(alpha: .88),
             child: SafeArea(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                padding: EdgeInsets.fromLTRB(16, 0, 16, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.image_outlined),
-                      title: const Text('إضافة صورة'),
-                      subtitle: const Text('تجربة رفع صورة وتقدير التكلفة'),
+                      leading: Icon(Icons.image_outlined),
+                      title: Text(context.l10n.addImage),
+                      subtitle: Text(context.l10n.imageDemoHint),
                       onTap: () {
                         Navigator.pop(sheetContext);
                         _pickImage();
                       },
                     ),
-                    const ListTile(
+                    ListTile(
                       leading: Icon(Icons.attach_file),
-                      title: Text('ملف'),
-                      subtitle: Text('قريبًا'),
+                      title: Text(context.l10n.file),
+                      subtitle: Text(context.l10n.comingSoon),
                     ),
                   ],
                 ),
@@ -550,35 +536,31 @@ class _ChatScreenState extends State<ChatScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              const ListTile(
+              ListTile(
                 leading: ChatFlexMark(size: 42),
                 title: Text(
                   'ChatFlex',
                   style: TextStyle(fontWeight: FontWeight.w800),
                 ),
-                subtitle: Text('مساحتك للذكاء'),
+                subtitle: Text(context.l10n.yourAiSpace),
               ),
-              const Divider(),
+              Divider(),
               ListTile(
-                leading: const Icon(Icons.edit_square),
-                title: const Text('محادثة جديدة'),
+                leading: Icon(Icons.edit_square),
+                title: Text(context.l10n.newConversation),
                 onTap: () {
                   _newChat();
                   closeDrawer();
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.search),
-                title: const Text('البحث في المحادثات'),
+                leading: Icon(Icons.search),
+                title: Text(context.l10n.searchConversations),
                 onTap: () async {
                   closeDrawer();
                   if (_user == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'سجّل الدخول للبحث في محادثاتك المحفوظة.',
-                        ),
-                      ),
+                      SnackBar(content: Text(context.l10n.searchSignIn)),
                     );
                     return;
                   }
@@ -589,12 +571,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (id != null && mounted) await _loadConversation(id);
                 },
               ),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
                 child: Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: Text(
-                    'المحادثات',
+                    context.l10n.conversations,
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
                 ),
@@ -602,14 +584,14 @@ class _ChatScreenState extends State<ChatScreen> {
               Expanded(
                 child: _user != null
                     ? (_history.isEmpty
-                          ? const Padding(
+                          ? Padding(
                               padding: EdgeInsets.all(16),
-                              child: Text('لا توجد محادثات محفوظة بعد.'),
+                              child: Text(context.l10n.noSavedConversations),
                             )
                           : ListView.builder(
                               itemCount: _history.length,
                               itemBuilder: (context, index) => ListTile(
-                                leading: const Icon(Icons.chat_bubble_outline),
+                                leading: Icon(Icons.chat_bubble_outline),
                                 title: Text(
                                   _history[index]['title'] as String,
                                   maxLines: 1,
@@ -623,12 +605,12 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ))
                     : _messages.isEmpty
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(16),
-                        child: Text('محادثاتك ستظهر هنا.'),
+                        child: Text(context.l10n.conversationPlaceholder),
                       )
                     : ListTile(
-                        leading: const Icon(Icons.chat_bubble_outline),
+                        leading: Icon(Icons.chat_bubble_outline),
                         title: Text(
                           _messages.first,
                           maxLines: 1,
@@ -638,12 +620,16 @@ class _ChatScreenState extends State<ChatScreen> {
                       ),
               ),
               ListTile(
-                leading: const Icon(Icons.person_outline),
+                leading: Icon(Icons.person_outline),
                 title: Text(
-                  _user == null ? 'تسجيل الدخول' : 'حساب ${_user!['name']}',
+                  _user == null
+                      ? context.l10n.signIn
+                      : context.l10n.accountNamed(_user!['name'] as Object),
                 ),
                 subtitle: Text(
-                  _user == null ? 'احفظ محادثاتك' : 'إدارة الجلسة',
+                  _user == null
+                      ? context.l10n.saveConversations
+                      : context.l10n.manageSession,
                 ),
                 onTap: () {
                   closeDrawer();
@@ -651,32 +637,32 @@ class _ChatScreenState extends State<ChatScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.donut_small_rounded),
-                title: const Text('الاستخدام والخطة'),
+                leading: Icon(Icons.donut_small_rounded),
+                title: Text(context.l10n.usagePlan),
                 onTap: () {
                   closeDrawer();
                   _usage();
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.credit_card_outlined),
-                title: const Text('الباقات وطرق الدفع'),
-                subtitle: const Text('قيد التجهيز'),
+                leading: Icon(Icons.credit_card_outlined),
+                title: Text(context.l10n.plansPayments),
+                subtitle: Text(context.l10n.inDevelopment),
                 onTap: () {
                   closeDrawer();
                   _usage();
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.settings_outlined),
-                title: const Text('الإعدادات'),
-                subtitle: const Text('المظهر'),
+                leading: Icon(Icons.settings_outlined),
+                title: Text(context.l10n.settings),
+                subtitle: Text(context.l10n.languageAppearance),
                 onTap: () {
                   closeDrawer();
                   showModalBottomSheet<void>(
                     context: context,
                     showDragHandle: true,
-                    builder: (_) => const AppearanceSettings(),
+                    builder: (_) => AppearanceSettings(),
                   );
                 },
               ),
@@ -691,36 +677,54 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    final compact = MediaQuery.sizeOf(context).width < 500;
     return Scaffold(
       drawer: wide ? null : Drawer(child: _sidebar(inDrawer: true)),
       appBar: AppBar(
         title: wide
-            ? const Text(
-                'محادثة جديدة',
+            ? Text(
+                context.l10n.newConversation,
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
               )
-            : const Row(
+            : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  ChatFlexMark(size: 34),
-                  SizedBox(width: 10),
-                  Text(
-                    'ChatFlex',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                  if (!compact) ...[
+                    ChatFlexMark(size: 34),
+                    SizedBox(width: 10),
+                  ],
+                  Flexible(
+                    child: Text(
+                      'ChatFlex',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
                   ),
                 ],
               ),
         actions: [
-          TextButton.icon(
-            onPressed: _usage,
-            icon: const Icon(Icons.donut_small_rounded, size: 18),
-            label: const Text('الاستخدام'),
-          ),
+          const LanguageMenu(),
+          if (compact)
+            IconButton(
+              tooltip: context.l10n.usage,
+              onPressed: _usage,
+              icon: const Icon(Icons.donut_small_rounded),
+            )
+          else
+            TextButton.icon(
+              onPressed: _usage,
+              icon: Icon(Icons.donut_small_rounded, size: 18),
+              label: Text(context.l10n.usage),
+            ),
           IconButton(
-            tooltip: 'محادثة جديدة',
+            tooltip: context.l10n.newConversation,
             onPressed: _newChat,
-            icon: const Icon(Icons.edit_square),
+            icon: Icon(Icons.edit_square),
           ),
         ],
       ),
@@ -731,28 +735,28 @@ class _ChatScreenState extends State<ChatScreen> {
             Expanded(
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 780),
+                  constraints: BoxConstraints(maxWidth: 780),
                   child: Column(
                     children: [
                       Expanded(
                         child: _loadingConversation
                             ? Center(
                                 child: Semantics(
-                                  label: 'جاري تحميل المحادثة',
-                                  child: const CircularProgressIndicator(),
+                                  label: context.l10n.loadingConversation,
+                                  child: CircularProgressIndicator(),
                                 ),
                               )
                             : _messages.isEmpty
                             ? Center(
                                 child: Padding(
-                                  padding: const EdgeInsets.all(28),
+                                  padding: EdgeInsets.all(28),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const ChatFlexMark(size: 64),
-                                      const SizedBox(height: 22),
+                                      ChatFlexMark(size: 64),
+                                      SizedBox(height: 22),
                                       Text(
-                                        'كيف نقدر نساعدك؟',
+                                        context.l10n.howCanWeHelp,
                                         textAlign: TextAlign.center,
                                         style: Theme.of(context)
                                             .textTheme
@@ -761,9 +765,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                               fontWeight: FontWeight.w800,
                                             ),
                                       ),
-                                      const SizedBox(height: 10),
+                                      SizedBox(height: 10),
                                       Text(
-                                        'اكتب طلبك بطريقتك، وخلّينا نبدأ من هنا.',
+                                        context.l10n.chatIntro,
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                           color: scheme.onSurfaceVariant,
@@ -775,20 +779,20 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                               )
                             : ListView.builder(
-                                padding: const EdgeInsets.all(20),
+                                padding: EdgeInsets.all(20),
                                 itemCount: _messages.length * 2,
                                 itemBuilder: (context, index) {
                                   final user = index.isEven;
                                   return Align(
                                     alignment: user
-                                        ? Alignment.centerRight
-                                        : Alignment.centerLeft,
+                                        ? AlignmentDirectional.centerEnd
+                                        : AlignmentDirectional.centerStart,
                                     child: Container(
-                                      constraints: const BoxConstraints(
+                                      constraints: BoxConstraints(
                                         maxWidth: 560,
                                       ),
-                                      margin: const EdgeInsets.only(bottom: 14),
-                                      padding: const EdgeInsets.symmetric(
+                                      margin: EdgeInsets.only(bottom: 14),
+                                      padding: EdgeInsets.symmetric(
                                         horizontal: 16,
                                         vertical: 12,
                                       ),
@@ -806,10 +810,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                           Text(
                                             user
                                                 ? _messages[index ~/ 2]
-                                                : _answers[index ~/ 2],
-                                            style: const TextStyle(
-                                              height: 1.55,
-                                            ),
+                                                : _answers[index ~/ 2].resolve(
+                                                    context.l10n,
+                                                  ),
+                                            style: TextStyle(height: 1.55),
                                           ),
                                           if (!user &&
                                               _pendingText?.position ==
@@ -822,9 +826,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                                       _pendingText!,
                                                       _generation,
                                                     ),
-                                              child: const Text(
-                                                'إعادة المحاولة',
-                                              ),
+                                              child: Text(context.l10n.retry),
                                             ),
                                           if (!user &&
                                               index ==
@@ -834,8 +836,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                               onPressed: _busy
                                                   ? null
                                                   : _execute,
-                                              child: const Text(
-                                                'وافق ونفّذ التجربة',
+                                              child: Text(
+                                                context.l10n.approveDemo,
                                               ),
                                             ),
                                         ],
@@ -846,7 +848,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                       ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                        padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
                         child: Column(
                           children: [
                             Container(
@@ -857,21 +859,21 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                                 borderRadius: BorderRadius.circular(25),
                               ),
-                              padding: const EdgeInsets.all(7),
+                              padding: EdgeInsets.all(7),
                               child: Column(
                                 children: [
                                   if (_filename != null)
                                     ListTile(
                                       dense: true,
-                                      leading: const Icon(Icons.image_outlined),
+                                      leading: Icon(Icons.image_outlined),
                                       title: Text(
                                         _filename!,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       trailing: IconButton(
-                                        tooltip: 'إزالة الصورة',
-                                        icon: const Icon(Icons.close),
+                                        tooltip: context.l10n.removeImage,
+                                        icon: Icon(Icons.close),
                                         onPressed: () => setState(() {
                                           _image = null;
                                           _filename = null;
@@ -882,9 +884,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                     controller: _input,
                                     minLines: 1,
                                     maxLines: 5,
-                                    textDirection: TextDirection.rtl,
-                                    decoration: const InputDecoration(
-                                      hintText: 'اكتب رسالتك...',
+                                    textDirection: Directionality.of(context),
+                                    decoration: InputDecoration(
+                                      hintText: context.l10n.messagePlaceholder,
                                       filled: false,
                                       border: InputBorder.none,
                                       enabledBorder: InputBorder.none,
@@ -899,41 +901,52 @@ class _ChatScreenState extends State<ChatScreen> {
                                     textDirection: TextDirection.ltr,
                                     children: [
                                       IconButton(
-                                        tooltip: 'إضافة مرفق',
+                                        tooltip: context.l10n.addAttachment,
                                         onPressed: _attachments,
                                         onLongPress: _attachments,
-                                        icon: const Icon(
+                                        icon: Icon(
                                           Icons.add_circle_outline_rounded,
                                         ),
                                       ),
-                                      TextButton.icon(
-                                        onPressed: () =>
-                                            showModalBottomSheet<void>(
-                                              context: context,
-                                              builder: (context) =>
-                                                  const SafeArea(
+                                      Expanded(
+                                        child: Align(
+                                          alignment: Alignment.centerLeft,
+                                          child: TextButton.icon(
+                                            onPressed: () =>
+                                                showModalBottomSheet<void>(
+                                                  context: context,
+                                                  builder: (context) => SafeArea(
                                                     child: ListTile(
                                                       leading: Icon(
                                                         Icons.auto_awesome,
                                                       ),
                                                       title: Text(
-                                                        'اختيار تلقائي',
+                                                        context
+                                                            .l10n
+                                                            .automaticSelection,
                                                       ),
                                                       subtitle: Text(
-                                                        'اختيار الموديل متاح عند ربط المزوّد.',
+                                                        context
+                                                            .l10n
+                                                            .modelSelectionPending,
                                                       ),
                                                     ),
                                                   ),
+                                                ),
+                                            icon: Icon(
+                                              Icons.auto_awesome,
+                                              size: 16,
                                             ),
-                                        icon: const Icon(
-                                          Icons.auto_awesome,
-                                          size: 16,
+                                            label: Text(
+                                              context.l10n.autoModel,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
                                         ),
-                                        label: const Text('اختارلي'),
                                       ),
-                                      const Spacer(),
                                       IconButton(
-                                        tooltip: 'المحادثة الصوتية',
+                                        tooltip: context.l10n.voiceConversation,
                                         onPressed: () =>
                                             showModalBottomSheet<void>(
                                               context: context,
@@ -948,7 +961,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                                           .height *
                                                       .65,
                                                 ),
-                                                child: const ClipRRect(
+                                                child: ClipRRect(
                                                   borderRadius:
                                                       BorderRadius.vertical(
                                                         top: Radius.circular(
@@ -959,12 +972,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                                 ),
                                               ),
                                             ),
-                                        icon: const Icon(
-                                          Icons.graphic_eq_rounded,
-                                        ),
+                                        icon: Icon(Icons.graphic_eq_rounded),
                                       ),
                                       IconButton.filled(
-                                        tooltip: 'إرسال',
+                                        tooltip: context.l10n.send,
                                         onPressed: _busy || _loadingConversation
                                             ? null
                                             : _send,
@@ -973,18 +984,16 @@ class _ChatScreenState extends State<ChatScreen> {
                                               ChatFlexColors.orangeStrong,
                                           foregroundColor: Colors.white,
                                         ),
-                                        icon: const Icon(
-                                          Icons.arrow_upward_rounded,
-                                        ),
+                                        icon: Icon(Icons.arrow_upward_rounded),
                                       ),
                                     ],
                                   ),
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8),
                             Text(
-                              'المحادثة الصوتية المباشرة قيد التطوير · راجع الإجابات المهمة',
+                              context.l10n.chatFooter,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: scheme.onSurfaceVariant,

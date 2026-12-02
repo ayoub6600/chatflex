@@ -1,3 +1,4 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 class UsageSheet extends StatefulWidget {
@@ -15,9 +16,9 @@ class _UsageSheetState extends State<UsageSheet> {
   String _period(BuildContext context, Map<String, dynamic>? data) {
     final start = DateTime.tryParse(data?['period_start'] as String? ?? '');
     final end = DateTime.tryParse(data?['period_end'] as String? ?? '');
-    if (start == null || end == null) return 'الأسبوع الحالي بتوقيت UTC';
+    if (start == null || end == null) return context.l10n.currentUtcWeek;
     final dates = MaterialLocalizations.of(context);
-    return '${dates.formatCompactDate(start)} — ${dates.formatCompactDate(end.subtract(const Duration(days: 1)))} · UTC';
+    return '${dates.formatCompactDate(start)} — ${dates.formatCompactDate(end.subtract(Duration(days: 1)))} · UTC';
   }
 
   @override
@@ -30,7 +31,7 @@ class _UsageSheetState extends State<UsageSheet> {
         return SafeArea(
           child: SingleChildScrollView(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
+              padding: EdgeInsets.fromLTRB(24, 4, 24, 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -39,14 +40,14 @@ class _UsageSheetState extends State<UsageSheet> {
                     children: [
                       Expanded(
                         child: Text(
-                          'استخدامك',
+                          context.l10n.yourUsage,
                           style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(fontWeight: FontWeight.w800),
                         ),
                       ),
                       if (widget.reload != null)
                         IconButton(
-                          tooltip: 'تحديث الاستخدام',
+                          tooltip: context.l10n.refreshUsage,
                           onPressed:
                               snapshot.connectionState ==
                                   ConnectionState.waiting
@@ -54,7 +55,7 @@ class _UsageSheetState extends State<UsageSheet> {
                               : () => setState(() {
                                   _usage = widget.reload!();
                                 }),
-                          icon: const Icon(Icons.refresh),
+                          icon: Icon(Icons.refresh),
                         ),
                     ],
                   ),
@@ -62,25 +63,25 @@ class _UsageSheetState extends State<UsageSheet> {
                     _period(context, data),
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8),
                   Text(
-                    'عدد الردود المحفوظة، والتوكنات المتاحة من المزوّد.',
+                    context.l10n.usageIntro,
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
                   if (_usage == null)
-                    const Text('سجّل الدخول لعرض استخدامك.')
+                    Text(context.l10n.usageSignIn)
                   else if (snapshot.hasError)
-                    const Text(
-                      'تعذّر تحميل الاستخدام. تحقق من الاتصال واضغط تحديث.',
-                    )
+                    Text(context.l10n.usageLoadError)
                   else if (!snapshot.hasData)
-                    const LinearProgressIndicator(),
+                    LinearProgressIndicator(),
                   Center(
                     child: Semantics(
                       label: data == null
-                          ? 'بيانات الاستخدام غير متاحة'
-                          : '${data['completed_replies']} رد محفوظ هذا الأسبوع',
+                          ? context.l10n.usageUnavailable
+                          : context.l10n.weeklyReplyCount(
+                              data['completed_replies'] as Object,
+                            ),
                       child: SizedBox(
                         width: 112,
                         height: 112,
@@ -104,7 +105,7 @@ class _UsageSheetState extends State<UsageSheet> {
                               data == null
                                   ? '—'
                                   : '${data['completed_replies']}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 30,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -114,57 +115,69 @@ class _UsageSheetState extends State<UsageSheet> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: 24),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.today_outlined),
-                    title: const Text('الردود المحفوظة هذا الأسبوع'),
+                    leading: Icon(Icons.today_outlined),
+                    title: Text(context.l10n.weeklyReplies),
                     trailing: Text(
                       data == null
-                          ? 'غير متاح بعد'
+                          ? context.l10n.notAvailableYet
                           : '${data['completed_replies']}',
                     ),
                   ),
                   if (data != null)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.data_usage),
-                      title: const Text('توكنات أبلغ عنها المزوّد'),
+                      leading: Icon(Icons.data_usage),
+                      title: Text(context.l10n.providerTokens),
                       subtitle: Text(
-                        'من ${data['measured_replies']} ردود فقط؛ ليست كشف فاتورة أو نسبة من خطة.',
+                        context.l10n.measuredRepliesHint(
+                          data['measured_replies'] as Object,
+                        ),
                       ),
                       trailing: Text(
                         data['input_tokens'] == null
-                            ? 'غير متاحة'
+                            ? context.l10n.unavailableFeminine
                             : '${(data['input_tokens'] as int) + (data['output_tokens'] as int)}',
                       ),
                     ),
                   if (data != null && data['input_tokens'] != null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: EdgeInsets.symmetric(vertical: 8),
                       child: Wrap(
                         spacing: 12,
                         runSpacing: 8,
                         children: [
-                          Chip(label: Text('إدخال: ${data['input_tokens']}')),
-                          Chip(label: Text('إخراج: ${data['output_tokens']}')),
+                          Chip(
+                            label: Text(
+                              context.l10n.inputTokens(
+                                data['input_tokens'] as Object,
+                              ),
+                            ),
+                          ),
+                          Chip(
+                            label: Text(
+                              context.l10n.outputTokens(
+                                data['output_tokens'] as Object,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  const ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.calendar_month_outlined),
-                    title: Text('حد الخطة'),
-                    trailing: Text('غير متاح بعد'),
-                  ),
-                  const Divider(),
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.credit_card_outlined),
-                    title: const Text('الباقات وطرق الدفع'),
-                    subtitle: const Text(
-                      'قيد التجهيز، لا توجد عمليات دفع متاحة الآن',
-                    ),
+                    leading: Icon(Icons.calendar_month_outlined),
+                    title: Text(context.l10n.planLimit),
+                    trailing: Text(context.l10n.notAvailableYet),
+                  ),
+                  Divider(),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.credit_card_outlined),
+                    title: Text(context.l10n.plansPayments),
+                    subtitle: Text(context.l10n.paymentsPlanned),
                     trailing: Icon(
                       Icons.lock_outline,
                       color: scheme.onSurfaceVariant,

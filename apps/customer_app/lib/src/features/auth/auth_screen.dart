@@ -18,7 +18,8 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _register = false;
   bool _busy = false;
   bool _showPassword = false;
-  String? _error;
+  bool _submitted = false;
+  String Function(ChatFlexLocalizations)? _error;
 
   @override
   void dispose() {
@@ -29,9 +30,10 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    setState(() => _submitted = true);
     if (!_form.currentState!.validate()) return;
     if (!widget.api.secureAuthenticationTransport) {
-      setState(() => _error = 'يتطلب تسجيل الدخول اتصال HTTPS آمنًا.');
+      setState(() => _error = (l10n) => l10n.httpsRequired);
       return;
     }
     setState(() {
@@ -48,10 +50,7 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) Navigator.of(context).pop(result);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _error =
-              'تعذّر الدخول. تحقق من البيانات أو اتصال الخادم وحاول مجددًا.',
-        );
+        setState(() => _error = (l10n) => l10n.loginError);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -61,7 +60,8 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text(
+      actions: const [LanguageMenu()],
+      title: Text(
         'ChatFlex',
         textDirection: TextDirection.ltr,
         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
@@ -69,14 +69,17 @@ class _AuthScreenState extends State<AuthScreen> {
     ),
     body: Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
+        constraints: BoxConstraints(maxWidth: 440),
         child: Form(
           key: _form,
+          autovalidateMode: _submitted
+              ? AutovalidateMode.always
+              : AutovalidateMode.disabled,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+            padding: EdgeInsets.fromLTRB(24, 20, 24, 32),
             children: [
               Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(25),
@@ -84,28 +87,30 @@ class _AuthScreenState extends State<AuthScreen> {
                       BoxShadow(
                         color: ChatFlexColors.orange.withValues(alpha: .14),
                         blurRadius: 30,
-                        offset: const Offset(0, 10),
+                        offset: Offset(0, 10),
                       ),
                     ],
                   ),
-                  child: const ChatFlexMark(size: 64),
+                  child: ChatFlexMark(size: 64),
                 ),
               ),
-              const SizedBox(height: 25),
+              SizedBox(height: 25),
               Row(
                 children: [
                   Container(
                     width: 6,
                     height: 6,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: ChatFlexColors.orange,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Text(
-                    _register ? 'خطوتك الأولى' : 'مساحتك في انتظارك',
-                    style: const TextStyle(
+                    _register
+                        ? context.l10n.firstStep
+                        : context.l10n.yourSpaceAwaits,
+                    style: TextStyle(
                       color: ChatFlexColors.orangeStrong,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
@@ -113,49 +118,53 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Text(
-                _register ? 'أهلًا بك في ChatFlex' : 'أهلًا بعودتك',
+                _register
+                    ? context.l10n.welcomeChatFlex
+                    : context.l10n.welcomeBack,
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 _register
-                    ? 'أنشئ حسابك وخلّ كل محادثاتك في مكان واحد.'
-                    : 'سجّل دخولك وكمل من المكان اللي وقفت عنده.',
+                    ? context.l10n.registerIntro
+                    : context.l10n.loginIntro,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                   height: 1.6,
                 ),
               ),
-              const SizedBox(height: 30),
+              SizedBox(height: 30),
               if (_register) ...[
                 TextFormField(
                   controller: _name,
-                  decoration: const InputDecoration(
-                    labelText: 'الاسم',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.name,
                     prefixIcon: Icon(Icons.person_outline_rounded),
                   ),
-                  autofillHints: const [AutofillHints.name],
-                  validator: (v) =>
-                      v == null || v.trim().isEmpty ? 'اكتب اسمك' : null,
+                  autofillHints: [AutofillHints.name],
+                  validator: (v) => v == null || v.trim().isEmpty
+                      ? context.l10n.nameRequired
+                      : null,
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
               ],
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
+                autofillHints: [AutofillHints.email],
                 textDirection: TextDirection.ltr,
-                decoration: const InputDecoration(
-                  labelText: 'البريد الإلكتروني',
+                decoration: InputDecoration(
+                  labelText: context.l10n.email,
                   prefixIcon: Icon(Icons.alternate_email_rounded),
                 ),
-                validator: (v) =>
-                    v == null || !v.contains('@') ? 'اكتب بريدًا صحيحًا' : null,
+                validator: (v) => v == null || !v.contains('@')
+                    ? context.l10n.invalidEmail
+                    : null,
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               TextFormField(
                 controller: _password,
                 obscureText: !_showPassword,
@@ -167,13 +176,13 @@ class _AuthScreenState extends State<AuthScreen> {
                 ],
                 textDirection: TextDirection.ltr,
                 decoration: InputDecoration(
-                  labelText: 'كلمة المرور',
-                  helperText: _register ? '12 حرفًا على الأقل' : null,
-                  prefixIcon: const Icon(Icons.lock_outline_rounded),
+                  labelText: context.l10n.password,
+                  helperText: _register ? context.l10n.passwordMinimum : null,
+                  prefixIcon: Icon(Icons.lock_outline_rounded),
                   suffixIcon: IconButton(
                     tooltip: _showPassword
-                        ? 'إخفاء كلمة المرور'
-                        : 'إظهار كلمة المرور',
+                        ? context.l10n.hidePassword
+                        : context.l10n.showPassword,
                     onPressed: () =>
                         setState(() => _showPassword = !_showPassword),
                     icon: Icon(
@@ -185,24 +194,24 @@ class _AuthScreenState extends State<AuthScreen> {
                 ),
                 validator: (v) =>
                     v == null || v.isEmpty || (_register && v.length < 12)
-                    ? 'تحقق من كلمة المرور'
+                    ? context.l10n.invalidPassword
                     : null,
               ),
               if (_error != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 16),
+                  padding: EdgeInsets.only(top: 16),
                   child: Text(
-                    _error!,
+                    _error!(context.l10n),
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                 ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 20,
                         width: 20,
                         child: CircularProgressIndicator(
@@ -210,44 +219,57 @@ class _AuthScreenState extends State<AuthScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : Text(_register ? 'إنشاء حساب' : 'دخول'),
+                    : Text(
+                        _register
+                            ? context.l10n.createAccount
+                            : context.l10n.login,
+                      ),
               ),
               TextButton(
                 onPressed: _busy
                     ? null
                     : () => setState(() {
                         _register = !_register;
+                        _submitted = false;
                         _error = null;
                       }),
-                child: Text(_register ? 'عندي حساب بالفعل' : 'إنشاء حساب جديد'),
+                child: Text(
+                  _register
+                      ? context.l10n.alreadyHaveAccount
+                      : context.l10n.newAccount,
+                ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Row(
                 children: [
-                  const Expanded(child: Divider()),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Text(
-                      'طرق أخرى',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  Expanded(child: Divider()),
+                  Flexible(
+                    flex: 4,
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        context.l10n.otherMethods,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
-                  const Expanded(child: Divider()),
+                  Expanded(child: Divider()),
                 ],
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: null,
                 icon: Icon(Icons.g_mobiledata_rounded),
-                label: Text('المتابعة باستخدام Google · قريبًا'),
+                label: Text(context.l10n.googleSoon),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: null,
                 icon: Icon(Icons.apple),
-                label: Text('المتابعة باستخدام Apple · قريبًا'),
+                label: Text(context.l10n.appleSoon),
               ),
             ],
           ),

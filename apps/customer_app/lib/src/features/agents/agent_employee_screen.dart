@@ -6,57 +6,55 @@ class AgentEmployeeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('الموظف الذكي')),
+    appBar: AppBar(
+      title: Text(context.l10n.aiEmployee),
+      actions: const [LanguageMenu()],
+    ),
     body: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       children: [
-        const ChatFlexMark(size: 64),
-        const SizedBox(height: 18),
+        ChatFlexMark(size: 64),
+        SizedBox(height: 18),
         Text(
-          'أنشئ موظفًا يتعلم شغلك',
+          context.l10n.agentTitle,
           style: Theme.of(context).textTheme.headlineSmall
               ?.copyWith(fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         Text(
-          'تحدد دوره، الصلاحيات، القنوات، ومتى يحتاج موافقتك. هذه شاشة تخطيط محلية؛ لا يوجد اتصال فعلي بواتساب أو الهاتف.',
+          context.l10n.agentIntro,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             height: 1.55,
           ),
         ),
-        const SizedBox(height: 24),
-        const _AgentCapability(
+        SizedBox(height: 24),
+        _AgentCapability(
           icon: Icons.chat_outlined,
-          title: 'واتساب للأعمال',
-          subtitle: 'يرد ويرسل فقط ضمن القوالب والصلاحيات التي تعتمدها.',
+          title: context.l10n.whatsappBusiness,
+          subtitle: context.l10n.whatsappHint,
         ),
-        const _AgentCapability(
+        _AgentCapability(
           icon: Icons.schedule_outlined,
-          title: 'متابعة وجدولة',
-          subtitle: 'يتابع المهام ويذكرك، مع ساعات هدوء وإيقاف فوري.',
+          title: context.l10n.scheduling,
+          subtitle: context.l10n.schedulingHint,
         ),
-        const _AgentCapability(
+        _AgentCapability(
           icon: Icons.call_outlined,
-          title: 'مكالمات صوتية',
-          subtitle: 'اتصال عبر مزوّد Telephony رسمي، بموافقة وإفصاح وسجل كامل.',
+          title: context.l10n.voiceCalls,
+          subtitle: context.l10n.voiceCallsHint,
         ),
-        const _AgentCapability(
+        _AgentCapability(
           icon: Icons.hub_outlined,
-          title: 'MCP وأدوات اللابتوب',
-          subtitle: 'يرتبط بأدوات محددة من تطبيق سطح المكتب دون صلاحية مفتوحة.',
+          title: context.l10n.mcpTools,
+          subtitle: context.l10n.mcpToolsHint,
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: 22),
         FilledButton.icon(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
-                'سيبدأ البناء الفعلي لهذه الميزة بعد المسار المدفوع الأول.',
-              ),
-            ),
-          ),
-          icon: const Icon(Icons.add_rounded),
-          label: const Text('إنشاء موظف تجريبي'),
+          onPressed: () => ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(context.l10n.agentPlanned))),
+          icon: Icon(Icons.add_rounded),
+          label: Text(context.l10n.createDemoAgent),
         ),
       ],
     ),
@@ -76,7 +74,7 @@ class _AgentCapability extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 10),
+    margin: EdgeInsets.only(bottom: 10),
     child: ListTile(
       leading: Container(
         width: 42,
@@ -87,7 +85,7 @@ class _AgentCapability extends StatelessWidget {
         ),
         child: Icon(icon, color: ChatFlexColors.orangeStrong),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      title: Text(title, style: TextStyle(fontWeight: FontWeight.w700)),
       subtitle: Text(subtitle),
     ),
   );

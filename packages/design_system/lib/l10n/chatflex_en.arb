@@ -1,0 +1,313 @@
+{
+  "@@locale": "en",
+  "preview": "Preview",
+  "overview": "Overview",
+  "operations": "Operations",
+  "users": "Users",
+  "models": "Models",
+  "plansUsage": "Plans and usage",
+  "agents": "AI employees",
+  "settings": "Settings",
+  "adminWorkspace": "Admin workspace",
+  "administration": "Administration",
+  "developmentEnvironment": "Development environment",
+  "menu": "Menu",
+  "demo": "Demo",
+  "logout": "Sign out",
+  "dashboardWelcome": "Welcome to ChatFlex Admin",
+  "dashboardIntro": "Monitor platform activity and operations in one place.",
+  "accountsPending": "Available when account reporting is connected",
+  "conversations": "Conversations",
+  "conversationMetricsPending": "Available when conversation reporting is connected",
+  "demoOperations": "Demo operations",
+  "liveLogBelow": "Live log below",
+  "revenue": "Revenue",
+  "paymentsDisconnected": "Payments are not connected",
+  "recentOperations": "Recent operations",
+  "localDemoData": "Demo data from the local server",
+  "refresh": "Refresh",
+  "operationsLoadError": "Could not load operations. Check that the local server is running.",
+  "noDemoOperations": "No demo operations yet.",
+  "pageInDevelopment": "This page is in development.",
+  "serverModels": "Models available from the server",
+  "catalogReadOnly": "Read only. Provider, key and plan management is not connected yet.",
+  "refreshCatalog": "Refresh catalog",
+  "modelsLoadError": "Could not load models. Check the server connection and try again.",
+  "noModels": "No models are configured yet.",
+  "free": "Free",
+  "unavailable": "Unavailable",
+  "providerDependent": "Depends on provider",
+  "adminLoginError": "Could not sign in. Check your credentials, account access and connection.",
+  "sessionLogoutError": "Could not end the session. Check your connection and try again.",
+  "ownerWorkspace": "Owner workspace",
+  "adminLoginIntro": "Sign in with an administrator account to manage ChatFlex.",
+  "email": "Email address",
+  "invalidEmail": "Enter a valid email address",
+  "password": "Password",
+  "passwordRequired": "Enter your password",
+  "adminLogin": "Sign in to Admin",
+  "adminAccessHint": "Admin access is granted on the server to an existing account.",
+  "invoicePrompt": "Explain this invoice",
+  "imageTooLarge": "Choose an image no larger than 5 MB.",
+  "imageOpenError": "Could not open the image. Try again.",
+  "demoExecuteError": "Could not run the demo. Check the server or balance and try again.",
+  "imageQuestionRequired": "Choose an image and enter your question first.",
+  "quoteLoadError": "Could not get an estimate. Check that the local server is running and try again.",
+  "invoiceDemo": "Invoice demo",
+  "invoiceStart": "Start with your invoice image",
+  "invoiceIntro": "Choose an image and ask a question to get a demo estimate before continuing.",
+  "chooseImage": "Choose an image",
+  "questionLabel": "What would you like to know?",
+  "calculateEstimate": "Calculate estimate",
+  "demoImageDisclaimer": "Demo balance only. This operation does not analyze the image.",
+  "approveDemo": "Approve and run demo",
+  "httpsRequired": "Sign-in requires a secure HTTPS connection.",
+  "loginError": "Could not sign in. Check your credentials or server connection and try again.",
+  "firstStep": "Your first step",
+  "yourSpaceAwaits": "Your space awaits",
+  "welcomeChatFlex": "Welcome to ChatFlex",
+  "welcomeBack": "Welcome back",
+  "registerIntro": "Create an account and keep all your conversations in one place.",
+  "loginIntro": "Sign in and pick up where you left off.",
+  "name": "Name",
+  "nameRequired": "Enter your name",
+  "passwordMinimum": "At least 12 characters",
+  "hidePassword": "Hide password",
+  "showPassword": "Show password",
+  "invalidPassword": "Check your password",
+  "createAccount": "Create account",
+  "login": "Sign in",
+  "alreadyHaveAccount": "I already have an account",
+  "newAccount": "Create a new account",
+  "otherMethods": "Other ways to sign in",
+  "googleSoon": "Continue with Google · Coming soon",
+  "appleSoon": "Continue with Apple · Coming soon",
+  "deviceTheme": "System",
+  "deviceThemeHint": "Follow your device settings",
+  "warmTheme": "Warm",
+  "warmThemeHint": "Calm daylight colors",
+  "darkTheme": "Dark",
+  "carbonOrange": "Carbon Orange",
+  "appearance": "Appearance",
+  "savedOnDevice": "Your choice is saved on this device.",
+  "appearanceSaveError": "Could not save your appearance. Try again.",
+  "aiEmployee": "AI employee",
+  "agentTitle": "Create an employee that learns your business",
+  "agentIntro": "Define its role, permissions, channels and when it needs your approval. This is a local preview; WhatsApp and phone calls are not connected.",
+  "whatsappBusiness": "WhatsApp Business",
+  "whatsappHint": "Send and reply only within templates and permissions you approve.",
+  "scheduling": "Follow-up and scheduling",
+  "schedulingHint": "Track tasks and reminders, with quiet hours and an immediate stop control.",
+  "voiceCalls": "Voice calls",
+  "voiceCallsHint": "Calls through an official telephony provider, with consent, disclosure and a complete audit log.",
+  "mcpTools": "MCP and desktop tools",
+  "mcpToolsHint": "Connect to specific desktop tools without unrestricted access.",
+  "agentPlanned": "Implementation is planned after the first paid workflow.",
+  "createDemoAgent": "Create a demo employee",
+  "currentUtcWeek": "Current week · UTC",
+  "yourUsage": "Your usage",
+  "refreshUsage": "Refresh usage",
+  "usageIntro": "Saved replies and token counts reported by the provider.",
+  "usageSignIn": "Sign in to view your usage.",
+  "usageLoadError": "Could not load usage. Check your connection and select Refresh.",
+  "usageUnavailable": "Usage data is unavailable",
+  "weeklyReplies": "Saved replies this week",
+  "notAvailableYet": "Not available yet",
+  "providerTokens": "Provider-reported tokens",
+  "unavailableFeminine": "Unavailable",
+  "planLimit": "Plan limit",
+  "plansPayments": "Plans and payments",
+  "paymentsPlanned": "In development. Payments are not available yet.",
+  "searchConversations": "Search conversations",
+  "searchHint": "Search titles or words in messages",
+  "searchError": "Could not search. Check your connection and try again.",
+  "searchStart": "Enter a word to search your saved conversations.",
+  "searchEmpty": "No matching conversations.",
+  "close": "Close",
+  "mutedPreview": "Muted · Preview",
+  "listeningStatus": "Listening to you",
+  "thinkingStatus": "Thinking it through",
+  "speakingStatus": "Speaking to you",
+  "voicePreview": "Preview only · Voice is not connected",
+  "animationStates": "Preview animation states",
+  "listening": "Listening",
+  "thinking": "Thinking",
+  "speaking": "Speaking",
+  "motion": "Motion",
+  "unmute": "Unmute",
+  "mute": "Mute",
+  "updateLinkError": "Could not open the update link. Try again.",
+  "updateRequired": "Update required",
+  "updateIntro": "Update ChatFlex to continue with the latest improvements.",
+  "updateApp": "Update app",
+  "updateLinkUnavailable": "The update link is unavailable. Contact support.",
+  "checkAgain": "Check again",
+  "webLoginPlanned": "Web sign-in is in development. Use the mobile or desktop app for now.",
+  "localLogoutOnly": "Signed out on this device, but the server session could not be revoked because of a connection issue.",
+  "logoutError": "Could not sign out. Check your connection and try again.",
+  "guestMessagesUnsaved": "Earlier guest messages were not saved. Start a new conversation to save future messages.",
+  "sessionSaveError": "Could not save your session or load conversations. Try again.",
+  "reopenConversation": "Reopen the conversation to check the result.",
+  "conversationLoadError": "Could not load the conversation.",
+  "previousMessagePending": "Retry the previous message or start a new conversation.",
+  "guestPreview": "This is a local preview. Sign in to save conversations. The live assistant is still being connected.",
+  "preparingReply": "Preparing a reply…",
+  "calculatingEstimate": "Calculating a demo estimate…",
+  "quoteError": "Could not calculate the estimate. Check the server and try again.",
+  "historyRefreshError": "Your message was saved, but the conversation list could not be refreshed.",
+  "replyRetrySafe": "Could not confirm the reply. You can safely retry.",
+  "requestFailed": "Could not complete the request. Start a new conversation to try again.",
+  "invalidImage": "Choose a valid image no larger than 5 MB.",
+  "executeError": "Could not run the operation. Check the balance and server, then try again.",
+  "addImage": "Add an image",
+  "imageDemoHint": "Try uploading an image and estimating the cost",
+  "file": "File",
+  "comingSoon": "Coming soon",
+  "yourAiSpace": "Your space for AI",
+  "newConversation": "New conversation",
+  "searchSignIn": "Sign in to search your saved conversations.",
+  "noSavedConversations": "No saved conversations yet.",
+  "conversationPlaceholder": "Your conversations will appear here.",
+  "signIn": "Sign in",
+  "saveConversations": "Save your conversations",
+  "manageSession": "Manage session",
+  "usagePlan": "Usage and plan",
+  "inDevelopment": "In development",
+  "usage": "Usage",
+  "loadingConversation": "Loading conversation",
+  "howCanWeHelp": "How can we help?",
+  "chatIntro": "Tell us what you need, in your own words.",
+  "retry": "Retry",
+  "removeImage": "Remove image",
+  "messagePlaceholder": "Write a message…",
+  "addAttachment": "Add attachment",
+  "automaticSelection": "Automatic selection",
+  "modelSelectionPending": "Model selection will be available when the provider is connected.",
+  "autoModel": "Auto",
+  "voiceConversation": "Voice conversation",
+  "send": "Send",
+  "chatFooter": "Live voice is in development · Check important answers",
+  "language": "Language",
+  "languageSaveError": "Could not save your language. Try again.",
+  "languageAppearance": "Language and appearance",
+  "modelLocalDescription": "Local model for developing and testing the user experience at no cost.",
+  "modelVoiceDescription": "Demo catalog entry for the live voice workflow.",
+  "modelOpenAiDescription": "Text model connected through the server.",
+  "modelFreeDescription": "Text preview with a free model. Availability and limits may change.",
+  "demoResult": "Demo result: the invoice image was received. Image analysis is not connected yet.",
+  "demoOperation": "Demo operation #{id}",
+  "@demoOperation": {
+    "placeholders": {
+      "id": {
+        "type": "Object"
+      }
+    }
+  },
+  "balanceAfter": "Balance after operation: {count} units",
+  "@balanceAfter": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "unitsDeducted": "−{count} units",
+  "@unitsDeducted": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "invoiceEstimate": "Estimate: {count} demo units",
+  "@invoiceEstimate": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "demoBalanceRemaining": "Remaining demo balance: {count} units",
+  "@demoBalanceRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "weeklyReplyCount": "Saved replies this week: {count}",
+  "@weeklyReplyCount": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "measuredRepliesHint": "From {count} replies only. This is not a billing statement or a plan percentage.",
+  "@measuredRepliesHint": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "inputTokens": "Input: {count}",
+  "@inputTokens": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "outputTokens": "Output: {count}",
+  "@outputTokens": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "octopusSemantics": "Animated octopus, {status}, preview only",
+  "@octopusSemantics": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "logoutNamed": "Sign out · {name}",
+  "@logoutNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "accountNamed": "Account · {name}",
+  "@accountNamed": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "chatEstimate": "Demo estimate: {count} units. Approve to run the demo.",
+  "@chatEstimate": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "demoResultBalance": "{result}\nDemo balance: {count} units",
+  "@demoResultBalance": {
+    "placeholders": {
+      "result": {
+        "type": "Object"
+      },
+      "count": {
+        "type": "Object"
+      }
+    }
+  }
+}
