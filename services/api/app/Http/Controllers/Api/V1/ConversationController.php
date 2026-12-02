@@ -14,7 +14,18 @@ class ConversationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        return response()->json(['data' => Conversation::where('user_id', $request->user()->id)
+        $data = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:120']]);
+        $query = trim($data['q'] ?? '');
+        $conversations = Conversation::where('user_id', $request->user()->id);
+        if ($query !== '') {
+            $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
+            $conversations->where(function ($builder) use ($pattern) {
+                $builder->whereRaw("title LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereHas('messages', fn ($messages) => $messages->whereRaw("content LIKE ? ESCAPE '!'", [$pattern]));
+            });
+        }
+
+        return response()->json(['data' => $conversations
             ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get(['id', 'title', 'updated_at'])]);
     }
 

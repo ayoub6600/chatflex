@@ -56,9 +56,10 @@ class ChatFlexApiClient {
     await _dio.post<void>('/api/v1/auth/logout');
   }
 
-  Future<List<Map<String, dynamic>>> conversations() async {
+  Future<List<Map<String, dynamic>>> conversations({String? query}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/conversations',
+      queryParameters: query == null ? null : {'q': query},
     );
     return (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>();

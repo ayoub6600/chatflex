@@ -10,6 +10,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/auth_screen.dart';
 import '../voice/voice_call_screen.dart';
 import '../../core/api_configuration.dart';
+import 'conversation_search.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -487,10 +488,27 @@ class _ChatScreenState extends State<ChatScreen> {
                   closeDrawer();
                 },
               ),
-              const ListTile(
-                leading: Icon(Icons.search),
-                title: Text('البحث في المحادثات'),
-                subtitle: Text('قريبًا'),
+              ListTile(
+                leading: const Icon(Icons.search),
+                title: const Text('البحث في المحادثات'),
+                onTap: () async {
+                  closeDrawer();
+                  if (_user == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'سجّل الدخول للبحث في محادثاتك المحفوظة.',
+                        ),
+                      ),
+                    );
+                    return;
+                  }
+                  final id = await showDialog<int>(
+                    context: context,
+                    builder: (_) => ConversationSearch(api: _api),
+                  );
+                  if (id != null && mounted) await _loadConversation(id);
+                },
               ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 20, 16, 8),

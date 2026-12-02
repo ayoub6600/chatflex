@@ -62,10 +62,17 @@ paths:
   /conversations:
     get:
       security: [{bearerAuth: []}]
-      summary: List up to 100 owned conversations
+      summary: List up to 100 owned conversations, optionally searching titles and message text
+      parameters:
+        - in: query
+          name: q
+          required: false
+          schema: {type: string, maxLength: 120}
+          description: Literal text to search within the user's own conversations.
       responses:
         '200': {description: Conversation list}
         '401': {description: Authentication required}
+        '422': {description: Invalid search query}
     post:
       security: [{bearerAuth: []}]
       summary: Create an owned conversation

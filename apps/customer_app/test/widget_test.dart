@@ -69,6 +69,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('محادثاتك ستظهر هنا.'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ListTile, 'البحث في المحادثات'));
+    await tester.pump();
+    expect(
+      find.text('سجّل الدخول للبحث في محادثاتك المحفوظة.'),
+      findsOneWidget,
+    );
     await tester.enterText(find.byType(TextField), 'رسالة تجريبية');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
