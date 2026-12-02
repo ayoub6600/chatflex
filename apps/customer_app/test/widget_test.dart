@@ -23,11 +23,7 @@ void main() {
     await tester.tap(find.byTooltip('المحادثة الصوتية'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('ChatFlex Live'), findsOneWidget);
-    expect(
-      find.text('معاينة للحركة فقط · الصوت المباشر غير متصل بعد'),
-      findsOneWidget,
-    );
+    expect(find.text('معاينة فقط · الصوت غير متصل'), findsOneWidget);
     expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
   });
 }

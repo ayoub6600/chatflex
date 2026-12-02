@@ -534,11 +534,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                   onPressed: () => showModalBottomSheet<void>(
                                     context: context,
                                     isScrollControlled: true,
+                                    barrierColor: Colors.transparent,
                                     backgroundColor: Colors.transparent,
                                     builder: (context) => SizedBox(
-                                      height:
-                                          MediaQuery.sizeOf(context).height *
-                                          .82,
+                                      height: min(
+                                        340.0,
+                                        MediaQuery.sizeOf(context).height * .65,
+                                      ),
                                       child: const ClipRRect(
                                         borderRadius: BorderRadius.vertical(
                                           top: Radius.circular(32),
