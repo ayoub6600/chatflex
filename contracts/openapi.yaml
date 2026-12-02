@@ -1,0 +1,78 @@
+openapi: 3.1.0
+info:
+  title: ChatFlex API
+  version: 0.1.0
+  description: Provider-neutral API contract for the ChatFlex foundation.
+servers:
+  - url: http://127.0.0.1:8000/api/v1
+    description: Local development
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check API health and contract version
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+  /models:
+    get:
+      operationId: listModels
+      summary: List models available to this market and environment
+      responses:
+        '200':
+          description: Model catalog
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ModelSummary'
+                  meta:
+                    type: object
+                    required: [provider, live]
+                    properties:
+                      provider:
+                        type: string
+                      live:
+                        type: boolean
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status, version]
+      properties:
+        status:
+          type: string
+          const: ok
+        version:
+          type: string
+          example: v1
+    ModelSummary:
+      type: object
+      required: [id, name, provider, description, capabilities, relative_cost]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+        description:
+          type: string
+        capabilities:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum: [text, vision, imageEdit, realtimeVoice, tools]
+        relative_cost:
+          type: string
+

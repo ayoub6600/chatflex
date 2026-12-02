@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Domains\Ai\Providers;
+
+use App\Domains\Ai\Contracts\AiProvider;
+use App\Domains\Ai\Data\AiRequest;
+use App\Domains\Ai\Data\AiResult;
+
+final class MockAiProvider implements AiProvider
+{
+    public function id(): string
+    {
+        return 'mock';
+    }
+
+    public function models(): array
+    {
+        return [
+            [
+                'id' => 'chatflex-balanced',
+                'name' => 'ChatFlex Balanced',
+                'provider' => 'mock',
+                'description' => 'نموذج محلي لتطوير الواجهة واختبار رحلة المستخدم بدون تكلفة.',
+                'capabilities' => ['text', 'vision', 'tools'],
+                'relative_cost' => 'included',
+            ],
+            [
+                'id' => 'chatflex-live-preview',
+                'name' => 'ChatFlex Live Preview',
+                'provider' => 'mock',
+                'description' => 'عنصر كتالوج تجريبي لمسار المحادثة الصوتية الفورية.',
+                'capabilities' => ['realtimeVoice'],
+                'relative_cost' => 'disabled',
+            ],
+        ];
+    }
+
+    public function respond(AiRequest $request): AiResult
+    {
+        return new AiResult(
+            text: 'رد تجريبي محلي: '.$request->message,
+            model: $request->model ?? 'chatflex-balanced',
+            usage: ['billable' => false],
+        );
+    }
+}

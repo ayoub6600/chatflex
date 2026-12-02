@@ -1,0 +1,10 @@
+.DS_Store
+.idea/
+.vscode/
+*.iml
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
