@@ -2,6 +2,8 @@ import 'package:api_client/api_client.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'dart:typed_data';
+
 void main() {
   test('parses the typed health endpoint', () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
@@ -24,5 +26,41 @@ void main() {
 
     expect(status.status, 'ok');
     expect(status.version, 'v1');
+  });
+
+  test('sends an invoice image and prompt and reads the mock quote', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
+      ..interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            expect(options.path, '/api/v1/demo/quotes');
+            final form = options.data as FormData;
+          expect(form.fields.single.key, 'prompt');
+          expect(form.fields.single.value, 'اشرح الفاتورة');
+            expect(form.files.single.key, 'image');
+            handler.resolve(
+              Response<Map<String, dynamic>>(
+                requestOptions: options,
+                data: {
+                  'data': {'units': 2},
+                },
+                statusCode: 200,
+              ),
+            );
+          },
+        ),
+      );
+
+    final units =
+        await ChatFlexApiClient(
+          baseUrl: 'https://example.test',
+          dio: dio,
+        ).quoteInvoice(
+          image: Uint8List.fromList([1, 2]),
+          filename: 'invoice.png',
+          prompt: 'اشرح الفاتورة',
+        );
+
+    expect(units, 2);
   });
 }

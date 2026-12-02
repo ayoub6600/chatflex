@@ -135,7 +135,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     icon: Icons.receipt_long_outlined,
                     title: 'اشرحلي صورة',
                     subtitle: 'فاتورة، مستند، أو لقطة شاشة',
-                    onTap: () => _controller.text = 'بكم حسبولي التوصيل؟',
+                    onTap: () => context.push('/invoice'),
                   ),
                   const SizedBox(height: 10),
                   _QuickAction(

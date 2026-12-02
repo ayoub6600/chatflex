@@ -11,7 +11,7 @@
 | Design system | يعمل | ثيمان، ألوان، mark code-native وSVG |
 | Laravel API v1 | يعمل | health وmodel catalog |
 | AI abstraction | يعمل | Interface + Mock Provider فقط |
-| تقدير تجريبي للفواتير | يعمل عبر API | رفع صورة وسؤال، يعيد تقدير وحدتين؛ local/testing فقط ولا يخزن الصورة |
+| تقدير تجريبي للفواتير | موصول من Flutter إلى API | رفع صورة وسؤال، يعيد تقدير وحدتين؛ local/testing فقط ولا يخزن الصورة |
 | Typed Dart client | يعمل | health وmodel catalog |
 | Tests | ناجحة | Flutter packages/apps + Laravel |
 | OpenAPI | أولي | يغطي endpoints الحالية |
@@ -31,7 +31,7 @@
 
 ## الخطوة التالية الموصى بها
 
-إكمال vertical slice: ربط اختيار الصورة من Flutter بـAPI التقدير، ثم Wallet hold → مهمة AI Mock → نتيجة → خصم/تحرير الحجز → ظهور العملية في لوحة الإدارة. لا توجد محفظة أو خصومات حقيقية بعد.
+إكمال vertical slice: Wallet hold → مهمة AI Mock → نتيجة → خصم/تحرير الحجز → ظهور العملية في لوحة الإدارة. لا توجد محفظة أو خصومات حقيقية بعد.
 
 بعد نجاحه نربط مزوّد نص/رؤية رسمي واحد خلف نفس `AiProvider`، مع budget limits وtelemetry.
 

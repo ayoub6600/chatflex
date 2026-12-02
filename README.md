@@ -39,5 +39,7 @@ make run-customer
 
 الخادم المحلي: `http://127.0.0.1:8000`، وفحصه: `GET /api/v1/health`.
 
+لتجربة تقدير الفاتورة على الويب لأول مرة، أنشئ ملف `.env` من `.env.example` في `services/api`، ثم شغّل `php artisan key:generate` وأنشئ `database/database.sqlite` وشغّل `php artisan migrate`. شغّل الخادم والتطبيق، ثم اختر «اشرحلي صورة». التقدير تجريبي ولا يخصم رصيدًا أو يرسل الصورة لمزوّد AI. يمكن تغيير عنوان الخادم بـ`--dart-define=CHATFLEX_API_URL=...` عند تشغيل Flutter؛ يحتاج محاكي Android عنوانًا يصل إلى جهاز المضيف.
+
 ابدأ من [docs/STATUS.md](docs/STATUS.md)، ثم [docs/CLAUDE_CODE_HANDOFF.md](docs/CLAUDE_CODE_HANDOFF.md) عند تسليم المشروع إلى أداة أو مطور آخر.
 

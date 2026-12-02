@@ -28,7 +28,7 @@ make run-customer
 
 ## أول backlog هندسي
 
-المسار المحلي الحالي هو `/Users/ayoubbelhaj/Code/chatflex`، والمستودع الخاص `ayoub6600/chatflex`. أُضيف endpoint تجريبي `POST /api/v1/demo/quotes` يعيد تقديرًا ثابتًا بعد التحقق من صورة الفاتورة؛ أكمل ربطه بالواجهة ولا تعتبره تنفيذًا للفوترة أو لعملية AI.
+المسار المحلي الحالي هو `/Users/ayoubbelhaj/Code/chatflex`، والمستودع الخاص `ayoub6600/chatflex`. الشاشة `/invoice` مرتبطة بـ`POST /api/v1/demo/quotes` الذي يعيد تقديرًا ثابتًا بعد التحقق من الصورة. هذه ليست فوترة أو تنفيذًا لمهمة AI؛ أكمل بقية المسار من المحفظة إلى النتيجة والإدارة.
 
 1. Conversation/message persistence مع migrations وrepositories.
 2. Endpoint لإرسال رسالة Mock يدعم idempotency/correlation IDs.

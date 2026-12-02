@@ -45,6 +45,7 @@ dependencies:
     path: ../../packages/shared_models
   api_client:
     path: ../../packages/api_client
+  file_picker: ^13.4.1
 
 dev_dependencies:
   flutter_test:
