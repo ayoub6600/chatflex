@@ -4,8 +4,40 @@ import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('appearance choice is saved and restored on this device', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الإعدادات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ليلي'));
+    await tester.pumpAndSettle();
+    expect(
+      (await SharedPreferences.getInstance()).getString('chatflex_theme_mode'),
+      'dark',
+    );
+    expect(
+      Theme.of(tester.element(find.text('ليلي'))).brightness,
+      Brightness.dark,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(find.text('الإعدادات'))).brightness,
+      Brightness.dark,
+    );
+  });
+
   testWidgets('opens the Arabic ChatFlex home screen', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
     await tester.pumpAndSettle();

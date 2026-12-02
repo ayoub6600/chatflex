@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'features/agents/agent_employee_screen.dart';
 import 'features/chat/chat_screen.dart';
 import 'features/invoice/invoice_quote_screen.dart';
+import 'features/settings/theme_settings.dart';
 import 'features/voice/voice_call_screen.dart';
 
 final _router = GoRouter(
@@ -17,19 +18,43 @@ final _router = GoRouter(
   ],
 );
 
-class ChatFlexApp extends StatelessWidget {
+class ChatFlexApp extends StatefulWidget {
   const ChatFlexApp({super.key});
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'ChatFlex',
-    debugShowCheckedModeBanner: false,
-    locale: const Locale('ar', 'LY'),
-    supportedLocales: const [Locale('ar', 'LY'), Locale('en')],
-    localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: ChatFlexTheme.light(),
-    darkTheme: ChatFlexTheme.dark(),
-    themeMode: ThemeMode.system,
-    routerConfig: _router,
+  State<ChatFlexApp> createState() => _ChatFlexAppState();
+}
+
+class _ChatFlexAppState extends State<ChatFlexApp> {
+  late final ThemeSettings _settings;
+
+  @override
+  void initState() {
+    super.initState();
+    _settings = ThemeSettings()..load();
+  }
+
+  @override
+  void dispose() {
+    _settings.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _settings,
+    builder: (context, _) => MaterialApp.router(
+      title: 'ChatFlex',
+      debugShowCheckedModeBanner: false,
+      locale: const Locale('ar', 'LY'),
+      supportedLocales: const [Locale('ar', 'LY'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      theme: ChatFlexTheme.light(),
+      darkTheme: ChatFlexTheme.dark(),
+      themeMode: _settings.mode,
+      routerConfig: _router,
+      builder: (context, child) =>
+          ThemeSettingsScope(settings: _settings, child: child!),
+    ),
   );
 }

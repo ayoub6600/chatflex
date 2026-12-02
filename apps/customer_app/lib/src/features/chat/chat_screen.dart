@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/auth_screen.dart';
 import '../voice/voice_call_screen.dart';
+import '../settings/theme_settings.dart';
 import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
 
@@ -579,10 +580,18 @@ class _ChatScreenState extends State<ChatScreen> {
                   _wallet();
                 },
               ),
-              const ListTile(
-                leading: Icon(Icons.settings_outlined),
-                title: Text('الإعدادات'),
-                subtitle: Text('قريبًا'),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('الإعدادات'),
+                subtitle: const Text('المظهر'),
+                onTap: () {
+                  closeDrawer();
+                  showModalBottomSheet<void>(
+                    context: context,
+                    showDragHandle: true,
+                    builder: (_) => const AppearanceSettings(),
+                  );
+                },
               ),
             ],
           ),
