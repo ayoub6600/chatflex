@@ -28,6 +28,37 @@ void main() {
     expect(status.version, 'v1');
   });
 
+  test(
+    'applies and clears the session token for conversation requests',
+    () async {
+      final seen = <String?>[];
+      final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
+        ..interceptors.add(
+          InterceptorsWrapper(
+            onRequest: (options, handler) {
+              seen.add(options.headers['Authorization'] as String?);
+              handler.resolve(
+                Response<Map<String, dynamic>>(
+                  requestOptions: options,
+                  data: {'data': <dynamic>[]},
+                  statusCode: 200,
+                ),
+              );
+            },
+          ),
+        );
+      final client = ChatFlexApiClient(
+        baseUrl: 'https://example.test',
+        dio: dio,
+      );
+      client.setToken('device-token');
+      await client.conversations();
+      client.setToken(null);
+      await client.conversations();
+      expect(seen, ['Bearer device-token', null]);
+    },
+  );
+
   test('sends an invoice image and prompt and reads the mock quote', () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test'))
       ..interceptors.add(

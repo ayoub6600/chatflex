@@ -1,4 +1,6 @@
 import 'package:chatflex_customer/src/app.dart';
+import 'package:chatflex_customer/src/features/auth/auth_screen.dart';
+import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,5 +39,22 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('الصوت مكتوم · معاينة'), findsOneWidget);
+  });
+
+  testWidgets('registration rejects missing account details', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AuthScreen(
+          api: ChatFlexApiClient(baseUrl: 'https://example.test'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('إنشاء حساب جديد'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'إنشاء حساب'));
+    await tester.pumpAndSettle();
+    expect(find.text('اكتب اسمك'), findsOneWidget);
+    expect(find.text('اكتب بريدًا صحيحًا'), findsOneWidget);
+    expect(find.text('تحقق من كلمة المرور'), findsOneWidget);
   });
 }

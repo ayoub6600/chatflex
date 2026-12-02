@@ -1,11 +1,13 @@
 import 'dart:math';
-import 'dart:typed_data';
 
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../auth/auth_screen.dart';
 import '../voice/voice_call_screen.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -19,6 +21,10 @@ class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _messages = <String>[];
   final _answers = <String>[];
+  final _storage = const FlutterSecureStorage();
+  Map<String, dynamic>? _user;
+  List<Map<String, dynamic>> _history = [];
+  int? _conversationId;
   Uint8List? _image;
   String? _filename;
   Uint8List? _quotedImage;
@@ -33,6 +39,158 @@ class _ChatScreenState extends State<ChatScreen> {
       defaultValue: 'http://127.0.0.1:8000',
     ),
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _restoreSession();
+  }
+
+  Future<void> _restoreSession() async {
+    if (kIsWeb) return;
+    try {
+      final token = await _storage.read(key: 'chatflex_session');
+      if (token == null) return;
+      _api.setToken(token);
+      final user = await _api.currentUser();
+      final history = await _api.conversations();
+      if (mounted) {
+        setState(() {
+          _user = user;
+          _history = history;
+        });
+      }
+    } catch (_) {
+      _api.setToken(null);
+    }
+  }
+
+  Future<void> _openAccount() async {
+    if (kIsWeb) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'تسجيل الدخول للويب قيد التطوير؛ استخدم تطبيق الهاتف الآن.',
+          ),
+        ),
+      );
+      return;
+    }
+    if (_user != null) {
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (sheetContext) => SafeArea(
+          child: ListTile(
+            leading: const Icon(Icons.logout),
+            title: Text('تسجيل الخروج · ${_user!['name']}'),
+            onTap: () async {
+              Navigator.pop(sheetContext);
+              var revoked = true;
+              try {
+                await _api.logout();
+              } catch (_) {
+                revoked = false;
+              }
+              try {
+                await _storage.delete(key: 'chatflex_session');
+                _api.setToken(null);
+                if (mounted) {
+                  _newChat();
+                  setState(() {
+                    _user = null;
+                    _history = [];
+                  });
+                  if (!revoked) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'خرجت من هذا الجهاز، لكن تعذّر إلغاء الجلسة على الخادم بسبب الاتصال.',
+                        ),
+                      ),
+                    );
+                  }
+                }
+              } catch (_) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مجددًا.',
+                      ),
+                    ),
+                  );
+                }
+              }
+            },
+          ),
+        ),
+      );
+      return;
+    }
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(builder: (_) => AuthScreen(api: _api)),
+    );
+    if (result == null) return;
+    final token = result['token'] as String;
+    _api.setToken(token);
+    try {
+      await _storage.write(key: 'chatflex_session', value: token);
+      final history = await _api.conversations();
+      if (mounted) {
+        setState(() {
+          _user = result['user'] as Map<String, dynamic>;
+          _history = history;
+        });
+        if (_messages.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'رسائل الضيف السابقة لم تُحفظ؛ ابدأ محادثة جديدة لحفظ الرسائل القادمة.',
+              ),
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      try {
+        await _api.logout();
+      } catch (_) {}
+      try {
+        await _storage.delete(key: 'chatflex_session');
+      } catch (_) {}
+      _api.setToken(null);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر حفظ الجلسة أو تحميل المحادثات. حاول مجددًا.'),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _loadConversation(int id) async {
+    try {
+      final messages = await _api.conversationMessages(id);
+      if (!mounted) return;
+      setState(() {
+        _generation++;
+        _conversationId = id;
+        _messages.clear();
+        _answers.clear();
+        for (var i = 0; i + 1 < messages.length; i += 2) {
+          _messages.add(messages[i]['content'] as String);
+          _answers.add(messages[i + 1]['content'] as String);
+        }
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('تعذّر تحميل المحادثة.')));
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -50,16 +208,52 @@ class _ChatScreenState extends State<ChatScreen> {
       _messages.add(value);
       _answers.add(
         image == null
-            ? 'هذه معاينة محلية للمحادثة. ربط المساعد وفهم الطلبات قيد التطوير.'
+            ? (_user == null
+                  ? 'هذه معاينة محلية. سجّل الدخول لحفظ المحادثة؛ ربط المساعد الحقيقي قيد التطوير.'
+                  : 'جاري الرد التجريبي...')
             : 'نحسب التقدير التجريبي...',
       );
       _image = null;
       _filename = null;
       _quotedImage = null;
       _requestKey = null;
-      _busy = image != null;
+      _busy = image != null || _user != null;
       _input.clear();
     });
+    if (image == null && _user != null) {
+      final position = _answers.length - 1;
+      try {
+        final id =
+            _conversationId ??
+            await _api.createConversation(
+              String.fromCharCodes(value.runes.take(120)),
+            );
+        if (!mounted || generation != _generation) return;
+        _conversationId = id;
+        final result = await _api.sendMessage(id, value);
+        final history = await _api.conversations();
+        if (mounted &&
+            generation == _generation &&
+            position < _answers.length) {
+          setState(() {
+            _answers[position] = result.last['content'] as String;
+            _history = history;
+          });
+        }
+      } catch (_) {
+        if (mounted &&
+            generation == _generation &&
+            position < _answers.length) {
+          setState(
+            () => _answers[position] =
+                'تعذّر حفظ الرسالة. تحقق من الاتصال وحاول في محادثة جديدة.',
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
     if (image == null || filename == null) return;
     final position = _answers.length - 1;
     try {
@@ -166,6 +360,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void _newChat() {
     setState(() {
       _generation++;
+      _conversationId = null;
       _messages.clear();
       _answers.clear();
       _image = null;
@@ -306,7 +501,29 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
               ),
               Expanded(
-                child: _messages.isEmpty
+                child: _user != null
+                    ? (_history.isEmpty
+                          ? const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Text('لا توجد محادثات محفوظة بعد.'),
+                            )
+                          : ListView.builder(
+                              itemCount: _history.length,
+                              itemBuilder: (context, index) => ListTile(
+                                leading: const Icon(Icons.chat_bubble_outline),
+                                title: Text(
+                                  _history[index]['title'] as String,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                onTap: () {
+                                  final id = _history[index]['id'] as int;
+                                  Navigator.pop(context);
+                                  _loadConversation(id);
+                                },
+                              ),
+                            ))
+                    : _messages.isEmpty
                     ? const Padding(
                         padding: EdgeInsets.all(16),
                         child: Text('محادثاتك ستظهر هنا.'),
@@ -320,6 +537,19 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                         onTap: () => Navigator.pop(context),
                       ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(
+                  _user == null ? 'تسجيل الدخول' : 'حساب ${_user!['name']}',
+                ),
+                subtitle: Text(
+                  _user == null ? 'احفظ محادثاتك' : 'إدارة الجلسة',
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _openAccount();
+                },
               ),
               ListTile(
                 leading: const Icon(Icons.account_balance_wallet_outlined),

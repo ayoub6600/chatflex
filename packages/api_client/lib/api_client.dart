@@ -1,8 +1,7 @@
 library;
 
-import 'dart:typed_data';
-
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_models/shared_models.dart';
 
 class ChatFlexApiClient {
@@ -10,6 +9,86 @@ class ChatFlexApiClient {
     : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl));
 
   final Dio _dio;
+
+  bool get secureAuthenticationTransport {
+    final uri = Uri.tryParse(_dio.options.baseUrl);
+    if (uri == null || uri.host.isEmpty) return false;
+    return uri.scheme == 'https' ||
+        (kDebugMode &&
+            uri.scheme == 'http' &&
+            const {'localhost', '127.0.0.1', '10.0.2.2'}.contains(uri.host));
+  }
+
+  void setToken(String? token) {
+    if (token == null) {
+      _dio.options.headers.remove('Authorization');
+    } else {
+      _dio.options.headers['Authorization'] = 'Bearer $token';
+    }
+  }
+
+  Future<Map<String, dynamic>> authenticate({
+    required String email,
+    required String password,
+    required String deviceName,
+    String? name,
+  }) async {
+    final register = name != null;
+    final response = await _dio.post<Map<String, dynamic>>(
+      register ? '/api/v1/auth/register' : '/api/v1/auth/login',
+      data: {
+        'email': email,
+        'password': password,
+        'device_name': deviceName,
+        if (register) 'name': name,
+        if (register) 'password_confirmation': password,
+      },
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> currentUser() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/auth/me');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> logout() async {
+    await _dio.post<void>('/api/v1/auth/logout');
+  }
+
+  Future<List<Map<String, dynamic>>> conversations() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/conversations',
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<int> createConversation(String title) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations',
+      data: {'title': title},
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['id'] as int;
+  }
+
+  Future<List<Map<String, dynamic>>> conversationMessages(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/conversations/$id',
+    );
+    return ((response.data!['data'] as Map<String, dynamic>)['messages']
+            as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> sendMessage(int id, String content) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$id/messages',
+      data: {'content': content},
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
 
   Future<HealthStatus> health() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/health');

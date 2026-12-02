@@ -7,6 +7,111 @@ servers:
   - url: http://127.0.0.1:8000/api/v1
     description: Local development
 paths:
+  /auth/register:
+    post:
+      summary: Register a mobile account and issue a 30-day device token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation, device_name]
+              properties:
+                name: {type: string, maxLength: 120}
+                email: {type: string, format: email}
+                password: {type: string, minLength: 12, maxLength: 255}
+                password_confirmation: {type: string}
+                device_name: {type: string, maxLength: 100}
+      responses:
+        '201': {description: Account and device token}
+        '422': {description: Invalid details}
+        '429': {description: Too many requests}
+  /auth/login:
+    post:
+      summary: Exchange credentials for a device token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, device_name]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string}
+                device_name: {type: string}
+      responses:
+        '200': {description: Account and device token}
+        '422': {description: Invalid credentials}
+        '429': {description: Too many requests}
+  /auth/me:
+    get:
+      security: [{bearerAuth: []}]
+      summary: Return current account
+      responses:
+        '200': {description: Current account}
+        '401': {description: Authentication required}
+  /auth/logout:
+    post:
+      security: [{bearerAuth: []}]
+      summary: Revoke the current device token
+      responses:
+        '200': {description: Token revoked}
+        '401': {description: Authentication required}
+  /conversations:
+    get:
+      security: [{bearerAuth: []}]
+      summary: List up to 100 owned conversations
+      responses:
+        '200': {description: Conversation list}
+        '401': {description: Authentication required}
+    post:
+      security: [{bearerAuth: []}]
+      summary: Create an owned conversation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: {type: string, maxLength: 120}
+      responses:
+        '201': {description: Conversation created}
+        '401': {description: Authentication required}
+        '422': {description: Invalid title}
+  /conversations/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    get:
+      security: [{bearerAuth: []}]
+      summary: Load one owned conversation and its messages
+      responses:
+        '200': {description: Conversation with messages}
+        '401': {description: Authentication required}
+        '404': {description: Not found or not owned}
+  /conversations/{id}/messages:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+    post:
+      security: [{bearerAuth: []}]
+      summary: Save a message and return a mock response
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: {type: string, maxLength: 2000}
+      responses:
+        '201': {description: Saved user and mock assistant messages}
+        '401': {description: Authentication required}
+        '404': {description: Not found or not owned}
+        '422': {description: Invalid content}
   /demo/invoices:
     get:
       operationId: listDemoInvoices
@@ -149,6 +254,10 @@ paths:
                       live:
                         type: boolean
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
   schemas:
     HealthStatus:
       type: object
