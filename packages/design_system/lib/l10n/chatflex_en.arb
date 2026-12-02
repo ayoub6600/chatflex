@@ -186,7 +186,7 @@
   "autoModel": "Auto",
   "voiceConversation": "Voice conversation",
   "send": "Send",
-  "chatFooter": "Live voice is in development · Check important answers",
+  "chatFooter": "Check important answers",
   "language": "Language",
   "languageSaveError": "Could not save your language. Try again.",
   "languageAppearance": "Language and appearance",
@@ -422,5 +422,18 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "voiceReady": "Ready · Tap to speak",
+  "voiceStarting": "Preparing microphone and language…",
+  "voiceReview": "Review your words, then send or start again",
+  "voicePermissionError": "Speech is unavailable or permission was denied. Check device permissions.",
+  "voiceLanguageError": "This speech language is unavailable. Try another app language.",
+  "voiceDeliveryError": "Check chat for the request status and a safe retry. Nothing was resent automatically.",
+  "voicePlaybackError": "Your reply is saved in chat, but this device could not play it.",
+  "voiceRecognitionError": "Speech could not be recognized. Try again somewhere quiet.",
+  "voiceDeviceMode": "Device voice · Same chat and usage limits",
+  "voiceStart": "Tap to speak or interrupt the reply",
+  "voiceFinish": "Finish speaking",
+  "voiceInterrupt": "Stop listening or playback",
+  "voiceDevicePrivacy": "The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn."
 }

@@ -1220,7 +1220,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @chatFooter.
   ///
   /// In en, this message translates to:
-  /// **'Live voice is in development · Check important answers'**
+  /// **'Check important answers'**
   String get chatFooter;
 
   /// No description provided for @language.
@@ -1779,6 +1779,84 @@ abstract class ChatFlexLocalizations {
     Object platform,
     Object account,
   );
+
+  /// No description provided for @voiceReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready · Tap to speak'**
+  String get voiceReady;
+
+  /// No description provided for @voiceStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing microphone and language…'**
+  String get voiceStarting;
+
+  /// No description provided for @voiceReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your words, then send or start again'**
+  String get voiceReview;
+
+  /// No description provided for @voicePermissionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech is unavailable or permission was denied. Check device permissions.'**
+  String get voicePermissionError;
+
+  /// No description provided for @voiceLanguageError.
+  ///
+  /// In en, this message translates to:
+  /// **'This speech language is unavailable. Try another app language.'**
+  String get voiceLanguageError;
+
+  /// No description provided for @voiceDeliveryError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check chat for the request status and a safe retry. Nothing was resent automatically.'**
+  String get voiceDeliveryError;
+
+  /// No description provided for @voicePlaybackError.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reply is saved in chat, but this device could not play it.'**
+  String get voicePlaybackError;
+
+  /// No description provided for @voiceRecognitionError.
+  ///
+  /// In en, this message translates to:
+  /// **'Speech could not be recognized. Try again somewhere quiet.'**
+  String get voiceRecognitionError;
+
+  /// No description provided for @voiceDeviceMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Device voice · Same chat and usage limits'**
+  String get voiceDeviceMode;
+
+  /// No description provided for @voiceStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to speak or interrupt the reply'**
+  String get voiceStart;
+
+  /// No description provided for @voiceFinish.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish speaking'**
+  String get voiceFinish;
+
+  /// No description provided for @voiceInterrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop listening or playback'**
+  String get voiceInterrupt;
+
+  /// No description provided for @voiceDevicePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.'**
+  String get voiceDevicePrivacy;
 }
 
 class _ChatFlexLocalizationsDelegate

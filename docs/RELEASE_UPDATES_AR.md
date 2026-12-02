@@ -16,3 +16,5 @@
 
 - https://docs.shorebird.dev/code-push/
 - https://docs.shorebird.dev/code-push/guides/code-push-guide/
+
+إضافة صوت الجهاز: `speech_to_text` و`flutter_tts` وصلاحيات الميكروفون وتسجيل الإضافات تغييرات native. تحتاج إصدار تطبيق جديد واختبار الصلاحيات على كل منصة؛ لا تُوزع كـShorebird patch فقط. النسخة الحالية بناء تطوير محلي دون توقيع أو توزيع إنتاجي.

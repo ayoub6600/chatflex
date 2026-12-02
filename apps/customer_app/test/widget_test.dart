@@ -1,4 +1,9 @@
 import 'package:chatflex_customer/src/app.dart';
+import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'chat_reliability_test.dart' show FakeChatApi;
+
 import 'package:chatflex_customer/src/features/auth/auth_screen.dart';
 import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
@@ -73,25 +78,21 @@ void main() {
     },
   );
 
-  testWidgets('voice opens as a panel above the conversation', (tester) async {
-    await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
+  testWidgets('signed-in device voice opens ready above the conversation', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    await tester.pumpWidget(MaterialApp(home: ChatScreen(api: FakeChatApi())));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('المحادثة الصوتية'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('معاينة فقط · الصوت غير متصل'), findsOneWidget);
+    expect(find.text('جاهز · اضغط لتتكلم'), findsOneWidget);
     expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
-    await tester.tap(find.byTooltip('حالات الحركة التجريبية'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(find.text('تفكير').last);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('نفكر معاك'), findsOneWidget);
-    await tester.tap(find.byTooltip('كتم'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('الصوت مكتوم · معاينة'), findsOneWidget);
+    expect(find.textContaining('صوت الجهاز'), findsOneWidget);
+    expect(find.text('نسمع فيك'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
   });
 
   testWidgets('registration rejects missing account details', (tester) async {

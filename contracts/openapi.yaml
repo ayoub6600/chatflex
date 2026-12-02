@@ -214,6 +214,7 @@ paths:
     post:
       security: [{bearerAuth: []}]
       summary: Send a message through the configured provider with replay protection
+      description: Typed text and finalized device-speech transcripts use the same authenticated message endpoint, context, request key and limits. This endpoint does not accept audio files or establish realtime audio sessions.
       requestBody:
         required: true
         content:

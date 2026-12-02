@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ChatFlex uses the microphone when you tap to speak. يستخدم ChatFlex الميكروفون عند ضغط زر الكلام.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Convert your speech to text for your ChatFlex conversation. تحويل كلامك إلى نص داخل محادثتك في ChatFlex.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

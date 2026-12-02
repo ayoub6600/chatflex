@@ -596,8 +596,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get send => 'إرسال';
 
   @override
-  String get chatFooter =>
-      'المحادثة الصوتية المباشرة قيد التطوير · راجع الإجابات المهمة';
+  String get chatFooter => 'راجع الإجابات المهمة';
 
   @override
   String get language => 'اللغة';
@@ -942,4 +941,49 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   ) {
     return 'المزوّد: $provider\nالموديل المجاني: $model\nحد المنصة: $platform\nحد الحساب: $account';
   }
+
+  @override
+  String get voiceReady => 'جاهز · اضغط لتتكلم';
+
+  @override
+  String get voiceStarting => 'نجهّز الميكروفون واللغة…';
+
+  @override
+  String get voiceReview => 'راجع الكلام، ثم أرسله أو ابدأ من جديد';
+
+  @override
+  String get voicePermissionError =>
+      'التعرف على الكلام غير متاح أو الإذن مرفوض. راجع صلاحيات الجهاز.';
+
+  @override
+  String get voiceLanguageError =>
+      'لغة الكلام غير متاحة على الجهاز. جرّب لغة أخرى من إعدادات التطبيق.';
+
+  @override
+  String get voiceDeliveryError =>
+      'راجع الدردشة لمعرفة حالة الطلب وإعادة المحاولة بأمان. لم نُعد الإرسال تلقائيًا.';
+
+  @override
+  String get voicePlaybackError =>
+      'الرد محفوظ في الدردشة، لكن تعذّر تشغيل صوته على الجهاز.';
+
+  @override
+  String get voiceRecognitionError =>
+      'تعذّر سماع الكلام. حاول مرة أخرى في مكان هادئ.';
+
+  @override
+  String get voiceDeviceMode => 'صوت الجهاز · نفس المحادثة وحدود الاستخدام';
+
+  @override
+  String get voiceStart => 'اضغط للتكلم أو مقاطعة الرد';
+
+  @override
+  String get voiceFinish => 'إنهاء الكلام';
+
+  @override
+  String get voiceInterrupt => 'إيقاف الاستماع أو الصوت';
+
+  @override
+  String get voiceDevicePrivacy =>
+      'يبدأ الميكروفون بضغطك فقط. قد يعالج نظام الجهاز الصوت عبر الإنترنت. يُرسل النص النهائي للمساعد ويُحفظ في الدردشة. اضغط مجددًا للدور التالي.';
 }

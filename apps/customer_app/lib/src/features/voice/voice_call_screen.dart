@@ -1,25 +1,29 @@
 import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'voice_session.dart';
+
 enum _VoiceState { listening, thinking, speaking }
 
 class VoiceCallScreen extends StatefulWidget {
-  const VoiceCallScreen({super.key});
+  const VoiceCallScreen({super.key, required this.session});
+  final VoiceSession session;
   @override
   State<VoiceCallScreen> createState() => _VoiceCallScreenState();
 }
 
 class _VoiceCallScreenState extends State<VoiceCallScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _animation;
-  _VoiceState _state = _VoiceState.listening;
-  bool _muted = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.session.addListener(_refresh);
     _animation = AnimationController(
       vsync: this,
       duration: Duration(seconds: 5),
@@ -28,184 +32,226 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.session.removeListener(_refresh);
+    unawaited(widget.session.close());
     _animation.dispose();
     super.dispose();
   }
 
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
   @override
-  Widget build(BuildContext context) {
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final session = widget.session;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached ||
+        (state == AppLifecycleState.inactive &&
+            [
+              VoicePhase.listening,
+              VoicePhase.speaking,
+            ].contains(session.phase))) {
+      unawaited(session.interrupt());
+    }
+  }
+
+  Widget _livePanel(BuildContext context, VoiceSession session) {
+    final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final status = _muted
-        ? context.l10n.mutedPreview
-        : switch (_state) {
-            _VoiceState.listening => context.l10n.listeningStatus,
-            _VoiceState.thinking => context.l10n.thinkingStatus,
-            _VoiceState.speaking => context.l10n.speakingStatus,
-          };
+    final status = switch (session.phase) {
+      VoicePhase.ready => l10n.voiceReady,
+      VoicePhase.starting => l10n.voiceStarting,
+      VoicePhase.listening => l10n.listeningStatus,
+      VoicePhase.reviewing => l10n.voiceReview,
+      VoicePhase.thinking => l10n.thinkingStatus,
+      VoicePhase.speaking => l10n.speakingStatus,
+      VoicePhase.failed => switch (session.problem) {
+        VoiceProblem.permission => l10n.voicePermissionError,
+        VoiceProblem.language => l10n.voiceLanguageError,
+        VoiceProblem.delivery => l10n.voiceDeliveryError,
+        VoiceProblem.playback => l10n.voicePlaybackError,
+        _ => l10n.voiceRecognitionError,
+      },
+      VoicePhase.closed => l10n.close,
+    };
+    final active = [
+      VoicePhase.listening,
+      VoicePhase.thinking,
+      VoicePhase.speaking,
+    ].contains(session.phase);
+    final painterState = switch (session.phase) {
+      VoicePhase.thinking => _VoiceState.thinking,
+      VoicePhase.speaking => _VoiceState.speaking,
+      _ => _VoiceState.listening,
+    };
     return Material(
       color: Colors.transparent,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.transparent,
-                      ChatFlexColors.orange.withValues(alpha: .025),
-                      ChatFlexColors.orange.withValues(alpha: .16),
-                    ],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              scheme.surface.withValues(alpha: .72),
+              scheme.surface.withValues(alpha: .95),
+              ChatFlexColors.orange.withValues(alpha: .18),
+            ],
+          ),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+          border: Border.all(
+            color: ChatFlexColors.orange.withValues(alpha: .18),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 84,
+                  height: 84,
+                  child: Semantics(
+                    label: l10n.octopusSemantics(status),
+                    image: true,
+                    child: AnimatedBuilder(
+                      animation: _animation,
+                      builder: (context, _) => CustomPaint(
+                        painter: _OrbPainter(
+                          MediaQuery.disableAnimationsOf(context)
+                              ? 0
+                              : _animation.value,
+                          painterState,
+                          !active,
+                          session.level,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-              ),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    status,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: scheme.onSurface,
+                    ),
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  l10n.voiceDeviceMode,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                if (session.transcript.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      session.transcript,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                if (session.reply.isNotEmpty)
+                  Text(
+                    session.reply,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                SizedBox(height: 8),
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    _Control(
+                      icon: session.phase == VoicePhase.listening
+                          ? Icons.stop_rounded
+                          : Icons.mic_rounded,
+                      label: session.phase == VoicePhase.listening
+                          ? l10n.voiceFinish
+                          : l10n.voiceStart,
+                      color: ChatFlexColors.orangeStrong,
+                      foregroundColor: Colors.white,
+                      onPressed: session.phase == VoicePhase.listening
+                          ? session.finishListening
+                          : session.canStart
+                          ? () => session.start(
+                              Localizations.localeOf(context).languageCode,
+                            )
+                          : null,
+                    ),
+                    if (session.phase == VoicePhase.reviewing &&
+                        session.transcript.trim().isNotEmpty)
+                      _Control(
+                        icon: Icons.arrow_upward_rounded,
+                        label: l10n.send,
+                        color: scheme.surfaceContainerHighest,
+                        foregroundColor: scheme.onSurface,
+                        onPressed: session.submitReviewed,
+                      ),
+                    if ([
+                      VoicePhase.listening,
+                      VoicePhase.speaking,
+                    ].contains(session.phase))
+                      _Control(
+                        icon: Icons.volume_off_rounded,
+                        label: l10n.voiceInterrupt,
+                        color: scheme.surfaceContainerHighest,
+                        foregroundColor: scheme.onSurface,
+                        onPressed: session.interrupt,
+                      ),
+                    _Control(
+                      icon: Icons.close_rounded,
+                      label: l10n.close,
+                      color: scheme.onSurface,
+                      foregroundColor: scheme.surface,
+                      onPressed: () async {
+                        await session.close();
+                        if (context.mounted) Navigator.pop(context);
+                      },
+                    ),
+                  ],
+                ),
+                SizedBox(height: 8),
+                Text(
+                  l10n.voiceDevicePrivacy,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-          SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(22, 0, 22, 12),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: SizedBox(
-                          width: 120,
-                          height: 120,
-                          child: Semantics(
-                            label: context.l10n.octopusSemantics(status),
-                            image: true,
-                            child: AnimatedBuilder(
-                              animation: _animation,
-                              builder: (context, _) => CustomPaint(
-                                size: Size(200, 200),
-                                painter: _OrbPainter(
-                                  MediaQuery.disableAnimationsOf(context)
-                                      ? 0
-                                      : _animation.value,
-                                  _state,
-                                  _muted,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: scheme.surface.withValues(alpha: .94),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedSwitcher(
-                          duration: Duration(milliseconds: 240),
-                          child: Text(
-                            status,
-                            key: ValueKey(status),
-                            style: TextStyle(
-                              color: scheme.onSurface,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        Text(
-                          context.l10n.voicePreview,
-                          style: TextStyle(
-                            color: scheme.onSurfaceVariant,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: scheme.surface.withValues(alpha: .94),
-                      borderRadius: BorderRadius.circular(32),
-                      border: Border.all(
-                        color: scheme.outline.withValues(alpha: .25),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        PopupMenuButton<_VoiceState>(
-                          tooltip: context.l10n.animationStates,
-                          initialValue: _state,
-                          onSelected: (value) => setState(() => _state = value),
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: _VoiceState.listening,
-                              child: Text(context.l10n.listening),
-                            ),
-                            PopupMenuItem(
-                              value: _VoiceState.thinking,
-                              child: Text(context.l10n.thinking),
-                            ),
-                            PopupMenuItem(
-                              value: _VoiceState.speaking,
-                              child: Text(context.l10n.speaking),
-                            ),
-                          ],
-                          child: IgnorePointer(
-                            child: _Control(
-                              icon: Icons.graphic_eq_rounded,
-                              label: context.l10n.motion,
-                              color: scheme.surfaceContainerHighest,
-                              foregroundColor: scheme.onSurface,
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 20),
-                        _Control(
-                          icon: _muted
-                              ? Icons.mic_off_rounded
-                              : Icons.mic_rounded,
-                          label: _muted
-                              ? context.l10n.unmute
-                              : context.l10n.mute,
-                          color: scheme.surfaceContainerHighest,
-                          foregroundColor: scheme.onSurface,
-                          onPressed: () => setState(() => _muted = !_muted),
-                        ),
-                        SizedBox(width: 20),
-                        _Control(
-                          icon: Icons.close_rounded,
-                          label: context.l10n.close,
-                          color: scheme.onSurface,
-                          foregroundColor: scheme.surface,
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+
+  @override
+  Widget build(BuildContext context) => _livePanel(context, widget.session);
 }
 
 class _OrbPainter extends CustomPainter {
-  _OrbPainter(this.progress, this.state, this.muted);
+  _OrbPainter(this.progress, this.state, this.muted, [this.level = .5]);
   final double progress;
   final _VoiceState state;
   final bool muted;
+  final double level;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -216,7 +262,7 @@ class _OrbPainter extends CustomPainter {
     final strength = muted
         ? .15
         : switch (state) {
-            _VoiceState.listening => .55,
+            _VoiceState.listening => .25 + .5 * level,
             _VoiceState.thinking => .35,
             _VoiceState.speaking => 1.0,
           };
@@ -350,6 +396,7 @@ class _OrbPainter extends CustomPainter {
   bool shouldRepaint(covariant _OrbPainter oldDelegate) =>
       oldDelegate.progress != progress ||
       oldDelegate.state != state ||
+      oldDelegate.level != level ||
       oldDelegate.muted != muted;
 }
 

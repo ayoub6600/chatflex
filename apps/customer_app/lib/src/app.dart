@@ -9,7 +9,6 @@ import 'features/chat/chat_screen.dart';
 import 'features/invoice/invoice_quote_screen.dart';
 import 'features/settings/theme_settings.dart';
 import 'features/updates/app_update_gate.dart';
-import 'features/voice/voice_call_screen.dart';
 import 'core/api_configuration.dart';
 
 final _recoveryApi = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
@@ -17,7 +16,7 @@ final _recoveryApi = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
 final _router = GoRouter(
   routes: [
     GoRoute(path: '/', builder: (_, _) => const ChatScreen()),
-    GoRoute(path: '/voice', builder: (_, _) => const VoiceCallScreen()),
+    GoRoute(path: '/voice', redirect: (_, _) => '/'),
     GoRoute(path: '/agents', builder: (_, _) => const AgentEmployeeScreen()),
     GoRoute(path: '/invoice', builder: (_, _) => const InvoiceQuoteScreen()),
     GoRoute(

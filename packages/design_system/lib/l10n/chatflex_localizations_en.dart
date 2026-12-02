@@ -611,8 +611,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get send => 'Send';
 
   @override
-  String get chatFooter =>
-      'Live voice is in development · Check important answers';
+  String get chatFooter => 'Check important answers';
 
   @override
   String get language => 'Language';
@@ -962,4 +961,49 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   ) {
     return 'Provider: $provider\nFree model: $model\nPlatform limit: $platform\nAccount limit: $account';
   }
+
+  @override
+  String get voiceReady => 'Ready · Tap to speak';
+
+  @override
+  String get voiceStarting => 'Preparing microphone and language…';
+
+  @override
+  String get voiceReview => 'Review your words, then send or start again';
+
+  @override
+  String get voicePermissionError =>
+      'Speech is unavailable or permission was denied. Check device permissions.';
+
+  @override
+  String get voiceLanguageError =>
+      'This speech language is unavailable. Try another app language.';
+
+  @override
+  String get voiceDeliveryError =>
+      'Check chat for the request status and a safe retry. Nothing was resent automatically.';
+
+  @override
+  String get voicePlaybackError =>
+      'Your reply is saved in chat, but this device could not play it.';
+
+  @override
+  String get voiceRecognitionError =>
+      'Speech could not be recognized. Try again somewhere quiet.';
+
+  @override
+  String get voiceDeviceMode => 'Device voice · Same chat and usage limits';
+
+  @override
+  String get voiceStart => 'Tap to speak or interrupt the reply';
+
+  @override
+  String get voiceFinish => 'Finish speaking';
+
+  @override
+  String get voiceInterrupt => 'Stop listening or playback';
+
+  @override
+  String get voiceDevicePrivacy =>
+      'The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.';
 }

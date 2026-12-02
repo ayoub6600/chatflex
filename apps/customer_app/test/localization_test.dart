@@ -116,31 +116,25 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'English mobile home and voice preview fit with readable states',
-    (tester) async {
-      SharedPreferences.setMockInitialValues({
-        'chatflex_customer_language': 'en',
-      });
-      tester.view.physicalSize = const Size(320, 740);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
-      await tester.pumpAndSettle();
-      expect(find.text('How can we help?'), findsOneWidget);
-      await tester.tap(find.byTooltip('Voice conversation'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Listening to you'), findsOneWidget);
-      expect(
-        find.text('Preview only · Voice is not connected'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byTooltip('Mute'));
-      await tester.pump();
-      expect(find.text('Muted · Preview'), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('English guest must sign in before microphone access', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'chatflex_customer_language': 'en',
+    });
+    tester.view.physicalSize = const Size(320, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
+    await tester.pumpAndSettle();
+    expect(find.text('How can we help?'), findsOneWidget);
+    await tester.tap(find.byTooltip('Voice conversation'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.text('Listening to you'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

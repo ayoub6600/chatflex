@@ -12,6 +12,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
 import '../voice/voice_call_screen.dart';
+import '../voice/voice_session.dart';
+import '../voice/device_voice.dart';
 import '../settings/theme_settings.dart';
 import '../usage/usage_sheet.dart';
 import '../../core/api_configuration.dart';
@@ -44,10 +46,12 @@ class _Reply {
 }
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key, this.api});
+  const ChatScreen({super.key, this.api, this.voiceDevice});
 
   @visibleForTesting
   final ChatFlexApiClient? api;
+  @visibleForTesting
+  final VoiceDevice? voiceDevice;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -322,9 +326,9 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<void> _dispatchText(_PendingText pending, int generation) async {
+  Future<String?> _dispatchText(_PendingText pending, int generation) async {
     if (!mounted || generation != _generation || _busy && pending.canRetry) {
-      return;
+      return null;
     }
     if (pending.canRetry) {
       setState(() {
@@ -344,14 +348,14 @@ class _ChatScreenState extends State<ChatScreen> {
             requestKey: pending.conversationKey,
           );
       pending.conversationId = id;
-      if (!mounted || generation != _generation) return;
+      if (!mounted || generation != _generation) return null;
       _conversationId = id;
       final result = await _api.sendMessage(
         id,
         pending.content,
         requestKey: pending.messageKey,
       );
-      if (!mounted || generation != _generation) return;
+      if (!mounted || generation != _generation) return null;
       setState(() {
         _answers[pending.position] = _Reply.server(
           result.last['content'] as String,
@@ -371,6 +375,7 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         }
       }
+      return result.last['content'] as String;
     } catch (error) {
       if (mounted && generation == _generation) {
         final status = error is DioException
@@ -409,6 +414,70 @@ class _ChatScreenState extends State<ChatScreen> {
           _awaitingReply = false;
         });
       }
+    }
+    return null;
+  }
+
+  Future<String?> _sendVoice(String text) async {
+    if (!mounted ||
+        _user == null ||
+        _busy ||
+        _loadingConversation ||
+        _pendingText != null ||
+        _image != null) {
+      return null;
+    }
+    final pending = _PendingText(
+      text,
+      _answers.length,
+      _newKey(),
+      _newKey(),
+      _conversationId,
+    );
+    final generation = _generation;
+    setState(() {
+      _messages.add(text);
+      _answers.add(_Reply.notice((l10n) => l10n.preparingReply));
+      _pendingText = pending;
+      _busy = true;
+      _awaitingReply = true;
+    });
+    return _dispatchText(pending, generation);
+  }
+
+  Future<void> _openVoice() async {
+    if (_user == null) {
+      await _openAccount();
+      return;
+    }
+    final session = VoiceSession(
+      device: widget.voiceDevice ?? DeviceVoice.instance,
+      send: _sendVoice,
+      canSend: () =>
+          mounted &&
+          _user != null &&
+          !_busy &&
+          !_loadingConversation &&
+          _pendingText == null &&
+          _image == null,
+    );
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        barrierColor: Colors.transparent,
+        backgroundColor: Colors.transparent,
+        builder: (context) => SizedBox(
+          height: min(400.0, MediaQuery.sizeOf(context).height * .7),
+          child: ClipRRect(
+            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+            child: VoiceCallScreen(session: session),
+          ),
+        ),
+      );
+    } finally {
+      await session.close();
+      session.dispose();
     }
   }
 
@@ -976,31 +1045,13 @@ class _ChatScreenState extends State<ChatScreen> {
                                       ),
                                       IconButton(
                                         tooltip: context.l10n.voiceConversation,
-                                        onPressed: () =>
-                                            showModalBottomSheet<void>(
-                                              context: context,
-                                              isScrollControlled: true,
-                                              barrierColor: Colors.transparent,
-                                              backgroundColor:
-                                                  Colors.transparent,
-                                              builder: (context) => SizedBox(
-                                                height: min(
-                                                  340.0,
-                                                  MediaQuery.sizeOf(context)
-                                                          .height *
-                                                      .65,
-                                                ),
-                                                child: ClipRRect(
-                                                  borderRadius:
-                                                      BorderRadius.vertical(
-                                                        top: Radius.circular(
-                                                          32,
-                                                        ),
-                                                      ),
-                                                  child: VoiceCallScreen(),
-                                                ),
-                                              ),
-                                            ),
+                                        onPressed:
+                                            _busy ||
+                                                _loadingConversation ||
+                                                _pendingText != null ||
+                                                _image != null
+                                            ? null
+                                            : _openVoice,
                                         icon: Icon(Icons.graphic_eq_rounded),
                                       ),
                                       IconButton.filled(
