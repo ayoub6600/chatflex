@@ -1004,7 +1004,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @guestPreview.
   ///
   /// In en, this message translates to:
-  /// **'This is a local preview. Sign in to save conversations. The live assistant is still being connected.'**
+  /// **'This is a local preview. Sign in to use your account assistant and save conversations.'**
   String get guestPreview;
 
   /// No description provided for @preparingReply.

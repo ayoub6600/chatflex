@@ -497,7 +497,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get guestPreview =>
-      'This is a local preview. Sign in to save conversations. The live assistant is still being connected.';
+      'This is a local preview. Sign in to use your account assistant and save conversations.';
 
   @override
   String get preparingReply => 'Preparing a reply…';

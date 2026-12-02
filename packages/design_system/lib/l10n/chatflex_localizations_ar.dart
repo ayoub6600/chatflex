@@ -485,7 +485,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get guestPreview =>
-      'هذه معاينة محلية. سجّل الدخول لحفظ المحادثة؛ ربط المساعد الحقيقي قيد التطوير.';
+      'هذه معاينة محلية فقط. سجّل الدخول لاستخدام مساعد حسابك وحفظ محادثاتك.';
 
   @override
   String get preparingReply => 'جاري تجهيز الرد...';
