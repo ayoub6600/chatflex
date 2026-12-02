@@ -1,8 +1,31 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+Artisan::command('chatflex:admin {email} {--revoke}', function () {
+    $user = User::where('email', mb_strtolower(trim($this->argument('email'))))->first();
+    if (! $user) {
+        $this->error('Existing account not found.');
+
+        return 1;
+    }
+    $grant = ! $this->option('revoke');
+    if (! $this->confirm($grant ? 'Grant this account admin access?' : 'Revoke this account admin access?', false)) {
+        return 1;
+    }
+    DB::transaction(function () use ($user, $grant) {
+        $user->is_admin = $grant;
+        $user->save();
+        DB::table('admin_audit_events')->insert(['user_id' => $user->id, 'event' => $grant ? 'role.granted.console' : 'role.revoked.console', 'created_at' => now()]);
+    });
+    $this->info('Admin role updated.');
+
+    return 0;
+})->purpose('Grant or revoke admin access for an existing account with explicit console confirmation');

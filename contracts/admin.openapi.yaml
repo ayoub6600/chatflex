@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info:
+  title: ChatFlex Admin Session API
+  version: 0.1.0
+servers:
+  - url: http://127.0.0.1:8000
+paths:
+  /admin/auth/csrf:
+    get:
+      summary: Start a session and retrieve its CSRF token, no-store
+      responses:
+        '200': {description: csrf_token plus HttpOnly session cookie}
+        '426': {description: HTTPS required outside local or testing}
+  /admin/auth/login:
+    post:
+      summary: Authenticate an existing admin and rotate the session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, _token]
+              properties:
+                email: {type: string, format: email}
+                password: {type: string}
+                _token: {type: string}
+      responses:
+        '200': {description: Admin id, name and email, no bearer token}
+        '419': {description: Invalid or missing CSRF token}
+        '422': {description: Invalid credentials or account is not an admin}
+        '429': {description: Login rate limit}
+  /admin/auth/me:
+    get:
+      summary: Read the admin in the current cookie session
+      responses:
+        '200': {description: Admin profile, no-store}
+        '401': {description: No authenticated web session}
+        '403': {description: Account lacks admin role}
+  /admin/auth/logout:
+    post:
+      summary: Revoke the current session with a valid CSRF _token in the request body
+      responses:
+        '200': {description: Session invalidated}
+        '401': {description: Session missing}
+        '403': {description: Role revoked}
+        '419': {description: CSRF validation failed}
+  /admin/api/models:
+    get:
+      summary: Model catalog for an admin session
+      responses:
+        '200': {description: Model catalog}
+        '401': {description: Session missing}
+        '403': {description: Account lacks admin role}
+  /admin/api/operations:
+    get:
+      summary: Development-only demo operations for an admin session
+      responses:
+        '200': {description: Local demo operations, not production billing}
+        '401': {description: Session missing}
+        '403': {description: Account lacks admin role}
+        '404': {description: Not available outside local or testing}

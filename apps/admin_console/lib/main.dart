@@ -4,10 +4,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_models/shared_models.dart';
 
+import 'session/admin_api.dart';
+import 'session/admin_gate.dart';
+
 void main() => runApp(const ChatFlexAdminApp());
 
-class ChatFlexAdminApp extends StatelessWidget {
-  const ChatFlexAdminApp({super.key});
+class ChatFlexAdminApp extends StatefulWidget {
+  const ChatFlexAdminApp({super.key, this.api});
+  final AdminApi? api;
+  @override
+  State<ChatFlexAdminApp> createState() => _ChatFlexAdminAppState();
+}
+
+class _ChatFlexAdminAppState extends State<ChatFlexAdminApp> {
+  late final AdminApi _api = widget.api ?? AdminApi();
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'ChatFlex Admin',
@@ -17,13 +27,27 @@ class ChatFlexAdminApp extends StatelessWidget {
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
     theme: ChatFlexTheme.light(),
     darkTheme: ChatFlexTheme.dark(),
-    home: const AdminDashboard(),
+    home: AdminGate(
+      api: _api,
+      dashboard: (user, logout) => AdminDashboard(
+        api: _api,
+        userName: user['name'] as String,
+        onLogout: logout,
+      ),
+    ),
   );
 }
 
 class AdminDashboard extends StatefulWidget {
-  const AdminDashboard({super.key, this.api});
+  const AdminDashboard({
+    super.key,
+    this.api,
+    this.userName = 'معاينة',
+    this.onLogout,
+  });
   final ChatFlexApiClient? api;
+  final String userName;
+  final Future<void> Function()? onLogout;
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
 }
@@ -124,16 +148,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
           const Spacer(),
           const Divider(color: Colors.white12),
-          const ListTile(
-            leading: CircleAvatar(
+          ListTile(
+            leading: const CircleAvatar(
               backgroundColor: Color(0xFF493026),
               child: Icon(Icons.person_outline, color: Colors.white),
             ),
             title: Text(
-              'المالك',
-              style: TextStyle(color: Colors.white, fontSize: 13),
+              widget.userName,
+              style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
-            subtitle: Text(
+            subtitle: const Text(
               'بيئة تجريبية',
               style: TextStyle(color: Colors.white54, fontSize: 11),
             ),
@@ -197,6 +221,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           ),
                           const SizedBox(width: 12),
                           const CircleAvatar(child: Icon(Icons.person_outline)),
+                          if (widget.onLogout != null)
+                            IconButton(
+                              tooltip: 'تسجيل الخروج',
+                              onPressed: widget.onLogout,
+                              icon: const Icon(Icons.logout),
+                            ),
                         ],
                       ),
                     ),
