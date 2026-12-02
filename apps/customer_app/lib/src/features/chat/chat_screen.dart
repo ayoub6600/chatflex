@@ -487,7 +487,12 @@ class _ChatScreenState extends State<ChatScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) => UsageSheet(usage: usage),
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .85,
+      ),
+      builder: (_) =>
+          UsageSheet(usage: usage, reload: _user == null ? null : _api.usage),
     );
   }
 

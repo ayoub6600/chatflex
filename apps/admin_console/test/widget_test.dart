@@ -49,5 +49,8 @@ void main() {
     expect(find.text('OpenRouter Free'), findsOneWidget);
     expect(find.text('مجاني'), findsOneWidget);
     expect(find.textContaining('عرض فقط'), findsOneWidget);
+    await tester.tap(find.text('تحديث القائمة'));
+    await tester.pumpAndSettle();
+    expect(find.text('OpenRouter Free'), findsOneWidget);
   });
 }

@@ -65,7 +65,7 @@ void main() {
         find.textContaining('لا توجد عمليات دفع متاحة الآن'),
         findsOneWidget,
       );
-      await tester.tapAt(const Offset(10, 100));
+      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       await tester.longPress(find.byTooltip('إضافة مرفق'));
       await tester.pumpAndSettle();

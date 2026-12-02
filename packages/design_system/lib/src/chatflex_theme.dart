@@ -56,6 +56,7 @@ abstract final class ChatFlexTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: surface,
+      fontFamily: 'packages/design_system/ChatFlexArabic',
       fontFamilyFallback: const ['Arial', 'sans-serif'],
       appBarTheme: AppBarTheme(
         elevation: 0,

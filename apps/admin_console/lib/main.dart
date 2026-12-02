@@ -303,10 +303,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                                             ),
                                             IconButton(
                                               tooltip: 'تحديث',
-                                              onPressed: () => setState(
-                                                () => _operations = _api
-                                                    .demoInvoices(),
-                                              ),
+                                              onPressed: () => setState(() {
+                                                _operations = _api
+                                                    .demoInvoices();
+                                              }),
                                               icon: const Icon(Icons.refresh),
                                             ),
                                           ],
@@ -427,7 +427,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
       Align(
         alignment: AlignmentDirectional.centerStart,
         child: OutlinedButton.icon(
-          onPressed: () => setState(() => _models = _api.modelCatalog()),
+          onPressed: () => setState(() {
+            _models = _api.modelCatalog();
+          }),
           icon: const Icon(Icons.refresh),
           label: const Text('تحديث القائمة'),
         ),
