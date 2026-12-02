@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +13,22 @@ import '../voice/voice_call_screen.dart';
 import '../settings/theme_settings.dart';
 import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
+
+class _PendingText {
+  _PendingText(
+    this.content,
+    this.position,
+    this.messageKey,
+    this.conversationKey,
+    this.conversationId,
+  );
+  final String content;
+  final int position;
+  final String messageKey;
+  final String conversationKey;
+  int? conversationId;
+  bool canRetry = false;
+}
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, this.api});
@@ -42,6 +59,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _busy = false;
   bool _awaitingReply = false;
   bool _loadingConversation = false;
+  _PendingText? _pendingText;
   int _generation = 0;
   late final ChatFlexApiClient _api;
 
@@ -188,6 +206,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _filename = null;
       _quotedImage = null;
       _requestKey = null;
+      _pendingText = null;
     });
     try {
       final messages = await _api.conversationMessages(id);
@@ -221,6 +240,14 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _send() async {
     final value = _input.text.trim();
     if (value.isEmpty || _busy || _loadingConversation) return;
+    if (_pendingText != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('أعد محاولة الرسالة السابقة أو ابدأ محادثة جديدة.'),
+        ),
+      );
+      return;
+    }
     final image = _image;
     final filename = _filename;
     final generation = _generation;
@@ -230,7 +257,7 @@ class _ChatScreenState extends State<ChatScreen> {
         image == null
             ? (_user == null
                   ? 'هذه معاينة محلية. سجّل الدخول لحفظ المحادثة؛ ربط المساعد الحقيقي قيد التطوير.'
-                  : 'جاري الرد التجريبي...')
+                  : 'جاري تجهيز الرد...')
             : 'نحسب التقدير التجريبي...',
       );
       _image = null;
@@ -242,56 +269,15 @@ class _ChatScreenState extends State<ChatScreen> {
       _input.clear();
     });
     if (image == null && _user != null) {
-      final position = _answers.length - 1;
-      try {
-        final id =
-            _conversationId ??
-            await _api.createConversation(
-              String.fromCharCodes(value.runes.take(120)),
-            );
-        if (!mounted || generation != _generation) return;
-        _conversationId = id;
-        final result = await _api.sendMessage(id, value);
-        if (mounted &&
-            generation == _generation &&
-            position < _answers.length) {
-          setState(() {
-            _answers[position] = result.last['content'] as String;
-            _awaitingReply = false;
-          });
-        }
-        try {
-          final history = await _api.conversations();
-          if (mounted && generation == _generation) {
-            setState(() => _history = history);
-          }
-        } catch (_) {
-          if (mounted && generation == _generation) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.',
-                ),
-              ),
-            );
-          }
-        }
-      } catch (_) {
-        if (mounted &&
-            generation == _generation &&
-            position < _answers.length) {
-          setState(
-            () => _answers[position] = 'تعذّر تأكيد وصول الرسالة. افتح المحادثة مجددًا للتحقق قبل إعادة الإرسال.',
-          );
-        }
-      } finally {
-        if (mounted && generation == _generation) {
-          setState(() {
-            _busy = false;
-            _awaitingReply = false;
-          });
-        }
-      }
+      final pending = _PendingText(
+        value,
+        _answers.length - 1,
+        _newKey(),
+        _newKey(),
+        _conversationId,
+      );
+      _pendingText = pending;
+      await _dispatchText(pending, generation);
       return;
     }
     if (image == null || filename == null) return;
@@ -323,6 +309,85 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _dispatchText(_PendingText pending, int generation) async {
+    if (!mounted || generation != _generation || _busy && pending.canRetry) {
+      return;
+    }
+    if (pending.canRetry) {
+      setState(() {
+        pending.canRetry = false;
+        _busy = true;
+        _awaitingReply = true;
+        _answers[pending.position] = 'جاري تجهيز الرد...';
+      });
+    }
+    try {
+      final id =
+          pending.conversationId ??
+          await _api.createConversation(
+            String.fromCharCodes(pending.content.runes.take(120)),
+            requestKey: pending.conversationKey,
+          );
+      pending.conversationId = id;
+      if (!mounted || generation != _generation) return;
+      _conversationId = id;
+      final result = await _api.sendMessage(
+        id,
+        pending.content,
+        requestKey: pending.messageKey,
+      );
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _answers[pending.position] = result.last['content'] as String;
+        _pendingText = null;
+        _awaitingReply = false;
+      });
+      try {
+        final history = await _api.conversations();
+        if (mounted && generation == _generation) {
+          setState(() => _history = history);
+        }
+      } catch (_) {
+        if (mounted && generation == _generation) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.'),
+            ),
+          );
+        }
+      }
+    } catch (error) {
+      if (mounted && generation == _generation) {
+        final status = error is DioException
+            ? error.response?.statusCode
+            : null;
+        final data = error is DioException ? error.response?.data : null;
+        final inProgress =
+            status == 409 && data is Map && data['status'] == 'pending';
+        final providerFailed = data is Map && data['status'] == 'failed';
+        final retryable =
+            status == null ||
+            inProgress ||
+            status == 429 ||
+            (status >= 500 && !providerFailed);
+        setState(() {
+          pending.canRetry = retryable;
+          _answers[pending.position] = retryable
+              ? 'تعذّر تأكيد الرد. يمكنك إعادة المحاولة بأمان.'
+              : 'تعذّر إكمال الطلب. ابدأ محادثة جديدة للمحاولة من جديد.';
+          if (!retryable) _pendingText = null;
+        });
+      }
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() {
+          _busy = false;
+          _awaitingReply = false;
+        });
+      }
     }
   }
 
@@ -411,6 +476,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _filename = null;
       _quotedImage = null;
       _requestKey = null;
+      _pendingText = null;
     });
   }
 
@@ -770,6 +836,21 @@ class _ChatScreenState extends State<ChatScreen> {
                                             ),
                                           ),
                                           if (!user &&
+                                              _pendingText?.position ==
+                                                  index ~/ 2 &&
+                                              _pendingText!.canRetry)
+                                            TextButton(
+                                              onPressed: _busy
+                                                  ? null
+                                                  : () => _dispatchText(
+                                                      _pendingText!,
+                                                      _generation,
+                                                    ),
+                                              child: const Text(
+                                                'إعادة المحاولة',
+                                              ),
+                                            ),
+                                          if (!user &&
                                               index ==
                                                   _messages.length * 2 - 1 &&
                                               _quotedImage != null)
@@ -926,7 +1007,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'معاينة تجريبية · المحادثة الصوتية والذكاء لم يُربطا بعد',
+                              'المحادثة الصوتية المباشرة قيد التطوير · راجع الإجابات المهمة',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: scheme.onSurfaceVariant,

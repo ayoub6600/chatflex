@@ -6,6 +6,7 @@ use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,10 +32,24 @@ class ConversationController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $data = $request->validate(['title' => ['required', 'string', 'max:120']]);
+        $data = $request->validate(['title' => ['required', 'string', 'max:120'], 'request_key' => ['required', 'uuid']]);
+        $data['request_key'] = strtolower($data['request_key']);
         $conversation = new Conversation(['title' => $data['title']]);
         $conversation->user_id = $request->user()->id;
-        $conversation->save();
+        $conversation->client_request_key = $data['request_key'];
+        try {
+            $conversation->save();
+        } catch (QueryException $e) {
+            $existing = Conversation::where('user_id', $request->user()->id)->where('client_request_key', $data['request_key'])->first();
+            if (! $existing) {
+                throw $e;
+            }
+            if ($existing->title !== $data['title']) {
+                return response()->json(['message' => 'Request key already used for another title.'], 409);
+            }
+
+            return response()->json(['data' => $existing->only(['id', 'title', 'updated_at'])]);
+        }
 
         return response()->json(['data' => $conversation->only(['id', 'title', 'updated_at'])], 201);
     }
@@ -50,17 +65,54 @@ class ConversationController extends Controller
     public function message(Request $request, int $id, AiProvider $provider): JsonResponse
     {
         $conversation = $this->owned($request, $id);
-        $data = $request->validate(['content' => ['required', 'string', 'max:2000']]);
-        $result = $provider->respond(new AiRequest(message: $data['content']));
-        $messages = DB::transaction(function () use ($conversation, $data, $result) {
-            $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
-            $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $result->text]);
-            $conversation->touch();
+        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid']]);
+        $data['request_key'] = strtolower($data['request_key']);
+        $hash = hash('sha256', $data['content']);
+        try {
+            $operationId = DB::table('conversation_requests')->insertGetId([
+                'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
+                'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+        } catch (QueryException $e) {
+            $existing = DB::table('conversation_requests')->where('conversation_id', $conversation->id)->where('request_key', $data['request_key'])->first();
+            if (! $existing) {
+                throw $e;
+            }
+            if (! hash_equals($existing->content_hash, $hash)) {
+                return response()->json(['message' => 'Request key already used for different content.'], 409);
+            }
+            if ($existing->status !== 'completed') {
+                return response()->json(['message' => 'Request is not completed.', 'status' => $existing->status], 409);
+            }
+            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at']);
+            if ($messages->count() !== 2) {
+                return response()->json(['message' => 'Saved result unavailable.'], 409);
+            }
 
-            return [$userMessage->only(['id', 'role', 'content', 'created_at']), $assistantMessage->only(['id', 'role', 'content', 'created_at'])];
-        });
+            return response()->json(['data' => $messages, 'meta' => ['provider' => $existing->provider, 'live' => $existing->provider !== 'mock', 'replayed' => true]]);
+        }
 
-        return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => false]], 201);
+        try {
+            $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
+            $result = $provider->respond(new AiRequest(message: $data['content'], context: ['messages' => $history]));
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $operationId, $provider) {
+                $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
+                $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $result->text]);
+                $conversation->touch();
+                DB::table('conversation_requests')->where('id', $operationId)->update([
+                    'status' => 'completed', 'provider' => $provider->id(), 'user_message_id' => $userMessage->id,
+                    'assistant_message_id' => $assistantMessage->id, 'updated_at' => now(),
+                ]);
+
+                return [$userMessage->only(['id', 'role', 'content', 'created_at']), $assistantMessage->only(['id', 'role', 'content', 'created_at'])];
+            });
+        } catch (\Throwable $e) {
+            DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
+
+            return response()->json(['message' => 'The assistant could not complete this request.', 'status' => 'failed'], 503);
+        }
+
+        return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock', 'replayed' => false]], 201);
     }
 
     private function owned(Request $request, int $id): Conversation

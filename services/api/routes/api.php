@@ -6,9 +6,17 @@ use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
+    Route::get('/app/update-policy', function (Request $request) {
+        $data = $request->validate(['platform' => ['required', 'in:android,ios,macos,windows']]);
+        $policy = config('chatflex.updates.'.$data['platform']);
+
+        return response()->json(['data' => ['min_build' => max(0, (int) $policy['min_build']), 'url' => $policy['url']]])
+            ->header('Cache-Control', 'no-store');
+    })->middleware('throttle:60,1');
     Route::get('/health', HealthController::class);
     Route::get('/models', ModelCatalogController::class);
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');

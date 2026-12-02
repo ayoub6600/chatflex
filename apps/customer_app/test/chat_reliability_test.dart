@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:api_client/api_client.dart';
 import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,8 @@ class FakeChatApi extends ChatFlexApiClient {
 
   int historyCalls = 0;
   bool failRefresh = false;
+  bool failFirstSend = false;
+  final sentKeys = <String>[];
   Completer<List<Map<String, dynamic>>>? delayedRefresh;
   final requests = <int, Completer<List<Map<String, dynamic>>>>{};
 
@@ -31,16 +34,29 @@ class FakeChatApi extends ChatFlexApiClient {
   }
 
   @override
-  Future<int> createConversation(String title) async => 3;
+  Future<int> createConversation(
+    String title, {
+    required String requestKey,
+  }) async => 3;
 
   @override
   Future<List<Map<String, dynamic>>> sendMessage(
     int id,
-    String content,
-  ) async => [
-    {'role': 'user', 'content': content},
-    {'role': 'assistant', 'content': 'وصل الرد التجريبي'},
-  ];
+    String content, {
+    required String requestKey,
+  }) async {
+    sentKeys.add(requestKey);
+    if (failFirstSend && sentKeys.length == 1) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/messages'),
+        type: DioExceptionType.connectionError,
+      );
+    }
+    return [
+      {'role': 'user', 'content': content},
+      {'role': 'assistant', 'content': 'وصل الرد التجريبي'},
+    ];
+  }
 
   @override
   Future<List<Map<String, dynamic>>> conversationMessages(int id) =>
@@ -80,6 +96,24 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('تعذّر تأكيد وصول الرسالة'), findsNothing);
+  });
+
+  testWidgets('retries the same message with the original request key', (
+    tester,
+  ) async {
+    final api = FakeChatApi()..failFirstSend = true;
+    await start(tester, api);
+    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pump();
+    await tester.pump();
+    expect(api.sentKeys.length, 2);
+    expect(api.sentKeys[0], api.sentKeys[1]);
+    expect(find.text('وصل الرد التجريبي'), findsOneWidget);
   });
 
   testWidgets('ignores a late result from a previously selected conversation', (

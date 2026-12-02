@@ -65,10 +65,13 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
-  Future<int> createConversation(String title) async {
+  Future<int> createConversation(
+    String title, {
+    required String requestKey,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations',
-      data: {'title': title},
+      data: {'title': title, 'request_key': requestKey},
     );
     return (response.data!['data'] as Map<String, dynamic>)['id'] as int;
   }
@@ -82,10 +85,14 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
-  Future<List<Map<String, dynamic>>> sendMessage(int id, String content) async {
+  Future<List<Map<String, dynamic>>> sendMessage(
+    int id,
+    String content, {
+    required String requestKey,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$id/messages',
-      data: {'content': content},
+      data: {'content': content, 'request_key': requestKey},
     );
     return (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
@@ -94,6 +101,14 @@ class ChatFlexApiClient {
   Future<HealthStatus> health() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/health');
     return HealthStatus.fromJson(response.data!);
+  }
+
+  Future<Map<String, dynamic>> updatePolicy(String platform) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/app/update-policy',
+      queryParameters: {'platform': platform},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
   }
 
   Future<List<ModelSummary>> modelCatalog() async {

@@ -3,6 +3,17 @@
 return [
     'api_version' => env('CHATFLEX_API_VERSION', 'v1'),
     'ai_provider' => env('CHATFLEX_AI_PROVIDER', 'mock'),
+    'openai' => [
+        'api_key' => env('OPENAI_API_KEY'),
+        'model' => env('CHATFLEX_OPENAI_MODEL'),
+        'max_output_tokens' => (int) env('CHATFLEX_OPENAI_MAX_OUTPUT_TOKENS', 512),
+    ],
+    'updates' => [
+        'android' => ['min_build' => (int) env('CHATFLEX_ANDROID_MIN_BUILD', 0), 'url' => env('CHATFLEX_ANDROID_UPDATE_URL')],
+        'ios' => ['min_build' => (int) env('CHATFLEX_IOS_MIN_BUILD', 0), 'url' => env('CHATFLEX_IOS_UPDATE_URL')],
+        'macos' => ['min_build' => (int) env('CHATFLEX_MACOS_MIN_BUILD', 0), 'url' => env('CHATFLEX_MACOS_UPDATE_URL')],
+        'windows' => ['min_build' => (int) env('CHATFLEX_WINDOWS_MIN_BUILD', 0), 'url' => env('CHATFLEX_WINDOWS_UPDATE_URL')],
+    ],
     'features' => [
         'realtime_voice' => env('CHATFLEX_FEATURE_REALTIME_VOICE', false),
         'employee_agents' => env('CHATFLEX_FEATURE_EMPLOYEE_AGENTS', false),

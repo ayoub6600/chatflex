@@ -7,6 +7,17 @@ servers:
   - url: http://127.0.0.1:8000/api/v1
     description: Local development
 paths:
+  /app/update-policy:
+    get:
+      summary: Return the minimum supported build and update URL for one platform
+      parameters:
+        - in: query
+          name: platform
+          required: true
+          schema: {type: string, enum: [android, ios, macos, windows]}
+      responses:
+        '200': {description: Minimum build and optional HTTPS update URL}
+        '422': {description: Unsupported platform}
   /auth/register:
     post:
       summary: Register a mobile account and issue a 30-day device token
@@ -82,11 +93,14 @@ paths:
           application/json:
             schema:
               type: object
-              required: [title]
+              required: [title, request_key]
               properties:
                 title: {type: string, maxLength: 120}
+                request_key: {type: string, format: uuid, description: Reuse on retry of the same creation request.}
       responses:
         '201': {description: Conversation created}
+        '200': {description: Existing conversation returned for a repeated request}
+        '409': {description: Request key reused with a different title}
         '401': {description: Authentication required}
         '422': {description: Invalid title}
   /conversations/{id}:
@@ -104,21 +118,25 @@ paths:
       - {name: id, in: path, required: true, schema: {type: integer}}
     post:
       security: [{bearerAuth: []}]
-      summary: Save a message and return a mock response
+      summary: Send a message through the configured provider with replay protection
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [content]
+              required: [content, request_key]
               properties:
                 content: {type: string, maxLength: 2000}
+                request_key: {type: string, format: uuid, description: Reuse for retries of the same message.}
       responses:
-        '201': {description: Saved user and mock assistant messages}
+        '201': {description: Saved user and assistant messages}
+        '200': {description: Previously saved result returned for the same request}
         '401': {description: Authentication required}
         '404': {description: Not found or not owned}
-        '422': {description: Invalid content}
+        '409': {description: Request key conflicts or request is pending or failed}
+        '422': {description: Invalid content or request key}
+        '503': {description: Provider could not complete the request}
   /demo/invoices:
     get:
       operationId: listDemoInvoices

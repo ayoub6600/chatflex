@@ -7,6 +7,7 @@ import 'features/agents/agent_employee_screen.dart';
 import 'features/chat/chat_screen.dart';
 import 'features/invoice/invoice_quote_screen.dart';
 import 'features/settings/theme_settings.dart';
+import 'features/updates/app_update_gate.dart';
 import 'features/voice/voice_call_screen.dart';
 
 final _router = GoRouter(
@@ -53,8 +54,10 @@ class _ChatFlexAppState extends State<ChatFlexApp> {
       darkTheme: ChatFlexTheme.dark(),
       themeMode: _settings.mode,
       routerConfig: _router,
-      builder: (context, child) =>
-          ThemeSettingsScope(settings: _settings, child: child!),
+      builder: (context, child) => ThemeSettingsScope(
+        settings: _settings,
+        child: AppUpdateGate(child: child!),
+      ),
     ),
   );
 }
