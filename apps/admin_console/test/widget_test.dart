@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart';
 
 import 'package:chatflex_admin/main.dart';
 
@@ -8,11 +7,11 @@ void main() {
     await tester.pumpWidget(const ChatFlexAdminApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('لوحة المالك'), findsOneWidget);
+    expect(find.text('أهلًا بك في لوحة ChatFlex'), findsOneWidget);
     expect(find.text('نظرة عامة'), findsOneWidget);
 
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
+    await tester.tap(find.byTooltip('القائمة'));
     await tester.pumpAndSettle();
-    expect(find.text('كتالوج الموديلات'), findsOneWidget);
+    expect(find.text('الموديلات'), findsOneWidget);
   });
 }

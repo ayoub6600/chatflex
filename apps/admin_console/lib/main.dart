@@ -7,7 +7,6 @@ void main() => runApp(const ChatFlexAdminApp());
 
 class ChatFlexAdminApp extends StatelessWidget {
   const ChatFlexAdminApp({super.key});
-
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'ChatFlex Admin',
@@ -21,126 +20,13 @@ class ChatFlexAdminApp extends StatelessWidget {
   );
 }
 
-class AdminDashboard extends StatelessWidget {
+class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
-
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Row(
-        children: [
-          ChatFlexMark(size: 38),
-          SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'لوحة المالك',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              Text('بيانات عرض مترابطة', style: TextStyle(fontSize: 10)),
-            ],
-          ),
-        ],
-      ),
-      actions: const [
-        Chip(label: Text('ليبيا · مفعّل')),
-        SizedBox(width: 16),
-      ],
-    ),
-    body: LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 1000
-            ? 4
-            : constraints.maxWidth >= 650
-            ? 2
-            : 1;
-        return ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            Text(
-              'نظرة عامة',
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'الأرقام تجريبية إلى أن يرتبط أول مسار كامل.',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 18),
-            GridView.count(
-              crossAxisCount: columns,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: columns == 1 ? 3 : 1.7,
-              children: const [
-                _Metric(label: 'جرّبوا', value: '124', note: '+18%'),
-                _Metric(
-                  label: 'اشتروا أول باقة',
-                  value: '31',
-                  note: '25% تحويل',
-                ),
-                _Metric(
-                  label: 'الإيراد المحلي',
-                  value: '279 د.ل',
-                  note: 'هذا الشهر',
-                ),
-                _Metric(
-                  label: 'هامش المساهمة',
-                  value: '32%',
-                  note: 'بعد المتغيرات',
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: const [
-                _AdminAction(
-                  icon: Icons.calculate_outlined,
-                  title: 'حاسبة التسعير',
-                  subtitle: 'السعر، الصرف، الرسوم والهامش',
-                ),
-                _AdminAction(
-                  icon: Icons.smart_toy_outlined,
-                  title: 'كتالوج الموديلات',
-                  subtitle: 'القدرات والأسعار والتوافر',
-                ),
-                _AdminAction(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'العمليات',
-                  subtitle: 'الدفع، الطلبات، الخصم والتسوية',
-                ),
-                _AdminAction(
-                  icon: Icons.public_outlined,
-                  title: 'الأسواق',
-                  subtitle: 'ليبيا مفعلة، مصر وتونس مسودات',
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            const _DemoOperations(),
-          ],
-        );
-      },
-    ),
-  );
+  State<AdminDashboard> createState() => _AdminDashboardState();
 }
 
-class _DemoOperations extends StatefulWidget {
-  const _DemoOperations();
-
-  @override
-  State<_DemoOperations> createState() => _DemoOperationsState();
-}
-
-class _DemoOperationsState extends State<_DemoOperations> {
+class _AdminDashboardState extends State<AdminDashboard> {
   final _api = ChatFlexApiClient(
     baseUrl: const String.fromEnvironment(
       'CHATFLEX_API_URL',
@@ -148,122 +34,420 @@ class _DemoOperationsState extends State<_DemoOperations> {
     ),
   );
   late Future<List<Map<String, dynamic>>> _operations = _api.demoInvoices();
+  int _selected = 0;
+  final _sections = const [
+    ('نظرة عامة', Icons.grid_view_rounded),
+    ('العمليات', Icons.receipt_long_outlined),
+    ('المستخدمون', Icons.people_outline_rounded),
+    ('الموديلات', Icons.auto_awesome_outlined),
+    ('الرصيد والتسعير', Icons.account_balance_wallet_outlined),
+    ('الموظفون الذكيون', Icons.support_agent_outlined),
+    ('الإعدادات', Icons.settings_outlined),
+  ];
 
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
+  Widget _sidebar({bool drawer = false}) => Container(
+    width: 250,
+    color: const Color(0xFF191716),
+    child: SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'عمليات الفواتير التجريبية',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 24, 20, 28),
+            child: Row(
+              children: [
+                ChatFlexMark(size: 42, backgroundColor: Color(0xFF2B2623)),
+                SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ChatFlex',
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                      ),
+                    ),
+                    Text(
+                      'مساحة الإدارة',
+                      style: TextStyle(color: Colors.white54, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 22),
+            child: Text(
+              'الإدارة',
+              style: TextStyle(color: Colors.white38, fontSize: 11),
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var index = 0; index < _sections.length; index++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+              child: Material(
+                color: Colors.transparent,
+                child: ListTile(
+                  dense: true,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  selected: _selected == index,
+                  selectedTileColor: ChatFlexColors.orange.withValues(
+                    alpha: .15,
+                  ),
+                  iconColor: _selected == index
+                      ? ChatFlexColors.orange
+                      : Colors.white54,
+                  textColor: _selected == index ? Colors.white : Colors.white70,
+                  leading: Icon(_sections[index].$2, size: 20),
+                  title: Text(
+                    _sections[index].$1,
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                  onTap: () {
+                    setState(() => _selected = index);
+                    if (drawer) Navigator.pop(context);
+                  },
                 ),
               ),
-              IconButton(
-                tooltip: 'تحديث',
-                onPressed: () =>
-                    setState(() => _operations = _api.demoInvoices()),
-                icon: const Icon(Icons.refresh),
+            ),
+          const Spacer(),
+          const Divider(color: Colors.white12),
+          const ListTile(
+            leading: CircleAvatar(
+              backgroundColor: Color(0xFF493026),
+              child: Icon(Icons.person_outline, color: Colors.white),
+            ),
+            title: Text(
+              'المالك',
+              style: TextStyle(color: Colors.white, fontSize: 13),
+            ),
+            subtitle: Text(
+              'بيئة تجريبية',
+              style: TextStyle(color: Colors.white54, fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final wide = constraints.maxWidth >= 850;
+      final scheme = Theme.of(context).colorScheme;
+      return Scaffold(
+        drawer: wide ? null : Drawer(child: _sidebar(drawer: true)),
+        body: SafeArea(
+          child: Row(
+            children: [
+              if (wide) _sidebar(),
+              Expanded(
+                child: Column(
+                  children: [
+                    Container(
+                      height: 72,
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      decoration: BoxDecoration(
+                        border: Border(
+                          bottom: BorderSide(
+                            color: scheme.outline.withValues(alpha: .35),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          if (!wide)
+                            Builder(
+                              builder: (context) => IconButton(
+                                tooltip: 'القائمة',
+                                onPressed: () =>
+                                    Scaffold.of(context).openDrawer(),
+                                icon: const Icon(Icons.menu),
+                              ),
+                            ),
+                          Expanded(
+                            child: Text(
+                              _sections[_selected].$1,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                          const Chip(
+                            avatar: Icon(
+                              Icons.circle,
+                              size: 9,
+                              color: ChatFlexColors.orange,
+                            ),
+                            label: Text('تجريبي'),
+                          ),
+                          const SizedBox(width: 12),
+                          const CircleAvatar(child: Icon(Icons.person_outline)),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: _selected == 0 || _selected == 1
+                          ? ListView(
+                              padding: EdgeInsets.all(wide ? 32 : 18),
+                              children: [
+                                if (_selected == 0) ...[
+                                  Text(
+                                    'أهلًا بك في لوحة ChatFlex',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall
+                                        ?.copyWith(fontWeight: FontWeight.w800),
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'تابع نشاط المنصة وعملياتها من مكان واحد.',
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 26),
+                                  LayoutBuilder(
+                                    builder: (context, box) {
+                                      final width = box.maxWidth >= 900
+                                          ? (box.maxWidth - 36) / 4
+                                          : box.maxWidth >= 500
+                                          ? (box.maxWidth - 12) / 2
+                                          : box.maxWidth;
+                                      return Wrap(
+                                        spacing: 12,
+                                        runSpacing: 12,
+                                        children: [
+                                          _metric(
+                                            width,
+                                            Icons.people_outline,
+                                            'المستخدمون',
+                                            '—',
+                                            'تتوفر بعد ربط الحسابات',
+                                          ),
+                                          _metric(
+                                            width,
+                                            Icons.chat_bubble_outline,
+                                            'المحادثات',
+                                            '—',
+                                            'تتوفر بعد حفظ المحادثات',
+                                          ),
+                                          _metric(
+                                            width,
+                                            Icons.receipt_long_outlined,
+                                            'العمليات التجريبية',
+                                            '—',
+                                            'السجل المباشر بالأسفل',
+                                          ),
+                                          _metric(
+                                            width,
+                                            Icons
+                                                .account_balance_wallet_outlined,
+                                            'الإيراد',
+                                            '—',
+                                            'الدفع غير متصل',
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
+                                  const SizedBox(height: 28),
+                                ],
+                                Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(20),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            const Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    'العمليات الأخيرة',
+                                                    style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      fontSize: 18,
+                                                    ),
+                                                  ),
+                                                  SizedBox(height: 4),
+                                                  Text(
+                                                    'بيانات تجريبية من الخادم المحلي',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            IconButton(
+                                              tooltip: 'تحديث',
+                                              onPressed: () => setState(
+                                                () => _operations = _api
+                                                    .demoInvoices(),
+                                              ),
+                                              icon: const Icon(Icons.refresh),
+                                            ),
+                                          ],
+                                        ),
+                                        const Divider(height: 32),
+                                        FutureBuilder<
+                                          List<Map<String, dynamic>>
+                                        >(
+                                          future: _operations,
+                                          builder: (context, snapshot) {
+                                            if (snapshot.connectionState !=
+                                                ConnectionState.done) {
+                                              return const LinearProgressIndicator();
+                                            }
+                                            if (snapshot.hasError) {
+                                              return const Text(
+                                                'تعذّر تحميل العمليات. تأكد من تشغيل الخادم المحلي.',
+                                              );
+                                            }
+                                            final items = snapshot.data ?? [];
+                                            if (items.isEmpty) {
+                                              return const Text(
+                                                'لا توجد عمليات تجريبية بعد.',
+                                              );
+                                            }
+                                            return Column(
+                                              children: [
+                                                for (final item in items)
+                                                  ListTile(
+                                                    contentPadding:
+                                                        EdgeInsets.zero,
+                                                    leading: CircleAvatar(
+                                                      backgroundColor:
+                                                          ChatFlexColors.orange
+                                                              .withValues(
+                                                                alpha: .12,
+                                                              ),
+                                                      child: const Icon(
+                                                        Icons
+                                                            .receipt_long_outlined,
+                                                        color: ChatFlexColors
+                                                            .orangeStrong,
+                                                      ),
+                                                    ),
+                                                    title: Text(
+                                                      'عملية تجريبية #${item['id']}',
+                                                    ),
+                                                    subtitle: Text(
+                                                      'الرصيد بعد العملية: ${item['balance_after']} وحدة',
+                                                    ),
+                                                    trailing: Text(
+                                                      '−${item['units']} وحدة',
+                                                      style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                      ),
+                                                    ),
+                                                  ),
+                                              ],
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    _sections[_selected].$2,
+                                    size: 42,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    _sections[_selected].$1,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleLarge,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    'هذه الصفحة قيد التطوير.',
+                                    style: TextStyle(
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
-          FutureBuilder<List<Map<String, dynamic>>>(
-            future: _operations,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const LinearProgressIndicator();
-              }
-              if (snapshot.hasError) {
-                return const Text(
-                  'شغّل الخادم المحلي لعرض العمليات التجريبية.',
-                );
-              }
-              final items = snapshot.data ?? [];
-              if (items.isEmpty) {
-                return const Text('لا توجد عمليات تجريبية بعد.');
-              }
-              return Column(
-                children: [
-                  for (final item in items)
-                    ListTile(
-                      leading: const Icon(Icons.receipt_long_outlined),
-                      title: Text('عملية تجريبية #${item['id']}'),
-                      subtitle: Text(
-                        'خُصم ${item['units']} وحدات تجريبية · الرصيد ${item['balance_after']}',
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
-}
 
-class _Metric extends StatelessWidget {
-  const _Metric({required this.label, required this.value, required this.note});
-  final String label;
-  final String value;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            value,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-          ),
-          Text(
-            note,
-            style: const TextStyle(
-              color: ChatFlexColors.orangeStrong,
-              fontSize: 12,
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class _AdminAction extends StatelessWidget {
-  const _AdminAction({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: 280,
+  Widget _metric(
+    double width,
+    IconData icon,
+    String label,
+    String value,
+    String note,
+  ) => SizedBox(
+    width: width,
     child: Card(
-      child: ListTile(
-        leading: Icon(icon, color: ChatFlexColors.orangeStrong),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(subtitle),
-        trailing: const Icon(Icons.chevron_left_rounded),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                Icon(icon, color: ChatFlexColors.orangeStrong, size: 20),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Text(
+              value,
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              note,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

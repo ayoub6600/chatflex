@@ -2,56 +2,49 @@ import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 enum _VoiceState { listening, thinking, speaking }
 
 class VoiceCallScreen extends StatefulWidget {
   const VoiceCallScreen({super.key});
-
   @override
   State<VoiceCallScreen> createState() => _VoiceCallScreenState();
 }
 
 class _VoiceCallScreenState extends State<VoiceCallScreen>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse;
+  late final AnimationController _animation;
   _VoiceState _state = _VoiceState.listening;
   bool _muted = false;
 
   @override
   void initState() {
     super.initState();
-    _pulse = AnimationController(
+    _animation = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1800),
+      duration: const Duration(seconds: 5),
     )..repeat();
   }
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _animation.dispose();
     super.dispose();
   }
 
-  String get _status => switch (_state) {
-    _VoiceState.listening => _muted ? 'الميكروفون مكتوم' : 'نسمع فيك…',
-    _VoiceState.thinking => 'نفكّر في طلبك…',
-    _VoiceState.speaking => 'ChatFlex يتكلم…',
-  };
-
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: ChatFlexColors.carbon,
+    backgroundColor: const Color(0xFF11100F),
     body: SafeArea(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
         child: Column(
           children: [
             Row(
               children: [
                 IconButton(
-                  onPressed: context.pop,
+                  tooltip: 'إغلاق',
+                  onPressed: () => Navigator.of(context).pop(),
                   icon: const Icon(
                     Icons.keyboard_arrow_down_rounded,
                     color: Colors.white,
@@ -61,146 +54,103 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                   child: Column(
                     children: [
                       Text(
-                        'محادثة صوتية',
+                        'ChatFlex Live',
+                        textDirection: TextDirection.ltr,
                         style: TextStyle(
                           color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
                         ),
                       ),
+                      SizedBox(height: 4),
                       Text(
-                        'تجربة محلية · WebRTC غير موصول',
-                        style: TextStyle(color: Colors.white54, fontSize: 11),
+                        'معاينة صوتية',
+                        style: TextStyle(color: Colors.white54, fontSize: 12),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  onPressed: () {},
-                  icon: const Icon(
-                    Icons.more_horiz_rounded,
-                    color: Colors.white,
-                  ),
-                ),
+                const SizedBox(width: 48),
               ],
             ),
-            const Spacer(),
-            AnimatedBuilder(
-              animation: _pulse,
-              builder: (context, child) {
-                final wave = (math.sin(_pulse.value * math.pi * 2) + 1) / 2;
-                return Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Container(
-                      width: 190 + wave * 24,
-                      height: 190 + wave * 24,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: ChatFlexColors.orange.withValues(alpha: .05),
-                        border: Border.all(
-                          color: ChatFlexColors.orange.withValues(alpha: .18),
-                        ),
-                      ),
+            Expanded(
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: AnimatedBuilder(
+                    animation: _animation,
+                    builder: (context, _) => CustomPaint(
+                      size: const Size(200, 200),
+                      painter: _OrbPainter(_animation.value, _state, _muted),
                     ),
-                    Container(
-                      width: 142,
-                      height: 142,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const RadialGradient(
-                          colors: [
-                            ChatFlexColors.amber,
-                            ChatFlexColors.orangeStrong,
-                            ChatFlexColors.cocoa,
-                          ],
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: ChatFlexColors.orange.withValues(alpha: .35),
-                            blurRadius: 48,
-                            spreadRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                        child: ChatFlexMark(
-                          size: 72,
-                          backgroundColor: ChatFlexColors.carbon,
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(height: 36),
+            const SizedBox(height: 20),
             Text(
-              _status,
+              _muted
+                  ? 'الميكروفون مكتوم'
+                  : switch (_state) {
+                      _VoiceState.listening => 'نسمع فيك',
+                      _VoiceState.thinking => 'نفكر معاك',
+                      _VoiceState.speaking => 'نتكلم معاك',
+                    },
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 23,
-                fontWeight: FontWeight.w800,
+                fontSize: 25,
+                fontWeight: FontWeight.w700,
               ),
             ),
             const SizedBox(height: 10),
             const Text(
-              'اختر حالة لتجربة الاستماع والتفكير والرد قبل ربط المزود الحقيقي.',
+              'معاينة للحركة فقط · الصوت المباشر غير متصل بعد',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.white54, height: 1.5),
+              style: TextStyle(color: Colors.white54, fontSize: 12),
             ),
-            const SizedBox(height: 18),
-            SegmentedButton<_VoiceState>(
-              segments: const [
-                ButtonSegment(
-                  value: _VoiceState.listening,
-                  label: Text('استماع'),
-                ),
-                ButtonSegment(
-                  value: _VoiceState.thinking,
-                  label: Text('تفكير'),
-                ),
-                ButtonSegment(value: _VoiceState.speaking, label: Text('رد')),
+            const SizedBox(height: 20),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                for (final entry in [
+                  (_VoiceState.listening, 'استماع'),
+                  (_VoiceState.thinking, 'تفكير'),
+                  (_VoiceState.speaking, 'كلام'),
+                ])
+                  ChoiceChip(
+                    label: Text(entry.$2),
+                    selected: _state == entry.$1,
+                    onSelected: (_) => setState(() => _state = entry.$1),
+                    showCheckmark: false,
+                    labelStyle: TextStyle(
+                      color: _state == entry.$1 ? Colors.white : Colors.white60,
+                    ),
+                    backgroundColor: Colors.white10,
+                    selectedColor: ChatFlexColors.orangeStrong,
+                    side: BorderSide.none,
+                  ),
               ],
-              selected: {_state},
-              onSelectionChanged: (value) =>
-                  setState(() => _state = value.first),
-              style: ButtonStyle(
-                foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? Colors.white
-                      : Colors.white60,
-                ),
-                backgroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? ChatFlexColors.orangeStrong
-                      : Colors.white10,
-                ),
-              ),
             ),
             const Spacer(),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _CallControl(
+                _Control(
                   icon: _muted ? Icons.mic_off_rounded : Icons.mic_rounded,
-                  label: _muted ? 'شغّل الصوت' : 'كتم',
+                  label: _muted ? 'إلغاء الكتم' : 'كتم',
                   onPressed: () => setState(() => _muted = !_muted),
                 ),
-                const SizedBox(width: 20),
-                _CallControl(
+                const SizedBox(width: 36),
+                _Control(
                   icon: Icons.call_end_rounded,
                   label: 'إنهاء',
-                  destructive: true,
-                  onPressed: context.pop,
-                ),
-                const SizedBox(width: 20),
-                _CallControl(
-                  icon: Icons.tune_rounded,
-                  label: 'الصوت',
-                  onPressed: () {},
+                  color: const Color(0xFFCD4A3E),
+                  onPressed: () => Navigator.of(context).pop(),
                 ),
               ],
             ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -208,35 +158,102 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   );
 }
 
-class _CallControl extends StatelessWidget {
-  const _CallControl({
+class _OrbPainter extends CustomPainter {
+  _OrbPainter(this.progress, this.state, this.muted);
+  final double progress;
+  final _VoiceState state;
+  final bool muted;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final phase = progress * 2 * math.pi;
+    final strength = muted
+        ? .15
+        : switch (state) {
+            _VoiceState.listening => .55,
+            _VoiceState.thinking => .35,
+            _VoiceState.speaking => 1.0,
+          };
+    for (var ring = 3; ring >= 1; ring--) {
+      canvas.drawCircle(
+        center,
+        65 + ring * 18 + math.sin(phase + ring) * 3 * strength,
+        Paint()
+          ..color = ChatFlexColors.orange.withValues(alpha: .025 * (4 - ring)),
+      );
+    }
+    final path = Path();
+    for (var i = 0; i <= 180; i++) {
+      final angle = i * 2 * math.pi / 180;
+      final radius =
+          69 +
+          strength *
+              (5 * math.sin(angle * 3 + phase) +
+                  3 * math.sin(angle * 6 - phase * 2));
+      final point =
+          center + Offset(math.cos(angle) * radius, math.sin(angle) * radius);
+      if (i == 0) {
+        path.moveTo(point.dx, point.dy);
+      } else {
+        path.lineTo(point.dx, point.dy);
+      }
+    }
+    path.close();
+    canvas.drawShadow(
+      path,
+      ChatFlexColors.orange.withValues(alpha: .7),
+      35,
+      false,
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..shader = RadialGradient(
+          center: Alignment(-.35 + math.sin(phase) * .12, -.4),
+          radius: 1.1,
+          colors: const [
+            Color(0xFFFFD79A),
+            Color(0xFFFF9A46),
+            Color(0xFFE55C21),
+            Color(0xFF6B2515),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: 80)),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _OrbPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.state != state ||
+      oldDelegate.muted != muted;
+}
+
+class _Control extends StatelessWidget {
+  const _Control({
     required this.icon,
     required this.label,
     required this.onPressed,
-    this.destructive = false,
+    this.color = const Color(0xFF292725),
   });
-
   final IconData icon;
   final String label;
   final VoidCallback onPressed;
-  final bool destructive;
-
+  final Color color;
   @override
   Widget build(BuildContext context) => Column(
     children: [
       IconButton.filled(
         onPressed: onPressed,
         style: IconButton.styleFrom(
-          backgroundColor: destructive
-              ? const Color(0xFFD94A42)
-              : Colors.white12,
+          backgroundColor: color,
           foregroundColor: Colors.white,
-          minimumSize: const Size(60, 60),
+          minimumSize: const Size(64, 64),
         ),
-        icon: Icon(icon, size: 27),
+        icon: Icon(icon),
       ),
-      const SizedBox(height: 7),
-      Text(label, style: const TextStyle(color: Colors.white60, fontSize: 11)),
+      const SizedBox(height: 8),
+      Text(label, style: const TextStyle(color: Colors.white60, fontSize: 12)),
     ],
   );
 }

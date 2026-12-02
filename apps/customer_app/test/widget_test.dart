@@ -1,5 +1,5 @@
 import 'package:chatflex_customer/src/app.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,10 +9,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
-    expect(find.text('اكتب رسالة'), findsOneWidget);
-
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -350));
+    expect(find.text('اكتب رسالتك...'), findsOneWidget);
+    expect(find.text('أنشئ موظفًا ذكيًا'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'أهلًا');
+    await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
-    expect(find.text('أنشئ موظفًا ذكيًا'), findsOneWidget);
+    expect(find.text('أهلًا'), findsOneWidget);
+  });
+
+  testWidgets('voice opens as a panel above the conversation', (tester) async {
+    await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('المحادثة الصوتية'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('ChatFlex Live'), findsOneWidget);
+    expect(
+      find.text('معاينة للحركة فقط · الصوت المباشر غير متصل بعد'),
+      findsOneWidget,
+    );
+    expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
   });
 }
