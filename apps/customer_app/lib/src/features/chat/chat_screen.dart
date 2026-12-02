@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/auth_screen.dart';
 import '../voice/voice_call_screen.dart';
+import '../../core/api_configuration.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -21,7 +22,9 @@ class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
   final _messages = <String>[];
   final _answers = <String>[];
-  final _storage = const FlutterSecureStorage();
+  final _storage = const FlutterSecureStorage(
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
   Map<String, dynamic>? _user;
   List<Map<String, dynamic>> _history = [];
   int? _conversationId;
@@ -33,12 +36,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _requestKey;
   bool _busy = false;
   int _generation = 0;
-  final _api = ChatFlexApiClient(
-    baseUrl: const String.fromEnvironment(
-      'CHATFLEX_API_URL',
-      defaultValue: 'http://127.0.0.1:8000',
-    ),
-  );
+  final _api = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
 
   @override
   void initState() {
@@ -460,11 +458,15 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Scaffold(
-      drawer: Drawer(
+  Widget _sidebar({required bool inDrawer}) {
+    void closeDrawer() {
+      if (inDrawer) Navigator.pop(context);
+    }
+
+    return SizedBox(
+      width: 280,
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainer,
         child: SafeArea(
           child: Column(
             children: [
@@ -482,13 +484,13 @@ class _ChatScreenState extends State<ChatScreen> {
                 title: const Text('محادثة جديدة'),
                 onTap: () {
                   _newChat();
-                  Navigator.pop(context);
+                  closeDrawer();
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.search),
-                title: const Text('البحث في المحادثات'),
-                subtitle: const Text('قريبًا'),
+              const ListTile(
+                leading: Icon(Icons.search),
+                title: Text('البحث في المحادثات'),
+                subtitle: Text('قريبًا'),
               ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
@@ -518,7 +520,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ),
                                 onTap: () {
                                   final id = _history[index]['id'] as int;
-                                  Navigator.pop(context);
+                                  closeDrawer();
                                   _loadConversation(id);
                                 },
                               ),
@@ -535,7 +537,7 @@ class _ChatScreenState extends State<ChatScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        onTap: () => Navigator.pop(context),
+                        onTap: closeDrawer,
                       ),
               ),
               ListTile(
@@ -547,7 +549,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   _user == null ? 'احفظ محادثاتك' : 'إدارة الجلسة',
                 ),
                 onTap: () {
-                  Navigator.pop(context);
+                  closeDrawer();
                   _openAccount();
                 },
               ),
@@ -555,7 +557,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 leading: const Icon(Icons.account_balance_wallet_outlined),
                 title: const Text('الرصيد التجريبي'),
                 onTap: () {
-                  Navigator.pop(context);
+                  closeDrawer();
                   _wallet();
                 },
               ),
@@ -568,19 +570,33 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    return Scaffold(
+      drawer: wide ? null : Drawer(child: _sidebar(inDrawer: true)),
       appBar: AppBar(
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ChatFlexMark(size: 34),
-            SizedBox(width: 10),
-            Text(
-              'ChatFlex',
-              textDirection: TextDirection.ltr,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-            ),
-          ],
-        ),
+        title: wide
+            ? const Text(
+                'محادثة جديدة',
+                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              )
+            : const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ChatFlexMark(size: 34),
+                  SizedBox(width: 10),
+                  Text(
+                    'ChatFlex',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                  ),
+                ],
+              ),
         actions: [
           TextButton.icon(
             onPressed: _wallet,
@@ -595,222 +611,256 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 780),
-            child: Column(
-              children: [
-                Expanded(
-                  child: _messages.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(28),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const ChatFlexMark(size: 64),
-                                const SizedBox(height: 22),
-                                Text(
-                                  'كيف نقدر نساعدك؟',
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  'اكتب طلبك بطريقتك، وخلّينا نبدأ من هنا.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: scheme.onSurfaceVariant,
-                                    height: 1.6,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.all(20),
-                          itemCount: _messages.length * 2,
-                          itemBuilder: (context, index) {
-                            final user = index.isEven;
-                            return Align(
-                              alignment: user
-                                  ? Alignment.centerRight
-                                  : Alignment.centerLeft,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 560,
-                                ),
-                                margin: const EdgeInsets.only(bottom: 14),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: user
-                                      ? scheme.surfaceContainerHighest
-                                      : scheme.surfaceContainer,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      user
-                                          ? _messages[index ~/ 2]
-                                          : _answers[index ~/ 2],
-                                      style: const TextStyle(height: 1.55),
-                                    ),
-                                    if (!user &&
-                                        index == _messages.length * 2 - 1 &&
-                                        _quotedImage != null)
-                                      TextButton(
-                                        onPressed: _busy ? null : _execute,
-                                        child: const Text('وافق ونفّذ التجربة'),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+        child: Row(
+          children: [
+            if (wide) _sidebar(inDrawer: false),
+            Expanded(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 780),
                   child: Column(
                     children: [
-                      Container(
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainer,
-                          border: Border.all(
-                            color: scheme.outline.withValues(alpha: .55),
-                          ),
-                          borderRadius: BorderRadius.circular(25),
-                        ),
-                        padding: const EdgeInsets.all(7),
+                      Expanded(
+                        child: _messages.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(28),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const ChatFlexMark(size: 64),
+                                      const SizedBox(height: 22),
+                                      Text(
+                                        'كيف نقدر نساعدك؟',
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        'اكتب طلبك بطريقتك، وخلّينا نبدأ من هنا.',
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: scheme.onSurfaceVariant,
+                                          height: 1.6,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              )
+                            : ListView.builder(
+                                padding: const EdgeInsets.all(20),
+                                itemCount: _messages.length * 2,
+                                itemBuilder: (context, index) {
+                                  final user = index.isEven;
+                                  return Align(
+                                    alignment: user
+                                        ? Alignment.centerRight
+                                        : Alignment.centerLeft,
+                                    child: Container(
+                                      constraints: const BoxConstraints(
+                                        maxWidth: 560,
+                                      ),
+                                      margin: const EdgeInsets.only(bottom: 14),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 12,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: user
+                                            ? scheme.surfaceContainerHighest
+                                            : scheme.surfaceContainer,
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            user
+                                                ? _messages[index ~/ 2]
+                                                : _answers[index ~/ 2],
+                                            style: const TextStyle(
+                                              height: 1.55,
+                                            ),
+                                          ),
+                                          if (!user &&
+                                              index ==
+                                                  _messages.length * 2 - 1 &&
+                                              _quotedImage != null)
+                                            TextButton(
+                                              onPressed: _busy
+                                                  ? null
+                                                  : _execute,
+                                              child: const Text(
+                                                'وافق ونفّذ التجربة',
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
                         child: Column(
                           children: [
-                            if (_filename != null)
-                              ListTile(
-                                dense: true,
-                                leading: const Icon(Icons.image_outlined),
-                                title: Text(
-                                  _filename!,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                            Container(
+                              decoration: BoxDecoration(
+                                color: scheme.surfaceContainer,
+                                border: Border.all(
+                                  color: scheme.outline.withValues(alpha: .55),
                                 ),
-                                trailing: IconButton(
-                                  tooltip: 'إزالة الصورة',
-                                  icon: const Icon(Icons.close),
-                                  onPressed: () => setState(() {
-                                    _image = null;
-                                    _filename = null;
-                                  }),
-                                ),
+                                borderRadius: BorderRadius.circular(25),
                               ),
-                            TextField(
-                              controller: _input,
-                              minLines: 1,
-                              maxLines: 5,
-                              textDirection: TextDirection.rtl,
-                              decoration: const InputDecoration(
-                                hintText: 'اكتب رسالتك...',
-                                filled: false,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
+                              padding: const EdgeInsets.all(7),
+                              child: Column(
+                                children: [
+                                  if (_filename != null)
+                                    ListTile(
+                                      dense: true,
+                                      leading: const Icon(Icons.image_outlined),
+                                      title: Text(
+                                        _filename!,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      trailing: IconButton(
+                                        tooltip: 'إزالة الصورة',
+                                        icon: const Icon(Icons.close),
+                                        onPressed: () => setState(() {
+                                          _image = null;
+                                          _filename = null;
+                                        }),
+                                      ),
+                                    ),
+                                  TextField(
+                                    controller: _input,
+                                    minLines: 1,
+                                    maxLines: 5,
+                                    textDirection: TextDirection.rtl,
+                                    decoration: const InputDecoration(
+                                      hintText: 'اكتب رسالتك...',
+                                      filled: false,
+                                      border: InputBorder.none,
+                                      enabledBorder: InputBorder.none,
+                                      focusedBorder: InputBorder.none,
+                                      contentPadding: EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 12,
+                                      ),
+                                    ),
+                                  ),
+                                  Row(
+                                    textDirection: TextDirection.ltr,
+                                    children: [
+                                      IconButton(
+                                        tooltip: 'إضافة مرفق',
+                                        onPressed: _attachments,
+                                        icon: const Icon(
+                                          Icons.add_circle_outline_rounded,
+                                        ),
+                                      ),
+                                      TextButton.icon(
+                                        onPressed: () =>
+                                            showModalBottomSheet<void>(
+                                              context: context,
+                                              builder: (context) =>
+                                                  const SafeArea(
+                                                    child: ListTile(
+                                                      leading: Icon(
+                                                        Icons.auto_awesome,
+                                                      ),
+                                                      title: Text(
+                                                        'اختيار تلقائي',
+                                                      ),
+                                                      subtitle: Text(
+                                                        'اختيار الموديل متاح عند ربط المزوّد.',
+                                                      ),
+                                                    ),
+                                                  ),
+                                            ),
+                                        icon: const Icon(
+                                          Icons.auto_awesome,
+                                          size: 16,
+                                        ),
+                                        label: const Text('اختارلي'),
+                                      ),
+                                      const Spacer(),
+                                      IconButton(
+                                        tooltip: 'المحادثة الصوتية',
+                                        onPressed: () =>
+                                            showModalBottomSheet<void>(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              barrierColor: Colors.transparent,
+                                              backgroundColor:
+                                                  Colors.transparent,
+                                              builder: (context) => SizedBox(
+                                                height: min(
+                                                  340.0,
+                                                  MediaQuery.sizeOf(context)
+                                                          .height *
+                                                      .65,
+                                                ),
+                                                child: const ClipRRect(
+                                                  borderRadius:
+                                                      BorderRadius.vertical(
+                                                        top: Radius.circular(
+                                                          32,
+                                                        ),
+                                                      ),
+                                                  child: VoiceCallScreen(),
+                                                ),
+                                              ),
+                                            ),
+                                        icon: const Icon(
+                                          Icons.graphic_eq_rounded,
+                                        ),
+                                      ),
+                                      IconButton.filled(
+                                        tooltip: 'إرسال',
+                                        onPressed: _send,
+                                        style: IconButton.styleFrom(
+                                          backgroundColor:
+                                              ChatFlexColors.orangeStrong,
+                                          foregroundColor: Colors.white,
+                                        ),
+                                        icon: const Icon(
+                                          Icons.arrow_upward_rounded,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
-                            Row(
-                              textDirection: TextDirection.ltr,
-                              children: [
-                                IconButton(
-                                  tooltip: 'إضافة مرفق',
-                                  onPressed: _attachments,
-                                  icon: const Icon(
-                                    Icons.add_circle_outline_rounded,
-                                  ),
-                                ),
-                                TextButton.icon(
-                                  onPressed: () => showModalBottomSheet<void>(
-                                    context: context,
-                                    builder: (context) => const SafeArea(
-                                      child: ListTile(
-                                        leading: Icon(Icons.auto_awesome),
-                                        title: Text('اختيار تلقائي'),
-                                        subtitle: Text(
-                                          'اختيار الموديل متاح عند ربط المزوّد.',
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.auto_awesome,
-                                    size: 16,
-                                  ),
-                                  label: const Text('اختارلي'),
-                                ),
-                                const Spacer(),
-                                IconButton(
-                                  tooltip: 'المحادثة الصوتية',
-                                  onPressed: () => showModalBottomSheet<void>(
-                                    context: context,
-                                    isScrollControlled: true,
-                                    barrierColor: Colors.transparent,
-                                    backgroundColor: Colors.transparent,
-                                    builder: (context) => SizedBox(
-                                      height: min(
-                                        340.0,
-                                        MediaQuery.sizeOf(context).height * .65,
-                                      ),
-                                      child: const ClipRRect(
-                                        borderRadius: BorderRadius.vertical(
-                                          top: Radius.circular(32),
-                                        ),
-                                        child: VoiceCallScreen(),
-                                      ),
-                                    ),
-                                  ),
-                                  icon: const Icon(Icons.graphic_eq_rounded),
-                                ),
-                                IconButton.filled(
-                                  tooltip: 'إرسال',
-                                  onPressed: _send,
-                                  style: IconButton.styleFrom(
-                                    backgroundColor:
-                                        ChatFlexColors.orangeStrong,
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  icon: const Icon(Icons.arrow_upward_rounded),
-                                ),
-                              ],
+                            const SizedBox(height: 8),
+                            Text(
+                              'معاينة تجريبية · المحادثة الصوتية والذكاء لم يُربطا بعد',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: scheme.onSurfaceVariant,
+                                fontSize: 11,
+                              ),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'معاينة تجريبية · المحادثة الصوتية والذكاء لم يُربطا بعد',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 11,
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

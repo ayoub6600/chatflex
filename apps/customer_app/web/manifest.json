@@ -1,12 +1,11 @@
 {
-    "name": "chatflex_customer",
-    "short_name": "chatflex_customer",
+    "name": "ChatFlex",
+    "short_name": "ChatFlex",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#171717",
+    "theme_color": "#F16622",
+    "description": "ChatFlex — مساحتك للذكاء الاصطناعي.",
     "prefer_related_applications": false,
     "icons": [
         {

@@ -5,6 +5,8 @@ import 'package:api_client/api_client.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/api_configuration.dart';
+
 class InvoiceQuoteScreen extends StatefulWidget {
   const InvoiceQuoteScreen({super.key});
 
@@ -14,12 +16,7 @@ class InvoiceQuoteScreen extends StatefulWidget {
 
 class _InvoiceQuoteScreenState extends State<InvoiceQuoteScreen> {
   final _prompt = TextEditingController(text: 'اشرح لي هذه الفاتورة');
-  final _api = ChatFlexApiClient(
-    baseUrl: const String.fromEnvironment(
-      'CHATFLEX_API_URL',
-      defaultValue: 'http://127.0.0.1:8000',
-    ),
-  );
+  final _api = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
   Uint8List? _image;
   String? _filename;
   int? _quote;

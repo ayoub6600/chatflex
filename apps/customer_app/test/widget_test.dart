@@ -57,4 +57,25 @@ void main() {
     expect(find.text('اكتب بريدًا صحيحًا'), findsOneWidget);
     expect(find.text('تحقق من كلمة المرور'), findsOneWidget);
   });
+
+  testWidgets('desktop shows a permanent sidebar and can start a new chat', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('محادثاتك ستظهر هنا.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'رسالة تجريبية');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pumpAndSettle();
+    expect(find.text('رسالة تجريبية'), findsWidgets);
+    await tester.tap(find.widgetWithText(ListTile, 'محادثة جديدة'));
+    await tester.pumpAndSettle();
+    expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
+    expect(find.text('رسالة تجريبية'), findsNothing);
+  });
 }
