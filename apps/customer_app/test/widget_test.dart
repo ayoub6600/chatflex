@@ -9,6 +9,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
+
     expect(find.text('اكتب رسالتك...'), findsOneWidget);
     expect(find.text('أنشئ موظفًا ذكيًا'), findsNothing);
     await tester.enterText(find.byType(TextField), 'أهلًا');
@@ -25,5 +26,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('معاينة فقط · الصوت غير متصل'), findsOneWidget);
     expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
+    await tester.tap(find.byTooltip('حالات الحركة التجريبية'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('تفكير').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('نفكر معاك'), findsOneWidget);
+    await tester.tap(find.byTooltip('كتم'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('الصوت مكتوم · معاينة'), findsOneWidget);
   });
 }

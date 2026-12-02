@@ -36,7 +36,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final status = _muted
-        ? 'الميكروفون مكتوم'
+        ? 'الصوت مكتوم · معاينة'
         : switch (_state) {
             _VoiceState.listening => 'نسمع فيك',
             _VoiceState.thinking => 'نفكر معاك',
@@ -75,14 +75,20 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                         child: SizedBox(
                           width: 120,
                           height: 120,
-                          child: AnimatedBuilder(
-                            animation: _animation,
-                            builder: (context, _) => CustomPaint(
-                              size: const Size(200, 200),
-                              painter: _OrbPainter(
-                                _animation.value,
-                                _state,
-                                _muted,
+                          child: Semantics(
+                            label: 'الأخطبوط المتحرك، $status، معاينة فقط',
+                            image: true,
+                            child: AnimatedBuilder(
+                              animation: _animation,
+                              builder: (context, _) => CustomPaint(
+                                size: const Size(200, 200),
+                                painter: _OrbPainter(
+                                  MediaQuery.disableAnimationsOf(context)
+                                      ? 0
+                                      : _animation.value,
+                                  _state,
+                                  _muted,
+                                ),
                               ),
                             ),
                           ),
@@ -102,12 +108,16 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          status,
-                          style: TextStyle(
-                            color: scheme.onSurface,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 240),
+                          child: Text(
+                            status,
+                            key: ValueKey(status),
+                            style: TextStyle(
+                              color: scheme.onSurface,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
                         Text(
@@ -214,12 +224,62 @@ class _OrbPainter extends CustomPainter {
             _VoiceState.thinking => .35,
             _VoiceState.speaking => 1.0,
           };
-    final movement = math.sin(phase) * 4 * strength;
+    final tempo = switch (state) {
+      _VoiceState.listening => 1.0,
+      _VoiceState.thinking => 1.0,
+      _VoiceState.speaking => 3.0,
+    };
+    final motion = phase * tempo;
+    final movement = math.sin(motion) * 6 * strength;
     canvas.drawCircle(
       center,
-      68,
-      Paint()..color = ChatFlexColors.orange.withValues(alpha: .04),
+      68 + 3 * strength * math.sin(motion),
+      Paint()..color = ChatFlexColors.orange.withValues(alpha: .045),
     );
+
+    if (!muted && state == _VoiceState.listening) {
+      for (var i = 0; i < 2; i++) {
+        final pulse = (progress + i / 2) % 1;
+        canvas.drawCircle(
+          center,
+          70 + pulse * 21,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.5
+            ..color = ChatFlexColors.orange.withValues(
+              alpha: .18 * (1 - pulse),
+            ),
+        );
+      }
+    }
+    if (!muted && state == _VoiceState.thinking) {
+      for (var i = 0; i < 3; i++) {
+        final angle = phase + i * 2 * math.pi / 3;
+        canvas.drawCircle(
+          center + Offset(math.cos(angle) * 72, math.sin(angle) * 72),
+          2.5 + i * .35,
+          Paint()
+            ..color = ChatFlexColors.orange.withValues(alpha: .35 + i * .16),
+        );
+      }
+    }
+    if (!muted && state == _VoiceState.speaking) {
+      for (var i = 0; i < 3; i++) {
+        final height = 5 + 8 * (.5 + .5 * math.sin(motion * 2 + i * 1.3));
+        final paint = Paint()
+          ..color = ChatFlexColors.orange.withValues(alpha: .42)
+          ..strokeWidth = 3
+          ..strokeCap = StrokeCap.round;
+        for (final side in [-1, 1]) {
+          final x = 100.0 + side * (69 + i * 8);
+          canvas.drawLine(
+            Offset(x, 80 - height),
+            Offset(x, 80 + height),
+            paint,
+          );
+        }
+      }
+    }
     final head = Path()
       ..moveTo(61, 96)
       ..cubicTo(58, 65 + movement, 72, 42, 100, 42)
@@ -235,8 +295,11 @@ class _OrbPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     for (var i = 0; i < 4; i++) {
       final x = 73.0 + i * 18;
-      final endX = 46.0 + i * 36 + movement * (i.isEven ? 1 : -1);
-      final endY = 145.0 + (i == 1 || i == 2 ? 9 : 0);
+      final endX = 46.0 + i * 36 + math.sin(motion + i * .9) * 6 * strength;
+      final endY =
+          145.0 +
+          (i == 1 || i == 2 ? 9 : 0) +
+          math.cos(motion + i) * 4 * strength;
       final path = Path()
         ..moveTo(x, 104)
         ..cubicTo(x, 126, endX, 125, endX, endY);
@@ -256,16 +319,34 @@ class _OrbPainter extends CustomPainter {
           colors: [Color(0xFFFFAD61), Color(0xFFF16622), Color(0xFFBD4C1E)],
         ).createShader(const Rect.fromLTWH(60, 40, 80, 75)),
     );
-    canvas.drawCircle(
-      const Offset(86, 81),
-      3.5,
-      Paint()..color = const Color(0xFF552418),
-    );
-    canvas.drawCircle(
-      const Offset(114, 81),
-      3.5,
-      Paint()..color = const Color(0xFF552418),
-    );
+    final gaze = state == _VoiceState.thinking && !muted
+        ? math.sin(phase) * 3
+        : 0.0;
+    final blink = !muted && progress > .94 && progress < .97;
+    final eyes = Paint()..color = const Color(0xFF552418);
+    for (final x in [86.0, 114.0]) {
+      if (blink) {
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromCenter(center: Offset(x + gaze, 81), width: 7, height: 2),
+            const Radius.circular(2),
+          ),
+          eyes,
+        );
+      } else {
+        canvas.drawCircle(Offset(x + gaze, 81), 3.5, eyes);
+      }
+    }
+    if (!muted && state == _VoiceState.speaking) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: const Offset(100, 95),
+          width: 6,
+          height: 2 + 4 * (.5 + .5 * math.sin(motion * 2)),
+        ),
+        eyes,
+      );
+    }
     canvas.restore();
   }
 
