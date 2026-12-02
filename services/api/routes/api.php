@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountRecoveryController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\UsageController;
+use App\Http\Middleware\RequireSecureAuthTransport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -20,9 +22,16 @@ Route::prefix('v1')->group(function (): void {
     })->middleware('throttle:60,1');
     Route::get('/health', HealthController::class);
     Route::get('/models', ModelCatalogController::class);
-    Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-    Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+    Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
+        Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
+        Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+        Route::post('/auth/forgot-password', [AccountRecoveryController::class, 'forgot'])->middleware('throttle:5,1');
+        Route::post('/auth/reset-password', [AccountRecoveryController::class, 'reset'])->middleware('throttle:5,1');
+        Route::post('/auth/email/verify/{id}/{hash}', [AccountRecoveryController::class, 'verify'])
+            ->whereNumber('id')->where('hash', '[a-f0-9]{40}')->middleware(['signed:relative', 'throttle:10,1'])->name('verification.verify');
+    });
     Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);

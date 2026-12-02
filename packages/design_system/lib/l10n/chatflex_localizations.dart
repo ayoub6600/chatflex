@@ -1354,6 +1354,180 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'{result}\nDemo balance: {count} units'**
   String demoResultBalance(Object result, Object count);
+
+  /// No description provided for @forgotPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get forgotPassword;
+
+  /// No description provided for @recoveryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recover your account'**
+  String get recoveryTitle;
+
+  /// No description provided for @recoveryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account email to request a secure password reset link.'**
+  String get recoveryIntro;
+
+  /// No description provided for @sendRecoveryLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Send reset link'**
+  String get sendRecoveryLink;
+
+  /// No description provided for @recoveryRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Your request was received. If this email has an account, a reset link will be sent. Check your spam folder too.'**
+  String get recoveryRequested;
+
+  /// No description provided for @resetPasswordTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get resetPasswordTitle;
+
+  /// No description provided for @resetPasswordIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a strong password. After resetting, sign in again on your devices.'**
+  String get resetPasswordIntro;
+
+  /// No description provided for @confirmPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm password'**
+  String get confirmPassword;
+
+  /// No description provided for @passwordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords do not match'**
+  String get passwordMismatch;
+
+  /// No description provided for @saveNewPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Save new password'**
+  String get saveNewPassword;
+
+  /// No description provided for @passwordResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password was changed and previous sessions ended. Sign in with your new password.'**
+  String get passwordResetDone;
+
+  /// No description provided for @backToLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to sign in'**
+  String get backToLogin;
+
+  /// No description provided for @recoveryUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Email delivery is currently unavailable. Try later or contact support.'**
+  String get recoveryUnavailable;
+
+  /// No description provided for @recoveryInvalidLink.
+  ///
+  /// In en, this message translates to:
+  /// **'This link is invalid or expired. Request a new link.'**
+  String get recoveryInvalidLink;
+
+  /// No description provided for @recoveryRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many requests. Wait a moment and try again.'**
+  String get recoveryRateLimited;
+
+  /// No description provided for @recoverySignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session expired. Sign in again.'**
+  String get recoverySignedOut;
+
+  /// No description provided for @accountNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reach the server. Check your connection and try again.'**
+  String get accountNetworkError;
+
+  /// No description provided for @verifyEmailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your email'**
+  String get verifyEmailTitle;
+
+  /// No description provided for @verifyEmailIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Verify email to confirm ownership of the address linked to this request. Do not share this link.'**
+  String get verifyEmailIntro;
+
+  /// No description provided for @verifyEmailAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify email'**
+  String get verifyEmailAction;
+
+  /// No description provided for @emailVerifiedDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your email is verified. Return to ChatFlex and refresh your account status.'**
+  String get emailVerifiedDone;
+
+  /// No description provided for @emailVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified'**
+  String get emailVerified;
+
+  /// No description provided for @emailUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Email not verified yet'**
+  String get emailUnverified;
+
+  /// No description provided for @sendVerification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send verification link'**
+  String get sendVerification;
+
+  /// No description provided for @verificationRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Verification requested. Check your email, open the link and select Verify email.'**
+  String get verificationRequested;
+
+  /// No description provided for @refreshAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh account status'**
+  String get refreshAccount;
+
+  /// No description provided for @yourAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account'**
+  String get yourAccount;
+
+  /// No description provided for @passwordMaxLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Use no more than 255 characters'**
+  String get passwordMaxLength;
+
+  /// No description provided for @accountInvalidDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the entered details and try again.'**
+  String get accountInvalidDetails;
 }
 
 class _ChatFlexLocalizationsDelegate

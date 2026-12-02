@@ -38,14 +38,40 @@ class AdminApi extends ChatFlexApiClient {
   final Dio http;
   VoidCallback? onSessionLost;
 
-  Future<Map<String, dynamic>> login(String email, String password) async {
+  @override
+  bool get secureAuthenticationTransport {
     final url = http.options.baseUrl.isEmpty
         ? Uri.base
-        : Uri.parse(http.options.baseUrl);
-    if (url.scheme != 'https' &&
-        !(kDebugMode &&
-            url.scheme == 'http' &&
-            {'127.0.0.1', 'localhost'}.contains(url.host))) {
+        : Uri.tryParse(http.options.baseUrl);
+    return url != null &&
+        (url.scheme == 'https' ||
+            (kDebugMode &&
+                url.scheme == 'http' &&
+                {'127.0.0.1', 'localhost'}.contains(url.host)));
+  }
+
+  @override
+  Future<AccountActionIssue?> accountAction(
+    String path,
+    Map<String, dynamic> data, {
+    required String expectedStatus,
+    Map<String, dynamic>? query,
+  }) {
+    if (!secureAuthenticationTransport) {
+      return Future.value(AccountActionIssue.unavailable);
+    }
+    return performAccountAction(
+      () => http.post<Map<String, dynamic>>(
+        path,
+        data: data,
+        queryParameters: query,
+      ),
+      expectedStatus,
+    );
+  }
+
+  Future<Map<String, dynamic>> login(String email, String password) async {
+    if (!secureAuthenticationTransport) {
       throw StateError('HTTPS required');
     }
     final csrf = await http.get<Map<String, dynamic>>('/admin/auth/csrf');

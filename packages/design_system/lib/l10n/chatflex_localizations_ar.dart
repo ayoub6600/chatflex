@@ -696,4 +696,101 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String demoResultBalance(Object result, Object count) {
     return '$result\nالرصيد التجريبي: $count وحدة';
   }
+
+  @override
+  String get forgotPassword => 'نسيت كلمة المرور؟';
+
+  @override
+  String get recoveryTitle => 'استرجاع حسابك';
+
+  @override
+  String get recoveryIntro =>
+      'اكتب بريد حسابك، وسنرسل لك رابطًا آمنًا لاختيار كلمة مرور جديدة.';
+
+  @override
+  String get sendRecoveryLink => 'إرسال رابط الاسترجاع';
+
+  @override
+  String get recoveryRequested =>
+      'تم استلام طلبك. إذا كان البريد مرتبطًا بحساب، سيصله رابط الاسترجاع. راجع البريد غير المرغوب فيه أيضًا.';
+
+  @override
+  String get resetPasswordTitle => 'كلمة مرور جديدة';
+
+  @override
+  String get resetPasswordIntro =>
+      'اختر كلمة مرور قوية لحسابك. بعد التغيير، ستحتاج تسجيل الدخول مجددًا على أجهزتك.';
+
+  @override
+  String get confirmPassword => 'تأكيد كلمة المرور';
+
+  @override
+  String get passwordMismatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get saveNewPassword => 'حفظ كلمة المرور الجديدة';
+
+  @override
+  String get passwordResetDone =>
+      'تم تغيير كلمة المرور وإلغاء الجلسات القديمة. سجّل الدخول بكلمتك الجديدة.';
+
+  @override
+  String get backToLogin => 'العودة لتسجيل الدخول';
+
+  @override
+  String get recoveryUnavailable =>
+      'خدمة البريد غير متاحة حاليًا. حاول لاحقًا أو تواصل مع الدعم.';
+
+  @override
+  String get recoveryInvalidLink =>
+      'الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.';
+
+  @override
+  String get recoveryRateLimited => 'طلبات كثيرة. انتظر قليلًا ثم حاول مجددًا.';
+
+  @override
+  String get recoverySignedOut => 'انتهت جلستك. سجّل الدخول مجددًا.';
+
+  @override
+  String get accountNetworkError =>
+      'تعذّر الاتصال بالخادم. تحقق من الإنترنت وحاول مجددًا.';
+
+  @override
+  String get verifyEmailTitle => 'تأكيد بريدك الإلكتروني';
+
+  @override
+  String get verifyEmailIntro =>
+      'اضغط تأكيد لإثبات ملكية البريد المرتبط بهذا الرابط. لا تشارك رابط التأكيد مع أي شخص.';
+
+  @override
+  String get verifyEmailAction => 'تأكيد البريد';
+
+  @override
+  String get emailVerifiedDone =>
+      'تم تأكيد بريدك. يمكنك العودة إلى ChatFlex وتحديث حالة الحساب.';
+
+  @override
+  String get emailVerified => 'بريد مؤكد';
+
+  @override
+  String get emailUnverified => 'البريد غير مؤكد بعد';
+
+  @override
+  String get sendVerification => 'إرسال رابط التأكيد';
+
+  @override
+  String get verificationRequested =>
+      'تم استلام طلب التأكيد. راجع بريدك، ثم افتح الرابط واضغط تأكيد.';
+
+  @override
+  String get refreshAccount => 'تحديث حالة الحساب';
+
+  @override
+  String get yourAccount => 'حسابك';
+
+  @override
+  String get passwordMaxLength => 'كلمة المرور لا تتجاوز 255 حرفًا';
+
+  @override
+  String get accountInvalidDetails => 'تحقق من البيانات المدخلة وحاول مجددًا.';
 }

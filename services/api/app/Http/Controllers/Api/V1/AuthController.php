@@ -47,7 +47,7 @@ class AuthController extends Controller
 
     public function me(Request $request): JsonResponse
     {
-        return response()->json(['data' => $request->user()->only(['id', 'name', 'email'])]);
+        return response()->json(['data' => $request->user()->only(['id', 'name', 'email', 'email_verified_at'])])->header('Cache-Control', 'no-store');
     }
 
     public function logout(Request $request): JsonResponse
@@ -61,6 +61,6 @@ class AuthController extends Controller
     {
         $token = $user->createToken($deviceName, ['*'], now()->addDays(30));
 
-        return response()->json(['data' => ['user' => $user->only(['id', 'name', 'email']), 'token' => $token->plainTextToken]], $status);
+        return response()->json(['data' => ['user' => $user->only(['id', 'name', 'email', 'email_verified_at']), 'token' => $token->plainTextToken]], $status)->header('Cache-Control', 'no-store');
     }
 }

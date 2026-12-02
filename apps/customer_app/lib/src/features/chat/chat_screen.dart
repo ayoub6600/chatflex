@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/auth_screen.dart';
+import '../auth/account_email_panel.dart';
 import '../voice/voice_call_screen.dart';
 import '../settings/theme_settings.dart';
 import '../usage/usage_sheet.dart';
@@ -111,40 +112,59 @@ class _ChatScreenState extends State<ChatScreen> {
       showModalBottomSheet<void>(
         context: context,
         builder: (sheetContext) => SafeArea(
-          child: ListTile(
-            leading: Icon(Icons.logout),
-            title: Text(context.l10n.logoutNamed(_user!['name'] as Object)),
-            onTap: () async {
-              Navigator.pop(sheetContext);
-              var revoked = true;
-              try {
-                await _api.logout();
-              } catch (_) {
-                revoked = false;
-              }
-              try {
-                await _storage.delete(key: 'chatflex_session');
-                _api.setToken(null);
-                if (mounted) {
-                  _newChat();
-                  setState(() {
-                    _user = null;
-                    _history = [];
-                  });
-                  if (!revoked) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.l10n.localLogoutOnly)),
-                    );
-                  }
-                }
-              } catch (_) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l10n.logoutError)),
-                  );
-                }
-              }
-            },
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AccountEmailPanel(
+                  api: _api,
+                  user: _user!,
+                  onUpdated: (user) {
+                    if (mounted) setState(() => _user = user);
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  leading: Icon(Icons.logout),
+                  title: Text(
+                    context.l10n.logoutNamed(_user!['name'] as Object),
+                  ),
+                  onTap: () async {
+                    Navigator.pop(sheetContext);
+                    var revoked = true;
+                    try {
+                      await _api.logout();
+                    } catch (_) {
+                      revoked = false;
+                    }
+                    try {
+                      await _storage.delete(key: 'chatflex_session');
+                      _api.setToken(null);
+                      if (mounted) {
+                        _newChat();
+                        setState(() {
+                          _user = null;
+                          _history = [];
+                        });
+                        if (!revoked) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(context.l10n.localLogoutOnly),
+                            ),
+                          );
+                        }
+                      }
+                    } catch (_) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(context.l10n.logoutError)),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       );

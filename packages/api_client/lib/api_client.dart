@@ -6,7 +6,15 @@ import 'package:shared_models/shared_models.dart';
 
 class ChatFlexApiClient {
   ChatFlexApiClient({required String baseUrl, Dio? dio})
-    : _dio = dio ?? Dio(BaseOptions(baseUrl: baseUrl));
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              baseUrl: baseUrl,
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 60),
+            ),
+          );
 
   final Dio _dio;
 
@@ -24,6 +32,93 @@ class ChatFlexApiClient {
       _dio.options.headers.remove('Authorization');
     } else {
       _dio.options.headers['Authorization'] = 'Bearer $token';
+    }
+  }
+
+  Future<AccountActionIssue?> forgotPassword(String email, String locale) =>
+      accountAction('/api/v1/auth/forgot-password', {
+        'email': email,
+        'locale': locale,
+      }, expectedStatus: 'recovery_requested');
+
+  Future<AccountActionIssue?> resetPassword(
+    String email,
+    String token,
+    String password,
+  ) => accountAction('/api/v1/auth/reset-password', {
+    'email': email,
+    'token': token,
+    'password': password,
+    'password_confirmation': password,
+  }, expectedStatus: 'password_reset');
+
+  Future<AccountActionIssue?> resendVerification(String locale) =>
+      accountAction('/api/v1/auth/email/resend', {
+        'locale': locale,
+      }, expectedStatus: 'verification_requested');
+
+  Future<AccountActionIssue?> verifyEmail(Map<String, String> proof) {
+    if (!RegExp(r'^\d+$').hasMatch(proof['id'] ?? '') ||
+        !RegExp(r'^[a-f0-9]{40}$').hasMatch(proof['hash'] ?? '') ||
+        !RegExp(r'^\d+$').hasMatch(proof['expires'] ?? '') ||
+        !RegExp(r'^[a-f0-9]{64}$').hasMatch(proof['signature'] ?? '')) {
+      return Future.value(AccountActionIssue.invalidLink);
+    }
+    return accountAction(
+      '/api/v1/auth/email/verify/${proof['id']}/${proof['hash']}',
+      {},
+      expectedStatus: 'email_verified',
+      query: {'expires': proof['expires'], 'signature': proof['signature']},
+    );
+  }
+
+  /// Only fixed application endpoints are passed by account actions; never an email URL.
+  @protected
+  Future<AccountActionIssue?> accountAction(
+    String path,
+    Map<String, dynamic> data, {
+    required String expectedStatus,
+    Map<String, dynamic>? query,
+  }) async {
+    if (!secureAuthenticationTransport) return AccountActionIssue.unavailable;
+    return performAccountAction(
+      () => _dio.post<Map<String, dynamic>>(
+        path,
+        data: data,
+        queryParameters: query,
+      ),
+      expectedStatus,
+    );
+  }
+
+  @protected
+  Future<AccountActionIssue?> performAccountAction(
+    Future<Response<dynamic>> Function() action,
+    String expectedStatus,
+  ) async {
+    try {
+      final result = await action();
+      final body = result.data;
+      return body is Map &&
+              body['data'] is Map &&
+              body['data']['status'] == expectedStatus
+          ? null
+          : AccountActionIssue.network;
+    } on DioException catch (error) {
+      return switch (error.response?.statusCode) {
+        503 || 426 => AccountActionIssue.unavailable,
+        403 || 404 => AccountActionIssue.invalidLink,
+        422 =>
+          error.response?.data is Map &&
+                  error.response?.data['code'] == 'invalid_recovery_link'
+              ? AccountActionIssue.invalidLink
+              : AccountActionIssue.invalidInput,
+        429 => AccountActionIssue.rateLimited,
+        401 => AccountActionIssue.signedOut,
+        _ => AccountActionIssue.network,
+      };
+    } catch (_) {
+      return AccountActionIssue.network;
     }
   }
 

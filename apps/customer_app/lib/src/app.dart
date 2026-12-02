@@ -1,4 +1,5 @@
 import 'package:design_system/design_system.dart';
+import 'package:api_client/api_client.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,9 @@ import 'features/invoice/invoice_quote_screen.dart';
 import 'features/settings/theme_settings.dart';
 import 'features/updates/app_update_gate.dart';
 import 'features/voice/voice_call_screen.dart';
+import 'core/api_configuration.dart';
+
+final _recoveryApi = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
 
 final _router = GoRouter(
   routes: [
@@ -16,6 +20,24 @@ final _router = GoRouter(
     GoRoute(path: '/voice', builder: (_, _) => const VoiceCallScreen()),
     GoRoute(path: '/agents', builder: (_, _) => const AgentEmployeeScreen()),
     GoRoute(path: '/invoice', builder: (_, _) => const InvoiceQuoteScreen()),
+    GoRoute(
+      path: '/reset-password',
+      builder: (context, state) => PasswordRecoveryScreen(
+        isReset: true,
+        initialEmail: state.uri.queryParameters['email'] ?? '',
+        resetToken: state.uri.queryParameters['token'] ?? '',
+        requestLink: _recoveryApi.forgotPassword,
+        resetPassword: _recoveryApi.resetPassword,
+        onBack: () => context.go('/'),
+      ),
+    ),
+    GoRoute(
+      path: '/verify-email',
+      builder: (context, state) => EmailVerificationScreen(
+        verify: () => _recoveryApi.verifyEmail(state.uri.queryParameters),
+        onBack: () => context.go('/'),
+      ),
+    ),
   ],
 );
 

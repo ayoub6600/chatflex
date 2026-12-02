@@ -7,6 +7,91 @@ servers:
   - url: http://127.0.0.1:8000/api/v1
     description: Local development
 paths:
+  /auth/forgot-password:
+    post:
+      summary: Request a password recovery email without disclosing account existence
+      description: Disabled until account mail and a trusted Flutter app URL are configured. Notification jobs are encrypted. Always returns the same accepted body for existing, missing or recently requested addresses; acceptance is not a delivery receipt. Limited to five requests per minute per IP and one reset email per address per minute.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: {type: string, format: email, maxLength: 255}
+                locale: {type: string, enum: [ar, en], default: ar}
+      responses:
+        '202':
+          description: Generic recovery request accepted, with no-store caching
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: {const: recovery_requested}
+        '422': {description: Invalid input}
+        '426': {description: HTTPS required outside local and testing}
+        '429': {description: Too many requests}
+        '503': {description: Account mail is disabled or not configured}
+  /auth/reset-password:
+    post:
+      summary: Consume a one-time password reset token and revoke account sessions
+      description: Tokens expire after 60 minutes by default. Resets are transactional with a row lock for the configured database broker. Revokes all account Sanctum tokens, rotates remember_token, removes database sessions and invalidates established admin sessions through password hash checks. Returns no new login token. Production concurrency must be tested on the target database.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, token, password, password_confirmation]
+              properties:
+                email: {type: string, format: email, maxLength: 255}
+                token: {type: string, maxLength: 256}
+                password: {type: string, minLength: 12, maxLength: 255}
+                password_confirmation: {type: string}
+      responses:
+        '200': {description: 'data.status=password_reset, with no-store caching'}
+        '422': {description: 'Invalid input or code=invalid_recovery_link for missing, expired or already consumed proof'}
+        '426': {description: HTTPS required outside local and testing}
+        '429': {description: Too many requests}
+  /auth/email/resend:
+    post:
+      security: [{bearerAuth: []}]
+      summary: Request verification mail for the authenticated account only
+      description: Accepts no destination email. Cooldown of one notification per account per minute; six requests per hour per IP. Already verified accounts return the same accepted status without sending mail.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale: {type: string, enum: [ar, en], default: ar}
+      responses:
+        '202': {description: 'data.status=verification_requested; acceptance is not a delivery receipt'}
+        '401': {description: Authentication required}
+        '422': {description: Invalid locale}
+        '426': {description: HTTPS required outside local and testing}
+        '429': {description: Too many requests}
+        '503': {description: Account mail is disabled or not configured}
+  /auth/email/verify/{id}/{hash}:
+    post:
+      summary: Verify email possession using an expiring Laravel relative signed URL
+      description: No device session is required; the signed proof authorizes verification only for its account and email hash. A Flutter email link presents an explicit confirmation button, which posts to this fixed API path with the expires/signature query. GET cannot verify an account. The signature covers the relative API path and query. Changing the account or email hash invalidates proof. This does not log in or grant an admin role. Existing chat access is not gated by verification yet.
+      parameters:
+        - {in: path, name: id, required: true, schema: {type: integer, minimum: 1}}
+        - {in: path, name: hash, required: true, schema: {type: string, pattern: '^[a-f0-9]{40}$'}}
+        - {in: query, name: expires, required: true, schema: {type: integer}}
+        - {in: query, name: signature, required: true, schema: {type: string, pattern: '^[a-f0-9]{64}$'}}
+      responses:
+        '200': {description: 'data.status=email_verified; no-store, safe replay while signature remains valid'}
+        '403': {description: Missing, expired, tampered or incorrect email proof}
+        '404': {description: No such account or invalid route shape}
+        '426': {description: HTTPS required outside local and testing}
+        '429': {description: Too many requests}
   /usage:
     get:
       security: [{bearerAuth: []}]
@@ -45,6 +130,7 @@ paths:
       responses:
         '201': {description: Account and device token}
         '422': {description: Invalid details}
+        '426': {description: HTTPS required outside local and testing}
         '429': {description: Too many requests}
   /auth/login:
     post:
@@ -63,13 +149,14 @@ paths:
       responses:
         '200': {description: Account and device token}
         '422': {description: Invalid credentials}
+        '426': {description: HTTPS required outside local and testing}
         '429': {description: Too many requests}
   /auth/me:
     get:
       security: [{bearerAuth: []}]
       summary: Return current account
       responses:
-        '200': {description: Current account}
+        '200': {description: Current account including nullable email_verified_at, with no-store caching}
         '401': {description: Authentication required}
   /auth/logout:
     post:

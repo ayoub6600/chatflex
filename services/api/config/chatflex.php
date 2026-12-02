@@ -3,6 +3,10 @@
 return [
     'api_version' => env('CHATFLEX_API_VERSION', 'v1'),
     'ai_provider' => env('CHATFLEX_AI_PROVIDER', 'mock'),
+    'account_mail' => [
+        'enabled' => env('CHATFLEX_ACCOUNT_MAIL_ENABLED', false),
+        'app_url' => env('CHATFLEX_PUBLIC_APP_URL'),
+    ],
     'openrouter_free' => [
         'api_key' => env('OPENROUTER_API_KEY'),
         'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),

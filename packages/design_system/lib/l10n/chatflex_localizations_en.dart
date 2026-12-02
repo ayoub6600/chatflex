@@ -712,4 +712,103 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String demoResultBalance(Object result, Object count) {
     return '$result\nDemo balance: $count units';
   }
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String get recoveryTitle => 'Recover your account';
+
+  @override
+  String get recoveryIntro =>
+      'Enter your account email to request a secure password reset link.';
+
+  @override
+  String get sendRecoveryLink => 'Send reset link';
+
+  @override
+  String get recoveryRequested =>
+      'Your request was received. If this email has an account, a reset link will be sent. Check your spam folder too.';
+
+  @override
+  String get resetPasswordTitle => 'New password';
+
+  @override
+  String get resetPasswordIntro =>
+      'Choose a strong password. After resetting, sign in again on your devices.';
+
+  @override
+  String get confirmPassword => 'Confirm password';
+
+  @override
+  String get passwordMismatch => 'Passwords do not match';
+
+  @override
+  String get saveNewPassword => 'Save new password';
+
+  @override
+  String get passwordResetDone =>
+      'Your password was changed and previous sessions ended. Sign in with your new password.';
+
+  @override
+  String get backToLogin => 'Back to sign in';
+
+  @override
+  String get recoveryUnavailable =>
+      'Email delivery is currently unavailable. Try later or contact support.';
+
+  @override
+  String get recoveryInvalidLink =>
+      'This link is invalid or expired. Request a new link.';
+
+  @override
+  String get recoveryRateLimited =>
+      'Too many requests. Wait a moment and try again.';
+
+  @override
+  String get recoverySignedOut => 'Your session expired. Sign in again.';
+
+  @override
+  String get accountNetworkError =>
+      'Could not reach the server. Check your connection and try again.';
+
+  @override
+  String get verifyEmailTitle => 'Verify your email';
+
+  @override
+  String get verifyEmailIntro =>
+      'Select Verify email to confirm ownership of the address linked to this request. Do not share this link.';
+
+  @override
+  String get verifyEmailAction => 'Verify email';
+
+  @override
+  String get emailVerifiedDone =>
+      'Your email is verified. Return to ChatFlex and refresh your account status.';
+
+  @override
+  String get emailVerified => 'Email verified';
+
+  @override
+  String get emailUnverified => 'Email not verified yet';
+
+  @override
+  String get sendVerification => 'Send verification link';
+
+  @override
+  String get verificationRequested =>
+      'Verification requested. Check your email, open the link and select Verify email.';
+
+  @override
+  String get refreshAccount => 'Refresh account status';
+
+  @override
+  String get yourAccount => 'Your account';
+
+  @override
+  String get passwordMaxLength => 'Use no more than 255 characters';
+
+  @override
+  String get accountInvalidDetails =>
+      'Check the entered details and try again.';
 }

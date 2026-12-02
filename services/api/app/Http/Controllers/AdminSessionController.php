@@ -22,6 +22,7 @@ class AdminSessionController extends Controller
             throw ValidationException::withMessages(['email' => 'تعذّر الدخول. تحقق من الحساب وصلاحيته.']);
         }
         $request->session()->regenerate();
+        $request->session()->put('password_hash_web', Auth::guard('web')->hashPasswordForCookie(Auth::guard('web')->user()->getAuthPassword()));
         DB::table('admin_audit_events')->insert(['user_id' => Auth::id(), 'event' => 'session.login', 'created_at' => now()]);
 
         return $this->me($request);

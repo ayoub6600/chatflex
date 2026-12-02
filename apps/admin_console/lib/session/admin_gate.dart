@@ -161,6 +161,19 @@ class _AdminGateState extends State<AdminGate> {
                         : Text(context.l10n.adminLogin),
                   ),
                   SizedBox(height: 16),
+                  TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PasswordRecoveryScreen(
+                                requestLink: widget.api.forgotPassword,
+                                initialEmail: _email.text.trim(),
+                              ),
+                            ),
+                          ),
+                    child: Text(context.l10n.forgotPassword),
+                  ),
                   Text(
                     context.l10n.adminAccessHint,
                     textAlign: TextAlign.center,

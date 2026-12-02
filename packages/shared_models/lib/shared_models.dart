@@ -1,5 +1,14 @@
 library;
 
+enum AccountActionIssue {
+  invalidInput,
+  unavailable,
+  invalidLink,
+  rateLimited,
+  signedOut,
+  network,
+}
+
 enum AiCapability { text, vision, imageEdit, realtimeVoice, tools }
 
 class ModelSummary {

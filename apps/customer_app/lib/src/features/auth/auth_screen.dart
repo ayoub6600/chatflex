@@ -208,6 +208,23 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                 ),
               SizedBox(height: 20),
+              if (!_register)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => PasswordRecoveryScreen(
+                                requestLink: widget.api.forgotPassword,
+                                initialEmail: _email.text.trim(),
+                              ),
+                            ),
+                          ),
+                    child: Text(context.l10n.forgotPassword),
+                  ),
+                ),
               FilledButton(
                 onPressed: _busy ? null : _submit,
                 child: _busy
