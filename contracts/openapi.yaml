@@ -7,6 +7,49 @@ servers:
   - url: http://127.0.0.1:8000/api/v1
     description: Local development
 paths:
+  /demo/quotes:
+    post:
+      operationId: createDemoQuote
+      summary: Estimate a mock invoice task (local/testing environments only)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image, prompt]
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: JPEG, PNG or WebP image, maximum 5 MiB.
+                prompt:
+                  type: string
+                  maxLength: 2000
+      responses:
+        '200':
+          description: Mock estimate, not a charge
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [units, currency, provider, message]
+                    properties:
+                      units:
+                        type: integer
+                      currency:
+                        type: string
+                      provider:
+                        type: string
+                      message:
+                        type: string
+        '404':
+          description: Not available outside local and testing environments
+        '422':
+          description: Invalid image or prompt
   /health:
     get:
       operationId: getHealth

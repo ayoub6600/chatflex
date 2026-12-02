@@ -28,6 +28,8 @@ make run-customer
 
 ## أول backlog هندسي
 
+المسار المحلي الحالي هو `/Users/ayoubbelhaj/Code/chatflex`، والمستودع الخاص `ayoub6600/chatflex`. أُضيف endpoint تجريبي `POST /api/v1/demo/quotes` يعيد تقديرًا ثابتًا بعد التحقق من صورة الفاتورة؛ أكمل ربطه بالواجهة ولا تعتبره تنفيذًا للفوترة أو لعملية AI.
+
 1. Conversation/message persistence مع migrations وrepositories.
 2. Endpoint لإرسال رسالة Mock يدعم idempotency/correlation IDs.
 3. Flutter chat state بـRiverpod مع loading/streaming/error/retry.
