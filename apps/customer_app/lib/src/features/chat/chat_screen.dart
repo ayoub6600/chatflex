@@ -14,7 +14,10 @@ import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key});
+  const ChatScreen({super.key, this.api});
+
+  @visibleForTesting
+  final ChatFlexApiClient? api;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -37,12 +40,15 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _quotedPrompt;
   String? _requestKey;
   bool _busy = false;
+  bool _awaitingReply = false;
+  bool _loadingConversation = false;
   int _generation = 0;
-  final _api = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
+  late final ChatFlexApiClient _api;
 
   @override
   void initState() {
     super.initState();
+    _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
     _restoreSession();
   }
 
@@ -170,12 +176,25 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _loadConversation(int id) async {
+    final generation = ++_generation;
+    setState(() {
+      if (_awaitingReply && _answers.isNotEmpty) {
+        _answers.last = 'تحقّق من نتيجة الطلب بفتح المحادثة مجددًا.';
+      }
+      _busy = false;
+      _awaitingReply = false;
+      _loadingConversation = true;
+      _image = null;
+      _filename = null;
+      _quotedImage = null;
+      _requestKey = null;
+    });
     try {
       final messages = await _api.conversationMessages(id);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
-        _generation++;
         _conversationId = id;
+        _loadingConversation = false;
         _messages.clear();
         _answers.clear();
         for (var i = 0; i + 1 < messages.length; i += 2) {
@@ -184,7 +203,8 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       });
     } catch (_) {
-      if (mounted) {
+      if (mounted && generation == _generation) {
+        setState(() => _loadingConversation = false);
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(const SnackBar(content: Text('تعذّر تحميل المحادثة.')));
@@ -200,7 +220,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _send() async {
     final value = _input.text.trim();
-    if (value.isEmpty || _busy) return;
+    if (value.isEmpty || _busy || _loadingConversation) return;
     final image = _image;
     final filename = _filename;
     final generation = _generation;
@@ -218,6 +238,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _quotedImage = null;
       _requestKey = null;
       _busy = image != null || _user != null;
+      _awaitingReply = image == null && _user != null;
       _input.clear();
     });
     if (image == null && _user != null) {
@@ -231,26 +252,45 @@ class _ChatScreenState extends State<ChatScreen> {
         if (!mounted || generation != _generation) return;
         _conversationId = id;
         final result = await _api.sendMessage(id, value);
-        final history = await _api.conversations();
         if (mounted &&
             generation == _generation &&
             position < _answers.length) {
           setState(() {
             _answers[position] = result.last['content'] as String;
-            _history = history;
+            _awaitingReply = false;
           });
+        }
+        try {
+          final history = await _api.conversations();
+          if (mounted && generation == _generation) {
+            setState(() => _history = history);
+          }
+        } catch (_) {
+          if (mounted && generation == _generation) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.',
+                ),
+              ),
+            );
+          }
         }
       } catch (_) {
         if (mounted &&
             generation == _generation &&
             position < _answers.length) {
           setState(
-            () => _answers[position] =
-                'تعذّر حفظ الرسالة. تحقق من الاتصال وحاول في محادثة جديدة.',
+            () => _answers[position] = 'تعذّر تأكيد وصول الرسالة. افتح المحادثة مجددًا للتحقق قبل إعادة الإرسال.',
           );
         }
       } finally {
-        if (mounted) setState(() => _busy = false);
+        if (mounted && generation == _generation) {
+          setState(() {
+            _busy = false;
+            _awaitingReply = false;
+          });
+        }
       }
       return;
     }
@@ -282,11 +322,12 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && generation == _generation) setState(() => _busy = false);
     }
   }
 
   Future<void> _pickImage() async {
+    final generation = _generation;
     try {
       final file = await FilePicker.pickFile(
         type: FileType.custom,
@@ -296,14 +337,14 @@ class _ChatScreenState extends State<ChatScreen> {
       final length = await file.length();
       if (length == null || length > 5 * 1024 * 1024) throw StateError('size');
       final bytes = await file.readAsBytes();
-      if (mounted) {
+      if (mounted && generation == _generation) {
         setState(() {
           _image = bytes;
           _filename = file.name;
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && generation == _generation) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('اختر صورة صالحة بحجم لا يتجاوز 5 ميغابايت.'),
@@ -343,7 +384,7 @@ class _ChatScreenState extends State<ChatScreen> {
         });
       }
     } catch (_) {
-      if (mounted) {
+      if (mounted && generation == _generation) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
@@ -353,17 +394,21 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && generation == _generation) setState(() => _busy = false);
     }
   }
 
   void _newChat() {
     setState(() {
       _generation++;
+      _busy = false;
+      _awaitingReply = false;
+      _loadingConversation = false;
       _conversationId = null;
       _messages.clear();
       _answers.clear();
       _image = null;
+      _filename = null;
       _quotedImage = null;
       _requestKey = null;
     });
@@ -648,7 +693,14 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: Column(
                     children: [
                       Expanded(
-                        child: _messages.isEmpty
+                        child: _loadingConversation
+                            ? Center(
+                                child: Semantics(
+                                  label: 'جاري تحميل المحادثة',
+                                  child: const CircularProgressIndicator(),
+                                ),
+                              )
+                            : _messages.isEmpty
                             ? Center(
                                 child: Padding(
                                   padding: const EdgeInsets.all(28),
@@ -855,7 +907,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                       ),
                                       IconButton.filled(
                                         tooltip: 'إرسال',
-                                        onPressed: _send,
+                                        onPressed: _busy || _loadingConversation
+                                            ? null
+                                            : _send,
                                         style: IconButton.styleFrom(
                                           backgroundColor:
                                               ChatFlexColors.orangeStrong,

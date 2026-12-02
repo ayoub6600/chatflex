@@ -1,0 +1,129 @@
+import 'dart:async';
+
+import 'package:api_client/api_client.dart';
+import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class FakeChatApi extends ChatFlexApiClient {
+  FakeChatApi() : super(baseUrl: 'https://example.test');
+
+  int historyCalls = 0;
+  bool failRefresh = false;
+  Completer<List<Map<String, dynamic>>>? delayedRefresh;
+  final requests = <int, Completer<List<Map<String, dynamic>>>>{};
+
+  @override
+  Future<Map<String, dynamic>> currentUser() async => {'name': 'أيوب'};
+
+  @override
+  Future<List<Map<String, dynamic>>> conversations({String? query}) async {
+    historyCalls++;
+    if (historyCalls > 1 && delayedRefresh != null) {
+      return delayedRefresh!.future;
+    }
+    if (failRefresh && historyCalls > 1) throw Exception('offline');
+    return [
+      {'id': 1, 'title': 'المحادثة الأولى'},
+      {'id': 2, 'title': 'المحادثة الثانية'},
+    ];
+  }
+
+  @override
+  Future<int> createConversation(String title) async => 3;
+
+  @override
+  Future<List<Map<String, dynamic>>> sendMessage(
+    int id,
+    String content,
+  ) async => [
+    {'role': 'user', 'content': content},
+    {'role': 'assistant', 'content': 'وصل الرد التجريبي'},
+  ];
+
+  @override
+  Future<List<Map<String, dynamic>>> conversationMessages(int id) =>
+      (requests[id] ??= Completer<List<Map<String, dynamic>>>()).future;
+}
+
+void main() {
+  Future<void> start(WidgetTester tester, FakeChatApi api) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: ChatScreen(api: api),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('keeps the delivered reply if refreshing history fails', (
+    tester,
+  ) async {
+    final api = FakeChatApi()..failRefresh = true;
+    await start(tester, api);
+    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('وصل الرد التجريبي'), findsOneWidget);
+    expect(
+      find.text('تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('تعذّر تأكيد وصول الرسالة'), findsNothing);
+  });
+
+  testWidgets('ignores a late result from a previously selected conversation', (
+    tester,
+  ) async {
+    final api = FakeChatApi();
+    await start(tester, api);
+    await tester.tap(find.text('المحادثة الأولى'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(find.text('المحادثة الثانية'));
+    await tester.pump();
+    api.requests[2]!.complete([
+      {'role': 'user', 'content': 'السؤال الثاني'},
+      {'role': 'assistant', 'content': 'الجواب الثاني'},
+    ]);
+    await tester.pump();
+    api.requests[1]!.complete([
+      {'role': 'user', 'content': 'السؤال الأول'},
+      {'role': 'assistant', 'content': 'الجواب الأول'},
+    ]);
+    await tester.pump();
+    expect(find.text('السؤال الثاني'), findsOneWidget);
+    expect(find.text('السؤال الأول'), findsNothing);
+  });
+
+  testWidgets(
+    'keeps the reply when opening a conversation during list refresh',
+    (tester) async {
+      final api = FakeChatApi()
+        ..delayedRefresh = Completer<List<Map<String, dynamic>>>();
+      await start(tester, api);
+      await tester.enterText(find.byType(TextField), 'أهلاً');
+      await tester.tap(find.byTooltip('إرسال'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('وصل الرد التجريبي'), findsOneWidget);
+      await tester.tap(find.text('المحادثة الأولى'));
+      await tester.pump();
+      api.requests[1]!.completeError(Exception('offline'));
+      await tester.pump();
+      expect(find.text('وصل الرد التجريبي'), findsOneWidget);
+      api.delayedRefresh!.complete([]);
+      await tester.pump();
+    },
+  );
+}
