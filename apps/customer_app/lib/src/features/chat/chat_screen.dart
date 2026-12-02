@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/auth_screen.dart';
 import '../voice/voice_call_screen.dart';
 import '../settings/theme_settings.dart';
+import '../usage/usage_sheet.dart';
 import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
 
@@ -480,63 +482,12 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  void _wallet() {
+  void _usage() {
+    final usage = _user == null ? null : _api.usage();
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'رصيدك التجريبي',
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 8),
-              const Text('رصيد محلي للتجربة، ولا يمثل أموالًا حقيقية.'),
-              const SizedBox(height: 20),
-              FutureBuilder<List<Map<String, dynamic>>>(
-                future: _api.demoInvoices(),
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState != ConnectionState.done) {
-                    return const LinearProgressIndicator();
-                  }
-                  if (snapshot.hasError) {
-                    return const Text(
-                      'تعذّر تحميل الرصيد. تأكد من تشغيل الخادم.',
-                    );
-                  }
-                  final items = snapshot.data ?? [];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        items.isEmpty
-                            ? '40 وحدة تجريبية'
-                            : '${items.first['balance_after']} وحدة تجريبية',
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        items.isEmpty
-                            ? 'لا توجد عمليات بعد.'
-                            : 'آخر عملية: ${items.first['units']} وحدات تجريبية',
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => UsageSheet(usage: usage),
     );
   }
 
@@ -544,27 +495,38 @@ class _ChatScreenState extends State<ChatScreen> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.image_outlined),
-                title: const Text('إضافة صورة'),
-                subtitle: const Text('تجربة رفع صورة وتقدير التكلفة'),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _pickImage();
-                },
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+          child: Material(
+            color: Theme.of(sheetContext).colorScheme.surface
+                .withValues(alpha: .88),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.image_outlined),
+                      title: const Text('إضافة صورة'),
+                      subtitle: const Text('تجربة رفع صورة وتقدير التكلفة'),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _pickImage();
+                      },
+                    ),
+                    const ListTile(
+                      leading: Icon(Icons.attach_file),
+                      title: Text('ملف'),
+                      subtitle: Text('قريبًا'),
+                    ),
+                  ],
+                ),
               ),
-              const ListTile(
-                leading: Icon(Icons.attach_file),
-                title: Text('ملف'),
-                subtitle: Text('قريبًا'),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -684,11 +646,20 @@ class _ChatScreenState extends State<ChatScreen> {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.account_balance_wallet_outlined),
-                title: const Text('الرصيد التجريبي'),
+                leading: const Icon(Icons.donut_small_rounded),
+                title: const Text('الاستخدام والخطة'),
                 onTap: () {
                   closeDrawer();
-                  _wallet();
+                  _usage();
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.credit_card_outlined),
+                title: const Text('الباقات وطرق الدفع'),
+                subtitle: const Text('قيد التجهيز'),
+                onTap: () {
+                  closeDrawer();
+                  _usage();
                 },
               ),
               ListTile(
@@ -737,9 +708,9 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
         actions: [
           TextButton.icon(
-            onPressed: _wallet,
-            icon: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-            label: const Text('الرصيد'),
+            onPressed: _usage,
+            icon: const Icon(Icons.donut_small_rounded, size: 18),
+            label: const Text('الاستخدام'),
           ),
           IconButton(
             tooltip: 'محادثة جديدة',
@@ -925,6 +896,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       IconButton(
                                         tooltip: 'إضافة مرفق',
                                         onPressed: _attachments,
+                                        onLongPress: _attachments,
                                         icon: const Icon(
                                           Icons.add_circle_outline_rounded,
                                         ),

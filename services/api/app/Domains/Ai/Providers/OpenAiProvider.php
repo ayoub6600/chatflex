@@ -64,6 +64,9 @@ final class OpenAiProvider implements AiProvider
             throw new RuntimeException('AI provider returned no text.');
         }
 
-        return new AiResult(text: $text, model: $model, usage: []);
+        return new AiResult(text: $text, model: $model, usage: [
+            'input_tokens' => $response->json('usage.input_tokens'),
+            'output_tokens' => $response->json('usage.output_tokens'),
+        ]);
     }
 }

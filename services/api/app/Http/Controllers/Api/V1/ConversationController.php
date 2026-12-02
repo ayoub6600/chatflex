@@ -95,13 +95,17 @@ class ConversationController extends Controller
         try {
             $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
             $result = $provider->respond(new AiRequest(message: $data['content'], context: ['messages' => $history]));
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $operationId, $provider) {
+            $input = $result->usage['input_tokens'] ?? null;
+            $output = $result->usage['output_tokens'] ?? null;
+            $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $operationId, $provider, $input, $output, $measured) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $result->text]);
                 $conversation->touch();
                 DB::table('conversation_requests')->where('id', $operationId)->update([
                     'status' => 'completed', 'provider' => $provider->id(), 'user_message_id' => $userMessage->id,
                     'assistant_message_id' => $assistantMessage->id, 'updated_at' => now(),
+                    'input_tokens' => $measured ? $input : null, 'output_tokens' => $measured ? $output : null,
                 ]);
 
                 return [$userMessage->only(['id', 'role', 'content', 'created_at']), $assistantMessage->only(['id', 'role', 'content', 'created_at'])];

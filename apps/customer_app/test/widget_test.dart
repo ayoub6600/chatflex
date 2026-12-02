@@ -52,6 +52,27 @@ void main() {
     expect(find.text('أهلًا'), findsOneWidget);
   });
 
+  testWidgets(
+    'shows usage as unavailable and opens attachments on long press',
+    (tester) async {
+      await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('الاستخدام'));
+      await tester.pumpAndSettle();
+      expect(find.text('استخدامك'), findsOneWidget);
+      expect(find.text('غير متاح بعد'), findsNWidgets(2));
+      expect(
+        find.textContaining('لا توجد عمليات دفع متاحة الآن'),
+        findsOneWidget,
+      );
+      await tester.tapAt(const Offset(10, 100));
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byTooltip('إضافة مرفق'));
+      await tester.pumpAndSettle();
+      expect(find.text('إضافة صورة'), findsOneWidget);
+    },
+  );
+
   testWidgets('voice opens as a panel above the conversation', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
     await tester.pumpAndSettle();

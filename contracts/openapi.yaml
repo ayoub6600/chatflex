@@ -7,6 +7,14 @@ servers:
   - url: http://127.0.0.1:8000/api/v1
     description: Local development
 paths:
+  /usage:
+    get:
+      security: [{bearerAuth: []}]
+      summary: Current user's completed replies and reported tokens in the current UTC Monday-based week
+      description: Counts each completed stored operation once. Token sums cover only operations with valid provider counts; unknown counts are null. No billing or plan limit is implied.
+      responses:
+        '200': {description: Weekly usage with measured coverage and no-store caching}
+        '401': {description: Authentication required}
   /app/update-policy:
     get:
       summary: Return the minimum supported build and update URL for one platform

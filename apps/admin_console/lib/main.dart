@@ -2,6 +2,7 @@ import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_models/shared_models.dart';
 
 void main() => runApp(const ChatFlexAdminApp());
 
@@ -21,26 +22,30 @@ class ChatFlexAdminApp extends StatelessWidget {
 }
 
 class AdminDashboard extends StatefulWidget {
-  const AdminDashboard({super.key});
+  const AdminDashboard({super.key, this.api});
+  final ChatFlexApiClient? api;
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
-  final _api = ChatFlexApiClient(
-    baseUrl: const String.fromEnvironment(
-      'CHATFLEX_API_URL',
-      defaultValue: 'http://127.0.0.1:8000',
-    ),
-  );
+  late final _api =
+      widget.api ??
+      ChatFlexApiClient(
+        baseUrl: const String.fromEnvironment(
+          'CHATFLEX_API_URL',
+          defaultValue: 'http://127.0.0.1:8000',
+        ),
+      );
   late Future<List<Map<String, dynamic>>> _operations = _api.demoInvoices();
+  late Future<List<ModelSummary>> _models = _api.modelCatalog();
   int _selected = 0;
   final _sections = const [
     ('نظرة عامة', Icons.grid_view_rounded),
     ('العمليات', Icons.receipt_long_outlined),
     ('المستخدمون', Icons.people_outline_rounded),
     ('الموديلات', Icons.auto_awesome_outlined),
-    ('الرصيد والتسعير', Icons.account_balance_wallet_outlined),
+    ('الباقات والاستخدام', Icons.donut_small_rounded),
     ('الموظفون الذكيون', Icons.support_agent_outlined),
     ('الإعدادات', Icons.settings_outlined),
   ];
@@ -196,7 +201,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ),
                     ),
                     Expanded(
-                      child: _selected == 0 || _selected == 1
+                      child: _selected == 3
+                          ? _modelCatalog()
+                          : _selected == 0 || _selected == 1
                           ? ListView(
                               padding: EdgeInsets.all(wide ? 32 : 18),
                               children: [
@@ -403,6 +410,67 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ),
       );
     },
+  );
+
+  Widget _modelCatalog() => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [
+      Text(
+        'الموديلات المتاحة من الخادم',
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'عرض فقط؛ التحكم في المزوّدين والمفاتيح والباقات لم يُربط بعد.',
+      ),
+      const SizedBox(height: 16),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: OutlinedButton.icon(
+          onPressed: () => setState(() => _models = _api.modelCatalog()),
+          icon: const Icon(Icons.refresh),
+          label: const Text('تحديث القائمة'),
+        ),
+      ),
+      const SizedBox(height: 12),
+      FutureBuilder<List<ModelSummary>>(
+        future: _models,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const LinearProgressIndicator();
+          }
+          if (snapshot.hasError) {
+            return const Text(
+              'تعذّر تحميل الموديلات. تحقق من اتصال الخادم ثم أعد المحاولة.',
+            );
+          }
+          final models = snapshot.data ?? [];
+          if (models.isEmpty) {
+            return const Text('لا توجد موديلات مهيأة حاليًا.');
+          }
+          return Column(
+            children: [
+              for (final model in models)
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      child: Icon(Icons.auto_awesome_outlined),
+                    ),
+                    title: Text(model.name),
+                    subtitle: Text('${model.provider} · ${model.description}'),
+                    trailing: Text(switch (model.relativeCost) {
+                      'free' => 'مجاني',
+                      'included' => 'تجريبي',
+                      'disabled' => 'غير متاح',
+                      _ => 'حسب المزوّد',
+                    }),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
   );
 
   Widget _metric(

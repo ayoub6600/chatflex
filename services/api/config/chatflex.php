@@ -3,6 +3,11 @@
 return [
     'api_version' => env('CHATFLEX_API_VERSION', 'v1'),
     'ai_provider' => env('CHATFLEX_AI_PROVIDER', 'mock'),
+    'openrouter_free' => [
+        'api_key' => env('OPENROUTER_API_KEY'),
+        'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),
+        'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
+    ],
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
         'model' => env('CHATFLEX_OPENAI_MODEL'),
