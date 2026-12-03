@@ -30,6 +30,6 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::get('/api/teaching/lessons', [AdminTeachingController::class, 'lessons']);
         Route::post('/api/teaching/lessons', [AdminTeachingController::class, 'storeLesson'])->middleware('throttle:30,1');
         Route::put('/api/teaching/lessons/{id}', [AdminTeachingController::class, 'updateLesson'])->whereNumber('id')->middleware('throttle:30,1');
-        Route::get('/api/teaching/export', [AdminTeachingController::class, 'export'])->middleware('throttle:5,1');
+        Route::get('/api/teaching/export', [AdminTeachingController::class, 'export']);
     });
 });
