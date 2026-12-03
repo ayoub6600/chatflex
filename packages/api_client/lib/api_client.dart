@@ -156,6 +156,33 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> wallet() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/billing/wallet',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Applies a recharge card. Returns the updated wallet, or null when the
+  /// card number is not valid or was already used.
+  Future<Map<String, dynamic>?> redeemCard(String code) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/billing/redeem',
+        data: {'code': code},
+      );
+      return response.data!['data'] as Map<String, dynamic>;
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (error.response?.statusCode == 422 &&
+          data is Map &&
+          data['code'] == 'card_unavailable') {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
   Future<List<Map<String, dynamic>>> conversations({String? query}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/conversations',

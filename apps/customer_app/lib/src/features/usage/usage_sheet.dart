@@ -1,10 +1,20 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'plan_wallet_section.dart';
+
 class UsageSheet extends StatefulWidget {
-  const UsageSheet({super.key, this.usage, this.reload});
+  const UsageSheet({
+    super.key,
+    this.usage,
+    this.reload,
+    this.wallet,
+    this.redeem,
+  });
   final Future<Map<String, dynamic>>? usage;
   final Future<Map<String, dynamic>> Function()? reload;
+  final Future<Map<String, dynamic>> Function()? wallet;
+  final Future<Map<String, dynamic>?> Function(String code)? redeem;
 
   @override
   State<UsageSheet> createState() => _UsageSheetState();
@@ -235,16 +245,22 @@ class _UsageSheetState extends State<UsageSheet> {
                       ),
                   ],
                   Divider(),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.credit_card_outlined),
-                    title: Text(context.l10n.plansPayments),
-                    subtitle: Text(context.l10n.paymentsPlanned),
-                    trailing: Icon(
-                      Icons.lock_outline,
-                      color: scheme.onSurfaceVariant,
+                  if (widget.wallet != null && widget.redeem != null)
+                    PlanWalletSection(
+                      load: widget.wallet!,
+                      redeem: widget.redeem!,
+                    )
+                  else
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.credit_card_outlined),
+                      title: Text(context.l10n.plansPayments),
+                      subtitle: Text(context.l10n.paymentsPlanned),
+                      trailing: Icon(
+                        Icons.lock_outline,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

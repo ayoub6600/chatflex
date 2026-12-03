@@ -6,6 +6,7 @@ use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
+use App\Domains\Billing\Wallet;
 use App\Domains\Teaching\DialectTeacher;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
@@ -65,19 +66,20 @@ class ConversationController extends Controller
             'messages' => $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at'])]]);
     }
 
-    public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher): JsonResponse
+    public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid']]);
         $data['request_key'] = strtolower($data['request_key']);
         $hash = hash('sha256', $data['content']);
         try {
-            $operationId = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request) {
+            $operationId = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet) {
                 $id = DB::table('conversation_requests')->insertGetId([
                     'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
                     'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 $runtime->admit($request->user()->id, $provider->id());
+                $wallet->reserve($request->user()->id, $id);
 
                 return $id;
             });
@@ -142,6 +144,7 @@ class ConversationController extends Controller
             });
         } catch (\Throwable $e) {
             DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
+            $wallet->refund($operationId);
 
             return response()->json(['message' => 'The assistant could not complete this request.', 'status' => 'failed'], 503);
         }

@@ -49,3 +49,48 @@ class DialectLesson {
   final bool active;
   final String source;
 }
+
+class BillingPlan {
+  const BillingPlan({
+    required this.id,
+    required this.code,
+    required this.nameAr,
+    required this.nameEn,
+    required this.priceMinor,
+    required this.minorUnit,
+    required this.periodDays,
+    required this.messageUnits,
+    required this.active,
+  });
+
+  factory BillingPlan.fromJson(Map<String, dynamic> json) => BillingPlan(
+    id: json['id'] as int,
+    code: json['code'] as String,
+    nameAr: json['name_ar'] as String,
+    nameEn: json['name_en'] as String,
+    priceMinor: json['price_minor'] as int,
+    minorUnit: json['minor_unit'] as int,
+    periodDays: json['period_days'] as int,
+    messageUnits: json['message_units'] as int,
+    active: json['active'] as bool,
+  );
+
+  final int id;
+  final String code;
+  final String nameAr;
+  final String nameEn;
+  final int priceMinor;
+  final int minorUnit;
+  final int periodDays;
+  final int messageUnits;
+  final bool active;
+
+  /// Price in dinars without trailing zeros, for example "15" or "7.5".
+  String get price {
+    final whole = priceMinor ~/ minorUnit;
+    final fraction = priceMinor % minorUnit;
+    if (fraction == 0) return '$whole';
+    final digits = '$minorUnit'.length - 1;
+    return '$whole.${'$fraction'.padLeft(digits, '0').replaceFirst(RegExp(r'0+$'), '')}';
+  }
+}

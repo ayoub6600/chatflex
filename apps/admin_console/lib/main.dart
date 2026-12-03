@@ -7,6 +7,7 @@ import 'package:shared_models/shared_models.dart';
 import 'session/admin_api.dart';
 import 'session/admin_gate.dart';
 import 'session/ai_settings_panel.dart';
+import 'session/billing_panel.dart';
 import 'session/teaching_panel.dart';
 
 void main() => runApp(ChatFlexAdminApp());
@@ -275,6 +276,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     Expanded(
                       child: _selected == 7 && _api is AdminApi
                           ? TeachingPanel(api: _api)
+                          : _selected == 4 && _api is AdminApi
+                          ? BillingPanel(api: _api)
                           : _selected == 3
                           ? _modelCatalog()
                           : _selected == 0 || _selected == 1

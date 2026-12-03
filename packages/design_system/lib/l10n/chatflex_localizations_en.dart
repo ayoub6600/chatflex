@@ -1097,4 +1097,142 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get teachingPrivacyNote =>
       'Questions show only the customer\'s message, without their name or email.';
+
+  @override
+  String get myPlan => 'Your plan';
+
+  @override
+  String messagesLeft(int count) {
+    return '$count messages left';
+  }
+
+  @override
+  String planEnds(String date) {
+    return 'Ends $date';
+  }
+
+  @override
+  String get noActivePlan =>
+      'No active plan. Recharge with a card to start one.';
+
+  @override
+  String get rechargeCard => 'Recharge with a card';
+
+  @override
+  String get cardNumber => 'Card number (16 digits)';
+
+  @override
+  String get cardInvalid =>
+      'This card number is not valid or was already used.';
+
+  @override
+  String get cardRedeemed => 'Card applied. Your plan is active.';
+
+  @override
+  String get redeemCard => 'Apply card';
+
+  @override
+  String get planRequired =>
+      'Your plan has run out. Recharge with a card from Usage to keep chatting.';
+
+  @override
+  String get rechargeError => 'Could not recharge right now. Try again.';
+
+  @override
+  String get adminPlansTitle => 'Plans and recharge cards';
+
+  @override
+  String get plansIntro =>
+      'Prices are in Libyan dinar. A customer activates a plan with a recharge card, or you activate it after they pay.';
+
+  @override
+  String get addPlan => 'Add plan';
+
+  @override
+  String get editPlan => 'Edit plan';
+
+  @override
+  String get planCode => 'Code (lowercase English letters)';
+
+  @override
+  String get planNameAr => 'Arabic name';
+
+  @override
+  String get planNameEn => 'English name';
+
+  @override
+  String get planPrice => 'Price (LYD)';
+
+  @override
+  String get planDays => 'Duration (days)';
+
+  @override
+  String get planMessages => 'Messages included';
+
+  @override
+  String get planVisible => 'Shown to customers';
+
+  @override
+  String get planHidden => 'Hidden from customers';
+
+  @override
+  String get savePlan => 'Save plan';
+
+  @override
+  String planSummary(String price, int days, int messages) {
+    return '$price LYD · $days days · $messages messages';
+  }
+
+  @override
+  String get noPlans => 'No plans yet. Add the first one.';
+
+  @override
+  String get generateCards => 'Generate cards';
+
+  @override
+  String get cardBatch => 'Batch name, for example shop-tripoli-1';
+
+  @override
+  String get cardCount => 'Number of cards';
+
+  @override
+  String cardsGenerated(int count) {
+    return '$count cards generated. Copy them now; they will not be shown again.';
+  }
+
+  @override
+  String get copyCards => 'Copy all';
+
+  @override
+  String cardsStatus(int unused, int redeemed) {
+    return '$unused unused · $redeemed redeemed';
+  }
+
+  @override
+  String get grantPlan => 'Activate for a customer';
+
+  @override
+  String get customerEmail => 'Customer email';
+
+  @override
+  String get paymentReference =>
+      'Payment reference, for example a Moamalat receipt';
+
+  @override
+  String get grantDone => 'Plan activated.';
+
+  @override
+  String get userNotFound => 'No account uses this email.';
+
+  @override
+  String get planField => 'Plan';
+
+  @override
+  String get priceInvalid => 'Enter a price like 15 or 7.5';
+
+  @override
+  String get codeInvalid => 'Use lowercase English letters, numbers, - or _';
+
+  @override
+  String get planSaved => 'Plan saved.';
 }

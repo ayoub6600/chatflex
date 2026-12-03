@@ -469,5 +469,90 @@
         "type": "String"
       }
     }
-  }
+  },
+  "myPlan": "Your plan",
+  "messagesLeft": "{count} messages left",
+  "@messagesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planEnds": "Ends {date}",
+  "@planEnds": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noActivePlan": "No active plan. Recharge with a card to start one.",
+  "rechargeCard": "Recharge with a card",
+  "cardNumber": "Card number (16 digits)",
+  "cardInvalid": "This card number is not valid or was already used.",
+  "cardRedeemed": "Card applied. Your plan is active.",
+  "redeemCard": "Apply card",
+  "planRequired": "Your plan has run out. Recharge with a card from Usage to keep chatting.",
+  "rechargeError": "Could not recharge right now. Try again.",
+  "adminPlansTitle": "Plans and recharge cards",
+  "plansIntro": "Prices are in Libyan dinar. A customer activates a plan with a recharge card, or you activate it after they pay.",
+  "addPlan": "Add plan",
+  "editPlan": "Edit plan",
+  "planCode": "Code (lowercase English letters)",
+  "planNameAr": "Arabic name",
+  "planNameEn": "English name",
+  "planPrice": "Price (LYD)",
+  "planDays": "Duration (days)",
+  "planMessages": "Messages included",
+  "planVisible": "Shown to customers",
+  "planHidden": "Hidden from customers",
+  "savePlan": "Save plan",
+  "planSummary": "{price} LYD · {days} days · {messages} messages",
+  "@planSummary": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "noPlans": "No plans yet. Add the first one.",
+  "generateCards": "Generate cards",
+  "cardBatch": "Batch name, for example shop-tripoli-1",
+  "cardCount": "Number of cards",
+  "cardsGenerated": "{count} cards generated. Copy them now; they will not be shown again.",
+  "@cardsGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copyCards": "Copy all",
+  "cardsStatus": "{unused} unused · {redeemed} redeemed",
+  "@cardsStatus": {
+    "placeholders": {
+      "unused": {
+        "type": "int"
+      },
+      "redeemed": {
+        "type": "int"
+      }
+    }
+  },
+  "grantPlan": "Activate for a customer",
+  "customerEmail": "Customer email",
+  "paymentReference": "Payment reference, for example a Moamalat receipt",
+  "grantDone": "Plan activated.",
+  "userNotFound": "No account uses this email.",
+  "planField": "Plan",
+  "priceInvalid": "Enter a price like 15 or 7.5",
+  "codeInvalid": "Use lowercase English letters, numbers, - or _",
+  "planSaved": "Plan saved."
 }
