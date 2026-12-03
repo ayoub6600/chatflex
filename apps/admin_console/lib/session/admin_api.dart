@@ -137,6 +137,79 @@ class AdminApi extends ChatFlexApiClient {
     return DialectLesson.fromJson(result.data!['data'] as Map<String, dynamic>);
   }
 
+  Future<List<BillingPlan>> billingPlans() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/billing/plans',
+    );
+    return (result.data!['data'] as List)
+        .map((row) => BillingPlan.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<BillingPlan> savePlan(Map<String, dynamic> plan, {int? id}) async {
+    final data = {...plan, '_token': await _csrf()};
+    final result = id == null
+        ? await http.post<Map<String, dynamic>>(
+            '/admin/api/billing/plans',
+            data: data,
+          )
+        : await http.put<Map<String, dynamic>>(
+            '/admin/api/billing/plans/$id',
+            data: data,
+          );
+    return BillingPlan.fromJson(result.data!['data'] as Map<String, dynamic>);
+  }
+
+  Future<({int unused, int redeemed})> cardCounts() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/billing/cards',
+    );
+    final meta = result.data!['meta'] as Map<String, dynamic>;
+    return (unused: meta['unused'] as int, redeemed: meta['redeemed'] as int);
+  }
+
+  Future<List<String>> generateCards({
+    required int planId,
+    required int count,
+    required String batch,
+  }) async {
+    final result = await http.post<Map<String, dynamic>>(
+      '/admin/api/billing/cards',
+      data: {
+        'plan_id': planId,
+        'count': count,
+        'batch': batch,
+        '_token': await _csrf(),
+      },
+    );
+    return ((result.data!['data'] as Map<String, dynamic>)['codes'] as List)
+        .cast<String>();
+  }
+
+  /// Returns false when no account uses [email].
+  Future<bool> grantPlan({
+    required String email,
+    required int planId,
+    required String reference,
+  }) async {
+    try {
+      await http.post<Map<String, dynamic>>(
+        '/admin/api/billing/grants',
+        data: {
+          'email': email,
+          'plan_id': planId,
+          'reference': reference,
+          '_token': await _csrf(),
+        },
+      );
+      return true;
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      if (data is Map && data['code'] == 'user_not_found') return false;
+      rethrow;
+    }
+  }
+
   @override
   bool get secureAuthenticationTransport {
     final url = http.options.baseUrl.isEmpty

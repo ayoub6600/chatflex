@@ -86,13 +86,13 @@ class BillingTest extends TestCase
 
         $this->grant($user, units: 1, days: 30, code: 'one');
         config(['chatflex.ai_provider' => 'openrouter_free', 'chatflex.openrouter_free.api_key' => 'test-key']);
-        Http::fake(['openrouter.ai/*' => Http::response(['error' => 'down'], 500)]);
+        Http::fake(['openrouter.ai/*' => Http::sequence()->push(['error' => 'down'], 500)
+            ->push(['choices' => [['message' => ['content' => 'أهلا']]]])]);
         $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'هلا', 'request_key' => (string) Str::uuid()])
             ->assertStatus(503);
         $this->assertSame(1, (int) DB::table('subscriptions')->value('units_remaining'));
         $this->assertSame(1, DB::table('ledger_entries')->where('kind', 'refund')->count());
 
-        Http::fake(['openrouter.ai/*' => Http::response(['choices' => [['message' => ['content' => 'أهلا']]]])]);
         $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'هلا', 'request_key' => (string) Str::uuid()])->assertCreated();
         $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'ثاني', 'request_key' => (string) Str::uuid()])
             ->assertStatus(402);

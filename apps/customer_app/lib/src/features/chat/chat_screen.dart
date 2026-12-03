@@ -401,6 +401,7 @@ class _ChatScreenState extends State<ChatScreen> {
               'account_daily_limit' => l10n.dailyTrialReached,
               'platform_daily_limit' => l10n.platformTrialReached,
               'ai_settings_changed' => l10n.aiSettingsChanged,
+              'plan_required' => l10n.planRequired,
               _ => retryable ? l10n.replyRetrySafe : l10n.requestFailed,
             },
           );
@@ -575,8 +576,12 @@ class _ChatScreenState extends State<ChatScreen> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .85,
       ),
-      builder: (_) =>
-          UsageSheet(usage: usage, reload: _user == null ? null : _api.usage),
+      builder: (_) => UsageSheet(
+        usage: usage,
+        reload: _user == null ? null : _api.usage,
+        wallet: _user == null ? null : _api.wallet,
+        redeem: _user == null ? null : _api.redeemCard,
+      ),
     );
   }
 

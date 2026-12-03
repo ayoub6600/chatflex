@@ -2019,6 +2019,252 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Questions show only the customer\'s message, without their name or email.'**
   String get teachingPrivacyNote;
+
+  /// No description provided for @myPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan'**
+  String get myPlan;
+
+  /// No description provided for @messagesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} messages left'**
+  String messagesLeft(int count);
+
+  /// No description provided for @planEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String planEnds(String date);
+
+  /// No description provided for @noActivePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'No active plan. Recharge with a card to start one.'**
+  String get noActivePlan;
+
+  /// No description provided for @rechargeCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge with a card'**
+  String get rechargeCard;
+
+  /// No description provided for @cardNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Card number (16 digits)'**
+  String get cardNumber;
+
+  /// No description provided for @cardInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This card number is not valid or was already used.'**
+  String get cardInvalid;
+
+  /// No description provided for @cardRedeemed.
+  ///
+  /// In en, this message translates to:
+  /// **'Card applied. Your plan is active.'**
+  String get cardRedeemed;
+
+  /// No description provided for @redeemCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply card'**
+  String get redeemCard;
+
+  /// No description provided for @planRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan has run out. Recharge with a card from Usage to keep chatting.'**
+  String get planRequired;
+
+  /// No description provided for @rechargeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not recharge right now. Try again.'**
+  String get rechargeError;
+
+  /// No description provided for @adminPlansTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans and recharge cards'**
+  String get adminPlansTitle;
+
+  /// No description provided for @plansIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices are in Libyan dinar. A customer activates a plan with a recharge card, or you activate it after they pay.'**
+  String get plansIntro;
+
+  /// No description provided for @addPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Add plan'**
+  String get addPlan;
+
+  /// No description provided for @editPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit plan'**
+  String get editPlan;
+
+  /// No description provided for @planCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code (lowercase English letters)'**
+  String get planCode;
+
+  /// No description provided for @planNameAr.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic name'**
+  String get planNameAr;
+
+  /// No description provided for @planNameEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English name'**
+  String get planNameEn;
+
+  /// No description provided for @planPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (LYD)'**
+  String get planPrice;
+
+  /// No description provided for @planDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (days)'**
+  String get planDays;
+
+  /// No description provided for @planMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages included'**
+  String get planMessages;
+
+  /// No description provided for @planVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown to customers'**
+  String get planVisible;
+
+  /// No description provided for @planHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from customers'**
+  String get planHidden;
+
+  /// No description provided for @savePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Save plan'**
+  String get savePlan;
+
+  /// No description provided for @planSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} LYD · {days} days · {messages} messages'**
+  String planSummary(String price, int days, int messages);
+
+  /// No description provided for @noPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'No plans yet. Add the first one.'**
+  String get noPlans;
+
+  /// No description provided for @generateCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate cards'**
+  String get generateCards;
+
+  /// No description provided for @cardBatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch name, for example shop-tripoli-1'**
+  String get cardBatch;
+
+  /// No description provided for @cardCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of cards'**
+  String get cardCount;
+
+  /// No description provided for @cardsGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} cards generated. Copy them now; they will not be shown again.'**
+  String cardsGenerated(int count);
+
+  /// No description provided for @copyCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy all'**
+  String get copyCards;
+
+  /// No description provided for @cardsStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'{unused} unused · {redeemed} redeemed'**
+  String cardsStatus(int unused, int redeemed);
+
+  /// No description provided for @grantPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate for a customer'**
+  String get grantPlan;
+
+  /// No description provided for @customerEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer email'**
+  String get customerEmail;
+
+  /// No description provided for @paymentReference.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment reference, for example a Moamalat receipt'**
+  String get paymentReference;
+
+  /// No description provided for @grantDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan activated.'**
+  String get grantDone;
+
+  /// No description provided for @userNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No account uses this email.'**
+  String get userNotFound;
+
+  /// No description provided for @planField.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get planField;
+
+  /// No description provided for @priceInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a price like 15 or 7.5'**
+  String get priceInvalid;
+
+  /// No description provided for @codeInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Use lowercase English letters, numbers, - or _'**
+  String get codeInvalid;
+
+  /// No description provided for @planSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan saved.'**
+  String get planSaved;
 }
 
 class _ChatFlexLocalizationsDelegate

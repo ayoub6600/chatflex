@@ -1074,4 +1074,139 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get teachingPrivacyNote =>
       'الأسئلة تعرض رسالة الزبون فقط، بدون اسمه أو إيميله.';
+
+  @override
+  String get myPlan => 'باقتك';
+
+  @override
+  String messagesLeft(int count) {
+    return 'باقي $count رسالة';
+  }
+
+  @override
+  String planEnds(String date) {
+    return 'تنتهي $date';
+  }
+
+  @override
+  String get noActivePlan => 'ما عندكش باقة مفعّلة. اشحن بكرت باش تبدأ.';
+
+  @override
+  String get rechargeCard => 'اشحن بكرت';
+
+  @override
+  String get cardNumber => 'رقم الكرت (16 رقم)';
+
+  @override
+  String get cardInvalid => 'رقم الكرت غلط أو مستعمل قبل.';
+
+  @override
+  String get cardRedeemed => 'تم الشحن، وباقتك تفعّلت.';
+
+  @override
+  String get redeemCard => 'اشحن';
+
+  @override
+  String get planRequired =>
+      'باقتك خلصت. اشحن بكرت من صفحة الاستخدام باش تكمل.';
+
+  @override
+  String get rechargeError => 'تعذّر الشحن توا. حاول مرة ثانية.';
+
+  @override
+  String get adminPlansTitle => 'الباقات وكروت الشحن';
+
+  @override
+  String get plansIntro =>
+      'الأسعار بالدينار الليبي. الزبون يفعّل الباقة بكرت شحن، أو تفعّلها إنت بعد ما يدفع.';
+
+  @override
+  String get addPlan => 'زيد باقة';
+
+  @override
+  String get editPlan => 'عدّل الباقة';
+
+  @override
+  String get planCode => 'الرمز (حروف إنجليزية صغيرة)';
+
+  @override
+  String get planNameAr => 'الاسم بالعربي';
+
+  @override
+  String get planNameEn => 'الاسم بالإنجليزي';
+
+  @override
+  String get planPrice => 'السعر (د.ل)';
+
+  @override
+  String get planDays => 'المدة (أيام)';
+
+  @override
+  String get planMessages => 'عدد الرسائل';
+
+  @override
+  String get planVisible => 'تظهر للزباين';
+
+  @override
+  String get planHidden => 'مخفية على الزباين';
+
+  @override
+  String get savePlan => 'احفظ الباقة';
+
+  @override
+  String planSummary(String price, int days, int messages) {
+    return '$price د.ل · $days يوم · $messages رسالة';
+  }
+
+  @override
+  String get noPlans => 'ما فيش باقات لحد توا. زيد أول وحدة.';
+
+  @override
+  String get generateCards => 'ولّد كروت';
+
+  @override
+  String get cardBatch => 'اسم الدفعة، مثلًا shop-tripoli-1';
+
+  @override
+  String get cardCount => 'عدد الكروت';
+
+  @override
+  String cardsGenerated(int count) {
+    return 'تولّد $count كرت. انسخهم توا، ما يظهروش مرة ثانية.';
+  }
+
+  @override
+  String get copyCards => 'انسخ الكل';
+
+  @override
+  String cardsStatus(int unused, int redeemed) {
+    return '$unused غير مستعمل · $redeemed مستعمل';
+  }
+
+  @override
+  String get grantPlan => 'فعّل باقة لزبون';
+
+  @override
+  String get customerEmail => 'إيميل الزبون';
+
+  @override
+  String get paymentReference => 'مرجع الدفع، مثلًا إيصال معاملات';
+
+  @override
+  String get grantDone => 'تفعّلت الباقة.';
+
+  @override
+  String get userNotFound => 'ما فيش حساب بالإيميل هذا.';
+
+  @override
+  String get planField => 'الباقة';
+
+  @override
+  String get priceInvalid => 'اكتب سعر زي 15 أو 7.5';
+
+  @override
+  String get codeInvalid => 'استعمل حروف إنجليزية صغيرة أو أرقام أو - أو _';
+
+  @override
+  String get planSaved => 'تم حفظ الباقة.';
 }

@@ -469,5 +469,90 @@
   "lessonFromQuestion": "من سؤال زبون",
   "noLessons": "ما فيش دروس لحد توا. زيد أول كلمة ليبية تبي المساعد يفهمها.",
   "saveLesson": "احفظ الدرس",
-  "teachingPrivacyNote": "الأسئلة تعرض رسالة الزبون فقط، بدون اسمه أو إيميله."
+  "teachingPrivacyNote": "الأسئلة تعرض رسالة الزبون فقط، بدون اسمه أو إيميله.",
+  "myPlan": "باقتك",
+  "messagesLeft": "باقي {count} رسالة",
+  "@messagesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planEnds": "تنتهي {date}",
+  "@planEnds": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noActivePlan": "ما عندكش باقة مفعّلة. اشحن بكرت باش تبدأ.",
+  "rechargeCard": "اشحن بكرت",
+  "cardNumber": "رقم الكرت (16 رقم)",
+  "cardInvalid": "رقم الكرت غلط أو مستعمل قبل.",
+  "cardRedeemed": "تم الشحن، وباقتك تفعّلت.",
+  "redeemCard": "اشحن",
+  "planRequired": "باقتك خلصت. اشحن بكرت من صفحة الاستخدام باش تكمل.",
+  "rechargeError": "تعذّر الشحن توا. حاول مرة ثانية.",
+  "adminPlansTitle": "الباقات وكروت الشحن",
+  "plansIntro": "الأسعار بالدينار الليبي. الزبون يفعّل الباقة بكرت شحن، أو تفعّلها إنت بعد ما يدفع.",
+  "addPlan": "زيد باقة",
+  "editPlan": "عدّل الباقة",
+  "planCode": "الرمز (حروف إنجليزية صغيرة)",
+  "planNameAr": "الاسم بالعربي",
+  "planNameEn": "الاسم بالإنجليزي",
+  "planPrice": "السعر (د.ل)",
+  "planDays": "المدة (أيام)",
+  "planMessages": "عدد الرسائل",
+  "planVisible": "تظهر للزباين",
+  "planHidden": "مخفية على الزباين",
+  "savePlan": "احفظ الباقة",
+  "planSummary": "{price} د.ل · {days} يوم · {messages} رسالة",
+  "@planSummary": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      },
+      "days": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "noPlans": "ما فيش باقات لحد توا. زيد أول وحدة.",
+  "generateCards": "ولّد كروت",
+  "cardBatch": "اسم الدفعة، مثلًا shop-tripoli-1",
+  "cardCount": "عدد الكروت",
+  "cardsGenerated": "تولّد {count} كرت. انسخهم توا، ما يظهروش مرة ثانية.",
+  "@cardsGenerated": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copyCards": "انسخ الكل",
+  "cardsStatus": "{unused} غير مستعمل · {redeemed} مستعمل",
+  "@cardsStatus": {
+    "placeholders": {
+      "unused": {
+        "type": "int"
+      },
+      "redeemed": {
+        "type": "int"
+      }
+    }
+  },
+  "grantPlan": "فعّل باقة لزبون",
+  "customerEmail": "إيميل الزبون",
+  "paymentReference": "مرجع الدفع، مثلًا إيصال معاملات",
+  "grantDone": "تفعّلت الباقة.",
+  "userNotFound": "ما فيش حساب بالإيميل هذا.",
+  "planField": "الباقة",
+  "priceInvalid": "اكتب سعر زي 15 أو 7.5",
+  "codeInvalid": "استعمل حروف إنجليزية صغيرة أو أرقام أو - أو _",
+  "planSaved": "تم حفظ الباقة."
 }
