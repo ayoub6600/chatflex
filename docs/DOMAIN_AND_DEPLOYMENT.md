@@ -1,36 +1,65 @@
 # الدومين والنشر
 
-## الهدف
+## الوضع الحالي (3 ديسمبر 2026)
 
-الاسم المطلوب هو `chatflex.<original-domain>` على السيرفر الحالي الذي ذكر المالك أن الدومين ينتهي تقريبًا في 2029. لا يوجد في المستودع أو إعداد SSH الحالي ما يثبت اسم الدومين أو تاريخ الانتهاء، لذلك لم يتم تخمينه أو تعديل DNS.
+- العنوان: `https://chatflex.aljidartech.com` (شهادة Let's Encrypt لين 2027-03-03).
+- السيرفر: `72.60.39.196` بلوحة CloudPanel على Ubuntu 24.04، PHP 8.4، MySQL وRedis. نفس السيرفر عليه تطبيقات إنتاج ثانية (Taxista وغيرها)، فما يتغير فيه إلا موقع ChatFlex.
+- مستخدم الموقع `chatflex`، والمجلد `/home/chatflex/htdocs/chatflex.aljidartech.com`.
+- مفاتيح SSH (root) موجودة على ماك المالك فقط؛ النشر يمر من جلسة على جهازه، والسكربت نفسه يشتغل كمستخدم `chatflex` مش root.
 
-## المعلومات المطلوبة قبل التنفيذ
-
-- اسم الدومين الكامل الأصلي.
-- مزود DNS وطريقة الوصول، أو صلاحية إنشاء سجل subdomain.
-- Host/IP وSSH user وطريقة المصادقة.
-- نوع السيرفر: Nginx/Apache ولوحة التحكم إن وجدت.
-- مسارات document roots وإصدار PHP وقاعدة البيانات وRedis.
-- هل المطلوب `chatflex.domain.com` للواجهة و`api.chatflex.domain.com` للـAPI، أم مسار واحد خلف reverse proxy.
-
-## التصميم الموصى به
+## الشكل على الدومين
 
 ```text
-chatflex.domain.com       Flutter Web static build
-api.chatflex.domain.com   Laravel public/ behind Nginx + PHP-FPM
+https://chatflex.aljidartech.com/          يحوّل لتطبيق الزبون
+https://chatflex.aljidartech.com/app/      تطبيق الزبون (Flutter Web)
+https://chatflex.aljidartech.com/console/  لوحة الأدمن (Flutter Web)
+https://chatflex.aljidartech.com/api/v1/   واجهة الزبون (Laravel)
+https://chatflex.aljidartech.com/admin/    واجهة الأدمن (Laravel)
 ```
 
-يمكن استخدام `/api` على نفس المضيف إن كانت إدارة CORS/cookies أبسط، لكن الفصل يسهّل scaling والسياسات.
+كلهم على نفس الأصل (origin)، فما نحتاجوش CORS، وكوكي جلسة الأدمن تشتغل عادي.
 
-## Runbook مختصر
+## إعداد لمرة وحدة على السيرفر
 
-1. إنشاء staging أولًا.
-2. بناء Flutter Web مع API base URL مخصص للبيئة.
-3. نشر Laravel في release directory وتشغيل migrations بـ`--force` بعد backup.
-4. ربط `current` symlink وتفعيل queues/scheduler.
-5. إنشاء DNS A/AAAA أو CNAME بقيمة TTL منخفضة.
-6. إصدار TLS وتجربة health، login، upload، وrollback.
-7. رفع TTL بعد الاستقرار ومراقبة الأخطاء والتكلفة.
+1. في CloudPanel: غيّر Root Directory للموقع إلى `current/public`، وخلي PHP 8.4.
+2. اعمل قاعدة بيانات MySQL ومستخدم خاص بـ ChatFlex من CloudPanel.
+3. كمستخدم `chatflex`، اعمل `shared/.env` داخل مجلد الموقع، بالصلاحية `600`، على أساس `services/api/.env.example` مع:
+   ```text
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://chatflex.aljidartech.com
+   APP_KEY=        # php artisan key:generate --show
+   DB_CONNECTION=mysql
+   DB_DATABASE=... DB_USERNAME=... DB_PASSWORD=...
+   SESSION_SECURE_COOKIE=true
+   CHATFLEX_AI_PROVIDER=mock
+   CHATFLEX_PUBLIC_APP_URL=https://chatflex.aljidartech.com/app
+   ```
+   المفاتيح (DeepSeek وغيرها) تنحط هني فقط، وما تدخلش Git ولا الشات.
+4. Cron للمستخدم `chatflex`:
+   ```text
+   * * * * * cd /home/chatflex/htdocs/chatflex.aljidartech.com/current && php8.4 artisan schedule:run >/dev/null 2>&1
+   * * * * * cd /home/chatflex/htdocs/chatflex.aljidartech.com/current && php8.4 artisan queue:work --stop-when-empty --max-time=55 >/dev/null 2>&1
+   ```
+5. أول حساب أدمن: سجّل حساب عادي من التطبيق، وبعدها:
+   `php8.4 current/artisan tinker --execute 'App\Models\User::where("email", "<email>")->update(["is_admin" => true]);'`
 
-لا يتم تخزين مفاتيح الإنتاج في Git. تُحقن من secret manager أو إعدادات السيرفر.
+## كل نشر
 
+1. من GitHub Actions شغّل **Release build** (يبني Laravel بدون حزم التطوير، وتطبيق الزبون ولوحة الأدمن بعنوان الـ API). ينتج ملف `chatflex-<sha>.tar.gz`.
+2. من الماك:
+   ```bash
+   gh run download <run-id> -R ayoub6600/chatflex -n chatflex-release -D /tmp/chatflex-release
+   scp /tmp/chatflex-release/chatflex-*.tar.gz deploy/install_release.sh root@72.60.39.196:/tmp/
+   ssh root@72.60.39.196 'chown chatflex: /tmp/chatflex-*.tar.gz /tmp/install_release.sh && sudo -u chatflex bash /tmp/install_release.sh /tmp/chatflex-<sha>.tar.gz'
+   ```
+3. السكربت يفك النسخة في `releases/`، يربط `.env` و`storage` المشتركة، يشغّل `migrate --force` و`optimize`، ويحوّل `current` للنسخة الجديدة، ويخلي آخر 5 نسخ.
+4. تأكد: `curl -s https://chatflex.aljidartech.com/up`، وافتح `/app/` و`/console/`.
+
+## الرجوع لنسخة قبل
+
+```bash
+ssh root@72.60.39.196 'sudo -u chatflex bash /tmp/install_release.sh --rollback'
+```
+
+الرجوع يغيّر الكود فقط؛ تغييرات قاعدة البيانات ما ترجعش، فاعمل نسخة احتياطية للقاعدة من CloudPanel قبل أي نشر فيه migrations.
