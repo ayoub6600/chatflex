@@ -29,15 +29,23 @@ final class OwnerLearning
      */
     public function command(string $message): ?array
     {
+        // Detect the keyword without diacritics, but keep the owner's own text as written.
         $plain = preg_replace('/[\x{064B}-\x{065F}\x{0640}]/u', '', $message) ?? $message;
-        if (preg_match('/^\s*قاعد[ةه]\s*[:：]\s*(.{2,2000})$/us', $plain, $match) === 1) {
-            return ['phrase' => self::RULE_PHRASE, 'guidance' => trim($match[1]), 'source' => 'rule'];
-        }
-        if (preg_match('/^\s*(?:تعلم|علم)\s*[:：]\s*(.+?)\s*=\s*(.+)$/us', $plain, $match) !== 1) {
+        $isRule = preg_match('/^\s*قاعد[ةه]\s*[:：]/u', $plain) === 1;
+        if (! $isRule && preg_match('/^\s*(?:تعلم|علم)\s*[:：]/u', $plain) !== 1) {
             return null;
         }
-        $phrase = mb_substr(trim($match[1]), 0, 500);
-        $guidance = mb_substr(trim($match[2]), 0, 2000);
+        $body = trim((string) preg_replace('/^[^:：]*[:：]/u', '', $message, 1));
+        if ($isRule) {
+            return mb_strlen($body) >= 2 && mb_strlen($body) <= 2000
+                ? ['phrase' => self::RULE_PHRASE, 'guidance' => $body, 'source' => 'rule'] : null;
+        }
+        $parts = explode('=', $body, 2);
+        if (count($parts) !== 2) {
+            return null;
+        }
+        $phrase = mb_substr(trim($parts[0]), 0, 500);
+        $guidance = mb_substr(trim($parts[1]), 0, 2000);
 
         return mb_strlen($phrase) >= 2 && mb_strlen($guidance) >= 2 ? ['phrase' => $phrase, 'guidance' => $guidance, 'source' => 'owner_chat'] : null;
     }

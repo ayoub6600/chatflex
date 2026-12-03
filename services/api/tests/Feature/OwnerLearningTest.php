@@ -63,8 +63,8 @@ class OwnerLearningTest extends TestCase
         [$owner, $token, $chat] = $this->account(admin: true);
 
         $this->send($token, $chat, 'تعلّم: نطرّش = يعني نبعث أو نرسل')->assertCreated()
-            ->assertJsonPath('meta.learned', true)->assertJsonPath('data.1.content', 'تمام، حفظتها: «نطرش» = يعني نبعث أو نرسل. من توا نستعملها في ردودي مع الكل.');
-        $this->assertDatabaseHas('dialect_lessons', ['phrase' => 'نطرش', 'guidance' => 'يعني نبعث أو نرسل', 'source' => 'owner_chat', 'created_by' => $owner->id]);
+            ->assertJsonPath('meta.learned', true)->assertJsonPath('data.1.content', 'تمام، حفظتها: «نطرّش» = يعني نبعث أو نرسل. من توا نستعملها في ردودي مع الكل.');
+        $this->assertDatabaseHas('dialect_lessons', ['phrase' => 'نطرّش', 'guidance' => 'يعني نبعث أو نرسل', 'source' => 'owner_chat', 'created_by' => $owner->id]);
         $this->assertSame(0, DB::table('owner_style_samples')->count());
 
         // A customer cannot teach: the same text is just a normal message.
@@ -112,6 +112,9 @@ class OwnerLearningTest extends TestCase
 
     private function send(string $token, Conversation $conversation, string $content): TestResponse
     {
+        // Sanctum caches the signed-in user between requests in one test.
+        Auth::forgetGuards();
+
         return $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", [
             'content' => $content, 'request_key' => (string) Str::uuid(),
         ]);
