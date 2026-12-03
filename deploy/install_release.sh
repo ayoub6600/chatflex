@@ -3,10 +3,10 @@
 # Usage: install_release.sh /path/chatflex-<sha>.tar.gz     (install and switch)
 #        install_release.sh --rollback                      (switch back to the previous release)
 # Layout under $BASE: releases/<time>-<sha>/, shared/.env, shared/storage/, current -> releases/...
-# The web server document root must be $BASE/current/public.
+# The site docroot (/home/chatflex/htdocs/chatflex.aljidartech.com) is a symlink to $BASE/current/public.
 set -euo pipefail
 
-BASE="${CHATFLEX_BASE:-/home/chatflex/htdocs/chatflex.aljidartech.com}"
+BASE="${CHATFLEX_BASE:-/home/chatflex/deploy}"
 PHP="${CHATFLEX_PHP:-php8.4}"
 cd "$BASE"
 
