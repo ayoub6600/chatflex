@@ -216,13 +216,72 @@ class ChatFlexApiClient {
     int id,
     String content, {
     required String requestKey,
+    bool voice = false,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$id/messages',
-      data: {'content': content, 'request_key': requestKey},
+      data: {
+        'content': content,
+        'request_key': requestKey,
+        if (voice) 'mode': 'voice',
+      },
     );
     return (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
+  }
+
+  /// Natural (server) voice settings, or null when the phone's own voice
+  /// should be used.
+  Future<NaturalVoiceConfig?> naturalVoice() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/voice/config',
+    );
+    final data = response.data?['data'];
+    if (data is! Map) return null;
+    final greeting = data['greeting'];
+    if (data['available'] != true || data['consent_version'] != 1) {
+      return NaturalVoiceConfig(
+        available: false,
+        greeting: greeting is String ? greeting : null,
+      );
+    }
+    return NaturalVoiceConfig(
+      available: true,
+      greeting: greeting is String ? greeting : null,
+      voice: data['voice'] is String ? data['voice'] as String : null,
+    );
+  }
+
+  Future<Uint8List> speech(int conversationId, int messageId) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/speech',
+      data: {'consent_version': 1},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return _wav(response);
+  }
+
+  Future<Uint8List> greetingSpeech() async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.get<List<int>>(
+      '/api/v1/voice/greeting',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return _wav(response);
+  }
+
+  Uint8List _wav(Response<List<int>> response) {
+    final bytes = Uint8List.fromList(response.data ?? []);
+    if (response.headers.value('content-type')?.split(';').first !=
+            'audio/wav' ||
+        bytes.length < 44 ||
+        bytes.length > 4194304 ||
+        String.fromCharCodes(bytes.take(4)) != 'RIFF' ||
+        String.fromCharCodes(bytes.skip(8).take(4)) != 'WAVE') {
+      throw StateError('Invalid speech response');
+    }
+    return bytes;
   }
 
   Future<HealthStatus> health() async {
@@ -285,4 +344,15 @@ class ChatFlexApiClient {
     return (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
   }
+}
+
+class NaturalVoiceConfig {
+  const NaturalVoiceConfig({
+    required this.available,
+    this.greeting,
+    this.voice,
+  });
+  final bool available;
+  final String? greeting;
+  final String? voice;
 }

@@ -44,6 +44,7 @@ class FakeChatApi extends ChatFlexApiClient {
     int id,
     String content, {
     required String requestKey,
+    bool voice = false,
   }) async {
     sentKeys.add(requestKey);
     if (failFirstSend && sentKeys.length == 1) {

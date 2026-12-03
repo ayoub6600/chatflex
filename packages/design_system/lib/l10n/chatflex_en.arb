@@ -125,9 +125,9 @@
   "searchEmpty": "No matching conversations.",
   "close": "Close",
   "mutedPreview": "Muted · Preview",
-  "listeningStatus": "Listening to you",
-  "thinkingStatus": "Thinking it through",
-  "speakingStatus": "Speaking to you",
+  "listeningStatus": "Listening…",
+  "thinkingStatus": "Thinking…",
+  "speakingStatus": "ChatFlex is speaking",
   "voicePreview": "Preview only · Voice is not connected",
   "animationStates": "Preview animation states",
   "listening": "Listening",
@@ -267,7 +267,7 @@
       }
     }
   },
-  "octopusSemantics": "Animated octopus, {status}, preview only",
+  "octopusSemantics": "ChatFlex, {status}",
   "@octopusSemantics": {
     "placeholders": {
       "status": {
@@ -423,19 +423,19 @@
       }
     }
   },
-  "voiceReady": "Ready · Tap to speak",
-  "voiceStarting": "Preparing microphone and language…",
+  "voiceReady": "Ready · Tap the octopus and talk",
+  "voiceStarting": "Getting the mic ready…",
   "voiceReview": "Review your words, then send or start again",
-  "voicePermissionError": "Speech is unavailable or permission was denied. Check device permissions.",
+  "voicePermissionError": "ChatFlex needs microphone and speech recognition access to hear you. Turn them on in Settings and come back.",
   "voiceLanguageError": "This speech language is unavailable. Try another app language.",
   "voiceDeliveryError": "Check chat for the request status and a safe retry. Nothing was resent automatically.",
-  "voicePlaybackError": "Your reply is saved in chat, but this device could not play it.",
-  "voiceRecognitionError": "Speech could not be recognized. Try again somewhere quiet.",
-  "voiceDeviceMode": "Device voice · Same chat and usage limits",
-  "voiceStart": "Tap to speak or interrupt the reply",
-  "voiceFinish": "Finish speaking",
-  "voiceInterrupt": "Stop listening or playback",
-  "voiceDevicePrivacy": "The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.",
+  "voicePlaybackError": "The reply is saved in chat, but its audio could not play. Tap the octopus to try again.",
+  "voiceRecognitionError": "I couldn't hear you clearly. Tap the octopus and try again.",
+  "voiceDeviceMode": "Voice conversation · Same chat and usage limits",
+  "voiceStart": "Talk",
+  "voiceFinish": "I'm done",
+  "voiceInterrupt": "Interrupt",
+  "voiceDevicePrivacy": "The microphone is on only while voice mode is open. Your speech becomes text saved in this chat.",
   "teaching": "Dialect teaching",
   "teachingIntro": "Teach the assistant Libyan words and answer the questions it did not understand. Every answer becomes a lesson it uses from then on.",
   "pendingQuestions": "Questions for you",
@@ -557,5 +557,19 @@
   "planSaved": "Plan saved.",
   "deepseekProvider": "DeepSeek (paid, from the server)",
   "deepseekKeyReady": "DeepSeek key is set on the server",
-  "deepseekKeyMissing": "DeepSeek key is not set on the server"
+  "deepseekKeyMissing": "DeepSeek key is not set on the server",
+  "voiceGreetingText": "Hi! How are you today? I'm ChatFlex, your smart assistant. How can I help you today?",
+  "voiceGreetingStatus": "ChatFlex says hello",
+  "voicePausedStatus": "Mic off · Tap the octopus to talk",
+  "voiceTapToInterrupt": "Tap the octopus to interrupt",
+  "voiceTapToSend": "Tap the octopus when you're done",
+  "voiceMute": "Mute microphone",
+  "voiceUnmute": "Unmute microphone",
+  "voiceOpenSettings": "Open Settings",
+  "voiceYou": "You",
+  "suggestionPlan": "Plan my day tomorrow",
+  "suggestionWrite": "Write a formal message",
+  "suggestionExplain": "Explain something simply",
+  "suggestionIdeas": "Ideas for a small business",
+  "talkToChatFlex": "Talk to ChatFlex"
 }

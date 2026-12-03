@@ -69,7 +69,7 @@ class ConversationController extends Controller
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet): JsonResponse
     {
         $conversation = $this->owned($request, $id);
-        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid']]);
+        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice']]);
         $data['request_key'] = strtolower($data['request_key']);
         $hash = hash('sha256', $data['content']);
         try {
@@ -116,7 +116,7 @@ class ConversationController extends Controller
             $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
             $lessons = $teacher->relevantLessons($data['content']);
             $result = $provider->respond(new AiRequest(message: $data['content'], context: [
-                'messages' => $history, 'lessons' => $lessons, 'system' => $teacher->instructions($lessons),
+                'messages' => $history, 'lessons' => $lessons, 'system' => $teacher->instructions($lessons).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
             ]));
             $reply = $teacher->interpret($result->text);
             $input = $result->usage['input_tokens'] ?? null;
@@ -151,6 +151,9 @@ class ConversationController extends Controller
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock', 'replayed' => false]], 201);
     }
+
+    private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "
+        ."بدون قوائم أو رموز أو روابط أو إيموجي. خلي نبرتك تناسب إحساس الزبون: افرح معاه لو فرحان، وكون حنين لو زعلان. ولو يحتاج تفاصيل كثيرة، قوله إنك تقدر تكتبهاله في الدردشة.\n";
 
     private function owned(Request $request, int $id): Conversation
     {

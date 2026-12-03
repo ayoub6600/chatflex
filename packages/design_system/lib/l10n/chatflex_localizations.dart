@@ -854,19 +854,19 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @listeningStatus.
   ///
   /// In en, this message translates to:
-  /// **'Listening to you'**
+  /// **'Listening…'**
   String get listeningStatus;
 
   /// No description provided for @thinkingStatus.
   ///
   /// In en, this message translates to:
-  /// **'Thinking it through'**
+  /// **'Thinking…'**
   String get thinkingStatus;
 
   /// No description provided for @speakingStatus.
   ///
   /// In en, this message translates to:
-  /// **'Speaking to you'**
+  /// **'ChatFlex is speaking'**
   String get speakingStatus;
 
   /// No description provided for @voicePreview.
@@ -1328,7 +1328,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @octopusSemantics.
   ///
   /// In en, this message translates to:
-  /// **'Animated octopus, {status}, preview only'**
+  /// **'ChatFlex, {status}'**
   String octopusSemantics(Object status);
 
   /// No description provided for @logoutNamed.
@@ -1783,13 +1783,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @voiceReady.
   ///
   /// In en, this message translates to:
-  /// **'Ready · Tap to speak'**
+  /// **'Ready · Tap the octopus and talk'**
   String get voiceReady;
 
   /// No description provided for @voiceStarting.
   ///
   /// In en, this message translates to:
-  /// **'Preparing microphone and language…'**
+  /// **'Getting the mic ready…'**
   String get voiceStarting;
 
   /// No description provided for @voiceReview.
@@ -1801,7 +1801,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @voicePermissionError.
   ///
   /// In en, this message translates to:
-  /// **'Speech is unavailable or permission was denied. Check device permissions.'**
+  /// **'ChatFlex needs microphone and speech recognition access to hear you. Turn them on in Settings and come back.'**
   String get voicePermissionError;
 
   /// No description provided for @voiceLanguageError.
@@ -1819,43 +1819,43 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @voicePlaybackError.
   ///
   /// In en, this message translates to:
-  /// **'Your reply is saved in chat, but this device could not play it.'**
+  /// **'The reply is saved in chat, but its audio could not play. Tap the octopus to try again.'**
   String get voicePlaybackError;
 
   /// No description provided for @voiceRecognitionError.
   ///
   /// In en, this message translates to:
-  /// **'Speech could not be recognized. Try again somewhere quiet.'**
+  /// **'I couldn\'t hear you clearly. Tap the octopus and try again.'**
   String get voiceRecognitionError;
 
   /// No description provided for @voiceDeviceMode.
   ///
   /// In en, this message translates to:
-  /// **'Device voice · Same chat and usage limits'**
+  /// **'Voice conversation · Same chat and usage limits'**
   String get voiceDeviceMode;
 
   /// No description provided for @voiceStart.
   ///
   /// In en, this message translates to:
-  /// **'Tap to speak or interrupt the reply'**
+  /// **'Talk'**
   String get voiceStart;
 
   /// No description provided for @voiceFinish.
   ///
   /// In en, this message translates to:
-  /// **'Finish speaking'**
+  /// **'I\'m done'**
   String get voiceFinish;
 
   /// No description provided for @voiceInterrupt.
   ///
   /// In en, this message translates to:
-  /// **'Stop listening or playback'**
+  /// **'Interrupt'**
   String get voiceInterrupt;
 
   /// No description provided for @voiceDevicePrivacy.
   ///
   /// In en, this message translates to:
-  /// **'The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.'**
+  /// **'The microphone is on only while voice mode is open. Your speech becomes text saved in this chat.'**
   String get voiceDevicePrivacy;
 
   /// No description provided for @teaching.
@@ -2283,6 +2283,90 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'DeepSeek key is not set on the server'**
   String get deepseekKeyMissing;
+
+  /// No description provided for @voiceGreetingText.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! How are you today? I\'m ChatFlex, your smart assistant. How can I help you today?'**
+  String get voiceGreetingText;
+
+  /// No description provided for @voiceGreetingStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatFlex says hello'**
+  String get voiceGreetingStatus;
+
+  /// No description provided for @voicePausedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Mic off · Tap the octopus to talk'**
+  String get voicePausedStatus;
+
+  /// No description provided for @voiceTapToInterrupt.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the octopus to interrupt'**
+  String get voiceTapToInterrupt;
+
+  /// No description provided for @voiceTapToSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the octopus when you\'re done'**
+  String get voiceTapToSend;
+
+  /// No description provided for @voiceMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute microphone'**
+  String get voiceMute;
+
+  /// No description provided for @voiceUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute microphone'**
+  String get voiceUnmute;
+
+  /// No description provided for @voiceOpenSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Settings'**
+  String get voiceOpenSettings;
+
+  /// No description provided for @voiceYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get voiceYou;
+
+  /// No description provided for @suggestionPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan my day tomorrow'**
+  String get suggestionPlan;
+
+  /// No description provided for @suggestionWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a formal message'**
+  String get suggestionWrite;
+
+  /// No description provided for @suggestionExplain.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain something simply'**
+  String get suggestionExplain;
+
+  /// No description provided for @suggestionIdeas.
+  ///
+  /// In en, this message translates to:
+  /// **'Ideas for a small business'**
+  String get suggestionIdeas;
+
+  /// No description provided for @talkToChatFlex.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to ChatFlex'**
+  String get talkToChatFlex;
 }
 
 class _ChatFlexLocalizationsDelegate

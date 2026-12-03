@@ -412,13 +412,13 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get mutedPreview => 'Muted · Preview';
 
   @override
-  String get listeningStatus => 'Listening to you';
+  String get listeningStatus => 'Listening…';
 
   @override
-  String get thinkingStatus => 'Thinking it through';
+  String get thinkingStatus => 'Thinking…';
 
   @override
-  String get speakingStatus => 'Speaking to you';
+  String get speakingStatus => 'ChatFlex is speaking';
 
   @override
   String get voicePreview => 'Preview only · Voice is not connected';
@@ -689,7 +689,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String octopusSemantics(Object status) {
-    return 'Animated octopus, $status, preview only';
+    return 'ChatFlex, $status';
   }
 
   @override
@@ -963,17 +963,17 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   }
 
   @override
-  String get voiceReady => 'Ready · Tap to speak';
+  String get voiceReady => 'Ready · Tap the octopus and talk';
 
   @override
-  String get voiceStarting => 'Preparing microphone and language…';
+  String get voiceStarting => 'Getting the mic ready…';
 
   @override
   String get voiceReview => 'Review your words, then send or start again';
 
   @override
   String get voicePermissionError =>
-      'Speech is unavailable or permission was denied. Check device permissions.';
+      'ChatFlex needs microphone and speech recognition access to hear you. Turn them on in Settings and come back.';
 
   @override
   String get voiceLanguageError =>
@@ -985,27 +985,28 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get voicePlaybackError =>
-      'Your reply is saved in chat, but this device could not play it.';
+      'The reply is saved in chat, but its audio could not play. Tap the octopus to try again.';
 
   @override
   String get voiceRecognitionError =>
-      'Speech could not be recognized. Try again somewhere quiet.';
+      'I couldn\'t hear you clearly. Tap the octopus and try again.';
 
   @override
-  String get voiceDeviceMode => 'Device voice · Same chat and usage limits';
+  String get voiceDeviceMode =>
+      'Voice conversation · Same chat and usage limits';
 
   @override
-  String get voiceStart => 'Tap to speak or interrupt the reply';
+  String get voiceStart => 'Talk';
 
   @override
-  String get voiceFinish => 'Finish speaking';
+  String get voiceFinish => 'I\'m done';
 
   @override
-  String get voiceInterrupt => 'Stop listening or playback';
+  String get voiceInterrupt => 'Interrupt';
 
   @override
   String get voiceDevicePrivacy =>
-      'The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.';
+      'The microphone is on only while voice mode is open. Your speech becomes text saved in this chat.';
 
   @override
   String get teaching => 'Dialect teaching';
@@ -1244,4 +1245,47 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get deepseekKeyMissing => 'DeepSeek key is not set on the server';
+
+  @override
+  String get voiceGreetingText =>
+      'Hi! How are you today? I\'m ChatFlex, your smart assistant. How can I help you today?';
+
+  @override
+  String get voiceGreetingStatus => 'ChatFlex says hello';
+
+  @override
+  String get voicePausedStatus => 'Mic off · Tap the octopus to talk';
+
+  @override
+  String get voiceTapToInterrupt => 'Tap the octopus to interrupt';
+
+  @override
+  String get voiceTapToSend => 'Tap the octopus when you\'re done';
+
+  @override
+  String get voiceMute => 'Mute microphone';
+
+  @override
+  String get voiceUnmute => 'Unmute microphone';
+
+  @override
+  String get voiceOpenSettings => 'Open Settings';
+
+  @override
+  String get voiceYou => 'You';
+
+  @override
+  String get suggestionPlan => 'Plan my day tomorrow';
+
+  @override
+  String get suggestionWrite => 'Write a formal message';
+
+  @override
+  String get suggestionExplain => 'Explain something simply';
+
+  @override
+  String get suggestionIdeas => 'Ideas for a small business';
+
+  @override
+  String get talkToChatFlex => 'Talk to ChatFlex';
 }

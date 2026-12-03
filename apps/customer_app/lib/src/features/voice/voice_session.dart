@@ -4,11 +4,12 @@ import 'package:flutter/foundation.dart';
 
 enum VoicePhase {
   ready,
+  greeting,
   starting,
   listening,
-  reviewing,
   thinking,
   speaking,
+  paused,
   failed,
   closed,
 }
@@ -23,6 +24,7 @@ enum VoiceProblem {
 }
 
 abstract interface class VoiceDevice {
+  /// Asks for microphone and speech permission the first time it runs.
   Future<List<String>> initialize();
   Future<void> listen({
     required String locale,
@@ -34,7 +36,16 @@ abstract interface class VoiceDevice {
   Future<void> stopListening();
   Future<void> cancelListening();
   Future<void> speak(String text, String language, void Function() onStarted);
+  Future<void> speakGreeting(
+    String text,
+    String language,
+    void Function() onStarted,
+  );
   Future<void> stopSpeaking();
+
+  /// How open the speaker's mouth is right now, from 0 to 1. Read every frame
+  /// by the character, so it must be cheap.
+  double get mouth;
 }
 
 class VoiceDeviceFailure implements Exception {
@@ -42,28 +53,40 @@ class VoiceDeviceFailure implements Exception {
   final VoiceProblem problem;
 }
 
-/// One foreground speech turn. Closing never cancels an already submitted chat
-/// request: its result stays in chat, but late callbacks cannot play audio.
+/// A hands-free voice conversation: the assistant greets first, then listens,
+/// answers out loud and listens again until it is paused or closed.
+///
+/// Closing never cancels an already submitted chat request: its result stays
+/// in chat, but late callbacks cannot play audio.
 class VoiceSession extends ChangeNotifier {
   VoiceSession({
     required this.device,
     required this.send,
     required this.canSend,
+    this.greeting,
   });
   final VoiceDevice device;
   final Future<String?> Function(String) send;
   final bool Function() canSend;
+  final String? greeting;
   VoicePhase phase = VoicePhase.ready;
   VoiceProblem? problem;
   String transcript = '';
   String reply = '';
   double level = 0;
+
+  /// While muted the microphone stays off; the reply still plays.
+  bool muted = false;
   int _turn = 0;
+  int _silentTurns = 0;
   bool _submitted = false;
   bool _closed = false;
+  bool _began = false;
   Future<void>? _closing;
   bool _deliveryBlocked = false;
   String _language = 'ar';
+
+  static const _maxSilentTurns = 2;
 
   bool get canStart =>
       !_closed &&
@@ -73,6 +96,7 @@ class VoiceSession extends ChangeNotifier {
         VoicePhase.listening,
         VoicePhase.thinking,
       ].contains(phase);
+  bool get closed => _closed;
   bool _current(int turn) => !_closed && _turn == turn;
   void _change(VoicePhase value) {
     if (_closed) return;
@@ -80,6 +104,29 @@ class VoiceSession extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Opens the conversation: greet out loud, then start listening. The
+  /// microphone permission is asked for right after the greeting, when the
+  /// assistant has just asked how it can help.
+  Future<void> begin(String language) async {
+    if (_began || _closed) return;
+    _began = true;
+    _language = language;
+    final text = greeting?.trim() ?? '';
+    if (text.isNotEmpty) {
+      final turn = ++_turn;
+      reply = text;
+      _change(VoicePhase.greeting);
+      try {
+        await device.speakGreeting(text, language, () {});
+      } catch (_) {
+        // A missing voice must not block the conversation: listen anyway.
+      }
+      if (!_current(turn)) return;
+    }
+    await start(language);
+  }
+
+  /// Starts one listening turn.
   Future<void> start(String language) async {
     if (!canStart) return;
     if (!canSend()) {
@@ -90,8 +137,8 @@ class VoiceSession extends ChangeNotifier {
     final turn = ++_turn;
     _submitted = false;
     _language = language;
+    muted = false;
     transcript = '';
-    reply = '';
     problem = null;
     level = 0;
     _change(VoicePhase.starting);
@@ -108,6 +155,7 @@ class VoiceSession extends ChangeNotifier {
         onResult: (words, finalResult) {
           if (!_current(turn) || _submitted) return;
           transcript = words;
+          if (words.trim().isNotEmpty) _silentTurns = 0;
           notifyListeners();
           if (finalResult && words.trim().isNotEmpty) unawaited(_submit(turn));
         },
@@ -117,22 +165,24 @@ class VoiceSession extends ChangeNotifier {
           notifyListeners();
         },
         onDone: () {
-          if (_current(turn) && !_submitted) {
-            level = 0;
-            _change(
-              transcript.trim().isEmpty
-                  ? VoicePhase.ready
-                  : VoicePhase.reviewing,
-            );
+          if (!_current(turn) || _submitted) return;
+          level = 0;
+          if (transcript.trim().isNotEmpty) {
+            // Hands-free: what was heard so far is the question.
+            unawaited(_submit(turn));
+          } else {
+            unawaited(_listenAgainAfterSilence(turn));
           }
         },
         onError: () {
           if (!_current(turn) || _submitted) return;
-          _turn++;
-          problem = VoiceProblem.recognition;
           level = 0;
-          _change(VoicePhase.failed);
-          unawaited(device.cancelListening().catchError((_) {}));
+          if (transcript.trim().isNotEmpty) {
+            unawaited(_submit(turn));
+            return;
+          }
+          // "No speech" is reported as an error by some engines.
+          unawaited(_listenAgainAfterSilence(turn));
         },
       );
       if (_current(turn) && !_submitted && phase == VoicePhase.starting) {
@@ -149,11 +199,28 @@ class VoiceSession extends ChangeNotifier {
     }
   }
 
+  Future<void> _listenAgainAfterSilence(int turn) async {
+    await device.cancelListening().catchError((_) {});
+    if (!_current(turn)) return;
+    _silentTurns++;
+    if (_silentTurns > _maxSilentTurns) {
+      _silentTurns = 0;
+      _change(VoicePhase.paused);
+      return;
+    }
+    _change(VoicePhase.ready);
+    await start(_language);
+  }
+
+  /// Stops listening now and sends what was heard.
   Future<void> finishListening() async {
     if (phase != VoicePhase.listening) return;
     final turn = _turn;
-    _change(VoicePhase.reviewing);
     level = 0;
+    if (transcript.trim().isNotEmpty) {
+      await _submit(turn);
+      return;
+    }
     try {
       await device.stopListening();
     } catch (_) {
@@ -163,8 +230,6 @@ class VoiceSession extends ChangeNotifier {
       }
     }
   }
-
-  Future<void> submitReviewed() => _submit(_turn);
 
   Future<void> _submit(int turn) async {
     if (!_current(turn) || _submitted || transcript.trim().isEmpty) return;
@@ -191,15 +256,10 @@ class VoiceSession extends ChangeNotifier {
         return;
       }
       reply = answer;
-      final language = RegExp(r'[\u0600-\u06ff]').hasMatch(answer)
-          ? 'ar'
-          : _language == 'ar'
-          ? 'en'
-          : _language;
-      await device.speak(answer, language, () {
+      await device.speak(answer, _replyLanguage(answer), () {
         if (_current(turn)) _change(VoicePhase.speaking);
       });
-      if (_current(turn)) _change(VoicePhase.ready);
+      if (_current(turn)) await _afterReply();
     } catch (_) {
       if (!_current(turn)) return;
       await device.stopSpeaking().catchError((_) {});
@@ -210,11 +270,99 @@ class VoiceSession extends ChangeNotifier {
     }
   }
 
+  String _replyLanguage(String answer) => RegExp(r'[؀-ۿ]').hasMatch(answer)
+      ? 'ar'
+      : _language == 'ar'
+      ? 'en'
+      : _language;
+
+  Future<void> _afterReply() async {
+    if (muted) {
+      _change(VoicePhase.paused);
+      return;
+    }
+    _change(VoicePhase.ready);
+    await start(_language);
+  }
+
+  Future<void> retryPlayback() async {
+    if (_closed ||
+        phase != VoicePhase.failed ||
+        problem != VoiceProblem.playback ||
+        reply.isEmpty) {
+      return;
+    }
+    final turn = ++_turn;
+    problem = null;
+    _change(VoicePhase.thinking);
+    try {
+      await device.speak(reply, _replyLanguage(reply), () {
+        if (_current(turn)) _change(VoicePhase.speaking);
+      });
+      if (_current(turn)) await _afterReply();
+    } catch (_) {
+      if (!_current(turn)) return;
+      await device.stopSpeaking().catchError((_) {});
+      if (!_current(turn)) return;
+      problem = VoiceProblem.playback;
+      _change(VoicePhase.failed);
+    }
+  }
+
+  /// One tap on the character does the obvious thing for the moment:
+  /// cut a reply short and listen, send what was heard, or wake up.
+  Future<void> tap() async {
+    switch (phase) {
+      case VoicePhase.greeting:
+      case VoicePhase.speaking:
+        await interrupt();
+        await start(_language);
+      case VoicePhase.listening:
+        await finishListening();
+      case VoicePhase.ready:
+      case VoicePhase.paused:
+        await start(_language);
+      case VoicePhase.failed:
+        if (problem == VoiceProblem.playback) {
+          await retryPlayback();
+        } else if (problem != VoiceProblem.permission &&
+            problem != VoiceProblem.delivery) {
+          await start(_language);
+        }
+      case VoicePhase.starting:
+      case VoicePhase.thinking:
+      case VoicePhase.closed:
+        return;
+    }
+  }
+
+  /// Turns the microphone off or back on without leaving the conversation.
+  Future<void> toggleMute() async {
+    if (_closed) return;
+    if (muted || phase == VoicePhase.paused) {
+      muted = false;
+      notifyListeners();
+      if (phase == VoicePhase.paused || phase == VoicePhase.ready) {
+        await start(_language);
+      }
+      return;
+    }
+    muted = true;
+    if ([VoicePhase.starting, VoicePhase.listening].contains(phase)) {
+      ++_turn;
+      level = 0;
+      await device.cancelListening().catchError((_) {});
+      _change(VoicePhase.paused);
+    } else {
+      notifyListeners();
+    }
+  }
+
   Future<void> interrupt() async {
     if (_closed) return;
     ++_turn;
     level = 0;
-    _change(VoicePhase.ready);
+    _change(VoicePhase.paused);
     await Future.wait([device.cancelListening(), device.stopSpeaking()])
         .catchError((_) => <void>[]);
   }
@@ -238,7 +386,7 @@ class VoiceSession extends ChangeNotifier {
 
   static String? localeFor(Iterable<String> locales, String language) {
     final desired = language == 'ar'
-        ? ['ar-ly', 'ar-sa', 'ar']
+        ? ['ar-ly', 'ar-tn', 'ar-sa', 'ar-ae', 'ar']
         : ['en-us', 'en'];
     for (final preference in desired) {
       for (final locale in locales) {

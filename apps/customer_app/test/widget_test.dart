@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:chatflex_customer/src/app.dart';
 import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'chat_reliability_test.dart' show FakeChatApi;
+import 'voice_session_test.dart' show FakeVoiceDevice;
 
 import 'package:chatflex_customer/src/features/auth/auth_screen.dart';
 import 'package:api_client/api_client.dart';
@@ -78,20 +81,26 @@ void main() {
     },
   );
 
-  testWidgets('signed-in device voice opens ready above the conversation', (
+  testWidgets('signed-in voice mode opens with a Libyan greeting', (
     tester,
   ) async {
     FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
     addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
-    await tester.pumpWidget(MaterialApp(home: ChatScreen(api: FakeChatApi())));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          api: FakeChatApi(),
+          voiceDevice: FakeVoiceDevice()..greetingPlayback = Completer<void>(),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('المحادثة الصوتية'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('جاهز · اضغط لتتكلم'), findsOneWidget);
-    expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
-    expect(find.textContaining('صوت الجهاز'), findsOneWidget);
-    expect(find.text('نسمع فيك'), findsNothing);
+    // It greets first; the microphone is only asked for after that.
+    expect(find.text('شات فليكس يرحب بيك'), findsOneWidget);
+    expect(find.textContaining('شات فليكس، مساعدك الذكي'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
 

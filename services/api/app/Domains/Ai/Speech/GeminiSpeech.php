@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Domains\Ai\Speech;
+
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+/**
+ * Gemini speech follows a spoken style prompt, so it can sound happy, sad or calm.
+ * Free-tier content may be used by Google to improve its products.
+ */
+final class GeminiSpeech implements SpeechSynthesizer
+{
+    public const MODEL = 'gemini-3.8-flash-tts';
+
+    public const VOICE = 'Fola';
+
+    public const PROFILE = 'gemini-fola-v1';
+
+    public const MAX_CHARACTERS = 1600;
+
+    public const MAX_AUDIO_BYTES = 4194304;
+
+    public const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/'.self::MODEL.':generateContent';
+
+    private const STYLES = [
+        'warm' => 'Speak warmly and naturally, like a friendly Libyan person chatting',
+        'happy' => 'Speak cheerfully with a smile, genuinely happy for the listener, like a friendly Libyan person',
+        'sad' => 'Speak softly and gently with real empathy, a little slower, like a caring Libyan friend',
+        'calm' => 'Speak calmly and reassuringly, slowly and gently, like a patient Libyan friend',
+    ];
+
+    public function profile(): string
+    {
+        return self::PROFILE;
+    }
+
+    public function voice(): string
+    {
+        return self::VOICE;
+    }
+
+    public function mimeType(): string
+    {
+        return 'audio/wav';
+    }
+
+    public function available(): bool
+    {
+        return config('chatflex.speech.gemini.free_project_confirmed')
+            && is_string(config('chatflex.speech.gemini.key'))
+            && trim(config('chatflex.speech.gemini.key')) !== '';
+    }
+
+    public function render(string $text, string $tone = 'warm'): string
+    {
+        if (! $this->available()) {
+            throw new RuntimeException('Speech generation is unavailable.');
+        }
+        $response = Http::withHeaders(['x-goog-api-key' => config('chatflex.speech.gemini.key')])
+            ->acceptJson()->connectTimeout(5)->timeout(45)->withOptions(['allow_redirects' => false,
+                'on_headers' => function ($response): void {
+                    if ((int) $response->getHeaderLine('Content-Length') > 6500000) {
+                        throw new RuntimeException('Speech response exceeded the limit.');
+                    }
+                },
+            ])->post(self::ENDPOINT, [
+                'contents' => [['role' => 'user', 'parts' => [['text' => (self::STYLES[$tone] ?? self::STYLES['warm']).", in Libyan Arabic dialect:\n## Transcript:\n".$text]]]],
+                'generationConfig' => ['temperature' => 1, 'maxOutputTokens' => 2048,
+                    'responseModalities' => ['AUDIO'],
+                    'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => self::VOICE]]],
+                ],
+            ]);
+        if (! $response->successful() || strlen($response->body()) > 6500000) {
+            throw new RuntimeException('Speech generation failed.', $response->status());
+        }
+        $parts = $response->json('candidates.0.content.parts');
+        if (! is_array($parts)) {
+            throw new RuntimeException('Speech response contained no audio.');
+        }
+        $pcm = '';
+        $rate = null;
+        foreach ($parts as $part) {
+            $data = $part['inlineData'] ?? null;
+            if (! is_array($data) || ! is_string($data['data'] ?? null) || ! is_string($data['mimeType'] ?? null)
+                || ! preg_match('/^audio\/L16;(?:codec=pcm;)?rate=(16000|22050|24000|44100|48000)$/i', $data['mimeType'], $match)) {
+                throw new RuntimeException('Unexpected speech audio format.');
+            }
+            $chunkRate = (int) $match[1];
+            if ($rate !== null && $rate !== $chunkRate) {
+                throw new RuntimeException('Inconsistent speech audio format.');
+            }
+            $rate = $chunkRate;
+            $bytes = base64_decode($data['data'], true);
+            if ($bytes === false || strlen($bytes) % 2 !== 0) {
+                throw new RuntimeException('Invalid speech audio.');
+            }
+            $pcm .= $bytes;
+            if (strlen($pcm) > self::MAX_AUDIO_BYTES - 44) {
+                throw new RuntimeException('Speech audio exceeded the limit.');
+            }
+        }
+        if ($pcm === '' || $rate === null) {
+            throw new RuntimeException('Empty speech audio.');
+        }
+        $length = strlen($pcm);
+
+        return 'RIFF'.pack('V', 36 + $length).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, $rate, $rate * 2, 2, 16)
+            .'data'.pack('V', $length).$pcm;
+    }
+}
