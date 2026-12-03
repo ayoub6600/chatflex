@@ -12,7 +12,8 @@ use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
-    return view('welcome');
+    // Production releases ship the Flutter customer app under public/app.
+    return is_file(public_path('app/index.html')) ? redirect('/app/') : view('welcome');
 });
 
 Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () {

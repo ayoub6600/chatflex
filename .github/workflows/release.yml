@@ -1,0 +1,34 @@
+name: Release build
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: Public HTTPS address of the API
+        required: true
+        default: https://chatflex.aljidartech.com
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release tarball
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl
+          coverage: none
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: deploy/build_release.sh "${{ inputs.api_url }}" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chatflex-release
+          path: dist/*.tar.gz
+          retention-days: 14
