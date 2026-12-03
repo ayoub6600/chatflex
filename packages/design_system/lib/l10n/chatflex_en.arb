@@ -554,5 +554,8 @@
   "planField": "Plan",
   "priceInvalid": "Enter a price like 15 or 7.5",
   "codeInvalid": "Use lowercase English letters, numbers, - or _",
-  "planSaved": "Plan saved."
+  "planSaved": "Plan saved.",
+  "deepseekProvider": "DeepSeek (paid, from the server)",
+  "deepseekKeyReady": "DeepSeek key is set on the server",
+  "deepseekKeyMissing": "DeepSeek key is not set on the server"
 }

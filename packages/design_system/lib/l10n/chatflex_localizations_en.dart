@@ -1235,4 +1235,13 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get planSaved => 'Plan saved.';
+
+  @override
+  String get deepseekProvider => 'DeepSeek (paid, from the server)';
+
+  @override
+  String get deepseekKeyReady => 'DeepSeek key is set on the server';
+
+  @override
+  String get deepseekKeyMissing => 'DeepSeek key is not set on the server';
 }

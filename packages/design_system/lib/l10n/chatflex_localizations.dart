@@ -2265,6 +2265,24 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Plan saved.'**
   String get planSaved;
+
+  /// No description provided for @deepseekProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek (paid, from the server)'**
+  String get deepseekProvider;
+
+  /// No description provided for @deepseekKeyReady.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek key is set on the server'**
+  String get deepseekKeyReady;
+
+  /// No description provided for @deepseekKeyMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'DeepSeek key is not set on the server'**
+  String get deepseekKeyMissing;
 }
 
 class _ChatFlexLocalizationsDelegate

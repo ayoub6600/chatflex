@@ -40,8 +40,11 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
 
   void _populate(AiRuntimeSettings settings) {
     _settings = settings;
-    _provider = settings.provider == 'openrouter_free'
-        ? 'openrouter_free'
+    _provider = const {
+      'openrouter_free',
+      'deepseek',
+    }.contains(settings.provider)
+        ? settings.provider
         : 'mock';
     _model.text = settings.freeModel;
     _output.text = '${settings.maxOutputTokens}';
@@ -78,6 +81,7 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
   String _providerName(String provider) => switch (provider) {
     'mock' => context.l10n.mockProvider,
     'openrouter_free' => context.l10n.freeProvider,
+    'deepseek' => context.l10n.deepseekProvider,
     _ => provider,
   };
 
@@ -120,7 +124,7 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                   payload['account_daily_limit'] as int,
                 ),
               ),
-              if (_provider == 'openrouter_free') ...[
+              if (_provider != 'mock') ...[
                 const SizedBox(height: 16),
                 Text(context.l10n.liveDataNotice),
               ],
@@ -269,6 +273,12 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                   : context.l10n.freeKeyMissing,
             ),
             _status(
+              _settings!.deepseekKeyConfigured,
+              _settings!.deepseekKeyConfigured
+                  ? context.l10n.deepseekKeyReady
+                  : context.l10n.deepseekKeyMissing,
+            ),
+            _status(
               _settings!.liveActivationAllowed,
               _settings!.liveActivationAllowed
                   ? context.l10n.activationAllowed
@@ -313,6 +323,14 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                         enabled: _settings!.canActivateLive,
                         child: Text(
                           context.l10n.freeProvider,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      DropdownMenuItem(
+                        value: 'deepseek',
+                        enabled: _settings!.canActivateDeepSeek,
+                        child: Text(
+                          context.l10n.deepseekProvider,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),

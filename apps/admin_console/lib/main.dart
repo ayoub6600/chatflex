@@ -580,6 +580,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ('mock', 'chatflex-live-preview') => context.l10n.modelVoiceDescription,
         ('openai', _) => context.l10n.modelOpenAiDescription,
         ('openrouter_free', _) => context.l10n.modelFreeDescription,
+        ('deepseek', _) => context.l10n.modelOpenAiDescription,
         _ => model.description,
       };
 

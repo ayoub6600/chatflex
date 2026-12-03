@@ -14,6 +14,12 @@ return [
         'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),
         'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
     ],
+    'deepseek' => [
+        'api_key' => env('DEEPSEEK_API_KEY'),
+        'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),
+    ],
+    // Comma-separated providers tried in order when the active one fails, e.g. "openrouter_free".
+    'ai_fallbacks' => env('CHATFLEX_AI_FALLBACKS', ''),
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
         'model' => env('CHATFLEX_OPENAI_MODEL'),
