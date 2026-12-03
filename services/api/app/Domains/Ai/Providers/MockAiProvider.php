@@ -5,6 +5,7 @@ namespace App\Domains\Ai\Providers;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
+use App\Domains\Teaching\DialectTeacher;
 
 final class MockAiProvider implements AiProvider
 {
@@ -37,8 +38,17 @@ final class MockAiProvider implements AiProvider
 
     public function respond(AiRequest $request): AiResult
     {
+        if (str_contains($request->message, '؟؟')) {
+            return new AiResult(
+                text: DialectTeacher::ESCALATE_MARKER.' رد تجريبي: الرسالة فيها «؟؟» فاعتبرناها غير مفهومة.',
+                model: $request->model ?? 'chatflex-balanced',
+                usage: ['billable' => false],
+            );
+        }
+        $lesson = $request->context['lessons'][0]['guidance'] ?? null;
+
         return new AiResult(
-            text: 'رد تجريبي محلي: '.$request->message,
+            text: is_string($lesson) ? 'رد تجريبي محلي يستعمل درس المالك: '.$lesson : 'رد تجريبي محلي: '.$request->message,
             model: $request->model ?? 'chatflex-balanced',
             usage: ['billable' => false],
         );

@@ -435,5 +435,39 @@
   "voiceStart": "Tap to speak or interrupt the reply",
   "voiceFinish": "Finish speaking",
   "voiceInterrupt": "Stop listening or playback",
-  "voiceDevicePrivacy": "The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn."
+  "voiceDevicePrivacy": "The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.",
+  "teaching": "Dialect teaching",
+  "teachingIntro": "Teach the assistant Libyan words and answer the questions it did not understand. Every answer becomes a lesson it uses from then on.",
+  "pendingQuestions": "Questions for you",
+  "lessonsTab": "Lessons",
+  "noPendingQuestions": "No questions waiting. The assistant has understood everything so far.",
+  "customerAsked": "The customer wrote",
+  "assistantReason": "Why it asked: {reason}",
+  "answerForAssistant": "What it means and how to answer",
+  "lessonPhraseLabel": "Word or phrase",
+  "replyToCustomer": "Also reply to the customer",
+  "customerReplyLabel": "Reply the customer will see",
+  "customerReplyNote": "Sent as the assistant in the same conversation.",
+  "saveAnswer": "Teach and close",
+  "dismissQuestion": "Dismiss",
+  "answerSaved": "Saved. The assistant uses this lesson from now on.",
+  "questionClosed": "This question was already handled in another session.",
+  "teachingLoadError": "Could not load. Check the connection and try again.",
+  "teachingSaveError": "Could not save. Nothing was changed.",
+  "teachingFieldRequired": "Write at least 2 characters.",
+  "addLesson": "Add lesson",
+  "editLesson": "Edit lesson",
+  "lessonActive": "Active",
+  "lessonPaused": "Paused",
+  "lessonFromQuestion": "From a customer question",
+  "noLessons": "No lessons yet. Add the first Libyan word you want the assistant to understand.",
+  "saveLesson": "Save lesson",
+  "teachingPrivacyNote": "Questions show only the customer's message, without their name or email.",
+  "@assistantReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -214,7 +214,7 @@ paths:
     post:
       security: [{bearerAuth: []}]
       summary: Send a message through the configured provider with replay protection
-      description: Typed text and finalized device-speech transcripts use the same authenticated message endpoint, context, request key and limits. This endpoint does not accept audio files or establish realtime audio sessions.
+      description: Typed text and finalized device-speech transcripts use the same authenticated message endpoint, context, request key and limits. This endpoint does not accept audio files or establish realtime audio sessions. Active owner-taught dialect lessons that match the message are sent to the provider as system instructions. When the assistant does not understand the message, the saved assistant message is a fixed holding reply and the question is queued for the owner console (admin session routes under /admin/api/teaching, outside this bearer API). If the owner chooses to reply, a later assistant message is appended to the same conversation and appears on the next GET /conversations/{id}.
       requestBody:
         required: true
         content:

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminSessionController;
+use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Middleware\EnsureAdminSession;
@@ -23,5 +24,12 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::get('/api/ai-settings', [AdminAiSettingsController::class, 'show']);
         Route::put('/api/ai-settings', [AdminAiSettingsController::class, 'update'])->middleware('throttle:10,1');
         Route::get('/api/operations', [DemoInvoiceController::class, 'index']);
+        Route::get('/api/teaching/escalations', [AdminTeachingController::class, 'escalations']);
+        Route::post('/api/teaching/escalations/{id}/answer', [AdminTeachingController::class, 'answer'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/api/teaching/escalations/{id}/dismiss', [AdminTeachingController::class, 'dismiss'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::get('/api/teaching/lessons', [AdminTeachingController::class, 'lessons']);
+        Route::post('/api/teaching/lessons', [AdminTeachingController::class, 'storeLesson'])->middleware('throttle:30,1');
+        Route::put('/api/teaching/lessons/{id}', [AdminTeachingController::class, 'updateLesson'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::get('/api/teaching/export', [AdminTeachingController::class, 'export'])->middleware('throttle:5,1');
     });
 });

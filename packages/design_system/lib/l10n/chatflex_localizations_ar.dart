@@ -986,4 +986,92 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get voiceDevicePrivacy =>
       'يبدأ الميكروفون بضغطك فقط. قد يعالج نظام الجهاز الصوت عبر الإنترنت. يُرسل النص النهائي للمساعد ويُحفظ في الدردشة. اضغط مجددًا للدور التالي.';
+
+  @override
+  String get teaching => 'تعليم اللهجة';
+
+  @override
+  String get teachingIntro =>
+      'علّم المساعد الكلمات الليبية، وجاوب على الأسئلة اللي ما فهمهاش. كل جواب يتحول لدرس يستعمله من توا.';
+
+  @override
+  String get pendingQuestions => 'أسئلة تستناك';
+
+  @override
+  String get lessonsTab => 'الدروس';
+
+  @override
+  String get noPendingQuestions =>
+      'ما فيش أسئلة تستناك. المساعد فاهم كل شي لحد توا.';
+
+  @override
+  String get customerAsked => 'الزبون كتب';
+
+  @override
+  String assistantReason(String reason) {
+    return 'سبب السؤال: $reason';
+  }
+
+  @override
+  String get answerForAssistant => 'شن معناها وكيف يرد';
+
+  @override
+  String get lessonPhraseLabel => 'الكلمة أو العبارة';
+
+  @override
+  String get replyToCustomer => 'ابعث رد للزبون كمان';
+
+  @override
+  String get customerReplyLabel => 'الرد اللي يشوفه الزبون';
+
+  @override
+  String get customerReplyNote => 'يوصل باسم المساعد في نفس المحادثة.';
+
+  @override
+  String get saveAnswer => 'علّم وسكّر السؤال';
+
+  @override
+  String get dismissQuestion => 'تجاهل';
+
+  @override
+  String get answerSaved => 'تم الحفظ. المساعد يستعمل الدرس هذا من توا.';
+
+  @override
+  String get questionClosed => 'السؤال هذا تمت معالجته في جلسة ثانية.';
+
+  @override
+  String get teachingLoadError =>
+      'تعذّر التحميل. تأكد من الاتصال وحاول مرة ثانية.';
+
+  @override
+  String get teachingSaveError => 'تعذّر الحفظ. ما تغيّر شي.';
+
+  @override
+  String get teachingFieldRequired => 'اكتب حرفين على الأقل.';
+
+  @override
+  String get addLesson => 'زيد درس';
+
+  @override
+  String get editLesson => 'عدّل الدرس';
+
+  @override
+  String get lessonActive => 'مفعّل';
+
+  @override
+  String get lessonPaused => 'موقوف';
+
+  @override
+  String get lessonFromQuestion => 'من سؤال زبون';
+
+  @override
+  String get noLessons =>
+      'ما فيش دروس لحد توا. زيد أول كلمة ليبية تبي المساعد يفهمها.';
+
+  @override
+  String get saveLesson => 'احفظ الدرس';
+
+  @override
+  String get teachingPrivacyNote =>
+      'الأسئلة تعرض رسالة الزبون فقط، بدون اسمه أو إيميله.';
 }

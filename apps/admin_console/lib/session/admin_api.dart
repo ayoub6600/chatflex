@@ -5,6 +5,9 @@ import 'package:shared_models/shared_models.dart';
 
 import 'credentials_stub.dart'
     if (dart.library.js_interop) 'credentials_web.dart';
+import 'teaching_models.dart';
+
+export 'teaching_models.dart';
 
 class AdminApi extends ChatFlexApiClient {
   AdminApi({Dio? client})
@@ -58,6 +61,80 @@ class AdminApi extends ChatFlexApiClient {
     return AiRuntimeSettings.fromJson(
       result.data!['data'] as Map<String, dynamic>,
     );
+  }
+
+  Future<String> _csrf() async {
+    final csrf = await http.get<Map<String, dynamic>>('/admin/auth/csrf');
+    return csrf.data!['csrf_token'] as String;
+  }
+
+  Future<EscalationPage> escalations() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/teaching/escalations',
+    );
+    return EscalationPage.fromJson(result.data!);
+  }
+
+  Future<DialectLesson> answerEscalation(
+    int id, {
+    required String answer,
+    String? phrase,
+    String? customerReply,
+  }) async {
+    final token = await _csrf();
+    final result = await http.post<Map<String, dynamic>>(
+      '/admin/api/teaching/escalations/$id/answer',
+      data: {
+        'answer': answer,
+        'phrase': ?phrase,
+        'reply_to_customer': customerReply != null,
+        'customer_reply': ?customerReply,
+        '_token': token,
+      },
+    );
+    return DialectLesson.fromJson(result.data!['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> dismissEscalation(int id) async {
+    final token = await _csrf();
+    await http.post<void>(
+      '/admin/api/teaching/escalations/$id/dismiss',
+      data: {'_token': token},
+    );
+  }
+
+  Future<List<DialectLesson>> lessons() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/teaching/lessons',
+    );
+    return (result.data!['data'] as List)
+        .map((row) => DialectLesson.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<DialectLesson> saveLesson({
+    int? id,
+    required String phrase,
+    required String guidance,
+    required bool active,
+  }) async {
+    final token = await _csrf();
+    final data = {
+      'phrase': phrase,
+      'guidance': guidance,
+      'active': active,
+      '_token': token,
+    };
+    final result = id == null
+        ? await http.post<Map<String, dynamic>>(
+            '/admin/api/teaching/lessons',
+            data: data,
+          )
+        : await http.put<Map<String, dynamic>>(
+            '/admin/api/teaching/lessons/$id',
+            data: data,
+          );
+    return DialectLesson.fromJson(result.data!['data'] as Map<String, dynamic>);
   }
 
   @override

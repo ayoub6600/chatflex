@@ -7,6 +7,7 @@ import 'package:shared_models/shared_models.dart';
 import 'session/admin_api.dart';
 import 'session/admin_gate.dart';
 import 'session/ai_settings_panel.dart';
+import 'session/teaching_panel.dart';
 
 void main() => runApp(ChatFlexAdminApp());
 
@@ -96,6 +97,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     (context.l10n.plansUsage, Icons.donut_small_rounded),
     (context.l10n.agents, Icons.support_agent_outlined),
     (context.l10n.settings, Icons.settings_outlined),
+    (context.l10n.teaching, Icons.school_outlined),
   ];
 
   Widget _sidebar({bool drawer = false}) => Container(
@@ -142,37 +144,45 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
           ),
           SizedBox(height: 10),
-          for (var index = 0; index < _sections.length; index++)
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-              child: Material(
-                color: Colors.transparent,
-                child: ListTile(
-                  dense: true,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(13),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                for (var index = 0; index < _sections.length; index++)
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: ListTile(
+                        dense: true,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        selected: _selected == index,
+                        selectedTileColor: ChatFlexColors.orange.withValues(
+                          alpha: .15,
+                        ),
+                        iconColor: _selected == index
+                            ? ChatFlexColors.orange
+                            : Colors.white54,
+                        textColor: _selected == index
+                            ? Colors.white
+                            : Colors.white70,
+                        leading: Icon(_sections[index].$2, size: 20),
+                        title: Text(
+                          _sections[index].$1,
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        onTap: () {
+                          setState(() => _selected = index);
+                          if (drawer) Navigator.pop(context);
+                        },
+                      ),
+                    ),
                   ),
-                  selected: _selected == index,
-                  selectedTileColor: ChatFlexColors.orange.withValues(
-                    alpha: .15,
-                  ),
-                  iconColor: _selected == index
-                      ? ChatFlexColors.orange
-                      : Colors.white54,
-                  textColor: _selected == index ? Colors.white : Colors.white70,
-                  leading: Icon(_sections[index].$2, size: 20),
-                  title: Text(
-                    _sections[index].$1,
-                    style: TextStyle(fontSize: 13),
-                  ),
-                  onTap: () {
-                    setState(() => _selected = index);
-                    if (drawer) Navigator.pop(context);
-                  },
-                ),
-              ),
+              ],
             ),
-          Spacer(),
+          ),
           Divider(color: Colors.white12),
           ListTile(
             leading: CircleAvatar(
@@ -263,7 +273,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ),
                     ),
                     Expanded(
-                      child: _selected == 3
+                      child: _selected == 7 && _api is AdminApi
+                          ? TeachingPanel(api: _api)
+                          : _selected == 3
                           ? _modelCatalog()
                           : _selected == 0 || _selected == 1
                           ? ListView(
