@@ -554,5 +554,8 @@
   "planField": "الباقة",
   "priceInvalid": "اكتب سعر زي 15 أو 7.5",
   "codeInvalid": "استعمل حروف إنجليزية صغيرة أو أرقام أو - أو _",
-  "planSaved": "تم حفظ الباقة."
+  "planSaved": "تم حفظ الباقة.",
+  "deepseekProvider": "DeepSeek (مدفوع، من الخادم)",
+  "deepseekKeyReady": "مفتاح DeepSeek موجود في الخادم",
+  "deepseekKeyMissing": "مفتاح DeepSeek مش موجود في الخادم"
 }

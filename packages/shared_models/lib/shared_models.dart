@@ -24,6 +24,7 @@ class AiRuntimeSettings {
     required this.liveActivationAllowed,
     required this.platformAttemptsToday,
     required this.mailReady,
+    this.deepseekKeyConfigured = false,
   });
 
   factory AiRuntimeSettings.fromJson(Map<String, dynamic> json) =>
@@ -39,6 +40,8 @@ class AiRuntimeSettings {
         liveActivationAllowed: json['live_activation_allowed'] as bool,
         platformAttemptsToday: json['platform_attempts_today'] as int,
         mailReady: json['mail_ready'] as bool,
+        deepseekKeyConfigured:
+            json['deepseek_key_configured'] as bool? ?? false,
       );
   final String provider;
   final String freeModel;
@@ -51,8 +54,11 @@ class AiRuntimeSettings {
   final bool liveActivationAllowed;
   final int platformAttemptsToday;
   final bool mailReady;
+  final bool deepseekKeyConfigured;
   bool get canActivateLive =>
       storageReady && freeKeyConfigured && liveActivationAllowed;
+  bool get canActivateDeepSeek =>
+      storageReady && deepseekKeyConfigured && liveActivationAllowed;
 }
 
 class ModelSummary {

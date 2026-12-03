@@ -1209,4 +1209,13 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get planSaved => 'تم حفظ الباقة.';
+
+  @override
+  String get deepseekProvider => 'DeepSeek (مدفوع، من الخادم)';
+
+  @override
+  String get deepseekKeyReady => 'مفتاح DeepSeek موجود في الخادم';
+
+  @override
+  String get deepseekKeyMissing => 'مفتاح DeepSeek مش موجود في الخادم';
 }

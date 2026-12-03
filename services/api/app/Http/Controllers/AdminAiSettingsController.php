@@ -16,6 +16,8 @@ class AdminAiSettingsController extends Controller
     {
         $data = $runtime->snapshot();
         $data['free_key_configured'] = is_string(config('chatflex.openrouter_free.api_key')) && trim(config('chatflex.openrouter_free.api_key')) !== '';
+        $data['deepseek_key_configured'] = filled(config('chatflex.deepseek.api_key'));
+        $data['fallbacks'] = array_values(array_filter(array_map('trim', explode(',', (string) config('chatflex.ai_fallbacks', '')))));
         $data['live_activation_allowed'] = (bool) config('chatflex.allow_admin_live_activation', false);
         $data['platform_attempts_today'] = $data['storage_ready'] ? $runtime->attempts('platform', 0) : 0;
         $data['mail_ready'] = AccountMail::available();
@@ -30,7 +32,7 @@ class AdminAiSettingsController extends Controller
             throw ValidationException::withMessages(['settings' => 'Unexpected settings field.']);
         }
         $data = $request->validate([
-            'provider' => ['required', 'in:mock,openrouter_free'],
+            'provider' => ['required', 'in:mock,openrouter_free,deepseek'],
             'free_model' => ['required', 'string', 'max:160', 'regex:/^[a-zA-Z0-9][a-zA-Z0-9._:\/-]*$/'],
             'max_output_tokens' => ['required', 'integer', 'min:1', 'max:2048'],
             'platform_daily_limit' => ['required', 'integer', 'min:1', 'max:1000'],
@@ -41,6 +43,9 @@ class AdminAiSettingsController extends Controller
             throw ValidationException::withMessages(['free_model' => 'An explicitly free model is required.']);
         }
         if ($data['provider'] === 'openrouter_free' && (! config('chatflex.allow_admin_live_activation') || ! filled(config('chatflex.openrouter_free.api_key')))) {
+            throw ValidationException::withMessages(['provider' => 'Live activation requires a server key and explicit server authorization.']);
+        }
+        if ($data['provider'] === 'deepseek' && (! config('chatflex.allow_admin_live_activation') || ! filled(config('chatflex.deepseek.api_key')))) {
             throw ValidationException::withMessages(['provider' => 'Live activation requires a server key and explicit server authorization.']);
         }
         $updated = DB::transaction(function () use ($data): bool {
