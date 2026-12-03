@@ -435,5 +435,39 @@
   "voiceStart": "اضغط للتكلم أو مقاطعة الرد",
   "voiceFinish": "إنهاء الكلام",
   "voiceInterrupt": "إيقاف الاستماع أو الصوت",
-  "voiceDevicePrivacy": "يبدأ الميكروفون بضغطك فقط. قد يعالج نظام الجهاز الصوت عبر الإنترنت. يُرسل النص النهائي للمساعد ويُحفظ في الدردشة. اضغط مجددًا للدور التالي."
+  "voiceDevicePrivacy": "يبدأ الميكروفون بضغطك فقط. قد يعالج نظام الجهاز الصوت عبر الإنترنت. يُرسل النص النهائي للمساعد ويُحفظ في الدردشة. اضغط مجددًا للدور التالي.",
+  "teaching": "تعليم اللهجة",
+  "teachingIntro": "علّم المساعد الكلمات الليبية، وجاوب على الأسئلة اللي ما فهمهاش. كل جواب يتحول لدرس يستعمله من توا.",
+  "pendingQuestions": "أسئلة تستناك",
+  "lessonsTab": "الدروس",
+  "noPendingQuestions": "ما فيش أسئلة تستناك. المساعد فاهم كل شي لحد توا.",
+  "customerAsked": "الزبون كتب",
+  "assistantReason": "سبب السؤال: {reason}",
+  "@assistantReason": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "answerForAssistant": "شن معناها وكيف يرد",
+  "lessonPhraseLabel": "الكلمة أو العبارة",
+  "replyToCustomer": "ابعث رد للزبون كمان",
+  "customerReplyLabel": "الرد اللي يشوفه الزبون",
+  "customerReplyNote": "يوصل باسم المساعد في نفس المحادثة.",
+  "saveAnswer": "علّم وسكّر السؤال",
+  "dismissQuestion": "تجاهل",
+  "answerSaved": "تم الحفظ. المساعد يستعمل الدرس هذا من توا.",
+  "questionClosed": "السؤال هذا تمت معالجته في جلسة ثانية.",
+  "teachingLoadError": "تعذّر التحميل. تأكد من الاتصال وحاول مرة ثانية.",
+  "teachingSaveError": "تعذّر الحفظ. ما تغيّر شي.",
+  "teachingFieldRequired": "اكتب حرفين على الأقل.",
+  "addLesson": "زيد درس",
+  "editLesson": "عدّل الدرس",
+  "lessonActive": "مفعّل",
+  "lessonPaused": "موقوف",
+  "lessonFromQuestion": "من سؤال زبون",
+  "noLessons": "ما فيش دروس لحد توا. زيد أول كلمة ليبية تبي المساعد يفهمها.",
+  "saveLesson": "احفظ الدرس",
+  "teachingPrivacyNote": "الأسئلة تعرض رسالة الزبون فقط، بدون اسمه أو إيميله."
 }

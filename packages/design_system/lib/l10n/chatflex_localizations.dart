@@ -1857,6 +1857,168 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.'**
   String get voiceDevicePrivacy;
+
+  /// No description provided for @teaching.
+  ///
+  /// In en, this message translates to:
+  /// **'Dialect teaching'**
+  String get teaching;
+
+  /// No description provided for @teachingIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach the assistant Libyan words and answer the questions it did not understand. Every answer becomes a lesson it uses from then on.'**
+  String get teachingIntro;
+
+  /// No description provided for @pendingQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions for you'**
+  String get pendingQuestions;
+
+  /// No description provided for @lessonsTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Lessons'**
+  String get lessonsTab;
+
+  /// No description provided for @noPendingQuestions.
+  ///
+  /// In en, this message translates to:
+  /// **'No questions waiting. The assistant has understood everything so far.'**
+  String get noPendingQuestions;
+
+  /// No description provided for @customerAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'The customer wrote'**
+  String get customerAsked;
+
+  /// No description provided for @assistantReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Why it asked: {reason}'**
+  String assistantReason(String reason);
+
+  /// No description provided for @answerForAssistant.
+  ///
+  /// In en, this message translates to:
+  /// **'What it means and how to answer'**
+  String get answerForAssistant;
+
+  /// No description provided for @lessonPhraseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Word or phrase'**
+  String get lessonPhraseLabel;
+
+  /// No description provided for @replyToCustomer.
+  ///
+  /// In en, this message translates to:
+  /// **'Also reply to the customer'**
+  String get replyToCustomer;
+
+  /// No description provided for @customerReplyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Reply the customer will see'**
+  String get customerReplyLabel;
+
+  /// No description provided for @customerReplyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent as the assistant in the same conversation.'**
+  String get customerReplyNote;
+
+  /// No description provided for @saveAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach and close'**
+  String get saveAnswer;
+
+  /// No description provided for @dismissQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get dismissQuestion;
+
+  /// No description provided for @answerSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. The assistant uses this lesson from now on.'**
+  String get answerSaved;
+
+  /// No description provided for @questionClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'This question was already handled in another session.'**
+  String get questionClosed;
+
+  /// No description provided for @teachingLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load. Check the connection and try again.'**
+  String get teachingLoadError;
+
+  /// No description provided for @teachingSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Nothing was changed.'**
+  String get teachingSaveError;
+
+  /// No description provided for @teachingFieldRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Write at least 2 characters.'**
+  String get teachingFieldRequired;
+
+  /// No description provided for @addLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Add lesson'**
+  String get addLesson;
+
+  /// No description provided for @editLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit lesson'**
+  String get editLesson;
+
+  /// No description provided for @lessonActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get lessonActive;
+
+  /// No description provided for @lessonPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get lessonPaused;
+
+  /// No description provided for @lessonFromQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'From a customer question'**
+  String get lessonFromQuestion;
+
+  /// No description provided for @noLessons.
+  ///
+  /// In en, this message translates to:
+  /// **'No lessons yet. Add the first Libyan word you want the assistant to understand.'**
+  String get noLessons;
+
+  /// No description provided for @saveLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Save lesson'**
+  String get saveLesson;
+
+  /// No description provided for @teachingPrivacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Questions show only the customer\'s message, without their name or email.'**
+  String get teachingPrivacyNote;
 }
 
 class _ChatFlexLocalizationsDelegate

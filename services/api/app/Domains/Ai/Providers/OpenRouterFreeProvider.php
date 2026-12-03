@@ -40,6 +40,9 @@ final class OpenRouterFreeProvider implements AiProvider
             'role' => $message['role'], 'content' => $message['content'],
         ], $request->context['messages'] ?? []);
         $messages[] = ['role' => 'user', 'content' => $request->message];
+        if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
+            array_unshift($messages, ['role' => 'system', 'content' => $request->context['system']]);
+        }
         $response = Http::withToken($key)->acceptJson()->timeout(45)
             ->post('https://openrouter.ai/api/v1/chat/completions', [
                 'model' => $model,

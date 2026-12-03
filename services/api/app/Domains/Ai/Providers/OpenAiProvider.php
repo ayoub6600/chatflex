@@ -39,13 +39,17 @@ final class OpenAiProvider implements AiProvider
             'role' => $message['role'], 'content' => $message['content'],
         ], $history);
         $input[] = ['role' => 'user', 'content' => $request->message];
+        $payload = [
+            'model' => $model,
+            'input' => $input,
+            'store' => false,
+            'max_output_tokens' => max(1, min(2048, (int) config('chatflex.openai.max_output_tokens', 512))),
+        ];
+        if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
+            $payload['instructions'] = $request->context['system'];
+        }
         $response = Http::withToken($key)->acceptJson()->timeout(45)
-            ->post('https://api.openai.com/v1/responses', [
-                'model' => $model,
-                'input' => $input,
-                'store' => false,
-                'max_output_tokens' => max(1, min(2048, (int) config('chatflex.openai.max_output_tokens', 512))),
-            ]);
+            ->post('https://api.openai.com/v1/responses', $payload);
         if (! $response->successful() || $response->json('status') !== 'completed') {
             throw new RuntimeException('AI provider could not complete the request.');
         }

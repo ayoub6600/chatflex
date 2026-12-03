@@ -6,6 +6,7 @@ use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
+use App\Domains\Teaching\DialectTeacher;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use Illuminate\Database\QueryException;
@@ -64,7 +65,7 @@ class ConversationController extends Controller
             'messages' => $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at'])]]);
     }
 
-    public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime): JsonResponse
+    public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid']]);
@@ -111,13 +112,24 @@ class ConversationController extends Controller
 
         try {
             $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
-            $result = $provider->respond(new AiRequest(message: $data['content'], context: ['messages' => $history]));
+            $lessons = $teacher->relevantLessons($data['content']);
+            $result = $provider->respond(new AiRequest(message: $data['content'], context: [
+                'messages' => $history, 'lessons' => $lessons, 'system' => $teacher->instructions($lessons),
+            ]));
+            $reply = $teacher->interpret($result->text);
             $input = $result->usage['input_tokens'] ?? null;
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $operationId, $provider, $input, $output, $measured) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
-                $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $result->text]);
+                $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
+                if ($reply['escalate']) {
+                    DB::table('ai_escalations')->insert([
+                        'conversation_id' => $conversation->id, 'user_message_id' => $userMessage->id,
+                        'assistant_message_id' => $assistantMessage->id, 'question' => $data['content'],
+                        'reason' => $reply['reason'], 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+                    ]);
+                }
                 $conversation->touch();
                 DB::table('conversation_requests')->where('id', $operationId)->update([
                     'status' => 'completed', 'provider' => $provider->id(), 'user_message_id' => $userMessage->id,

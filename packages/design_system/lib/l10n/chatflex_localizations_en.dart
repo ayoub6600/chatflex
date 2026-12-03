@@ -1006,4 +1006,95 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get voiceDevicePrivacy =>
       'The microphone starts only when tapped. Your device may process speech online. Final text goes to the assistant and is saved in chat. Tap again for the next turn.';
+
+  @override
+  String get teaching => 'Dialect teaching';
+
+  @override
+  String get teachingIntro =>
+      'Teach the assistant Libyan words and answer the questions it did not understand. Every answer becomes a lesson it uses from then on.';
+
+  @override
+  String get pendingQuestions => 'Questions for you';
+
+  @override
+  String get lessonsTab => 'Lessons';
+
+  @override
+  String get noPendingQuestions =>
+      'No questions waiting. The assistant has understood everything so far.';
+
+  @override
+  String get customerAsked => 'The customer wrote';
+
+  @override
+  String assistantReason(String reason) {
+    return 'Why it asked: $reason';
+  }
+
+  @override
+  String get answerForAssistant => 'What it means and how to answer';
+
+  @override
+  String get lessonPhraseLabel => 'Word or phrase';
+
+  @override
+  String get replyToCustomer => 'Also reply to the customer';
+
+  @override
+  String get customerReplyLabel => 'Reply the customer will see';
+
+  @override
+  String get customerReplyNote =>
+      'Sent as the assistant in the same conversation.';
+
+  @override
+  String get saveAnswer => 'Teach and close';
+
+  @override
+  String get dismissQuestion => 'Dismiss';
+
+  @override
+  String get answerSaved =>
+      'Saved. The assistant uses this lesson from now on.';
+
+  @override
+  String get questionClosed =>
+      'This question was already handled in another session.';
+
+  @override
+  String get teachingLoadError =>
+      'Could not load. Check the connection and try again.';
+
+  @override
+  String get teachingSaveError => 'Could not save. Nothing was changed.';
+
+  @override
+  String get teachingFieldRequired => 'Write at least 2 characters.';
+
+  @override
+  String get addLesson => 'Add lesson';
+
+  @override
+  String get editLesson => 'Edit lesson';
+
+  @override
+  String get lessonActive => 'Active';
+
+  @override
+  String get lessonPaused => 'Paused';
+
+  @override
+  String get lessonFromQuestion => 'From a customer question';
+
+  @override
+  String get noLessons =>
+      'No lessons yet. Add the first Libyan word you want the assistant to understand.';
+
+  @override
+  String get saveLesson => 'Save lesson';
+
+  @override
+  String get teachingPrivacyNote =>
+      'Questions show only the customer\'s message, without their name or email.';
 }
