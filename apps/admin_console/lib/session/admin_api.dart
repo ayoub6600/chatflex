@@ -137,6 +137,23 @@ class AdminApi extends ChatFlexApiClient {
     return DialectLesson.fromJson(result.data!['data'] as Map<String, dynamic>);
   }
 
+  Future<List<StyleSample>> styleSamples() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/teaching/samples',
+    );
+    return (result.data!['data'] as List)
+        .map((row) => StyleSample.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<void> setSampleActive(int id, {required bool active}) async {
+    final token = await _csrf();
+    await http.put<void>(
+      '/admin/api/teaching/samples/$id',
+      data: {'active': active, '_token': token},
+    );
+  }
+
   Future<List<BillingPlan>> billingPlans() async {
     final result = await http.get<Map<String, dynamic>>(
       '/admin/api/billing/plans',

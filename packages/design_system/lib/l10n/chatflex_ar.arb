@@ -557,5 +557,15 @@
   "planSaved": "تم حفظ الباقة.",
   "deepseekProvider": "DeepSeek (مدفوع، من الخادم)",
   "deepseekKeyReady": "مفتاح DeepSeek موجود في الخادم",
-  "deepseekKeyMissing": "مفتاح DeepSeek مش موجود في الخادم"
+  "deepseekKeyMissing": "مفتاح DeepSeek مش موجود في الخادم",
+  "styleSamplesTab": "من كلامك",
+  "styleSamplesIntro": "لما تدردش مع المساعد من حساب الأدمن، يحفظ رسايلك كأمثلة على الكلام الليبي ويقلّد الأسلوب مع الكل. كلام الزباين ما يتحفظش. وقّف أي مثال ما تبيهوش. وفي الدردشة تقدر تكتب «تعلم: عبارة = معناها» باش تعلمه كلمة، أو «قاعدة: ...» باش تزيد قاعدة لكل الردود.",
+  "noStyleSamples": "ما فيش أمثلة لتوا. دردش مع المساعد من حساب الأدمن ويتعلم طريقة كلامك.",
+  "lessonFromChat": "اتعلمها من الدردشة",
+  "lessonIsRule": "قاعدة لكل الردود",
+  "moodSad": "حزين",
+  "moodHappy": "فرحان",
+  "moodAngry": "زعلان",
+  "moodWorried": "قلقان",
+  "moodNeutral": "عادي"
 }

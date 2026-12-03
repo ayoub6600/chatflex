@@ -30,8 +30,11 @@ final class AiRuntime
         ];
     }
 
-    /** Must be called inside the same transaction that creates the unique conversation request. */
-    public function admit(int $userId, string $provider): void
+    /**
+     * Must be called inside the same transaction that creates the unique conversation request.
+     * The owner's account skips the per-account trial cap, but still counts toward the platform cap.
+     */
+    public function admit(int $userId, string $provider, bool $skipAccountLimit = false): void
     {
         if (! Schema::hasTable('ai_runtime_settings')) {
             throw new AiAdmissionDenied('ai_configuration_unavailable', 503);
@@ -48,7 +51,11 @@ final class AiRuntime
             return;
         }
         $day = now('UTC')->toDateString();
-        foreach ([['platform', 0, $profile['platform_daily_limit']], ['account', $userId, $profile['account_daily_limit']]] as [$scope, $id, $limit]) {
+        $scopes = [['platform', 0, $profile['platform_daily_limit']]];
+        if (! $skipAccountLimit) {
+            $scopes[] = ['account', $userId, $profile['account_daily_limit']];
+        }
+        foreach ($scopes as [$scope, $id, $limit]) {
             DB::table('ai_daily_attempts')->insertOrIgnore(['day' => $day, 'scope' => $scope, 'scope_id' => $id, 'attempts' => 0]);
             $updated = DB::table('ai_daily_attempts')->where('day', $day)->where('scope', $scope)->where('scope_id', $id)
                 ->where('attempts', '<', $limit)->increment('attempts');

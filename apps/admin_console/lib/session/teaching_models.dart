@@ -50,6 +50,27 @@ class DialectLesson {
   final String source;
 }
 
+class StyleSample {
+  const StyleSample({
+    required this.id,
+    required this.text,
+    required this.mood,
+    required this.active,
+  });
+
+  factory StyleSample.fromJson(Map<String, dynamic> json) => StyleSample(
+    id: json['id'] as int,
+    text: json['text'] as String,
+    mood: json['mood'] as String,
+    active: json['active'] as bool,
+  );
+
+  final int id;
+  final String text;
+  final String mood;
+  final bool active;
+}
+
 class BillingPlan {
   const BillingPlan({
     required this.id,
