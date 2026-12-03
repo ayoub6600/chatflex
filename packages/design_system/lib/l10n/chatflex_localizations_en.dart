@@ -1288,4 +1288,36 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get talkToChatFlex => 'Talk to ChatFlex';
+
+  @override
+  String get styleSamplesTab => 'From your chats';
+
+  @override
+  String get styleSamplesIntro =>
+      'When you chat with the assistant from this admin account, it keeps your messages as examples of how Libyans talk and imitates the style for everyone. Customers\' chats are never kept. Turn off any example you don\'t want used. In chat you can also write «تعلم: phrase = meaning» to teach a phrase, or «قاعدة: ...» to add a rule for every reply.';
+
+  @override
+  String get noStyleSamples =>
+      'No examples yet. Chat with the assistant from your admin account and it will learn your way of speaking.';
+
+  @override
+  String get lessonFromChat => 'Taught in chat';
+
+  @override
+  String get lessonIsRule => 'Rule for every reply';
+
+  @override
+  String get moodSad => 'Sad';
+
+  @override
+  String get moodHappy => 'Happy';
+
+  @override
+  String get moodAngry => 'Upset';
+
+  @override
+  String get moodWorried => 'Worried';
+
+  @override
+  String get moodNeutral => 'Normal';
 }

@@ -1261,4 +1261,36 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get talkToChatFlex => 'احكي مع شات فليكس';
+
+  @override
+  String get styleSamplesTab => 'من كلامك';
+
+  @override
+  String get styleSamplesIntro =>
+      'لما تدردش مع المساعد من حساب الأدمن، يحفظ رسايلك كأمثلة على الكلام الليبي ويقلّد الأسلوب مع الكل. كلام الزباين ما يتحفظش. وقّف أي مثال ما تبيهوش. وفي الدردشة تقدر تكتب «تعلم: عبارة = معناها» باش تعلمه كلمة، أو «قاعدة: ...» باش تزيد قاعدة لكل الردود.';
+
+  @override
+  String get noStyleSamples =>
+      'ما فيش أمثلة لتوا. دردش مع المساعد من حساب الأدمن ويتعلم طريقة كلامك.';
+
+  @override
+  String get lessonFromChat => 'اتعلمها من الدردشة';
+
+  @override
+  String get lessonIsRule => 'قاعدة لكل الردود';
+
+  @override
+  String get moodSad => 'حزين';
+
+  @override
+  String get moodHappy => 'فرحان';
+
+  @override
+  String get moodAngry => 'زعلان';
+
+  @override
+  String get moodWorried => 'قلقان';
+
+  @override
+  String get moodNeutral => 'عادي';
 }

@@ -46,9 +46,16 @@ final class MockAiProvider implements AiProvider
             );
         }
         $lesson = $request->context['lessons'][0]['guidance'] ?? null;
+        $opening = match ($request->context['mood'] ?? 'neutral') {
+            'sad' => 'سلامتك، ربي يصبرك. ',
+            'happy' => 'مبروك، ربي يتمم بخير! ',
+            'angry', 'worried' => 'فاهمك، خلينا نحلوها بهدوء. ',
+            'abusive' => 'خلينا نحكوا باحترام ونقدر نعاونك. ',
+            default => '',
+        };
 
         return new AiResult(
-            text: is_string($lesson) ? 'رد تجريبي محلي يستعمل درس المالك: '.$lesson : 'رد تجريبي محلي: '.$request->message,
+            text: $opening.(is_string($lesson) ? 'رد تجريبي محلي يستعمل درس المالك: '.$lesson : 'رد تجريبي محلي: '.$request->message),
             model: $request->model ?? 'chatflex-balanced',
             usage: ['billable' => false],
         );

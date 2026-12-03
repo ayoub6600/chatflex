@@ -6,8 +6,11 @@ use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
+use App\Domains\Ai\Data\AiResult;
 use App\Domains\Billing\Wallet;
 use App\Domains\Teaching\DialectTeacher;
+use App\Domains\Teaching\EmotionReader;
+use App\Domains\Teaching\OwnerLearning;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use Illuminate\Database\QueryException;
@@ -66,20 +69,28 @@ class ConversationController extends Controller
             'messages' => $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at'])]]);
     }
 
-    public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet): JsonResponse
+    public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
+        OwnerLearning $learning, EmotionReader $emotions): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice']]);
         $data['request_key'] = strtolower($data['request_key']);
         $hash = hash('sha256', $data['content']);
+        $isOwner = (bool) $request->user()->is_admin;
+        $lessonCommand = $isOwner ? $learning->command($data['content']) : null;
         try {
-            $operationId = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet) {
+            $operationId = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand) {
                 $id = DB::table('conversation_requests')->insertGetId([
                     'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
                     'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                 ]);
-                $runtime->admit($request->user()->id, $provider->id());
-                $wallet->reserve($request->user()->id, $id);
+                if ($lessonCommand !== null) {
+                    return $id;
+                }
+                $runtime->admit($request->user()->id, $provider->id(), skipAccountLimit: $isOwner);
+                if (! $isOwner) {
+                    $wallet->reserve($request->user()->id, $id);
+                }
 
                 return $id;
             });
@@ -113,23 +124,39 @@ class ConversationController extends Controller
         }
 
         try {
-            $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
-            $lessons = $teacher->relevantLessons($data['content']);
-            $result = $provider->respond(new AiRequest(message: $data['content'], context: [
-                'messages' => $history, 'lessons' => $lessons, 'system' => $teacher->instructions($lessons).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
-            ]));
+            $mood = $emotions->read($data['content']);
+            if ($lessonCommand !== null) {
+                $result = new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
+            } else {
+                $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
+                $lessons = $teacher->relevantLessons($data['content']);
+                $samples = $learning->samples($data['content'], $mood);
+                $result = $provider->respond(new AiRequest(message: $data['content'], context: [
+                    'messages' => $history, 'lessons' => $lessons, 'mood' => $mood,
+                    'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules()).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
+                ]));
+            }
             $reply = $teacher->interpret($result->text);
             $input = $result->usage['input_tokens'] ?? null;
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured) {
+            $ownerId = $isOwner ? (int) $request->user()->id : null;
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
+                if ($ownerId !== null && $lessonCommand !== null) {
+                    $learning->teach($ownerId, $lessonCommand);
+                } elseif ($ownerId !== null) {
+                    $learning->capture($ownerId, $userMessage->id, $data['content'], $mood);
+                }
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
-                if ($reply['escalate']) {
+                // Rude messages from customers also reach the owner, so their answer becomes the rule for next time.
+                $abusive = $mood === 'abusive' && $ownerId === null;
+                if ($reply['escalate'] || $abusive) {
                     DB::table('ai_escalations')->insert([
                         'conversation_id' => $conversation->id, 'user_message_id' => $userMessage->id,
                         'assistant_message_id' => $assistantMessage->id, 'question' => $data['content'],
-                        'reason' => $reply['reason'], 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+                        'reason' => $reply['escalate'] ? $reply['reason'] : EmotionReader::ABUSIVE_REASON,
+                        'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                     ]);
                 }
                 $conversation->touch();
@@ -149,7 +176,8 @@ class ConversationController extends Controller
             return response()->json(['message' => 'The assistant could not complete this request.', 'status' => 'failed'], 503);
         }
 
-        return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock', 'replayed' => false]], 201);
+        return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
+            'replayed' => false, 'mood' => $mood, 'learned' => $lessonCommand !== null]], 201);
     }
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "

@@ -2367,6 +2367,66 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Talk to ChatFlex'**
   String get talkToChatFlex;
+
+  /// No description provided for @styleSamplesTab.
+  ///
+  /// In en, this message translates to:
+  /// **'From your chats'**
+  String get styleSamplesTab;
+
+  /// No description provided for @styleSamplesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'When you chat with the assistant from this admin account, it keeps your messages as examples of how Libyans talk and imitates the style for everyone. Customers\' chats are never kept. Turn off any example you don\'t want used. In chat you can also write «تعلم: phrase = meaning» to teach a phrase, or «قاعدة: ...» to add a rule for every reply.'**
+  String get styleSamplesIntro;
+
+  /// No description provided for @noStyleSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'No examples yet. Chat with the assistant from your admin account and it will learn your way of speaking.'**
+  String get noStyleSamples;
+
+  /// No description provided for @lessonFromChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Taught in chat'**
+  String get lessonFromChat;
+
+  /// No description provided for @lessonIsRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule for every reply'**
+  String get lessonIsRule;
+
+  /// No description provided for @moodSad.
+  ///
+  /// In en, this message translates to:
+  /// **'Sad'**
+  String get moodSad;
+
+  /// No description provided for @moodHappy.
+  ///
+  /// In en, this message translates to:
+  /// **'Happy'**
+  String get moodHappy;
+
+  /// No description provided for @moodAngry.
+  ///
+  /// In en, this message translates to:
+  /// **'Upset'**
+  String get moodAngry;
+
+  /// No description provided for @moodWorried.
+  ///
+  /// In en, this message translates to:
+  /// **'Worried'**
+  String get moodWorried;
+
+  /// No description provided for @moodNeutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get moodNeutral;
 }
 
 class _ChatFlexLocalizationsDelegate

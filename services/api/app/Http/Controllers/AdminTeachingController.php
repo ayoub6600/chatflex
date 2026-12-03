@@ -144,16 +144,38 @@ class AdminTeachingController extends Controller
         return $this->noStore(['data' => $this->lesson($id)]);
     }
 
+    /** The owner's own chat messages that the assistant imitates. */
+    public function samples(): JsonResponse
+    {
+        return $this->noStore(['data' => DB::table('owner_style_samples')->orderByDesc('id')->limit(200)
+            ->get(['id', 'text', 'mood', 'active', 'created_at'])
+            ->map(fn ($row) => ['id' => (int) $row->id, 'text' => $row->text, 'mood' => $row->mood, 'active' => (bool) $row->active, 'created_at' => $row->created_at])]);
+    }
+
+    public function updateSample(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate(['active' => ['required', 'boolean']]);
+        abort_unless(DB::table('owner_style_samples')->where('id', $id)->exists(), 404);
+        DB::transaction(function () use ($id, $data) {
+            DB::table('owner_style_samples')->where('id', $id)->update(['active' => $data['active'], 'updated_at' => now()]);
+            $this->audit('teaching.sample.updated', ['sample_id' => $id, 'active' => $data['active']]);
+        });
+
+        return $this->noStore(['data' => ['id' => $id, 'active' => (bool) $data['active']]]);
+    }
+
     /** Active lessons as chat examples, ready for a future fine-tuning dataset. */
     public function export(): JsonResponse
     {
         $rows = DB::table('dialect_lessons')->where('active', true)->orderBy('id')->limit(5000)->get(['id', 'phrase', 'guidance']);
         $this->audit('teaching.lessons.exported', ['count' => $rows->count()]);
 
+        $samples = DB::table('owner_style_samples')->where('active', true)->orderBy('id')->limit(5000)->get(['id', 'text', 'mood']);
+
         return $this->noStore(['data' => $rows->map(fn ($row) => ['lesson_id' => (int) $row->id, 'messages' => [
             ['role' => 'user', 'content' => $row->phrase],
             ['role' => 'assistant', 'content' => $row->guidance],
-        ]])]);
+        ]]), 'style_samples' => $samples->map(fn ($row) => ['sample_id' => (int) $row->id, 'text' => $row->text, 'mood' => $row->mood])]);
     }
 
     /** @return array{phrase: string, guidance: string, active?: bool} */
