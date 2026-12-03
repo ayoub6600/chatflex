@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountRecoveryController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
@@ -22,6 +23,7 @@ Route::prefix('v1')->group(function (): void {
     })->middleware('throttle:60,1');
     Route::get('/health', HealthController::class);
     Route::get('/models', ModelCatalogController::class);
+    Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
         Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
         Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
@@ -33,6 +35,8 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
+        Route::get('/billing/wallet', [BillingController::class, 'wallet'])->middleware('throttle:60,1');
+        Route::post('/billing/redeem', [BillingController::class, 'redeem'])->middleware('throttle:5,1,billing-redeem');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/conversations', [ConversationController::class, 'index']);
