@@ -41,6 +41,9 @@ class AuthController extends Controller
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['email' => 'بيانات الدخول غير صحيحة.']);
         }
+        if ($user->suspended_at !== null) {
+            return response()->json(['code' => 'account_suspended', 'message' => 'تم إيقاف هذا الحساب. تواصل مع الدعم.'], 403);
+        }
 
         return $this->tokenResponse($user, $data['device_name']);
     }
