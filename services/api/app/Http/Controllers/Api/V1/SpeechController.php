@@ -163,7 +163,8 @@ class SpeechController extends Controller
     {
         $text = preg_replace('/\[([^\]]+)\]\([^)]+\)/u', '$1', $text) ?? $text;
         $text = preg_replace('/https?:\/\/\S+/u', '', $text) ?? $text;
-        $text = preg_replace('/[*_#`>|~]+/u', '', $text) ?? $text;
+        $text = preg_replace('/^\s*>+/mu', '', $text) ?? $text;
+        $text = preg_replace('/[*_#`|~]+/u', '', $text) ?? $text;
 
         return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
     }
