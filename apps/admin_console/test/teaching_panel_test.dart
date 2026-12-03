@@ -25,6 +25,30 @@ class _TeachingApi extends AdminApi {
   @override
   Future<List<DialectLesson>> lessons() async => List.of(lessonRows);
 
+  final sampleRows = <StyleSample>[
+    const StyleSample(
+      id: 3,
+      text: 'شن الجو يا راجل',
+      mood: 'neutral',
+      active: true,
+    ),
+  ];
+  final toggles = <int, bool>{};
+
+  @override
+  Future<List<StyleSample>> styleSamples() async => List.of(sampleRows);
+
+  @override
+  Future<void> setSampleActive(int id, {required bool active}) async {
+    toggles[id] = active;
+    sampleRows[0] = StyleSample(
+      id: id,
+      text: sampleRows[0].text,
+      mood: 'neutral',
+      active: active,
+    );
+  }
+
   @override
   Future<DialectLesson> answerEscalation(
     int id, {
@@ -90,6 +114,22 @@ Widget _app(_TeachingApi api, String locale) => MaterialApp(
 );
 
 void main() {
+  testWidgets('owner chat examples can be paused', (tester) async {
+    final api = _TeachingApi();
+    await tester.pumpWidget(_app(api, 'ar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('من كلامك'));
+    await tester.pumpAndSettle();
+    expect(find.text('شن الجو يا راجل'), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(api.toggles, {3: false});
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      isFalse,
+    );
+  });
+
   for (final locale in ['ar', 'en']) {
     testWidgets('pending questions fit a narrow $locale screen', (
       tester,

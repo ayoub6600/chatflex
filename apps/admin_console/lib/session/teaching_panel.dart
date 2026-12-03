@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'admin_api.dart';
 
-enum _TeachingView { questions, lessons }
+enum _TeachingView { questions, lessons, samples }
 
 /// Owner console page for teaching the assistant the Libyan dialect and
 /// answering the questions it escalated because it did not understand.
@@ -19,6 +19,7 @@ class _TeachingPanelState extends State<TeachingPanel> {
   _TeachingView _view = _TeachingView.questions;
   EscalationPage? _questions;
   List<DialectLesson>? _lessons;
+  List<StyleSample>? _samples;
   bool _loading = true;
   bool _loadFailed = false;
   bool _busy = false;
@@ -40,11 +41,13 @@ class _TeachingPanelState extends State<TeachingPanel> {
       final results = await Future.wait([
         widget.api.escalations(),
         widget.api.lessons(),
+        widget.api.styleSamples(),
       ]);
       if (!mounted) return;
       setState(() {
         _questions = results[0] as EscalationPage;
         _lessons = results[1] as List<DialectLesson>;
+        _samples = results[2] as List<StyleSample>;
       });
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -143,6 +146,11 @@ class _TeachingPanelState extends State<TeachingPanel> {
               icon: const Icon(Icons.school_outlined),
               label: Text(l10n.lessonsTab),
             ),
+            ButtonSegment(
+              value: _TeachingView.samples,
+              icon: const Icon(Icons.record_voice_over_outlined),
+              label: Text(l10n.styleSamplesTab),
+            ),
           ],
           selected: {_view},
           onSelectionChanged: (value) => setState(() => _view = value.first),
@@ -171,9 +179,11 @@ class _TeachingPanelState extends State<TeachingPanel> {
             ),
           ),
         if (!_loading && !_loadFailed)
-          ...(_view == _TeachingView.questions
-              ? _questionList(context)
-              : _lessonList(context)),
+          ...switch (_view) {
+            _TeachingView.questions => _questionList(context),
+            _TeachingView.lessons => _lessonList(context),
+            _TeachingView.samples => _sampleList(context),
+          },
         Align(
           alignment: AlignmentDirectional.centerStart,
           child: TextButton.icon(
@@ -260,12 +270,13 @@ class _TeachingPanelState extends State<TeachingPanel> {
         Card(
           child: ListTile(
             title: Text(lesson.phrase),
-            subtitle: Text(
-              lesson.source == 'escalation'
-                  ? '${lesson.guidance}\n${l10n.lessonFromQuestion}'
-                  : lesson.guidance,
-            ),
-            isThreeLine: lesson.source == 'escalation',
+            subtitle: Text(switch (lesson.source) {
+              'escalation' => '${lesson.guidance}\n${l10n.lessonFromQuestion}',
+              'owner_chat' => '${lesson.guidance}\n${l10n.lessonFromChat}',
+              'rule' => '${lesson.guidance}\n${l10n.lessonIsRule}',
+              _ => lesson.guidance,
+            }),
+            isThreeLine: lesson.source != 'owner',
             trailing: Chip(
               label: Text(
                 lesson.active ? l10n.lessonActive : l10n.lessonPaused,
@@ -276,6 +287,38 @@ class _TeachingPanelState extends State<TeachingPanel> {
         ),
     ];
   }
+
+  List<Widget> _sampleList(BuildContext context) {
+    final l10n = context.l10n;
+    final samples = _samples ?? const <StyleSample>[];
+    return [
+      Text(l10n.styleSamplesIntro),
+      const SizedBox(height: 12),
+      if (samples.isEmpty) Text(l10n.noStyleSamples),
+      for (final sample in samples)
+        Card(
+          child: SwitchListTile(
+            title: Text(sample.text),
+            subtitle: Text(_moodName(sample.mood)),
+            value: sample.active,
+            onChanged: _busy
+                ? null
+                : (active) => _run(
+                    () => widget.api.setSampleActive(sample.id, active: active),
+                    null,
+                  ),
+          ),
+        ),
+    ];
+  }
+
+  String _moodName(String mood) => switch (mood) {
+    'sad' => context.l10n.moodSad,
+    'happy' => context.l10n.moodHappy,
+    'angry' => context.l10n.moodAngry,
+    'worried' => context.l10n.moodWorried,
+    _ => context.l10n.moodNeutral,
+  };
 }
 
 class _AnswerDraft {
