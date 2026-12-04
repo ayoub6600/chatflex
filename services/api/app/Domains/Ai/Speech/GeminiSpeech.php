@@ -99,17 +99,26 @@ final class GeminiSpeech implements SpeechSynthesizer
         $rate = null;
         foreach ($parts as $part) {
             $data = $part['inlineData'] ?? null;
-            if (! is_array($data) || ! is_string($data['data'] ?? null) || ! is_string($data['mimeType'] ?? null)
-                || ! preg_match('/^audio\/L16;(?:codec=pcm;)?rate=(16000|22050|24000|44100|48000)$/i', $data['mimeType'], $match)) {
+            if (! is_array($data) || ! is_string($data['data'] ?? null) || ! is_string($data['mimeType'] ?? null)) {
                 throw new RuntimeException('Unexpected speech audio format.');
             }
-            $chunkRate = (int) $match[1];
+            $bytes = base64_decode($data['data'], true);
+            if ($bytes === false) {
+                throw new RuntimeException('Invalid speech audio.');
+            }
+            if (preg_match('/^audio\/(?:x-)?wav$/i', $data['mimeType'])) {
+                // Newer TTS models answer with a whole WAV file instead of raw PCM.
+                [$chunkRate, $bytes] = self::pcmFromWav($bytes);
+            } elseif (preg_match('/^audio\/L16;(?:codec=pcm;)?rate=(16000|22050|24000|44100|48000)$/i', $data['mimeType'], $match)) {
+                $chunkRate = (int) $match[1];
+            } else {
+                throw new RuntimeException('Unexpected speech audio format.');
+            }
             if ($rate !== null && $rate !== $chunkRate) {
                 throw new RuntimeException('Inconsistent speech audio format.');
             }
             $rate = $chunkRate;
-            $bytes = base64_decode($data['data'], true);
-            if ($bytes === false || strlen($bytes) % 2 !== 0) {
+            if (strlen($bytes) % 2 !== 0) {
                 throw new RuntimeException('Invalid speech audio.');
             }
             $pcm .= $bytes;
@@ -143,6 +152,46 @@ final class GeminiSpeech implements SpeechSynthesizer
                     'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => self::VOICE]]],
                 ],
             ]);
+    }
+
+    /**
+     * The 16-bit mono PCM samples and sample rate inside a WAV file.
+     *
+     * @return array{0: int, 1: string}
+     */
+    private static function pcmFromWav(string $wav): array
+    {
+        if (strlen($wav) < 44 || substr($wav, 0, 4) !== 'RIFF' || substr($wav, 8, 4) !== 'WAVE') {
+            throw new RuntimeException('Invalid speech audio.');
+        }
+        $rate = null;
+        $offset = 12;
+        while ($offset + 8 <= strlen($wav)) {
+            $id = substr($wav, $offset, 4);
+            $size = unpack('V', substr($wav, $offset + 4, 4))[1];
+            $body = $offset + 8;
+            if ($id === 'fmt ') {
+                if ($size < 16 || $body + 16 > strlen($wav)) {
+                    throw new RuntimeException('Invalid speech audio.');
+                }
+                $format = unpack('vcodec/vchannels/Vrate/Vbytes/valign/vbits', substr($wav, $body, 16));
+                if ($format['codec'] !== 1 || $format['channels'] !== 1 || $format['bits'] !== 16
+                    || ! in_array($format['rate'], [16000, 22050, 24000, 44100, 48000], true)) {
+                    throw new RuntimeException('Unexpected speech audio format.');
+                }
+                $rate = $format['rate'];
+            } elseif ($id === 'data') {
+                if ($rate === null) {
+                    throw new RuntimeException('Invalid speech audio.');
+                }
+
+                // Streamed WAVs may leave the size unset; take what is there.
+                return [$rate, substr($wav, $body, min($size, strlen($wav) - $body))];
+            }
+            $offset = $body + $size + ($size % 2);
+        }
+
+        throw new RuntimeException('Invalid speech audio.');
     }
 
     private function limitedKey(string $model): string

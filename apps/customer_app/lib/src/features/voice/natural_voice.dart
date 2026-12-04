@@ -202,13 +202,11 @@ class NaturalSpeechPlayback implements SpeechPlayback {
   bool _disposed = false;
   List<double> _envelope = const [];
   final _clock = Stopwatch();
-  static bool _contextSet = false;
 
   /// Speech plays from the loudspeaker even when the phone is on silent and
-  /// while the microphone is in use.
+  /// while the microphone is in use. Set again before every reply: when the
+  /// microphone stops listening, iOS can fall back to the small earpiece.
   static Future<void> _audioContext() async {
-    if (_contextSet) return;
-    _contextSet = true;
     try {
       await AudioPlayer.global.setAudioContext(
         AudioContext(
