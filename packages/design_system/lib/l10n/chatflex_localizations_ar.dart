@@ -1584,4 +1584,37 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get askAgain => 'اسأل مرة ثانية';
+
+  @override
+  String get personaChat => 'دردشة';
+
+  @override
+  String get personaTranslator => 'مترجم';
+
+  @override
+  String get personaTeacher => 'معلّم';
+
+  @override
+  String get personaTrader => 'تاجر';
+
+  @override
+  String get personaChatHint => 'صاحبك اللي يفهمك في أي حاجة';
+
+  @override
+  String get personaTranslatorHint => 'يترجم بين الليبي والإنجليزي ويشرح';
+
+  @override
+  String get personaTeacherHint => 'يشرح خطوة بخطوة ويتأكد إنك فهمت';
+
+  @override
+  String get personaTraderHint => 'تسعير بالدينار، إعلانات، وردود على الزباين';
+
+  @override
+  String get personaTitle => 'شن تبي الأخطبوط يكون؟';
+
+  @override
+  String get templatesTitle => 'قوالب جاهزة';
+
+  @override
+  String get personaAndTemplates => 'الأوضاع والقوالب';
 }

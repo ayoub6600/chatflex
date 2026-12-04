@@ -331,6 +331,7 @@ class ChatFlexApiClient {
     String content, {
     required String requestKey,
     bool voice = false,
+    String? persona,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$id/messages',
@@ -338,6 +339,7 @@ class ChatFlexApiClient {
         'content': content,
         'request_key': requestKey,
         if (voice) 'mode': 'voice',
+        'persona': ?persona,
       },
     );
     return (response.data!['data'] as List<dynamic>)

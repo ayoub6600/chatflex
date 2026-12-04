@@ -7,6 +7,7 @@ use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
+use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Billing\Wallet;
@@ -82,7 +83,8 @@ class ConversationController extends Controller
         OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory): JsonResponse
     {
         $conversation = $this->owned($request, $id);
-        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice']]);
+        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
+            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
         $hash = hash('sha256', $data['content']);
         $isOwner = (bool) $request->user()->is_admin;
@@ -151,7 +153,8 @@ class ConversationController extends Controller
                 $samples = $learning->samples($data['content'], $mood);
                 $result = $provider->respond(new AiRequest(message: $data['content'], context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood,
-                    'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules()).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
+                    'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules())
+                        .Personas::instruction($data['persona'] ?? null).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);

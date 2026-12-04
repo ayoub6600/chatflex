@@ -16,6 +16,7 @@ class RatingApi extends FakeChatApi {
     String content, {
     required String requestKey,
     bool voice = false,
+    String? persona,
   }) async {
     final result = await super.sendMessage(
       id,

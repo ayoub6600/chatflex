@@ -27,6 +27,7 @@ import '../usage/wallet_sheet.dart';
 import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
 import 'message_bubble.dart';
+import 'starters.dart';
 
 class _PendingText {
   _PendingText(
@@ -36,8 +37,10 @@ class _PendingText {
     this.conversationKey,
     this.conversationId, {
     this.voice = false,
+    this.persona,
   });
   final String content;
+  final String? persona;
   final bool voice;
   final int position;
   final String messageKey;
@@ -94,6 +97,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _openingVoice = false;
   bool _voiceLimitHit = false;
   _PendingText? _pendingText;
+  ChatPersona _persona = ChatPersona.chat;
   int _generation = 0;
   late final ChatFlexApiClient _api;
 
@@ -448,6 +452,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _newKey(),
         _newKey(),
         _conversationId,
+        persona: _personaName,
       );
       _pendingText = pending;
       await _dispatchText(pending, generation);
@@ -516,6 +521,7 @@ class _ChatScreenState extends State<ChatScreen> {
         pending.content,
         requestKey: pending.messageKey,
         voice: pending.voice,
+        persona: pending.persona,
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
@@ -611,6 +617,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _newKey(),
       _conversationId,
       voice: true,
+      persona: _personaName,
     );
     final generation = _generation;
     setState(() {
@@ -887,6 +894,37 @@ class _ChatScreenState extends State<ChatScreen> {
           reload: _user == null ? null : _api.usage,
           wallet: _user == null ? null : _api.wallet,
           redeem: _user == null ? null : _api.redeemCard,
+        ),
+      ),
+    );
+  }
+
+  String? get _personaName =>
+      _persona == ChatPersona.chat ? null : _persona.apiName;
+
+  void _openPersonas() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .85,
+      ),
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => GlassSheet(
+        child: PersonaSheet(
+          selected: _persona,
+          onPersona: (persona) {
+            setState(() => _persona = persona);
+            Navigator.of(sheetContext).pop();
+          },
+          onTemplate: (text) {
+            Navigator.of(sheetContext).pop();
+            _input.value = TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            );
+          },
         ),
       ),
     );
@@ -1308,39 +1346,55 @@ class _ChatScreenState extends State<ChatScreen> {
                                                   height: 1.6,
                                                 ),
                                               ),
-                                              SizedBox(height: 22),
+                                              SizedBox(height: 18),
+                                              Wrap(
+                                                alignment: WrapAlignment.center,
+                                                spacing: 6,
+                                                runSpacing: 6,
+                                                children: [
+                                                  for (final persona
+                                                      in ChatPersona.values)
+                                                    ChoiceChip(
+                                                      key: ValueKey(
+                                                        'persona-chip-${persona.apiName}',
+                                                      ),
+                                                      avatar: Icon(
+                                                        persona.icon,
+                                                        size: 16,
+                                                      ),
+                                                      label: Text(
+                                                        persona.label(
+                                                          context.l10n,
+                                                        ),
+                                                      ),
+                                                      selected:
+                                                          _persona == persona,
+                                                      selectedColor:
+                                                          ChatFlexColors.orange
+                                                              .withValues(
+                                                                alpha: .22,
+                                                              ),
+                                                      showCheckmark: false,
+                                                      shape: StadiumBorder(),
+                                                      onSelected: (_) =>
+                                                          setState(
+                                                            () => _persona =
+                                                                persona,
+                                                          ),
+                                                    ),
+                                                ],
+                                              ),
+                                              SizedBox(height: 14),
                                               Wrap(
                                                 alignment: WrapAlignment.center,
                                                 spacing: 8,
                                                 runSpacing: 8,
                                                 children: [
-                                                  for (final (icon, text) in [
-                                                    (
-                                                      Icons.wb_sunny_outlined,
-                                                      context
-                                                          .l10n
-                                                          .suggestionPlan,
-                                                    ),
-                                                    (
-                                                      Icons.edit_note_rounded,
-                                                      context
-                                                          .l10n
-                                                          .suggestionWrite,
-                                                    ),
-                                                    (
-                                                      Icons
-                                                          .lightbulb_outline_rounded,
-                                                      context
-                                                          .l10n
-                                                          .suggestionExplain,
-                                                    ),
-                                                    (
-                                                      Icons.storefront_outlined,
-                                                      context
-                                                          .l10n
-                                                          .suggestionIdeas,
-                                                    ),
-                                                  ])
+                                                  for (final (icon, text)
+                                                      in startersFor(
+                                                        _persona,
+                                                        context.l10n,
+                                                      ))
                                                     ActionChip(
                                                       avatar: Icon(
                                                         icon,
@@ -1535,36 +1589,23 @@ class _ChatScreenState extends State<ChatScreen> {
                                                   alignment:
                                                       Alignment.centerLeft,
                                                   child: TextButton.icon(
-                                                    onPressed: () =>
-                                                        showModalBottomSheet<
-                                                          void
-                                                        >(
-                                                          context: context,
-                                                          builder: (context) => SafeArea(
-                                                            child: ListTile(
-                                                              leading: Icon(
-                                                                Icons
-                                                                    .auto_awesome,
-                                                              ),
-                                                              title: Text(
-                                                                context
-                                                                    .l10n
-                                                                    .automaticSelection,
-                                                              ),
-                                                              subtitle: Text(
-                                                                context
-                                                                    .l10n
-                                                                    .modelSelectionPending,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ),
+                                                    key: const ValueKey(
+                                                      'persona-button',
+                                                    ),
+                                                    onPressed: _openPersonas,
                                                     icon: Icon(
-                                                      Icons.auto_awesome,
+                                                      _persona.icon,
                                                       size: 16,
                                                     ),
                                                     label: Text(
-                                                      context.l10n.autoModel,
+                                                      _persona ==
+                                                              ChatPersona.chat
+                                                          ? context
+                                                                .l10n
+                                                                .personaAndTemplates
+                                                          : _persona.label(
+                                                              context.l10n,
+                                                            ),
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,

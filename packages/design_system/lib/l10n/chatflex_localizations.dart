@@ -2943,6 +2943,72 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Ask again'**
   String get askAgain;
+
+  /// No description provided for @personaChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get personaChat;
+
+  /// No description provided for @personaTranslator.
+  ///
+  /// In en, this message translates to:
+  /// **'Translator'**
+  String get personaTranslator;
+
+  /// No description provided for @personaTeacher.
+  ///
+  /// In en, this message translates to:
+  /// **'Teacher'**
+  String get personaTeacher;
+
+  /// No description provided for @personaTrader.
+  ///
+  /// In en, this message translates to:
+  /// **'Trader'**
+  String get personaTrader;
+
+  /// No description provided for @personaChatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your everyday helper'**
+  String get personaChatHint;
+
+  /// No description provided for @personaTranslatorHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Translates between Libyan Arabic and English'**
+  String get personaTranslatorHint;
+
+  /// No description provided for @personaTeacherHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Explains step by step and checks you got it'**
+  String get personaTeacherHint;
+
+  /// No description provided for @personaTraderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing in dinars, ads and customer replies'**
+  String get personaTraderHint;
+
+  /// No description provided for @personaTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a helper'**
+  String get personaTitle;
+
+  /// No description provided for @templatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready templates'**
+  String get templatesTitle;
+
+  /// No description provided for @personaAndTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Modes & templates'**
+  String get personaAndTemplates;
 }
 
 class _ChatFlexLocalizationsDelegate
