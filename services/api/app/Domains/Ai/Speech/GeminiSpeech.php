@@ -2,12 +2,18 @@
 
 namespace App\Domains\Ai\Speech;
 
+use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
  * Gemini speech follows a spoken style prompt, so it can sound happy, sad or calm.
  * Free-tier content may be used by Google to improve its products.
+ *
+ * When the main model hits its free-tier rate limit (429) the lighter TTS model
+ * takes over, and a limited model is skipped for a minute so we don't keep
+ * knocking. If both are limited the app falls back to the phone's own voice.
  */
 final class GeminiSpeech implements SpeechSynthesizer
 {
@@ -15,13 +21,24 @@ final class GeminiSpeech implements SpeechSynthesizer
 
     public const VOICE = 'Fola';
 
-    public const PROFILE = 'gemini-fola-v1';
+    public const FALLBACK_MODEL = 'gemini-3.8-flash-lite-tts';
+
+    public const PROFILE = 'gemini-fola-v2';
+
+    public const LIMITED_SECONDS = 60;
 
     public const MAX_CHARACTERS = 1600;
 
     public const MAX_AUDIO_BYTES = 4194304;
 
     public const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/'.self::MODEL.':generateContent';
+
+    public const FALLBACK_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/'.self::FALLBACK_MODEL.':generateContent';
+
+    /** Who is speaking: a real Libyan on the phone, not a newsreader. */
+    private const PERSONA = 'You are a young Libyan from Tripoli talking to a friend on the phone. '
+        .'Use a natural Libyan (Tripolitanian) Arabic accent and rhythm, never formal Modern Standard Arabic or a newsreader voice. '
+        .'Sound like a real person: relaxed pace, natural pauses and breaths, light emphasis on the important words.';
 
     private const STYLES = [
         'warm' => 'Speak warmly and naturally, like a friendly Libyan person chatting',
@@ -57,20 +74,20 @@ final class GeminiSpeech implements SpeechSynthesizer
         if (! $this->available()) {
             throw new RuntimeException('Speech generation is unavailable.');
         }
-        $response = Http::withHeaders(['x-goog-api-key' => config('chatflex.speech.gemini.key')])
-            ->acceptJson()->connectTimeout(5)->timeout(45)->withOptions(['allow_redirects' => false,
-                'on_headers' => function ($response): void {
-                    if ((int) $response->getHeaderLine('Content-Length') > 6500000) {
-                        throw new RuntimeException('Speech response exceeded the limit.');
-                    }
-                },
-            ])->post(self::ENDPOINT, [
-                'contents' => [['role' => 'user', 'parts' => [['text' => (self::STYLES[$tone] ?? self::STYLES['warm']).", in Libyan Arabic dialect:\n## Transcript:\n".$text]]]],
-                'generationConfig' => ['temperature' => 1, 'maxOutputTokens' => 2048,
-                    'responseModalities' => ['AUDIO'],
-                    'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => self::VOICE]]],
-                ],
-            ]);
+        $response = null;
+        foreach ([self::MODEL => self::ENDPOINT, self::FALLBACK_MODEL => self::FALLBACK_ENDPOINT] as $model => $endpoint) {
+            if (Cache::has($this->limitedKey($model))) {
+                continue;
+            }
+            $response = $this->request($endpoint, $text, $tone);
+            if ($response->status() !== 429) {
+                break;
+            }
+            Cache::put($this->limitedKey($model), true, self::LIMITED_SECONDS);
+        }
+        if ($response === null) {
+            throw new RuntimeException('Speech generation is rate limited.', 429);
+        }
         if (! $response->successful() || strlen($response->body()) > 6500000) {
             throw new RuntimeException('Speech generation failed.', $response->status());
         }
@@ -107,5 +124,29 @@ final class GeminiSpeech implements SpeechSynthesizer
 
         return 'RIFF'.pack('V', 36 + $length).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, $rate, $rate * 2, 2, 16)
             .'data'.pack('V', $length).$pcm;
+    }
+
+    private function request(string $endpoint, string $text, string $tone): Response
+    {
+        return Http::withHeaders(['x-goog-api-key' => config('chatflex.speech.gemini.key')])
+            ->acceptJson()->connectTimeout(5)->timeout(45)->withOptions(['allow_redirects' => false,
+                'on_headers' => function ($response): void {
+                    if ((int) $response->getHeaderLine('Content-Length') > 6500000) {
+                        throw new RuntimeException('Speech response exceeded the limit.');
+                    }
+                },
+            ])->post($endpoint, [
+                'contents' => [['role' => 'user', 'parts' => [['text' => self::PERSONA.' '
+                    .(self::STYLES[$tone] ?? self::STYLES['warm']).", in Libyan Arabic dialect:\n## Transcript:\n".$text]]]],
+                'generationConfig' => ['temperature' => 1, 'maxOutputTokens' => 2048,
+                    'responseModalities' => ['AUDIO'],
+                    'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => self::VOICE]]],
+                ],
+            ]);
+    }
+
+    private function limitedKey(string $model): string
+    {
+        return 'gemini-tts-limited:'.$model;
     }
 }

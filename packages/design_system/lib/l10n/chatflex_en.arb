@@ -608,7 +608,9 @@
   "voiceLimitReached": "Your voice time is used up. Subscribe or renew your plan to keep talking.",
   "voiceSeePlans": "See plans",
   "voiceReducedNotice": "Your plan's ChatFlex voice minutes are used up, so you're hearing your phone's voice for now. Tap to renew.",
-  "@voiceReducedNotice": {"description": "Banner on the voice call when the plan's premium voice minutes are used up and the phone's own voice is used."},
+  "@voiceReducedNotice": {
+    "description": "Banner on the voice call when the plan's premium voice minutes are used up and the phone's own voice is used."
+  },
   "subscribeTitle": "You've used today's free messages",
   "subscribeBody": "Subscribe to a plan to keep chatting now, or come back tomorrow for your free messages.",
   "subscribeHowTo": "Buy a recharge card for the plan you want, then enter its number below.",
@@ -699,5 +701,9 @@
   "changeMargin": "Margin",
   "marginLabel": "Dinars added on top of the market rate",
   "marginInvalid": "Enter a margin between 0 and 5 dinars.",
-  "saveMargin": "Save margin"
+  "saveMargin": "Save margin",
+  "wallet": "Wallet",
+  "walletTitle": "Your wallet",
+  "walletIntro": "Top up with a card from any shop and your plan starts right away.",
+  "seePlans": "See plans and prices"
 }

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domains\Ai\Speech\ChatterboxSpeech;
+use App\Domains\Ai\Speech\GeminiSpeech;
 use App\Domains\Billing\Wallet;
 use App\Models\Conversation;
 use App\Models\User;
@@ -136,5 +137,60 @@ class VoiceServersTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($owner->createToken('t')->plainTextToken)->getJson('/api/v1/voice/config')
             ->assertOk()->assertJsonPath('data.available', true)->assertJsonPath('data.tier', 'premium');
+    }
+
+    public function test_gemini_for_everyone_and_the_gpu_voice_for_plan_minutes(): void
+    {
+        config([
+            'chatflex.speech.provider' => 'gemini',
+            'chatflex.speech.premium_provider' => 'chatterbox',
+            'chatflex.speech.gemini.free_project_confirmed' => true,
+            'chatflex.speech.gemini.key' => 'server-speech-secret',
+        ]);
+        $pcm = ['candidates' => [['content' => ['parts' => [['inlineData' => ['mimeType' => 'audio/L16;codec=pcm;rate=24000', 'data' => base64_encode(str_repeat("\0\0", 2400))]]]]]]];
+        Http::fake([GeminiSpeech::ENDPOINT => Http::response($pcm), self::GPU.'/*' => Http::response($this->wav())]);
+        $paying = User::factory()->create();
+        $planId = DB::table('plans')->insertGetId(['code' => 'm', 'name_ar' => 'شهري', 'name_en' => 'Monthly', 'price_minor' => 1000,
+            'currency' => 'LYD', 'period_days' => 30, 'message_units' => 100, 'voice_minutes' => 10, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::transaction(fn () => app(Wallet::class)->grant($paying->id, DB::table('plans')->find($planId), 'manual', 'test', null));
+
+        $this->assertSame([self::GPU], $this->speak($paying));
+        $free = User::factory()->create();
+        $this->assertSame([self::GPU, GeminiSpeech::ENDPOINT], $this->speak($free));
+        $this->app['auth']->forgetGuards();
+        $this->withToken($free->createToken('t')->plainTextToken)->getJson('/api/v1/voice/config')
+            ->assertJsonPath('data.available', true)->assertJsonPath('data.provider', 'gemini');
+    }
+
+    public function test_gemini_moves_to_the_lighter_model_when_the_free_limit_is_hit(): void
+    {
+        config(['chatflex.speech.gemini.free_project_confirmed' => true, 'chatflex.speech.gemini.key' => 'server-speech-secret']);
+        $pcm = ['candidates' => [['content' => ['parts' => [['inlineData' => ['mimeType' => 'audio/L16;codec=pcm;rate=24000', 'data' => base64_encode(str_repeat("\0\0", 2400))]]]]]]];
+        Http::fake([
+            GeminiSpeech::ENDPOINT => Http::response(['error' => ['code' => 429]], 429),
+            GeminiSpeech::FALLBACK_ENDPOINT => Http::response($pcm),
+        ]);
+        $speech = app(GeminiSpeech::class);
+        $this->assertStringStartsWith('RIFF', $speech->render('أهلا'));
+        $this->assertStringStartsWith('RIFF', $speech->render('أهلا'));
+        // The limited model is skipped for a minute instead of asked every time.
+        $this->assertSame(1, Http::recorded()->filter(fn ($pair) => $pair[0]->url() === GeminiSpeech::ENDPOINT)->count());
+        $this->assertSame(2, Http::recorded()->filter(fn ($pair) => $pair[0]->url() === GeminiSpeech::FALLBACK_ENDPOINT)->count());
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request['contents'][0]['parts'][0]['text'], 'Libyan'));
+    }
+
+    public function test_when_both_gemini_models_are_limited_the_reply_fails_without_more_calls(): void
+    {
+        config(['chatflex.speech.gemini.free_project_confirmed' => true, 'chatflex.speech.gemini.key' => 'server-speech-secret']);
+        Http::fake(['*' => Http::response(['error' => ['code' => 429]], 429)]);
+        $speech = app(GeminiSpeech::class);
+        foreach (range(1, 2) as $ignored) {
+            try {
+                $speech->render('أهلا');
+                $this->fail('Expected the voice to fail.');
+            } catch (\RuntimeException) {
+            }
+        }
+        Http::assertSentCount(2);
     }
 }

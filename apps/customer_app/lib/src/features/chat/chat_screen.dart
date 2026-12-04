@@ -18,6 +18,7 @@ import '../voice/natural_voice.dart';
 import '../settings/theme_settings.dart';
 import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
+import '../usage/wallet_sheet.dart';
 import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
 
@@ -719,6 +720,29 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
+  void _wallet() {
+    if (_user == null || !mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .85,
+      ),
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => GlassSheet(
+        child: WalletSheet(
+          wallet: _api.wallet,
+          redeem: _api.redeemCard,
+          onPlans: () {
+            Navigator.pop(sheetContext);
+            _subscribe();
+          },
+        ),
+      ),
+    );
+  }
+
   void _subscribe() {
     if (_user == null || !mounted) return;
     showModalBottomSheet<void>(
@@ -975,6 +999,21 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
         actions: [
           const LanguageMenu(),
+          if (_user != null)
+            if (compact)
+              IconButton(
+                key: const ValueKey('wallet-button'),
+                tooltip: context.l10n.wallet,
+                onPressed: _wallet,
+                icon: const Icon(Icons.account_balance_wallet_rounded),
+              )
+            else
+              TextButton.icon(
+                key: const ValueKey('wallet-button'),
+                onPressed: _wallet,
+                icon: Icon(Icons.account_balance_wallet_rounded, size: 18),
+                label: Text(context.l10n.wallet),
+              ),
           if (compact)
             IconButton(
               tooltip: context.l10n.usage,
@@ -1153,6 +1192,9 @@ class _ChatScreenState extends State<ChatScreen> {
                                         ),
                                       )
                                     : ListView.builder(
+                                        keyboardDismissBehavior:
+                                            ScrollViewKeyboardDismissBehavior
+                                                .onDrag,
                                         // Messages slide under the glass bar.
                                         padding: EdgeInsets.fromLTRB(
                                           20,

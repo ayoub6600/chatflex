@@ -607,7 +607,9 @@
   "voiceLimitTitle": "خلص وقتك المجاني",
   "voiceLimitReached": "خلص وقتك للمحادثة الصوتية. اشترك أو جدّد باقتك باش تكمل تتكلم معاي.",
   "voiceSeePlans": "شوف الباقات",
-  "@voiceReducedNotice": {"description": "Banner on the voice call when the plan's premium voice minutes are used up and the phone's own voice is used."},
+  "@voiceReducedNotice": {
+    "description": "Banner on the voice call when the plan's premium voice minutes are used up and the phone's own voice is used."
+  },
   "voiceReducedNotice": "خلصت دقايق صوت شات فليكس في باقتك، فتو تسمعني بصوت التلفون. اضغط هني باش تجدّد.",
   "subscribeTitle": "خلصت رسائلك المجانية لليوم",
   "subscribeBody": "اشترك في باقة باش تكمل الكلام توا، ولا ارجع بكرة للرسائل المجانية.",
@@ -699,5 +701,9 @@
   "changeMargin": "الهامش",
   "marginLabel": "كم دينار تزيد على سعر السوق",
   "marginInvalid": "اكتب هامش بين ٠ و٥ دينار.",
-  "saveMargin": "احفظ الهامش"
+  "saveMargin": "احفظ الهامش",
+  "wallet": "المحفظة",
+  "walletTitle": "محفظتك",
+  "walletIntro": "اشحن بكرت من أي محل، وباقتك تتفعّل على طول.",
+  "seePlans": "شوف الباقات والأسعار"
 }

@@ -2685,6 +2685,30 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Save margin'**
   String get saveMargin;
+
+  /// No description provided for @wallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet'**
+  String get wallet;
+
+  /// No description provided for @walletTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your wallet'**
+  String get walletTitle;
+
+  /// No description provided for @walletIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Top up with a card from any shop and your plan starts right away.'**
+  String get walletIntro;
+
+  /// No description provided for @seePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans and prices'**
+  String get seePlans;
 }
 
 class _ChatFlexLocalizationsDelegate
