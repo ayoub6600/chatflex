@@ -66,3 +66,43 @@ def test_long_text_is_split_at_sentence_ends():
     assert " ".join(pieces).replace("  ", " ") == " ".join(text.split())
     assert chunks("  ") == []
     assert chunks("أهلا. كيف حالك؟") == ["أهلا. كيف حالك؟"]
+
+
+def test_refuses_new_work_when_the_servers_other_apps_are_busy(tmp_path, monkeypatch):
+    host = {"busy": 0, "total": 0}
+    guard = voice_service.LoadGuard(0.5, 4, interval=0, host=lambda: (host["busy"], host["total"]), own=lambda: 0.0, ticks=100)
+    guard.sample(now=0)
+    engine = FakeEngine()
+    (tmp_path / "female.wav").write_bytes(b"RIFF")
+    monkeypatch.setattr(voice_service, "VOICE_DIR", tmp_path)
+    api = TestClient(create_app(lambda: engine, token=TOKEN, guard=guard))
+    auth = {"Authorization": f"Bearer {TOKEN}"}
+
+    host.update(busy=80, total=100)  # other apps use 80% of the CPU
+    response = api.post("/synthesize", json={"text": "أهلا"}, headers=auth)
+    assert response.status_code == 503 and response.json()["detail"] == "busy"
+    assert response.headers["retry-after"] == "5"
+    assert api.get("/health").json()["busy"] is True
+    assert engine.calls == []
+
+    host.update(busy=100, total=200)  # 20% since the last sample
+    assert api.post("/synthesize", json={"text": "أهلا"}, headers=auth).status_code == 200
+
+
+def test_own_cpu_time_is_not_counted_against_the_server():
+    host = {"busy": 0, "total": 0}
+    own = {"seconds": 0.0}
+    guard = voice_service.LoadGuard(0.5, 4, interval=0, host=lambda: (host["busy"], host["total"]), own=lambda: own["seconds"], ticks=100)
+    guard.sample(now=0)
+    host.update(busy=90, total=100)
+    own["seconds"] = 0.8  # 80 of the 90 busy ticks were the voice itself
+    assert round(guard.sample(now=1), 2) == 0.10
+    assert guard.busy() is False
+
+
+def test_too_many_waiting_replies_are_refused():
+    guard = voice_service.LoadGuard(0, 2)
+    assert guard.enter() and guard.enter()
+    assert guard.enter() is False
+    guard.leave()
+    assert guard.enter() is True

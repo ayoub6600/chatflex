@@ -17,7 +17,10 @@ return [
         ],
         // ChatFlex's own open-source voice (services/voice). The token is shared only with that service.
         'chatterbox' => [
+            // The GPU (Modal) for paying accounts within their voice minutes.
             'url' => env('CHATFLEX_VOICE_URL'),
+            // The free CPU servers, comma-separated, for everyone else.
+            'standard_urls' => env('CHATFLEX_VOICE_STANDARD_URLS', ''),
             'token' => env('CHATFLEX_VOICE_TOKEN'),
             'voice' => env('CHATFLEX_VOICE_SPEAKER', 'female'),
             'timeout' => (int) env('CHATFLEX_VOICE_TIMEOUT', 90),

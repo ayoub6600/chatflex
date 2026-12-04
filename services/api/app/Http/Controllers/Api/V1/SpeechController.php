@@ -27,12 +27,13 @@ class SpeechController extends Controller
 
     public function configuration(Request $request, SpeechFactory $factory, VoiceAllowance $allowance): JsonResponse
     {
-        $speech = $this->speech($factory);
+        $speech = $this->speech($factory, $allowance->tier($request->user()));
 
         return response()->json(['data' => [
             'available' => $speech !== null,
             'provider' => $speech === null ? null : (string) config('chatflex.speech.provider'),
             'voice' => $speech?->voice(),
+            'tier' => $speech === null ? null : $allowance->tier($request->user()),
             'consent_version' => 1, 'max_characters' => self::MAX_CHARACTERS,
             'greeting' => $this->greetingText(),
             'account_daily_limit' => (int) config('chatflex.speech.account_daily_limit'),
@@ -71,7 +72,7 @@ class SpeechController extends Controller
         ]);
     }
 
-    public function render(Request $request, int $conversation, int $message, SpeechFactory $factory, Pronouncer $pronouncer): Response
+    public function render(Request $request, int $conversation, int $message, SpeechFactory $factory, Pronouncer $pronouncer, VoiceAllowance $allowance): Response
     {
         $owned = Conversation::where('user_id', $request->user()->id)->findOrFail($conversation);
         $reply = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
@@ -79,7 +80,7 @@ class SpeechController extends Controller
             throw ValidationException::withMessages(['speech' => 'Unexpected speech field.']);
         }
         $request->validate(['consent_version' => ['required', 'integer', 'in:1']]);
-        $speech = $this->speech($factory);
+        $speech = $this->speech($factory, $allowance->tier($request->user()));
         if ($speech === null) {
             return $this->error('speech_unavailable', 503);
         }
@@ -177,9 +178,9 @@ class SpeechController extends Controller
         return mb_substr(trim((string) config('chatflex.speech.greeting')), 0, 300);
     }
 
-    private function speech(SpeechFactory $factory): ?SpeechSynthesizer
+    private function speech(SpeechFactory $factory, string $tier = 'standard'): ?SpeechSynthesizer
     {
-        return Schema::hasTable('speech_renders') && Schema::hasTable('speech_budget_lock') ? $factory->make() : null;
+        return Schema::hasTable('speech_renders') && Schema::hasTable('speech_budget_lock') ? $factory->make($tier) : null;
     }
 
     private function error(string $code, int $status): JsonResponse

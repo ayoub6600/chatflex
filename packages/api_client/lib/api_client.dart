@@ -298,12 +298,18 @@ class ChatFlexApiClient {
     final secondsLeft = allowance is Map && allowance['seconds_left'] is int
         ? allowance['seconds_left'] as int
         : null;
+    // Older servers do not send `blocked`: then no time left means blocked.
+    final blocked = allowance is Map && allowance['blocked'] is bool
+        ? allowance['blocked'] as bool
+        : limited && secondsLeft == 0;
+    final reduced = allowance is Map && allowance['reduced'] == true;
     if (data['available'] != true || data['consent_version'] != 1) {
       return NaturalVoiceConfig(
         available: false,
         greeting: greeting is String ? greeting : null,
         voiceLimited: limited,
         voiceSecondsLeft: secondsLeft,
+        voiceBlocked: blocked,
       );
     }
     return NaturalVoiceConfig(
@@ -312,6 +318,8 @@ class ChatFlexApiClient {
       voice: data['voice'] is String ? data['voice'] as String : null,
       voiceLimited: limited,
       voiceSecondsLeft: secondsLeft,
+      voiceBlocked: blocked,
+      voiceReduced: reduced,
     );
   }
 
@@ -416,6 +424,8 @@ class NaturalVoiceConfig {
     this.voice,
     this.voiceLimited = false,
     this.voiceSecondsLeft,
+    this.voiceBlocked = false,
+    this.voiceReduced = false,
   });
   final bool available;
   final String? greeting;
@@ -427,7 +437,13 @@ class NaturalVoiceConfig {
   /// Seconds of voice conversation left today, or null when unlimited.
   final int? voiceSecondsLeft;
 
-  bool get voiceTimeUsedUp => voiceLimited && voiceSecondsLeft == 0;
+  /// No free minutes left and no plan: the voice conversation is closed.
+  final bool voiceBlocked;
+
+  /// The plan's voice minutes ran out: still talking, on the standard voice.
+  final bool voiceReduced;
+
+  bool get voiceTimeUsedUp => voiceBlocked;
 }
 
 /// Why the server refused a Google or Apple sign-in, such as

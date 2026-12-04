@@ -110,7 +110,8 @@ void main() {
                 .copyWith(textScaler: TextScaler.linear(1.6)),
             child: child!,
           ),
-          home: VoiceCallScreen(session: session),
+          // With the "standard voice" notice too, the tallest layout.
+          home: VoiceCallScreen(session: session, reducedVoice: true),
         ),
       );
       await tester.pump();
@@ -122,6 +123,10 @@ void main() {
         findsOneWidget,
       );
       expect(device.initializations, greaterThanOrEqualTo(1));
+      expect(
+        find.byKey(const ValueKey('voice-reduced-notice')),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump();

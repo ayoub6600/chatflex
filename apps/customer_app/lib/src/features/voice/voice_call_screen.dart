@@ -9,8 +9,16 @@ import 'voice_session.dart';
 
 /// Full-screen, hands-free voice conversation with the ChatFlex octopus.
 class VoiceCallScreen extends StatefulWidget {
-  const VoiceCallScreen({super.key, required this.session});
+  const VoiceCallScreen({
+    super.key,
+    required this.session,
+    this.reducedVoice = false,
+  });
   final VoiceSession session;
+
+  /// The plan's voice minutes are used up, so replies use the standard
+  /// (slower) voice until the plan is renewed.
+  final bool reducedVoice;
 
   /// The screen pops with this result when the person taps "See plans".
   static const subscribe = 'subscribe';
@@ -182,37 +190,88 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                 ),
               ),
               Expanded(
-                child: Semantics(
-                  button: true,
-                  label: l10n.octopusSemantics(status),
-                  onTap: session.tap,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: session.tap,
-                    child: Center(
-                      child: AnimatedBuilder(
-                        animation: _pulse,
-                        builder: (context, child) => CustomPaint(
-                          painter: _AuraPainter(
-                            progress: _pulse.value,
-                            glow: glow,
-                            rings: listening,
-                            level: session.level,
-                          ),
-                          child: child,
-                        ),
-                        child: Padding(
-                          padding: EdgeInsets.all(character * .18),
-                          child: OctopusCharacter(
-                            mood: _mood,
-                            level: session.level,
-                            mouth: () => session.device.mouth,
-                            size: character,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Semantics(
+                        button: true,
+                        label: l10n.octopusSemantics(status),
+                        onTap: session.tap,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: session.tap,
+                          child: Center(
+                            child: AnimatedBuilder(
+                              animation: _pulse,
+                              builder: (context, child) => CustomPaint(
+                                painter: _AuraPainter(
+                                  progress: _pulse.value,
+                                  glow: glow,
+                                  rings: listening,
+                                  level: session.level,
+                                ),
+                                child: child,
+                              ),
+                              child: Padding(
+                                padding: EdgeInsets.all(character * .18),
+                                child: OctopusCharacter(
+                                  mood: _mood,
+                                  level: session.level,
+                                  mouth: () => session.device.mouth,
+                                  size: character,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                    if (widget.reducedVoice)
+                      Positioned(
+                        top: 8,
+                        left: 24,
+                        right: 24,
+                        child: Material(
+                          key: const ValueKey('voice-reduced-notice'),
+                          color: ChatFlexColors.amber.withValues(alpha: .14),
+                          borderRadius: BorderRadius.circular(14),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () {
+                              unawaited(session.close());
+                              Navigator.of(context)
+                                  .maybePop(VoiceCallScreen.subscribe);
+                            },
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.speed_rounded,
+                                    color: ChatFlexColors.amber,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.voiceReducedNotice,
+                                      style: const TextStyle(
+                                        color: ivory,
+                                        fontSize: 12.5,
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               Padding(

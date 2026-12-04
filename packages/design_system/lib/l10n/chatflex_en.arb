@@ -607,6 +607,8 @@
   "voiceLimitTitle": "Free voice time is up",
   "voiceLimitReached": "Your voice time is used up. Subscribe or renew your plan to keep talking.",
   "voiceSeePlans": "See plans",
+  "voiceReducedNotice": "Your plan's premium voice minutes are used up, so you're hearing the standard voice and replies may be a little slower. Tap to renew.",
+  "@voiceReducedNotice": {"description": "Banner on the voice call when the plan's premium voice minutes are used up and the slower standard voice is used."},
   "subscribeTitle": "You've used today's free messages",
   "subscribeBody": "Subscribe to a plan to keep chatting now, or come back tomorrow for your free messages.",
   "subscribeHowTo": "Buy a recharge card for the plan you want, then enter its number below.",

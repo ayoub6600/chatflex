@@ -10,7 +10,9 @@ RUN pip install --no-cache-dir --extra-index-url https://download.pytorch.org/wh
     && pip install --no-cache-dir -r requirements.txt
 COPY voice_service.py .
 COPY voices voices
-ENV VOICE_PRELOAD=1 HF_HOME=/cache
+# On a shared server, step aside when the other apps need more than half the
+# CPU, and keep at most 3 replies waiting; the API then tries another server.
+ENV VOICE_PRELOAD=1 HF_HOME=/cache VOICE_MAX_OTHERS_SHARE=0.5 VOICE_MAX_WAITING=3
 VOLUME /cache
 EXPOSE 8077
 CMD ["uvicorn", "voice_service:app", "--host", "0.0.0.0", "--port", "8077"]
