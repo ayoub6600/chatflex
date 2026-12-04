@@ -33,6 +33,8 @@ flutter:
     - family: ChatFlexArabic
       fonts:
         - asset: assets/fonts/NotoSansArabic.ttf
+  assets:
+    - assets/brand_octopus.png
 
   # To add assets to your package, add an assets section, like this:
   # assets:

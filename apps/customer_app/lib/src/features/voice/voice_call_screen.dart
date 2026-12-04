@@ -99,8 +99,10 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
     _ => null,
   };
 
-  Future<void> _close() async {
-    await widget.session.close();
+  /// Leaves at once; the microphone and voice are released in the background
+  /// (some engines take a moment to stop).
+  void _close() {
+    unawaited(widget.session.close());
     if (mounted) Navigator.of(context).maybePop();
   }
 

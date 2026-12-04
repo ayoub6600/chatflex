@@ -313,7 +313,7 @@ void main() {
     session.dispose();
   });
 
-  test('it greets first, then asks for the microphone and listens', () async {
+  test('it asks for the microphone, greets, then listens', () async {
     final device = FakeVoiceDevice()..greetingPlayback = Completer<void>();
     final session = VoiceSession(
       device: device,
@@ -325,13 +325,11 @@ void main() {
     await flush();
     expect(session.phase, VoicePhase.greeting);
     expect(device.greetings, ['أهلا! أنا شات فليكس']);
-    expect(
-      device.initializations,
-      0,
-    ); // No permission prompt over the greeting.
+    // Permission was asked before the greeting, so no prompt covers it.
+    expect(device.initializations, 1);
     device.greetingPlayback!.complete();
     await begin;
-    expect(device.initializations, 1);
+    expect(device.initializations, 2);
     expect(session.phase, VoicePhase.listening);
     await session.begin('ar');
     expect(device.greetings, hasLength(1));
