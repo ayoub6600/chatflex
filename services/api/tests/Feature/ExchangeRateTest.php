@@ -53,6 +53,24 @@ class ExchangeRateTest extends TestCase
         $this->assertSame(0, DB::table('exchange_rates')->count());
     }
 
+    public function test_the_rate_migration_can_run_again_and_seeds_without_later_columns(): void
+    {
+        app(DefaultPlans::class)->install();
+        $migration = require database_path('migrations/2026_12_04_150000_create_exchange_rates_and_dollar_plan_prices.php');
+        $env = $this->app['env'];
+        $this->app['env'] = 'production';
+        try {
+            // Production stopped half-way through this migration once: running it again must work.
+            $migration->up();
+            $migration->up();
+        } finally {
+            $this->app['env'] = $env;
+        }
+        $this->assertSame(1, DB::table('exchange_rates')->count());
+        $this->assertSame(11000, (int) DB::table('exchange_rates')->value('rate_milli'));
+        $this->assertSame([5500, 16500, 33000, 66000], $this->prices());
+    }
+
     public function test_parse_and_rounding(): void
     {
         $this->assertSame(11250, ExchangeRate::parse('11,25'));
