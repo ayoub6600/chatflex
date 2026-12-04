@@ -1,0 +1,221 @@
+import 'package:dio/dio.dart';
+
+import '../session/admin_api.dart';
+
+typedef Json = Map<String, dynamic>;
+
+/// One page of a server list, with any extra top-level fields (totals, summaries).
+class PageResult {
+  const PageResult({
+    required this.items,
+    this.page = 1,
+    this.lastPage = 1,
+    this.total = 0,
+    this.extra = const {},
+  });
+
+  factory PageResult.fromJson(Json json) {
+    final meta = (json['meta'] as Map?)?.cast<String, dynamic>() ?? const {};
+    return PageResult(
+      items: (json['data'] as List)
+          .cast<Map>()
+          .map((e) => e.cast<String, dynamic>())
+          .toList(),
+      page: (meta['page'] as num?)?.toInt() ?? 1,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? 1,
+      total: (meta['total'] as num?)?.toInt() ?? 0,
+      extra: {
+        for (final entry in json.entries)
+          if (entry.key != 'data' && entry.key != 'meta')
+            entry.key: entry.value,
+      },
+    );
+  }
+
+  final List<Json> items;
+  final int page;
+  final int lastPage;
+  final int total;
+  final Json extra;
+}
+
+/// A console action the server refused, with its machine code or first validation message.
+class ConsoleFailure implements Exception {
+  const ConsoleFailure({this.code, this.message, this.status});
+  final String? code;
+  final String? message;
+  final int? status;
+
+  static ConsoleFailure from(Object error) {
+    if (error is ConsoleFailure) return error;
+    if (error is DioException) {
+      final data = error.response?.data;
+      String? message;
+      String? code;
+      if (data is Map) {
+        code = data['code'] as String?;
+        final errors = data['errors'];
+        if (errors is Map && errors.isNotEmpty) {
+          final first = errors.values.first;
+          message = first is List && first.isNotEmpty
+              ? '${first.first}'
+              : '$first';
+        } else if (data['message'] is String) {
+          message = data['message'] as String;
+        }
+      }
+      return ConsoleFailure(
+        code: code,
+        message: message,
+        status: error.response?.statusCode,
+      );
+    }
+    return const ConsoleFailure();
+  }
+}
+
+/// Owner console endpoints under /admin/api/console, sharing the admin cookie session.
+class ConsoleApi {
+  ConsoleApi(this.admin);
+  final AdminApi admin;
+  Dio get _http => admin.http;
+
+  static const _base = '/admin/api/console';
+
+  Future<String> _csrf() async {
+    final csrf = await _http.get<Map<String, dynamic>>('/admin/auth/csrf');
+    return csrf.data!['csrf_token'] as String;
+  }
+
+  Future<Json> _get(String path, [Map<String, dynamic>? query]) async {
+    try {
+      final result = await _http.get<Map<String, dynamic>>(
+        '$_base$path',
+        queryParameters: {
+          for (final entry in (query ?? const {}).entries)
+            if (entry.value != null && '${entry.value}'.isNotEmpty)
+              entry.key: entry.value,
+        },
+      );
+      return result.data!;
+    } catch (error) {
+      throw ConsoleFailure.from(error);
+    }
+  }
+
+  Future<Json> _send(String method, String path, [Json data = const {}]) async {
+    try {
+      final result = await _http.request<Map<String, dynamic>>(
+        '$_base$path',
+        data: {...data, '_token': await _csrf()},
+        options: Options(method: method),
+      );
+      return result.data ?? const {};
+    } catch (error) {
+      throw ConsoleFailure.from(error);
+    }
+  }
+
+  Future<Json> overview() async => (await _get('/overview'))['data'] as Json;
+
+  Future<PageResult> users({
+    String? search,
+    String filter = 'all',
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/users', {'search': search, 'filter': filter, 'page': page}),
+  );
+
+  Future<Json> user(int id) async => (await _get('/users/$id'))['data'] as Json;
+
+  Future<void> suspendUser(int id, String reason) =>
+      _send('POST', '/users/$id/suspend', {'reason': reason});
+  Future<void> unsuspendUser(int id) => _send('POST', '/users/$id/unsuspend');
+  Future<void> verifyUserEmail(int id) =>
+      _send('POST', '/users/$id/verify-email');
+  Future<int> revokeUserSessions(int id) async =>
+      (((await _send('POST', '/users/$id/revoke-sessions'))['data']
+                  as Json)['revoked']
+              as num)
+          .toInt();
+  Future<void> sendPasswordReset(int id) =>
+      _send('POST', '/users/$id/password-reset');
+  Future<void> adjustUnits(int id, int units, String reason) =>
+      _send('POST', '/users/$id/units', {'units': units, 'reason': reason});
+  Future<void> cancelSubscription(
+    int userId,
+    int subscriptionId,
+    String reason,
+  ) => _send('POST', '/users/$userId/subscriptions/$subscriptionId/cancel', {
+    'reason': reason,
+  });
+
+  Future<PageResult> conversations({
+    String? search,
+    int? userId,
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/conversations', {
+      'search': search,
+      'user_id': userId,
+      'page': page,
+    }),
+  );
+
+  Future<Json> conversation(int id) async =>
+      (await _get('/conversations/$id'))['data'] as Json;
+
+  Future<PageResult> requests({String status = 'all', int page = 1}) async =>
+      PageResult.fromJson(
+        await _get('/activity/requests', {'status': status, 'page': page}),
+      );
+
+  Future<PageResult> auditLog({String? event, int page = 1}) async =>
+      PageResult.fromJson(
+        await _get('/activity/audit', {'event': event, 'page': page}),
+      );
+
+  Future<PageResult> subscriptions({
+    String source = 'all',
+    String state = 'all',
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/sales/subscriptions', {
+      'source': source,
+      'state': state,
+      'page': page,
+    }),
+  );
+
+  Future<PageResult> cards({
+    String? batch,
+    String status = 'all',
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/sales/cards', {
+      'batch': batch,
+      'status': status,
+      'page': page,
+    }),
+  );
+
+  Future<void> voidCard(int id) => _send('POST', '/sales/cards/$id/void');
+  Future<int> voidBatch(String batch) async =>
+      (((await _send('POST', '/sales/batches/void', {'batch': batch}))['data']
+                  as Json)['voided']
+              as num)
+          .toInt();
+
+  Future<Json> system() async => (await _get('/system'))['data'] as Json;
+
+  Future<void> updateProfile(String name) =>
+      _send('PUT', '/account/profile', {'name': name});
+  Future<void> changePassword({
+    required String current,
+    required String password,
+  }) => _send('PUT', '/account/password', {
+    'current_password': current,
+    'password': password,
+    'password_confirmation': password,
+  });
+}

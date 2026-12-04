@@ -4,10 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_models/shared_models.dart';
 
+import 'console/activity_page.dart';
+import 'console/billing_section.dart';
+import 'console/console_api.dart';
+import 'console/console_text.dart';
+import 'console/conversations_page.dart';
+import 'console/overview_page.dart';
+import 'console/settings_page.dart';
+import 'console/users_page.dart';
 import 'session/admin_api.dart';
 import 'session/admin_gate.dart';
 import 'session/ai_settings_panel.dart';
-import 'session/billing_panel.dart';
 import 'session/teaching_panel.dart';
 
 void main() => runApp(ChatFlexAdminApp());
@@ -68,14 +75,29 @@ class AdminDashboard extends StatefulWidget {
   const AdminDashboard({
     super.key,
     this.api,
+    this.console,
     this.userName = '',
     this.onLogout,
   });
   final ChatFlexApiClient? api;
+
+  /// Overrides the console endpoints (tests); defaults to one built on [api].
+  final ConsoleApi? console;
   final String userName;
   final Future<void> Function()? onLogout;
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
+}
+
+enum _Section {
+  overview,
+  users,
+  conversations,
+  billing,
+  models,
+  teaching,
+  activity,
+  settings,
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
@@ -87,22 +109,65 @@ class _AdminDashboardState extends State<AdminDashboard> {
           defaultValue: 'http://127.0.0.1:8000',
         ),
       );
-  late Future<List<Map<String, dynamic>>> _operations = _api.demoInvoices();
+  late final ConsoleApi? _console =
+      widget.console ?? (_api is AdminApi ? ConsoleApi(_api) : null);
   late Future<List<ModelSummary>> _models = _api.modelCatalog();
-  int _selected = 0;
-  List<(String, IconData)> get _sections => [
-    (context.l10n.overview, Icons.grid_view_rounded),
-    (context.l10n.operations, Icons.receipt_long_outlined),
-    (context.l10n.users, Icons.people_outline_rounded),
-    (context.l10n.models, Icons.auto_awesome_outlined),
-    (context.l10n.plansUsage, Icons.donut_small_rounded),
-    (context.l10n.agents, Icons.support_agent_outlined),
-    (context.l10n.settings, Icons.settings_outlined),
-    (context.l10n.teaching, Icons.school_outlined),
-  ];
+  late String _userName = widget.userName;
+  _Section _selected = _Section.overview;
+  int _pendingQuestions = 0;
+  final _navigatorKeys = <_Section, GlobalKey<NavigatorState>>{};
+
+  /// The live console needs the admin session; a plain API client only shows the preview.
+  List<_Section> get _available => _console == null
+      ? const [_Section.overview, _Section.models]
+      : _Section.values;
+
+  (String, IconData) _label(_Section section) {
+    final tx = context.tx;
+    final live = _console != null;
+    return switch (section) {
+      _Section.overview => (
+        live ? tx.navOverview : context.l10n.overview,
+        Icons.grid_view_rounded,
+      ),
+      _Section.users => (tx.navUsers, Icons.people_outline_rounded),
+      _Section.conversations => (tx.navConversations, Icons.forum_outlined),
+      _Section.billing => (tx.navBilling, Icons.workspace_premium_outlined),
+      _Section.models => (
+        live ? tx.navModels : context.l10n.models,
+        Icons.auto_awesome_outlined,
+      ),
+      _Section.teaching => (tx.navTeaching, Icons.school_outlined),
+      _Section.activity => (tx.navActivity, Icons.history_rounded),
+      _Section.settings => (tx.navSettings, Icons.settings_outlined),
+    };
+  }
+
+  void _go(_Section section) {
+    if (section == _selected) {
+      _navigatorKeys[section]?.currentState?.popUntil((route) => route.isFirst);
+    }
+    setState(() => _selected = section);
+  }
+
+  void _openUser(int id) {
+    final console = _console;
+    if (console == null) return;
+    setState(() => _selected = _Section.users);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final navigator = _navigatorKeys[_Section.users]?.currentState;
+      if (navigator != null) {
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => UserDetailPage(api: console, userId: id),
+          ),
+        );
+      }
+    });
+  }
 
   Widget _sidebar({bool drawer = false}) => Container(
-    width: 250,
+    width: 256,
     color: Color(0xFF191716),
     child: SafeArea(
       child: Column(
@@ -149,7 +214,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                for (var index = 0; index < _sections.length; index++)
+                for (final section in _available)
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 10, vertical: 2),
                     child: Material(
@@ -159,23 +224,31 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(13),
                         ),
-                        selected: _selected == index,
+                        selected: _selected == section,
                         selectedTileColor: ChatFlexColors.orange.withValues(
                           alpha: .15,
                         ),
-                        iconColor: _selected == index
+                        iconColor: _selected == section
                             ? ChatFlexColors.orange
                             : Colors.white54,
-                        textColor: _selected == index
+                        textColor: _selected == section
                             ? Colors.white
                             : Colors.white70,
-                        leading: Icon(_sections[index].$2, size: 20),
+                        leading: Icon(_label(section).$2, size: 20),
                         title: Text(
-                          _sections[index].$1,
+                          _label(section).$1,
                           style: TextStyle(fontSize: 13),
                         ),
+                        trailing:
+                            section == _Section.teaching &&
+                                _pendingQuestions > 0
+                            ? Badge(
+                                label: Text('$_pendingQuestions'),
+                                backgroundColor: ChatFlexColors.orange,
+                              )
+                            : null,
                         onTap: () {
-                          setState(() => _selected = index);
+                          _go(section);
                           if (drawer) Navigator.pop(context);
                         },
                       ),
@@ -191,11 +264,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
               child: Icon(Icons.person_outline, color: Colors.white),
             ),
             title: Text(
-              widget.userName.isEmpty ? context.l10n.preview : widget.userName,
+              _userName.isEmpty ? context.l10n.preview : _userName,
               style: TextStyle(color: Colors.white, fontSize: 13),
             ),
             subtitle: Text(
-              context.l10n.developmentEnvironment,
+              _console == null
+                  ? context.l10n.developmentEnvironment
+                  : context.tx.ownerRole,
               style: TextStyle(color: Colors.white54, fontSize: 11),
             ),
           ),
@@ -203,6 +278,60 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
     ),
   );
+
+  /// Each section keeps its own navigator, so detail pages open inside the console frame.
+  Widget _sectionBody(_Section section) {
+    final console = _console;
+    if (console == null) {
+      return section == _Section.models ? _modelCatalog() : _preview();
+    }
+    final page = switch (section) {
+      _Section.overview => OverviewPage(
+        api: console,
+        onNavigate: (destination) => _go(switch (destination) {
+          ConsoleDestination.users => _Section.users,
+          ConsoleDestination.conversations => _Section.conversations,
+          ConsoleDestination.billing => _Section.billing,
+          ConsoleDestination.teaching => _Section.teaching,
+          ConsoleDestination.activity => _Section.activity,
+          ConsoleDestination.models => _Section.models,
+        }),
+        onOpenUser: _openUser,
+        onLoaded: (data) {
+          final pending =
+              (data['teaching'] as Map)['pending_escalations'] as int? ?? 0;
+          if (mounted && pending != _pendingQuestions) {
+            setState(() => _pendingQuestions = pending);
+          }
+        },
+      ),
+      _Section.users => UsersPage(api: console),
+      _Section.conversations => ConversationsPage(api: console),
+      _Section.billing => BillingSection(api: console),
+      _Section.models => _modelCatalog(),
+      _Section.teaching => TeachingPanel(api: console.admin),
+      _Section.activity => ActivityPage(api: console),
+      _Section.settings => SettingsPage(
+        api: console,
+        userName: _userName,
+        onNameChanged: (name) => setState(() => _userName = name),
+      ),
+    };
+    final key = _navigatorKeys.putIfAbsent(
+      section,
+      GlobalKey<NavigatorState>.new,
+    );
+    return NavigatorPopHandler(
+      onPopWithResult: (_) => key.currentState?.maybePop(),
+      child: Navigator(
+        key: key,
+        onGenerateRoute: (_) => MaterialPageRoute<void>(
+          builder: (_) =>
+              Material(type: MaterialType.transparency, child: page),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -241,7 +370,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             ),
                           Expanded(
                             child: Text(
-                              _sections[_selected].$1,
+                              _label(_selected).$1,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -256,14 +385,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                               avatar: Icon(
                                 Icons.circle,
                                 size: 9,
-                                color: ChatFlexColors.orange,
+                                color: _console == null
+                                    ? ChatFlexColors.orange
+                                    : Color(0xFF1E8E5A),
                               ),
-                              label: Text(context.l10n.demo),
+                              label: Text(
+                                _console == null
+                                    ? context.l10n.demo
+                                    : context.tx.liveData,
+                              ),
                             ),
-                          if (wide) ...[
-                            SizedBox(width: 12),
-                            CircleAvatar(child: Icon(Icons.person_outline)),
-                          ],
                           if (widget.onLogout != null)
                             IconButton(
                               tooltip: context.l10n.logout,
@@ -274,227 +405,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       ),
                     ),
                     Expanded(
-                      child: _selected == 7 && _api is AdminApi
-                          ? TeachingPanel(api: _api)
-                          : _selected == 4 && _api is AdminApi
-                          ? BillingPanel(api: _api)
-                          : _selected == 3
-                          ? _modelCatalog()
-                          : _selected == 0 || _selected == 1
-                          ? ListView(
-                              padding: EdgeInsets.all(wide ? 32 : 18),
-                              children: [
-                                if (_selected == 0) ...[
-                                  Text(
-                                    context.l10n.dashboardWelcome,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .headlineSmall
-                                        ?.copyWith(fontWeight: FontWeight.w800),
-                                  ),
-                                  SizedBox(height: 6),
-                                  Text(
-                                    context.l10n.dashboardIntro,
-                                    style: TextStyle(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                  SizedBox(height: 26),
-                                  LayoutBuilder(
-                                    builder: (context, box) {
-                                      final width = box.maxWidth >= 900
-                                          ? (box.maxWidth - 36) / 4
-                                          : box.maxWidth >= 500
-                                          ? (box.maxWidth - 12) / 2
-                                          : box.maxWidth;
-                                      return Wrap(
-                                        spacing: 12,
-                                        runSpacing: 12,
-                                        children: [
-                                          _metric(
-                                            width,
-                                            Icons.people_outline,
-                                            context.l10n.users,
-                                            '—',
-                                            context.l10n.accountsPending,
-                                          ),
-                                          _metric(
-                                            width,
-                                            Icons.chat_bubble_outline,
-                                            context.l10n.conversations,
-                                            '—',
-                                            context
-                                                .l10n
-                                                .conversationMetricsPending,
-                                          ),
-                                          _metric(
-                                            width,
-                                            Icons.receipt_long_outlined,
-                                            context.l10n.demoOperations,
-                                            '—',
-                                            context.l10n.liveLogBelow,
-                                          ),
-                                          _metric(
-                                            width,
-                                            Icons
-                                                .account_balance_wallet_outlined,
-                                            context.l10n.revenue,
-                                            '—',
-                                            context.l10n.paymentsDisconnected,
-                                          ),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                  SizedBox(height: 28),
-                                ],
-                                Card(
-                                  child: Padding(
-                                    padding: EdgeInsets.all(20),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    context
-                                                        .l10n
-                                                        .recentOperations,
-                                                    style: TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w800,
-                                                      fontSize: 18,
-                                                    ),
-                                                  ),
-                                                  SizedBox(height: 4),
-                                                  Text(
-                                                    context.l10n.localDemoData,
-                                                    style: TextStyle(
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            IconButton(
-                                              tooltip: context.l10n.refresh,
-                                              onPressed: () => setState(() {
-                                                _operations = _api
-                                                    .demoInvoices();
-                                              }),
-                                              icon: Icon(Icons.refresh),
-                                            ),
-                                          ],
-                                        ),
-                                        Divider(height: 32),
-                                        FutureBuilder<
-                                          List<Map<String, dynamic>>
-                                        >(
-                                          future: _operations,
-                                          builder: (context, snapshot) {
-                                            if (snapshot.connectionState !=
-                                                ConnectionState.done) {
-                                              return LinearProgressIndicator();
-                                            }
-                                            if (snapshot.hasError) {
-                                              return Text(
-                                                context
-                                                    .l10n
-                                                    .operationsLoadError,
-                                              );
-                                            }
-                                            final items = snapshot.data ?? [];
-                                            if (items.isEmpty) {
-                                              return Text(
-                                                context.l10n.noDemoOperations,
-                                              );
-                                            }
-                                            return Column(
-                                              children: [
-                                                for (final item in items)
-                                                  ListTile(
-                                                    contentPadding:
-                                                        EdgeInsets.zero,
-                                                    leading: CircleAvatar(
-                                                      backgroundColor:
-                                                          ChatFlexColors.orange
-                                                              .withValues(
-                                                                alpha: .12,
-                                                              ),
-                                                      child: Icon(
-                                                        Icons
-                                                            .receipt_long_outlined,
-                                                        color: ChatFlexColors
-                                                            .orangeStrong,
-                                                      ),
-                                                    ),
-                                                    title: Text(
-                                                      context.l10n
-                                                          .demoOperation(
-                                                            item['id']
-                                                                as Object,
-                                                          ),
-                                                    ),
-                                                    subtitle: Text(
-                                                      context.l10n.balanceAfter(
-                                                        item['balance_after']
-                                                            as Object,
-                                                      ),
-                                                    ),
-                                                    trailing: Text(
-                                                      context.l10n
-                                                          .unitsDeducted(
-                                                            item['units']
-                                                                as Object,
-                                                          ),
-                                                      style: TextStyle(
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                              ],
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    _sections[_selected].$2,
-                                    size: 42,
-                                    color: scheme.onSurfaceVariant,
-                                  ),
-                                  SizedBox(height: 16),
-                                  Text(
-                                    _sections[_selected].$1,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleLarge,
-                                  ),
-                                  SizedBox(height: 8),
-                                  Text(
-                                    context.l10n.pageInDevelopment,
-                                    style: TextStyle(
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                      child: IndexedStack(
+                        index: _available.indexOf(_selected),
+                        children: [
+                          for (final section in _available)
+                            section == _selected ||
+                                    _navigatorKeys.containsKey(section)
+                                ? _sectionBody(section)
+                                : const SizedBox.shrink(),
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -504,6 +424,20 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ),
       );
     },
+  );
+
+  /// Shown when the dashboard runs without an admin session (design preview).
+  Widget _preview() => ListView(
+    padding: EdgeInsets.all(24),
+    children: [
+      Text(
+        context.l10n.dashboardWelcome,
+        style: Theme.of(context).textTheme.headlineSmall
+            ?.copyWith(fontWeight: FontWeight.w800),
+      ),
+      SizedBox(height: 6),
+      Text(context.l10n.dashboardIntro),
+    ],
   );
 
   Widget _modelCatalog() => ListView(
@@ -583,51 +517,4 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ('deepseek', _) => context.l10n.modelOpenAiDescription,
         _ => model.description,
       };
-
-  Widget _metric(
-    double width,
-    IconData icon,
-    String label,
-    String value,
-    String note,
-  ) => SizedBox(
-    width: width,
-    child: Card(
-      child: Padding(
-        padding: EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-                Icon(icon, color: ChatFlexColors.orangeStrong, size: 20),
-              ],
-            ),
-            SizedBox(height: 18),
-            Text(
-              value,
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-            ),
-            SizedBox(height: 5),
-            Text(
-              note,
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                fontSize: 11,
-              ),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 }
