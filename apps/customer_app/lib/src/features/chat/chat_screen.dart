@@ -484,6 +484,7 @@ class _ChatScreenState extends State<ChatScreen> {
       String? greeting;
       var naturalAvailable = false;
       var timeUsedUp = false;
+      var reducedVoice = false;
       if (widget.voiceDevice == null) {
         try {
           final config = await _api.naturalVoice().timeout(
@@ -492,6 +493,7 @@ class _ChatScreenState extends State<ChatScreen> {
           naturalAvailable = config?.available ?? false;
           greeting = config?.greeting;
           timeUsedUp = config?.voiceTimeUsedUp ?? false;
+          reducedVoice = naturalAvailable && (config?.voiceReduced ?? false);
         } catch (_) {
           // Offline or old server: the phone's voice still works.
         }
@@ -556,8 +558,10 @@ class _ChatScreenState extends State<ChatScreen> {
           opaque: true,
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 260),
-          pageBuilder: (context, _, _) =>
-              VoiceCallScreen(session: activeSession),
+          pageBuilder: (context, _, _) => VoiceCallScreen(
+            session: activeSession,
+            reducedVoice: reducedVoice,
+          ),
           transitionsBuilder: (context, animation, _, child) {
             final curved = CurvedAnimation(
               parent: animation,

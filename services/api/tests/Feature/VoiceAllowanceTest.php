@@ -39,11 +39,14 @@ class VoiceAllowanceTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/voice/config')->assertOk()
             ->assertJsonPath('data.allowance.limited', true)->assertJsonPath('data.allowance.seconds_left', 2)
-            ->assertJsonPath('data.allowance.free_seconds', 2)->assertJsonPath('data.allowance.plan_seconds_left', 0);
+            ->assertJsonPath('data.allowance.free_seconds', 2)->assertJsonPath('data.allowance.plan_seconds_left', 0)
+            ->assertJsonPath('data.allowance.tier', 'standard')->assertJsonPath('data.allowance.reduced', false)
+            ->assertJsonPath('data.allowance.blocked', false);
 
         $this->send($token, $conversation->id, 'voice')->assertCreated();
         $this->assertGreaterThanOrEqual(2, DB::table('voice_usage_daily')->where('user_id', $user->id)->value('seconds'));
-        $this->withToken($token)->getJson('/api/v1/voice/config')->assertJsonPath('data.allowance.seconds_left', 0);
+        $this->withToken($token)->getJson('/api/v1/voice/config')->assertJsonPath('data.allowance.seconds_left', 0)
+            ->assertJsonPath('data.allowance.blocked', true);
 
         $this->send($token, $conversation->id, 'voice')->assertStatus(402)->assertJsonPath('code', 'voice_limit');
         $this->assertSame(1, DB::table('conversation_requests')->where('conversation_id', $conversation->id)->count());
@@ -63,13 +66,22 @@ class VoiceAllowanceTest extends TestCase
         $conversation = Conversation::factory()->create(['user_id' => $user->id]);
 
         $this->withToken($token)->getJson('/api/v1/voice/config')->assertJsonPath('data.allowance.seconds_left', 60)
-            ->assertJsonPath('data.allowance.plan_seconds_left', 60);
+            ->assertJsonPath('data.allowance.plan_seconds_left', 60)->assertJsonPath('data.allowance.tier', 'premium');
         $this->send($token, $conversation->id, 'voice')->assertCreated();
         $left = (int) DB::table('subscriptions')->where('id', $subscription)->value('voice_seconds_remaining');
         $this->assertLessThan(60, $left);
         $this->assertGreaterThanOrEqual(0, $left);
 
+        // Out of plan minutes: a subscriber keeps talking, on the standard voice.
         DB::table('subscriptions')->where('id', $subscription)->update(['voice_seconds_remaining' => 0]);
+        $this->withToken($token)->getJson('/api/v1/voice/config')->assertJsonPath('data.allowance.blocked', false)
+            ->assertJsonPath('data.allowance.tier', 'standard')->assertJsonPath('data.allowance.reduced', true);
+        $this->send($token, $conversation->id, 'voice')->assertCreated();
+
+        // Once the subscription ends, the account is back to the free minutes only.
+        $this->travel(31)->days();
+        $this->withToken($token)->getJson('/api/v1/voice/config')->assertJsonPath('data.allowance.blocked', true)
+            ->assertJsonPath('data.allowance.reduced', false);
         $this->send($token, $conversation->id, 'voice')->assertStatus(402)->assertJsonPath('code', 'voice_limit');
     }
 

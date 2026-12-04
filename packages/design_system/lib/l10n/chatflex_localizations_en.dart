@@ -1383,6 +1383,10 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get voiceSeePlans => 'See plans';
 
   @override
+  String get voiceReducedNotice =>
+      'Your plan\'s premium voice minutes are used up, so you\'re hearing the standard voice and replies may be a little slower. Tap to renew.';
+
+  @override
   String get subscribeTitle => 'You\'ve used today\'s free messages';
 
   @override

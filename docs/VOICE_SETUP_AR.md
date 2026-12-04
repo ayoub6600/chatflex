@@ -29,11 +29,38 @@ CHATFLEX_VOICE_SPEAKER=female
 
 `female` صوت بنت و`male` صوت راجل. بعدها `php artisan migrate --force` و`php artisan config:cache`.
 
-### التشغيل على سيرفر عادي (بطيء، بدون كرت شاشة)
+### السيرفرات المجانية (بدون كرت شاشة) وتوزيع الصوت
 
-`docker build -t chatflex-voice services/voice` ثم
-`docker run -d --restart unless-stopped -p 127.0.0.1:8077:8077 -e VOICE_TOKEN=<التوكن> -v chatflex-voice-cache:/cache chatflex-voice`
-و`CHATFLEX_VOICE_URL=http://127.0.0.1:8077` (HTTP مسموح بس لنفس الجهاز).
+مين يسمع أي صوت:
+
+- **مشترك عنده دقايق صوت في باقته، أو المالك:** Modal (كرت شاشة، سريع)، ولو طاح يكمّل على السيرفرات المجانية.
+- **الدقايق المجانية اليومية:** السيرفرات المجانية بس، ما يصرفش من Modal.
+- **مشترك خلصت دقايق باقته:** يكمّل يتكلم على السيرفرات المجانية، ويطلعله تنبيه إنه على الصوت العادي.
+- **بلا باقة وخلص المجاني:** تتقفل المكالمة وتطلع بطاقة الاشتراك.
+
+السيرفرات المجانية تاخذ دور بالتناوب. لو سيرفر قال «مشغول» يتأخر للآخر 15 ثانية، ولو ما ردّش يتأخر دقيقة.
+
+كل سيرفر مجاني يحمي تطبيقاته: الخدمة تقيس كل ثانيتين قداش باقي البرامج على السيرفر تستعمل من المعالج
+(من غير الصوت نفسه). لو فاتت `VOICE_MAX_OTHERS_SHARE` (0.5 في صورة Docker)، أو كان فيه أكثر من
+`VOICE_MAX_WAITING` ردود تستنى، ترد «busy» والـ API يجرب اللي بعده، ولو الكل مشغول يرجع لصوت التلفون.
+
+التركيب على أي سيرفر (Docker بحدود، وأولوية أقل من باقي التطبيقات):
+
+```
+docker build -t chatflex-voice services/voice
+docker run -d --name chatflex-voice --restart unless-stopped \
+  --cpus=3 --cpu-shares=256 --memory=8g --memory-swap=8g \
+  -p 127.0.0.1:8077:8077 -e VOICE_TOKEN=<التوكن> -e VOICE_THREADS=3 \
+  -v chatflex-voice-cache:/cache chatflex-voice
+```
+
+- على نفس سيرفر شات فليكس: `http://127.0.0.1:8077` (HTTP مسموح بس لنفس الجهاز).
+- على سيرفر ثاني: لازم https، بدومين فرعي وnginx قدامه.
+
+```
+CHATFLEX_VOICE_URL=<رابط Modal>
+CHATFLEX_VOICE_STANDARD_URLS=http://127.0.0.1:8077,https://voice2.example.com
+```
 
 ### قاموس النطق الليبي
 

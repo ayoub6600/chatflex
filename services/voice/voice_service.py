@@ -12,6 +12,7 @@ import io
 import os
 import re
 import threading
+import time
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -60,6 +61,9 @@ class ChatterboxEngine:
 
         if device is None:
             device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+        threads = int(os.environ.get("VOICE_THREADS", "0"))
+        if threads > 0:
+            torch.set_num_threads(threads)
         self.model = ChatterboxMultilingualTTS.from_pretrained(device=device)
         self.sample_rate = int(self.model.sr)
         self.device = device
@@ -112,17 +116,101 @@ def to_wav(samples: np.ndarray, sample_rate: int) -> bytes:
     return buffer.getvalue()
 
 
+def host_busy_jiffies() -> tuple[int, int]:
+    """(busy, total) CPU time of the whole machine. /proc/stat is not
+    namespaced, so inside Docker this still sees every app on the server."""
+    with open("/proc/stat") as stat:
+        fields = [int(v) for v in stat.readline().split()[1:]]
+    idle = fields[3] + (fields[4] if len(fields) > 4 else 0)
+    return sum(fields) - idle, sum(fields)
+
+
+def own_cpu_seconds() -> float:
+    times = os.times()
+    return times.user + times.system
+
+
+class LoadGuard:
+    """Keeps the voice polite on a server that also runs real apps.
+
+    Every couple of seconds it measures how busy the server's other programs
+    are (the whole machine minus this service). When they use more than
+    `max_share` of the CPU, or too many replies are already waiting, new
+    requests get 503 "busy" and the API tries another server or falls back to
+    the phone's own voice. 0 turns the CPU check off (a GPU host).
+    """
+
+    def __init__(self, max_share: float, max_waiting: int, interval: float = 2.0,
+                 host: Callable[[], tuple[int, int]] = host_busy_jiffies,
+                 own: Callable[[], float] = own_cpu_seconds,
+                 ticks: int | None = None) -> None:
+        self.max_share = max_share
+        self.max_waiting = max_waiting
+        self.interval = interval
+        self.host = host
+        self.own = own
+        self.ticks = ticks or os.sysconf("SC_CLK_TCK")
+        self.others = 0.0
+        self.waiting = 0
+        self._counter = threading.Lock()
+        self._last: tuple[float, tuple[int, int], float] | None = None
+
+    def sample(self, now: float | None = None) -> float:
+        """Share of all CPU (0..1) used by everything except this service since the last sample."""
+        now = time.monotonic() if now is None else now
+        host, own = self.host(), self.own()
+        if self._last is not None:
+            _, (busy0, total0), own0 = self._last
+            total = host[1] - total0
+            if total > 0:
+                others = (host[0] - busy0) - (own - own0) * self.ticks
+                self.others = min(1.0, max(0.0, others / total))
+        self._last = (now, host, own)
+        return self.others
+
+    def refresh(self) -> None:
+        if self.max_share <= 0:
+            return
+        last = self._last[0] if self._last else None
+        if last is None or time.monotonic() - last >= self.interval:
+            try:
+                self.sample()
+            except OSError:
+                self.others = 0.0
+
+    def busy(self) -> bool:
+        self.refresh()
+        return (self.max_share > 0 and self.others > self.max_share) or self.waiting >= self.max_waiting
+
+    def enter(self) -> bool:
+        with self._counter:
+            if self.busy():
+                return False
+            self.waiting += 1
+            return True
+
+    def leave(self) -> None:
+        with self._counter:
+            self.waiting = max(0, self.waiting - 1)
+
+
+def guard_from_env() -> LoadGuard:
+    return LoadGuard(float(os.environ.get("VOICE_MAX_OTHERS_SHARE", "0")), int(os.environ.get("VOICE_MAX_WAITING", "4")))
+
+
 class SpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=MAX_CHARACTERS)
     voice: Literal["female", "male"] = "female"
     tone: Literal["warm", "happy", "sad", "calm"] = "warm"
 
 
-def create_app(engine_factory: Callable[[], Engine] = ChatterboxEngine, token: str | None = None) -> FastAPI:
+def create_app(engine_factory: Callable[[], Engine] = ChatterboxEngine, token: str | None = None,
+               guard: LoadGuard | None = None) -> FastAPI:
     secret = token if token is not None else os.environ.get("VOICE_TOKEN", "")
     if len(secret) < 24:
         raise RuntimeError("VOICE_TOKEN must be set to at least 24 characters.")
     app = FastAPI(title="ChatFlex voice", docs_url=None, redoc_url=None, openapi_url=None)
+    guard = guard or guard_from_env()
     lock = threading.Lock()
     state: dict[str, Engine] = {}
 
@@ -142,7 +230,7 @@ def create_app(engine_factory: Callable[[], Engine] = ChatterboxEngine, token: s
 
     @app.get("/health")
     def health() -> dict[str, object]:
-        return {"ok": True, "voices": [v for v in VOICES if (VOICE_DIR / f"{v}.wav").exists()]}
+        return {"ok": True, "busy": guard.busy(), "voices": [v for v in VOICES if (VOICE_DIR / f"{v}.wav").exists()]}
 
     @app.post("/synthesize", dependencies=[Depends(authorized)])
     def synthesize(request: SpeechRequest) -> Response:
@@ -152,14 +240,19 @@ def create_app(engine_factory: Callable[[], Engine] = ChatterboxEngine, token: s
         pieces = chunks(request.text)
         if not pieces:
             raise HTTPException(status_code=422, detail="empty_text")
-        tts = engine()
-        style = STYLES[request.tone]
-        with lock:
-            parts: list[np.ndarray] = []
-            for piece in pieces:
-                if parts:
-                    parts.append(np.zeros(int(tts.sample_rate * PAUSE_SECONDS), dtype=np.float32))
-                parts.append(tts.generate(piece, reference, style))
+        if not guard.enter():
+            raise HTTPException(status_code=503, detail="busy", headers={"Retry-After": "5"})
+        try:
+            tts = engine()
+            style = STYLES[request.tone]
+            with lock:
+                parts: list[np.ndarray] = []
+                for piece in pieces:
+                    if parts:
+                        parts.append(np.zeros(int(tts.sample_rate * PAUSE_SECONDS), dtype=np.float32))
+                    parts.append(tts.generate(piece, reference, style))
+        finally:
+            guard.leave()
         audio = to_wav(np.concatenate(parts), tts.sample_rate)
         return Response(audio, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 

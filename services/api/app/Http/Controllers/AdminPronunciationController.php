@@ -81,7 +81,7 @@ class AdminPronunciationController extends Controller
         if (! ($data['audio'] ?? false)) {
             return $this->noStore(['data' => ['text' => trim($data['text']), 'spoken' => $spoken]]);
         }
-        $speech = $factory->make();
+        $speech = $factory->make('premium');
         if ($speech === null) {
             return $this->noStore(['code' => 'speech_unavailable'], 503);
         }

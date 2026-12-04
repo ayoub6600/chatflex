@@ -1354,6 +1354,10 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get voiceSeePlans => 'شوف الباقات';
 
   @override
+  String get voiceReducedNotice =>
+      'خلصت دقايق الصوت المميّز في باقتك، فتو تسمعني بالصوت العادي وممكن نتأخر شوية في الرد. اضغط هني باش تجدّد.';
+
+  @override
   String get subscribeTitle => 'خلصت رسائلك المجانية لليوم';
 
   @override
