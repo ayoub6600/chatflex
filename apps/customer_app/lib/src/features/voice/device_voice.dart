@@ -1,11 +1,17 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import 'voice_session.dart';
 
-/// A single recognizer per app: platform initialization retains its callbacks.
+/// The phone's own speech recognition and voice. A single instance per app:
+/// platform initialization retains its callbacks.
+///
+/// The phone voice is only the fallback for when the natural server voice is
+/// not configured or fails.
 class DeviceVoice implements VoiceDevice {
   DeviceVoice._();
   static final instance = DeviceVoice._();
@@ -15,8 +21,12 @@ class DeviceVoice implements VoiceDevice {
   void Function()? _error;
   Completer<bool>? _starting;
   bool _initialized = false;
+  bool _ttsReady = false;
   Future<void> _playback = Future.value();
   int _playGeneration = 0;
+  bool _speaking = false;
+  final _clock = Stopwatch()..start();
+  int _lastWordMs = -100000;
 
   @override
   Future<List<String>> initialize() async {
@@ -60,8 +70,8 @@ class DeviceVoice implements VoiceDevice {
           onSoundLevelChange: (level) => onLevel((level + 2) / 12),
           listenOptions: SpeechListenOptions(
             localeId: locale,
-            listenFor: const Duration(seconds: 30),
-            pauseFor: const Duration(seconds: 3),
+            listenFor: const Duration(seconds: 60),
+            pauseFor: const Duration(milliseconds: 2200),
             partialResults: true,
             cancelOnError: true,
             listenMode: ListenMode.dictation,
@@ -92,6 +102,64 @@ class DeviceVoice implements VoiceDevice {
     await _speech.cancel();
   }
 
+  /// Plays through the speaker even when the ring/silent switch is on silent,
+  /// and picks the best quality voice the phone has for the language.
+  Future<void> _prepare(String locale) async {
+    if (!_ttsReady) {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await _tts.setSharedInstance(true);
+        await _tts.setIosAudioCategory(
+          IosTextToSpeechAudioCategory.playAndRecord,
+          [
+            IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+            IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+            IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+          ],
+          IosTextToSpeechAudioMode.voicePrompt,
+        );
+      }
+      _tts.setProgressHandler((_, _, _, _) {
+        _lastWordMs = _clock.elapsedMilliseconds;
+      });
+      _ttsReady = true;
+    }
+    await _tts.setLanguage(locale);
+    try {
+      final voices = (await _tts.getVoices as List? ?? const [])
+          .whereType<Map>()
+          .where(
+            (voice) => '${voice['locale']}'
+                .toLowerCase()
+                .replaceAll('_', '-')
+                .startsWith(locale.toLowerCase().replaceAll('_', '-')),
+          )
+          .toList();
+      int rank(Map voice) => switch ('${voice['quality']}') {
+        'premium' => 3,
+        'enhanced' => 2,
+        _ => 1,
+      };
+      voices.sort((a, b) => rank(b).compareTo(rank(a)));
+      if (voices.isNotEmpty) {
+        await _tts.setVoice({
+          'name': '${voices.first['name']}',
+          'locale': '${voices.first['locale']}',
+        });
+      }
+    } catch (_) {
+      // Keep the default voice for the language.
+    }
+    await _tts.setSpeechRate(.5);
+    await _tts.setPitch(1.05);
+  }
+
+  @override
+  Future<void> speakGreeting(
+    String text,
+    String language,
+    void Function() onStarted,
+  ) => speak(text, language, onStarted);
+
   @override
   Future<void> speak(
     String text,
@@ -103,27 +171,45 @@ class DeviceVoice implements VoiceDevice {
     if (generation != _playGeneration) return;
     final locale = VoiceSession.localeFor(locales, language);
     if (locale == null) throw const VoiceDeviceFailure(VoiceProblem.language);
-    await _tts.setLanguage(locale);
-    await _tts.setSpeechRate(.48);
+    await _prepare(locale);
     await _tts.awaitSpeakCompletion(true);
     if (generation != _playGeneration) return;
     _tts.setStartHandler(() {
-      if (generation == _playGeneration) onStarted();
+      if (generation != _playGeneration) return;
+      _speaking = true;
+      onStarted();
     });
-    _playback = _tts
-        .speak(text)
-        .then<void>((result) {
-          if (result != 1) {
-            throw const VoiceDeviceFailure(VoiceProblem.playback);
-          }
-        })
-        .timeout(const Duration(seconds: 120));
-    await _playback;
+    try {
+      _playback = _tts
+          .speak(text)
+          .then<void>((result) {
+            if (result != 1) {
+              throw const VoiceDeviceFailure(VoiceProblem.playback);
+            }
+          })
+          .timeout(const Duration(seconds: 120));
+      await _playback;
+    } finally {
+      if (generation == _playGeneration) _speaking = false;
+    }
+  }
+
+  @override
+  double get mouth {
+    if (!_speaking) return 0;
+    // Phone voices give word boundaries, not loudness: open on each word and
+    // let it chatter while the word lasts.
+    final now = _clock.elapsedMilliseconds;
+    final sinceWord = (now - _lastWordMs).clamp(0, 100000);
+    final word = math.exp(-sinceWord / 260);
+    final chatter = .5 + .5 * math.sin(now / 1000 * 2 * math.pi * 5.5);
+    return (.15 + .85 * word * (.45 + .55 * chatter)).clamp(0, 1);
   }
 
   @override
   Future<void> stopSpeaking() async {
     _playGeneration++;
+    _speaking = false;
     _tts.setStartHandler(() {});
     await _tts.stop();
   }

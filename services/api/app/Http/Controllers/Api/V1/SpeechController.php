@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domains\Ai\Data\AiAdmissionDenied;
+use App\Domains\Ai\Speech\SpeechFactory;
+use App\Domains\Ai\Speech\SpeechSynthesizer;
+use App\Domains\Ai\Speech\SpeechTone;
+use App\Http\Controllers\Controller;
+use App\Models\Conversation;
+use App\Models\Message;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\Response;
+
+class SpeechController extends Controller
+{
+    public const MAX_CHARACTERS = 1600;
+
+    public function configuration(SpeechFactory $factory): JsonResponse
+    {
+        $speech = $this->speech($factory);
+
+        return response()->json(['data' => [
+            'available' => $speech !== null,
+            'provider' => $speech === null ? null : (string) config('chatflex.speech.provider'),
+            'voice' => $speech?->voice(),
+            'consent_version' => 1, 'max_characters' => self::MAX_CHARACTERS,
+            'greeting' => $this->greetingText(),
+            'account_daily_limit' => (int) config('chatflex.speech.account_daily_limit'),
+            'cache_minutes' => 15,
+        ]])->header('Cache-Control', 'no-store');
+    }
+
+    /** The opening line is the same for everyone, so it is rendered once and kept on disk. */
+    public function greeting(SpeechFactory $factory): Response
+    {
+        $speech = $this->speech($factory);
+        if ($speech === null) {
+            return $this->error('speech_unavailable', 503);
+        }
+        $text = $this->greetingText();
+        $path = 'speech/greeting-'.hash('sha256', $speech->profile()."\n".$text).'.wav';
+        $disk = Storage::disk('local');
+        if (! $disk->exists($path)) {
+            $lock = Cache::lock('speech-greeting', 40);
+            try {
+                $lock->block(35);
+                if (! $disk->exists($path)) {
+                    $disk->put($path, $speech->render($text, 'happy'));
+                }
+            } catch (\Throwable) {
+                return $this->error('speech_failed', 503);
+            } finally {
+                $lock->release();
+            }
+        }
+
+        return response($disk->get($path), 200, [
+            'Content-Type' => $speech->mimeType(), 'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function render(Request $request, int $conversation, int $message, SpeechFactory $factory): Response
+    {
+        $owned = Conversation::where('user_id', $request->user()->id)->findOrFail($conversation);
+        $reply = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
+        if (array_diff(array_keys($request->all()), ['consent_version'])) {
+            throw ValidationException::withMessages(['speech' => 'Unexpected speech field.']);
+        }
+        $request->validate(['consent_version' => ['required', 'integer', 'in:1']]);
+        $speech = $this->speech($factory);
+        if ($speech === null) {
+            return $this->error('speech_unavailable', 503);
+        }
+        if (mb_strlen($reply->content) > self::MAX_CHARACTERS) {
+            return $this->error('speech_text_too_long', 422);
+        }
+        $hash = hash('sha256', $reply->content);
+        $profile = $speech->profile();
+        try {
+            [$render, $fresh] = DB::transaction(function () use ($reply, $request, $hash, $profile): array {
+                $lock = DB::table('speech_budget_lock')->where('id', 1)->lockForUpdate()->first();
+                if (! $lock) {
+                    throw new AiAdmissionDenied('speech_unavailable', 503);
+                }
+                $existing = DB::table('speech_renders')->where('message_id', $reply->id)->first();
+                if ($existing) {
+                    return [$existing, false];
+                }
+                if (DB::table('speech_renders')->where('status', 'pending')->where('updated_at', '>', now()->subMinute())->count() >= 5) {
+                    throw new AiAdmissionDenied('speech_busy', 429);
+                }
+                $day = now('UTC')->toDateString();
+                foreach ([['platform', 0, (int) config('chatflex.speech.platform_daily_limit')], ['account', $request->user()->id, (int) config('chatflex.speech.account_daily_limit')]] as [$scope, $id, $limit]) {
+                    DB::table('speech_daily_attempts')->insertOrIgnore(['day' => $day, 'scope' => $scope, 'scope_id' => $id, 'attempts' => 0]);
+                    $updated = DB::table('speech_daily_attempts')->where('day', $day)->where('scope', $scope)->where('scope_id', $id)
+                        ->where('attempts', '<', max(0, min(100000, $limit)))->increment('attempts');
+                    if ($updated !== 1) {
+                        throw new AiAdmissionDenied('speech_'.$scope.'_limit', 429);
+                    }
+                }
+                $id = DB::table('speech_renders')->insertGetId([
+                    'message_id' => $reply->id, 'user_id' => $request->user()->id,
+                    'profile' => $profile, 'content_hash' => $hash, 'status' => 'pending',
+                    'consent_version' => 1, 'expires_at' => now()->addMinutes(15), 'created_at' => now(), 'updated_at' => now(),
+                ]);
+
+                return [DB::table('speech_renders')->find($id), true];
+            });
+        } catch (AiAdmissionDenied $denied) {
+            $response = $this->error($denied->reason, $denied->status);
+            if ($denied->status === 429) {
+                $response->headers->set('Retry-After', $denied->reason === 'speech_busy' ? '5' : (string) max(1, (int) ceil(now('UTC')->diffInSeconds(now('UTC')->startOfDay()->addDay(), absolute: true))));
+            }
+
+            return $response;
+        }
+        if ($render->profile !== $profile || $render->content_hash !== $hash) {
+            return $this->error('speech_content_changed', 409);
+        }
+        if (! $fresh) {
+            if ($render->status !== 'completed') {
+                return $this->error('speech_'.$render->status, 409);
+            }
+            if (now()->greaterThanOrEqualTo($render->expires_at) || ! $render->audio_ciphertext) {
+                return $this->error('speech_expired', 410);
+            }
+            try {
+                $audio = Crypt::decryptString($render->audio_ciphertext);
+            } catch (\Throwable) {
+                return $this->error('speech_cache_unavailable', 503);
+            }
+        } else {
+            try {
+                $audio = $speech->render($this->spoken($reply->content), SpeechTone::guess($reply->content));
+                DB::table('speech_renders')->where('id', $render->id)->update([
+                    'status' => 'completed', 'audio_ciphertext' => Crypt::encryptString($audio),
+                    'expires_at' => now()->addMinutes(15), 'updated_at' => now(),
+                ]);
+            } catch (\Throwable) {
+                DB::table('speech_renders')->where('id', $render->id)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
+
+                return $this->error('speech_failed', 503);
+            }
+        }
+
+        return response($audio, 200, [
+            'Content-Type' => $speech->mimeType(), 'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff', 'X-Chatflex-Speech-Replayed' => $fresh ? 'false' : 'true',
+        ]);
+    }
+
+    /** Markdown symbols and links read badly aloud. */
+    private function spoken(string $text): string
+    {
+        $text = preg_replace('/\[([^\]]+)\]\([^)]+\)/u', '$1', $text) ?? $text;
+        $text = preg_replace('/https?:\/\/\S+/u', '', $text) ?? $text;
+        $text = preg_replace('/^\s*>+/mu', '', $text) ?? $text;
+        $text = preg_replace('/[*_#`|~]+/u', '', $text) ?? $text;
+
+        return trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
+    }
+
+    private function greetingText(): string
+    {
+        return mb_substr(trim((string) config('chatflex.speech.greeting')), 0, 300);
+    }
+
+    private function speech(SpeechFactory $factory): ?SpeechSynthesizer
+    {
+        return Schema::hasTable('speech_renders') && Schema::hasTable('speech_budget_lock') ? $factory->make() : null;
+    }
+
+    private function error(string $code, int $status): JsonResponse
+    {
+        return response()->json(['code' => $code], $status)->header('Cache-Control', 'no-store');
+    }
+}

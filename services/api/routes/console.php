@@ -4,6 +4,7 @@ use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -29,3 +30,5 @@ Artisan::command('chatflex:admin {email} {--revoke}', function () {
 
     return 0;
 })->purpose('Grant or revoke admin access for an existing account with explicit console confirmation');
+
+Schedule::command('chatflex:speech-prune')->everyFiveMinutes()->withoutOverlapping();

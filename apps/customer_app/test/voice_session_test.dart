@@ -61,9 +61,26 @@ class FakeVoiceDevice implements VoiceDevice {
   }
 
   @override
+  Future<void> speakGreeting(
+    String text,
+    String language,
+    void Function() onStarted,
+  ) async {
+    greetings.add(text);
+    onStarted();
+    await greetingPlayback?.future;
+  }
+
+  final greetings = <String>[];
+  Completer<void>? greetingPlayback;
+
+  @override
   Future<void> stopSpeaking() async {
     stops++;
   }
+
+  @override
+  double get mouth => 0;
 }
 
 Future<void> flush() => Future<void>.delayed(Duration.zero);
@@ -117,8 +134,11 @@ void main() {
       expect(session.phase, VoicePhase.speaking);
       device.playback!.complete();
       await flush();
-      expect(session.phase, VoicePhase.ready);
-      expect(device.listens, 1); // Never starts an always-on microphone.
+      await flush();
+      // Hands-free: once the reply ends it listens for the next question.
+      expect(session.phase, VoicePhase.listening);
+      expect(device.listens, 2);
+      expect(sent, ['كم بعنا أمس؟']);
       session.dispose();
     },
   );
@@ -183,11 +203,16 @@ void main() {
       await flush();
       expect(sends, 0);
       expect(session.phase, VoicePhase.listening);
+      final failedResult = device.result!;
       device.error!();
-      device.result!('words after recognition failed', true);
+      await flush();
+      await flush();
+      failedResult('words after recognition failed', true);
       await flush();
       expect(sends, 0);
-      expect(session.phase, VoicePhase.failed);
+      // Silence is not an error: it quietly listens again.
+      expect(session.phase, VoicePhase.listening);
+      expect(device.listens, 3);
       session.dispose();
     },
   );
@@ -269,14 +294,14 @@ void main() {
     },
   );
 
-  test('partial transcript needs explicit send after engine ends without a final result', () async {
+  test('when the engine stops, what was heard is sent without a tap', () async {
     final device = FakeVoiceDevice();
-    var sends = 0;
+    final sent = <String>[];
     final session = VoiceSession(
       device: device,
       canSend: () => true,
-      send: (_) async {
-        sends++;
+      send: (text) async {
+        sent.add(text);
         return 'تم';
       },
     );
@@ -284,10 +309,91 @@ void main() {
     device.result!('طلب جزئي', false);
     device.done!();
     await flush();
-    expect(session.phase, VoicePhase.reviewing);
-    expect(sends, 0);
-    await session.submitReviewed();
-    expect(sends, 1);
+    expect(sent, ['طلب جزئي']);
+    session.dispose();
+  });
+
+  test('it greets first, then asks for the microphone and listens', () async {
+    final device = FakeVoiceDevice()..greetingPlayback = Completer<void>();
+    final session = VoiceSession(
+      device: device,
+      greeting: 'أهلا! أنا شات فليكس',
+      canSend: () => true,
+      send: (_) async => 'رد',
+    );
+    final begin = session.begin('ar');
+    await flush();
+    expect(session.phase, VoicePhase.greeting);
+    expect(device.greetings, ['أهلا! أنا شات فليكس']);
+    expect(
+      device.initializations,
+      0,
+    ); // No permission prompt over the greeting.
+    device.greetingPlayback!.complete();
+    await begin;
+    expect(device.initializations, 1);
+    expect(session.phase, VoicePhase.listening);
+    await session.begin('ar');
+    expect(device.greetings, hasLength(1));
+    session.dispose();
+  });
+
+  test('tapping while it greets cuts in and listens at once', () async {
+    final device = FakeVoiceDevice()..greetingPlayback = Completer<void>();
+    final session = VoiceSession(
+      device: device,
+      greeting: 'أهلا',
+      canSend: () => true,
+      send: (_) async => 'رد',
+    );
+    unawaited(session.begin('ar'));
+    await flush();
+    await session.tap();
+    expect(session.phase, VoicePhase.listening);
+    expect(device.stops, greaterThan(0));
+    device.greetingPlayback!.complete();
+    await flush();
+    expect(device.listens, 1);
+    session.dispose();
+  });
+
+  test(
+    'long silence pauses the microphone instead of looping forever',
+    () async {
+      final device = FakeVoiceDevice();
+      final session = VoiceSession(
+        device: device,
+        canSend: () => true,
+        send: (_) async => 'رد',
+      );
+      await session.start('ar');
+      for (var i = 0; i < 3; i++) {
+        device.done!();
+        await flush();
+        await flush();
+      }
+      expect(session.phase, VoicePhase.paused);
+      expect(device.listens, 3);
+      await session.tap();
+      expect(session.phase, VoicePhase.listening);
+      session.dispose();
+    },
+  );
+
+  test('mute turns the microphone off and back on', () async {
+    final device = FakeVoiceDevice();
+    final session = VoiceSession(
+      device: device,
+      canSend: () => true,
+      send: (_) async => 'رد',
+    );
+    await session.start('ar');
+    await session.toggleMute();
+    expect(session.phase, VoicePhase.paused);
+    expect(session.muted, isTrue);
+    await session.toggleMute();
+    expect(session.phase, VoicePhase.listening);
+    expect(session.muted, isFalse);
     session.dispose();
   });
 }

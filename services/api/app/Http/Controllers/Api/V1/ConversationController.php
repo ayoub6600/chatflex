@@ -73,7 +73,7 @@ class ConversationController extends Controller
         OwnerLearning $learning, EmotionReader $emotions): JsonResponse
     {
         $conversation = $this->owned($request, $id);
-        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid']]);
+        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice']]);
         $data['request_key'] = strtolower($data['request_key']);
         $hash = hash('sha256', $data['content']);
         $isOwner = (bool) $request->user()->is_admin;
@@ -133,7 +133,7 @@ class ConversationController extends Controller
                 $samples = $learning->samples($data['content'], $mood);
                 $result = $provider->respond(new AiRequest(message: $data['content'], context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood,
-                    'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules()),
+                    'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules()).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
@@ -179,6 +179,9 @@ class ConversationController extends Controller
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
             'replayed' => false, 'mood' => $mood, 'learned' => $lessonCommand !== null]], 201);
     }
+
+    private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "
+        ."بدون قوائم أو رموز أو روابط أو إيموجي. خلي نبرتك تناسب إحساس الزبون: افرح معاه لو فرحان، وكون حنين لو زعلان. ولو يحتاج تفاصيل كثيرة، قوله إنك تقدر تكتبهاله في الدردشة.\n";
 
     private function owned(Request $request, int $id): Conversation
     {

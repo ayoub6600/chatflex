@@ -5,6 +5,22 @@ return [
     'ai_provider' => env('CHATFLEX_AI_PROVIDER', 'mock'),
     'plans_enforced' => (bool) env('CHATFLEX_PLANS_ENFORCED', false),
     'allow_admin_live_activation' => env('CHATFLEX_ALLOW_ADMIN_LIVE_AI', false),
+    // Natural voice for spoken replies. Empty provider = the phone's own voice.
+    'speech' => [
+        'provider' => env('CHATFLEX_SPEECH_PROVIDER', ''),
+        'azure' => [
+            'key' => env('AZURE_SPEECH_KEY'),
+            'region' => env('AZURE_SPEECH_REGION'),
+            'voice' => env('CHATFLEX_AZURE_VOICE', 'ar-LY-ImanNeural'),
+        ],
+        'gemini' => [
+            'key' => env('GEMINI_API_KEY'),
+            'free_project_confirmed' => (bool) env('CHATFLEX_GEMINI_FREE_PROJECT_CONFIRMED', false),
+        ],
+        'greeting' => env('CHATFLEX_VOICE_GREETING', 'أهلا! كيف حالك اليوم؟ شن الجو عندك؟ أنا شات فليكس، مساعدك الذكي. كيف نقدر نساعدك اليوم؟'),
+        'platform_daily_limit' => (int) env('CHATFLEX_SPEECH_PLATFORM_DAILY_LIMIT', 400),
+        'account_daily_limit' => (int) env('CHATFLEX_SPEECH_ACCOUNT_DAILY_LIMIT', 60),
+    ],
     'account_mail' => [
         'enabled' => env('CHATFLEX_ACCOUNT_MAIL_ENABLED', false),
         'app_url' => env('CHATFLEX_PUBLIC_APP_URL'),

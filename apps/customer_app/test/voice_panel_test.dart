@@ -28,14 +28,15 @@ void main() {
       await tester.tap(find.byTooltip('المحادثة الصوتية'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      await tester.tap(find.byTooltip('اضغط للتكلم أو مقاطعة الرد'));
+      // Greeting done → it listens on its own, no tap needed.
+      await tester.pump();
       await tester.pump();
       device.result!('سؤال بالصوت', true);
       await tester.pump();
       await tester.pump();
       expect(api.sentKeys, hasLength(1));
       expect(device.spoken, isEmpty);
-      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.tap(find.byTooltip('إغلاق').first);
       await tester.pumpAndSettle();
       expect(find.text('سؤال بالصوت'), findsOneWidget);
       expect(find.text('مسودة لم أرسلها'), findsOneWidget);
@@ -51,54 +52,47 @@ void main() {
     },
   );
   for (final language in ['ar', 'en']) {
-    testWidgets(
-      'device voice fits small $language screens without opening microphone',
-      (tester) async {
-        tester.view.physicalSize = const Size(320, 740);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        final device = FakeVoiceDevice();
-        final session = VoiceSession(
-          device: device,
-          canSend: () => true,
-          send: (_) async => 'reply',
-        );
-        await tester.pumpWidget(
-          MaterialApp(
-            locale: Locale(language),
-            supportedLocales: ChatFlexLocalizations.supportedLocales,
-            localizationsDelegates: const [
-              ChatFlexLocalizations.delegate,
-              ...GlobalMaterialLocalizations.delegates,
-            ],
-            builder: (context, child) => MediaQuery(
-              data: MediaQuery.of(context)
-                  .copyWith(textScaler: TextScaler.linear(1.6)),
-              child: child!,
-            ),
-            home: Scaffold(
-              body: Align(
-                alignment: Alignment.bottomCenter,
-                child: SizedBox(
-                  height: 340,
-                  child: VoiceCallScreen(session: session),
-                ),
-              ),
-            ),
+    testWidgets('voice mode fits small $language screens with large text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(320, 740);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final device = FakeVoiceDevice();
+      final session = VoiceSession(
+        device: device,
+        canSend: () => true,
+        send: (_) async => 'reply',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: Locale(language),
+          supportedLocales: ChatFlexLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            ChatFlexLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.6)),
+            child: child!,
           ),
-        );
-        await tester.pump();
-        expect(
-          find.textContaining(language == 'ar' ? 'جاهز' : 'Ready'),
-          findsOneWidget,
-        );
-        expect(device.initializations, 0);
-        expect(tester.takeException(), isNull);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pump();
-        session.dispose();
-      },
-    );
+          home: VoiceCallScreen(session: session),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      // Without a greeting it goes straight to listening.
+      expect(
+        find.textContaining(language == 'ar' ? 'نسمع' : 'Listening'),
+        findsOneWidget,
+      );
+      expect(device.initializations, 1);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      session.dispose();
+    });
   }
 }
