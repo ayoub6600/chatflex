@@ -32,6 +32,7 @@ class SpeechPronunciationTest extends TestCase
         config([
             'chatflex.speech.provider' => 'chatterbox',
             'chatflex.speech.chatterbox.url' => self::VOICE_URL,
+            'chatflex.speech.chatterbox.standard_urls' => self::VOICE_URL,
             'chatflex.speech.chatterbox.token' => str_repeat('t', 32),
             'chatflex.speech.chatterbox.voice' => 'male',
         ]);

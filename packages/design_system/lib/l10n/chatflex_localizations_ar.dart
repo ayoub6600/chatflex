@@ -1355,7 +1355,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get voiceReducedNotice =>
-      'خلصت دقايق الصوت المميّز في باقتك، فتو تسمعني بالصوت العادي وممكن نتأخر شوية في الرد. اضغط هني باش تجدّد.';
+      'خلصت دقايق صوت شات فليكس في باقتك، فتو تسمعني بصوت التلفون. اضغط هني باش تجدّد.';
 
   @override
   String get subscribeTitle => 'خلصت رسائلك المجانية لليوم';

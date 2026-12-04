@@ -43,9 +43,9 @@ class SpeechController extends Controller
     }
 
     /** The opening line is the same for everyone, so it is rendered once and kept on disk. */
-    public function greeting(SpeechFactory $factory, Pronouncer $pronouncer): Response
+    public function greeting(Request $request, SpeechFactory $factory, Pronouncer $pronouncer, VoiceAllowance $allowance): Response
     {
-        $speech = $this->speech($factory);
+        $speech = $this->speech($factory, $allowance->tier($request->user()));
         if ($speech === null) {
             return $this->error('speech_unavailable', 503);
         }

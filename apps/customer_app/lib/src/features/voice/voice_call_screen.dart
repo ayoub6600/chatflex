@@ -16,8 +16,8 @@ class VoiceCallScreen extends StatefulWidget {
   });
   final VoiceSession session;
 
-  /// The plan's voice minutes are used up, so replies use the standard
-  /// (slower) voice until the plan is renewed.
+  /// The plan's voice minutes are used up, so replies use the phone's own
+  /// voice until the plan is renewed.
   final bool reducedVoice;
 
   /// The screen pops with this result when the person taps "See plans".
