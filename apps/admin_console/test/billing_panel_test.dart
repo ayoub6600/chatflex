@@ -9,6 +9,18 @@ class _BillingApi extends AdminApi {
   final plans = <BillingPlan>[];
   final saved = <Map<String, dynamic>>[];
   final grants = <String>[];
+  final rates = <String>[];
+  Map<String, dynamic>? rate;
+
+  @override
+  Future<Map<String, dynamic>?> exchangeRate() async => rate;
+
+  @override
+  Future<int> setExchangeRate(String value) async {
+    rates.add(value);
+    rate = {'rate': value.replaceFirst(RegExp(r'\.?0+$'), '')};
+    return plans.length;
+  }
 
   @override
   Future<List<BillingPlan>> billingPlans() async => List.of(plans);
@@ -155,5 +167,42 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ما فيش حساب بالإيميل هذا.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  test('dollar prices convert to cents', () {
+    expect(usdToCents('1.5'), 150);
+    expect(usdToCents('٢'), 200);
+    expect(usdToCents('0.005'), isNull);
+    expect(usdToCents('0'), isNull);
+  });
+
+  testWidgets('owner sets the dollar rate in Arabic', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = _BillingApi();
+    await tester.pumpWidget(_app(api, 'ar'));
+    await tester.pumpAndSettle();
+    expect(find.text('سعر الدولار مش محطوط لسه'), findsOneWidget);
+
+    await tester.tap(find.text('غيّر السعر'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('exchange-rate-field')),
+      '٠٫٥',
+    );
+    await tester.tap(find.text('احفظ السعر'));
+    await tester.pumpAndSettle();
+    expect(api.rates, isEmpty);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('exchange-rate-field')),
+      '١١٫٢٥',
+    );
+    await tester.tap(find.text('احفظ السعر'));
+    await tester.pumpAndSettle();
+    expect(api.rates.single, '11.250');
+    expect(find.text('سعر الدولار: 11.25 د.ل'), findsOneWidget);
   });
 }

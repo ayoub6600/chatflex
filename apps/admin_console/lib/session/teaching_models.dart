@@ -82,6 +82,7 @@ class BillingPlan {
     required this.periodDays,
     required this.messageUnits,
     required this.active,
+    this.priceUsdCents,
   });
 
   factory BillingPlan.fromJson(Map<String, dynamic> json) => BillingPlan(
@@ -94,6 +95,7 @@ class BillingPlan {
     periodDays: json['period_days'] as int,
     messageUnits: json['message_units'] as int,
     active: json['active'] as bool,
+    priceUsdCents: json['price_usd_cents'] as int?,
   );
 
   final int id;
@@ -105,6 +107,14 @@ class BillingPlan {
   final int periodDays;
   final int messageUnits;
   final bool active;
+
+  /// Price in US cents when the dinar price follows the exchange rate.
+  final int? priceUsdCents;
+
+  /// Dollar price such as "1.50", or null when the plan is priced in dinars only.
+  String? get usd => priceUsdCents == null
+      ? null
+      : '${priceUsdCents! ~/ 100}.${'${priceUsdCents! % 100}'.padLeft(2, '0')}';
 
   /// Price in dinars without trailing zeros, for example "15" or "7.5".
   String get price {

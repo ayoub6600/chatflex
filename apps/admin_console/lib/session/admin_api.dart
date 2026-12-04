@@ -229,6 +229,31 @@ class AdminApi extends ChatFlexApiClient {
     return BillingPlan.fromJson(result.data!['data'] as Map<String, dynamic>);
   }
 
+  /// The current dinar-per-dollar rate, or null when none was set yet.
+  Future<Map<String, dynamic>?> exchangeRate() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/billing/exchange-rate',
+    );
+    return (result.data!['data'] as Map<String, dynamic>)['current']
+        as Map<String, dynamic>?;
+  }
+
+  /// Saves a new rate and returns how many dollar-priced plans were repriced,
+  /// or -1 when the server rejected the rate.
+  Future<int> setExchangeRate(String rate) async {
+    try {
+      final result = await http.put<Map<String, dynamic>>(
+        '/admin/api/billing/exchange-rate',
+        data: {'rate': rate, '_token': await _csrf()},
+      );
+      return (result.data!['data'] as Map<String, dynamic>)['plans_repriced']
+          as int;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 422) return -1;
+      rethrow;
+    }
+  }
+
   Future<({int unused, int redeemed})> cardCounts() async {
     final result = await http.get<Map<String, dynamic>>(
       '/admin/api/billing/cards',

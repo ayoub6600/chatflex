@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domains\Billing\ExchangeRate;
 use App\Domains\Billing\Wallet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,11 +23,35 @@ class AdminBillingController extends Controller
             ->map(fn ($plan) => Wallet::planShape($plan, true))]);
     }
 
+    public function exchangeRate(ExchangeRate $rates): JsonResponse
+    {
+        return $this->noStore(['data' => ['current' => $rates->current(), 'history' => $rates->history()]]);
+    }
+
+    /** The owner sets today's parallel-market rate; dollar-priced plans are repriced at once. */
+    public function updateExchangeRate(Request $request, ExchangeRate $rates): JsonResponse
+    {
+        $data = $request->validate(['rate' => ['required', 'string', 'max:10']]);
+        $milli = ExchangeRate::parse($data['rate']);
+        if ($milli === null) {
+            return $this->noStore(['message' => 'The rate must be between 1 and 100 dinars.', 'errors' => ['rate' => ['invalid']]], 422);
+        }
+        $changed = DB::transaction(function () use ($rates, $milli) {
+            $changed = $rates->record($milli, 'manual', Auth::guard('web')->id());
+            $this->audit('billing.exchange_rate.updated', ['rate_milli' => $milli, 'plans_repriced' => $changed]);
+
+            return $changed;
+        });
+
+        return $this->noStore(['data' => ['current' => $rates->current(), 'history' => $rates->history(), 'plans_repriced' => $changed]]);
+    }
+
     public function storePlan(Request $request): JsonResponse
     {
         $data = $this->validatePlan($request);
         $id = DB::transaction(function () use ($data) {
             $id = DB::table('plans')->insertGetId($data + ['currency' => 'LYD', 'created_at' => now(), 'updated_at' => now()]);
+            app(ExchangeRate::class)->reprice();
             $this->audit('billing.plan.created', ['plan_id' => $id] + $data);
 
             return $id;
@@ -41,6 +66,7 @@ class AdminBillingController extends Controller
         $data = $this->validatePlan($request, $id);
         DB::transaction(function () use ($id, $data) {
             DB::table('plans')->where('id', $id)->update($data + ['updated_at' => now()]);
+            app(ExchangeRate::class)->reprice();
             $this->audit('billing.plan.updated', ['plan_id' => $id] + $data);
         });
 
@@ -113,7 +139,7 @@ class AdminBillingController extends Controller
         return $this->noStore(['data' => $wallet->summary($user->id)], 201);
     }
 
-    /** @return array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, active: bool, voice_minutes?: int, provider?: ?string} */
+    /** @return array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, active: bool, voice_minutes?: int, provider?: ?string, price_usd_cents?: ?int} */
     private function validatePlan(Request $request, ?int $id = null): array
     {
         $data = $request->validate([
@@ -125,6 +151,8 @@ class AdminBillingController extends Controller
             'message_units' => ['required', 'integer', 'min:1', 'max:1000000'],
             'active' => ['required', 'boolean'],
             'voice_minutes' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            // When set, the dinar price follows the exchange rate instead of price_minor.
+            'price_usd_cents' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10000000'],
             // Which AI answers this tier's customers; empty means the platform's active provider.
             'provider' => ['sometimes', 'nullable', Rule::in(self::TIER_PROVIDERS)],
         ]);
