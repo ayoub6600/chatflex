@@ -219,7 +219,7 @@ class ConversationController extends Controller
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
                 if ($image !== null) {
                     $path = 'chat-images/'.$conversation->id.'/'.$userMessage->id.'-'.substr($image['hash'], 0, 16).'.'.$image['extension'];
