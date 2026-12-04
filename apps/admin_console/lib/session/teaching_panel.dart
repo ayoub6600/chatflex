@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'admin_api.dart';
 
-enum _TeachingView { questions, lessons, samples }
+enum _TeachingView { questions, lessons, samples, pronunciation }
 
 /// Owner console page for teaching the assistant the Libyan dialect and
 /// answering the questions it escalated because it did not understand.
@@ -20,6 +20,9 @@ class _TeachingPanelState extends State<TeachingPanel> {
   EscalationPage? _questions;
   List<DialectLesson>? _lessons;
   List<StyleSample>? _samples;
+  List<Pronunciation>? _pronunciations;
+  final _tryText = TextEditingController();
+  String? _trySpoken;
   bool _loading = true;
   bool _loadFailed = false;
   bool _busy = false;
@@ -42,12 +45,14 @@ class _TeachingPanelState extends State<TeachingPanel> {
         widget.api.escalations(),
         widget.api.lessons(),
         widget.api.styleSamples(),
+        widget.api.pronunciations(),
       ]);
       if (!mounted) return;
       setState(() {
         _questions = results[0] as EscalationPage;
         _lessons = results[1] as List<DialectLesson>;
         _samples = results[2] as List<StyleSample>;
+        _pronunciations = results[3] as List<Pronunciation>;
       });
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -113,6 +118,51 @@ class _TeachingPanelState extends State<TeachingPanel> {
   }
 
   @override
+  void dispose() {
+    _tryText.dispose();
+    super.dispose();
+  }
+
+  Future<void> _editPronunciation([Pronunciation? entry]) async {
+    final result = await showDialog<_PronunciationDraft>(
+      context: context,
+      builder: (context) => _PronunciationDialog(entry: entry),
+    );
+    if (result == null || !mounted) return;
+    await _run(
+      () => result.delete
+          ? widget.api.deletePronunciation(entry!.id)
+          : widget.api.savePronunciation(
+              id: entry?.id,
+              phrase: result.phrase,
+              spoken: result.spoken,
+              active: result.active,
+            ),
+      context.l10n.answerSaved,
+    );
+    _trySpoken = null;
+  }
+
+  Future<void> _tryPronunciation() async {
+    final text = _tryText.text.trim();
+    if (text.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final spoken = await widget.api.previewPronunciation(text);
+      if (mounted) setState(() => _trySpoken = spoken);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _notice = context.l10n.teachingSaveError;
+          _noticeIsError = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
@@ -130,30 +180,38 @@ class _TeachingPanelState extends State<TeachingPanel> {
               ?.copyWith(color: scheme.onSurfaceVariant),
         ),
         const SizedBox(height: 16),
-        SegmentedButton<_TeachingView>(
-          segments: [
-            ButtonSegment(
-              value: _TeachingView.questions,
-              icon: Badge(
-                isLabelVisible: pending > 0,
-                label: Text('$pending'),
-                child: const Icon(Icons.help_outline),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<_TeachingView>(
+            segments: [
+              ButtonSegment(
+                value: _TeachingView.questions,
+                icon: Badge(
+                  isLabelVisible: pending > 0,
+                  label: Text('$pending'),
+                  child: const Icon(Icons.help_outline),
+                ),
+                label: Text(l10n.pendingQuestions),
               ),
-              label: Text(l10n.pendingQuestions),
-            ),
-            ButtonSegment(
-              value: _TeachingView.lessons,
-              icon: const Icon(Icons.school_outlined),
-              label: Text(l10n.lessonsTab),
-            ),
-            ButtonSegment(
-              value: _TeachingView.samples,
-              icon: const Icon(Icons.record_voice_over_outlined),
-              label: Text(l10n.styleSamplesTab),
-            ),
-          ],
-          selected: {_view},
-          onSelectionChanged: (value) => setState(() => _view = value.first),
+              ButtonSegment(
+                value: _TeachingView.lessons,
+                icon: const Icon(Icons.school_outlined),
+                label: Text(l10n.lessonsTab),
+              ),
+              ButtonSegment(
+                value: _TeachingView.samples,
+                icon: const Icon(Icons.record_voice_over_outlined),
+                label: Text(l10n.styleSamplesTab),
+              ),
+              ButtonSegment(
+                value: _TeachingView.pronunciation,
+                icon: const Icon(Icons.spatial_audio_off_outlined),
+                label: Text(l10n.pronunciationTab),
+              ),
+            ],
+            selected: {_view},
+            onSelectionChanged: (value) => setState(() => _view = value.first),
+          ),
         ),
         const SizedBox(height: 16),
         if (_loading || _busy) const LinearProgressIndicator(),
@@ -183,6 +241,7 @@ class _TeachingPanelState extends State<TeachingPanel> {
             _TeachingView.questions => _questionList(context),
             _TeachingView.lessons => _lessonList(context),
             _TeachingView.samples => _sampleList(context),
+            _TeachingView.pronunciation => _pronunciationList(context),
           },
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -307,6 +366,68 @@ class _TeachingPanelState extends State<TeachingPanel> {
                     () => widget.api.setSampleActive(sample.id, active: active),
                     null,
                   ),
+          ),
+        ),
+    ];
+  }
+
+  List<Widget> _pronunciationList(BuildContext context) {
+    final l10n = context.l10n;
+    final entries = _pronunciations ?? const <Pronunciation>[];
+    return [
+      Text(l10n.pronunciationIntro),
+      const SizedBox(height: 12),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const ValueKey('pronunciation-try'),
+                controller: _tryText,
+                maxLength: 300,
+                decoration: InputDecoration(
+                  labelText: l10n.pronunciationTestLabel,
+                ),
+                onSubmitted: (_) => _tryPronunciation(),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _busy ? null : _tryPronunciation,
+                  icon: const Icon(Icons.hearing_outlined),
+                  label: Text(l10n.pronunciationTestButton),
+                ),
+              ),
+              if (_trySpoken != null) ...[
+                const SizedBox(height: 8),
+                SelectableText(l10n.pronunciationTestResult(_trySpoken!)),
+              ],
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.icon(
+          onPressed: _busy ? null : () => _editPronunciation(),
+          icon: const Icon(Icons.add),
+          label: Text(l10n.addPronunciation),
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (entries.isEmpty) Text(l10n.noPronunciations),
+      for (final entry in entries)
+        Card(
+          child: ListTile(
+            title: Text(entry.phrase),
+            subtitle: Text(entry.spoken),
+            trailing: Chip(
+              label: Text(entry.active ? l10n.lessonActive : l10n.lessonPaused),
+            ),
+            onTap: _busy ? null : () => _editPronunciation(entry),
           ),
         ),
     ];
@@ -514,6 +635,122 @@ class _LessonDialogState extends State<_LessonDialog> {
             Navigator.pop(
               context,
               _LessonDraft(_phrase.text.trim(), _guidance.text.trim(), _active),
+            );
+          },
+          child: Text(l10n.saveLesson),
+        ),
+      ],
+    );
+  }
+}
+
+class _PronunciationDraft {
+  const _PronunciationDraft(
+    this.phrase,
+    this.spoken,
+    this.active, {
+    this.delete = false,
+  });
+  final String phrase;
+  final String spoken;
+  final bool active;
+  final bool delete;
+}
+
+class _PronunciationDialog extends StatefulWidget {
+  const _PronunciationDialog({this.entry});
+  final Pronunciation? entry;
+  @override
+  State<_PronunciationDialog> createState() => _PronunciationDialogState();
+}
+
+class _PronunciationDialogState extends State<_PronunciationDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _phrase = TextEditingController(text: widget.entry?.phrase);
+  late final _spoken = TextEditingController(text: widget.entry?.spoken);
+  late bool _active = widget.entry?.active ?? true;
+
+  @override
+  void dispose() {
+    _phrase.dispose();
+    _spoken.dispose();
+    super.dispose();
+  }
+
+  String? _required(String? text) =>
+      (text ?? '').trim().isEmpty ? context.l10n.pronunciationRequired : null;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final entry = widget.entry;
+    return AlertDialog(
+      title: Text(
+        entry == null ? l10n.addPronunciation : l10n.editPronunciation,
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const ValueKey('pronunciation-phrase'),
+                controller: _phrase,
+                maxLength: 120,
+                decoration: InputDecoration(
+                  labelText: l10n.pronunciationPhraseLabel,
+                ),
+                validator: _required,
+              ),
+              TextFormField(
+                key: const ValueKey('pronunciation-spoken'),
+                controller: _spoken,
+                maxLength: 240,
+                decoration: InputDecoration(
+                  labelText: l10n.pronunciationSpokenLabel,
+                ),
+                validator: _required,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _active,
+                onChanged: (value) => setState(() => _active = value),
+                title: Text(_active ? l10n.lessonActive : l10n.lessonPaused),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        if (entry != null)
+          TextButton(
+            onPressed: () => Navigator.pop(
+              context,
+              _PronunciationDraft(
+                entry.phrase,
+                entry.spoken,
+                entry.active,
+                delete: true,
+              ),
+            ),
+            child: Text(l10n.deletePronunciation),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            Navigator.pop(
+              context,
+              _PronunciationDraft(
+                _phrase.text.trim(),
+                _spoken.text.trim(),
+                _active,
+              ),
             );
           },
           child: Text(l10n.saveLesson),

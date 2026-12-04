@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Data\AiAdmissionDenied;
+use App\Domains\Ai\Speech\Pronouncer;
 use App\Domains\Ai\Speech\SpeechFactory;
 use App\Domains\Ai\Speech\SpeechSynthesizer;
 use App\Domains\Ai\Speech\SpeechTone;
+use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -23,7 +25,7 @@ class SpeechController extends Controller
 {
     public const MAX_CHARACTERS = 1600;
 
-    public function configuration(SpeechFactory $factory): JsonResponse
+    public function configuration(Request $request, SpeechFactory $factory, VoiceAllowance $allowance): JsonResponse
     {
         $speech = $this->speech($factory);
 
@@ -35,25 +37,26 @@ class SpeechController extends Controller
             'greeting' => $this->greetingText(),
             'account_daily_limit' => (int) config('chatflex.speech.account_daily_limit'),
             'cache_minutes' => 15,
+            'allowance' => $allowance->summary($request->user()),
         ]])->header('Cache-Control', 'no-store');
     }
 
     /** The opening line is the same for everyone, so it is rendered once and kept on disk. */
-    public function greeting(SpeechFactory $factory): Response
+    public function greeting(SpeechFactory $factory, Pronouncer $pronouncer): Response
     {
         $speech = $this->speech($factory);
         if ($speech === null) {
             return $this->error('speech_unavailable', 503);
         }
         $text = $this->greetingText();
-        $path = 'speech/greeting-'.hash('sha256', $speech->profile()."\n".$text).'.wav';
+        $path = 'speech/greeting-'.hash('sha256', $speech->profile()."\n".$pronouncer->version()."\n".$text).'.wav';
         $disk = Storage::disk('local');
         if (! $disk->exists($path)) {
-            $lock = Cache::lock('speech-greeting', 40);
+            $lock = Cache::lock('speech-greeting', 100);
             try {
-                $lock->block(35);
+                $lock->block(95);
                 if (! $disk->exists($path)) {
-                    $disk->put($path, $speech->render($text, 'happy'));
+                    $disk->put($path, $speech->render($pronouncer->apply($text), 'happy'));
                 }
             } catch (\Throwable) {
                 return $this->error('speech_failed', 503);
@@ -68,7 +71,7 @@ class SpeechController extends Controller
         ]);
     }
 
-    public function render(Request $request, int $conversation, int $message, SpeechFactory $factory): Response
+    public function render(Request $request, int $conversation, int $message, SpeechFactory $factory, Pronouncer $pronouncer): Response
     {
         $owned = Conversation::where('user_id', $request->user()->id)->findOrFail($conversation);
         $reply = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
@@ -84,7 +87,7 @@ class SpeechController extends Controller
             return $this->error('speech_text_too_long', 422);
         }
         $hash = hash('sha256', $reply->content);
-        $profile = $speech->profile();
+        $profile = $speech->profile().'+p'.$pronouncer->version();
         try {
             [$render, $fresh] = DB::transaction(function () use ($reply, $request, $hash, $profile): array {
                 $lock = DB::table('speech_budget_lock')->where('id', 1)->lockForUpdate()->first();
@@ -140,7 +143,7 @@ class SpeechController extends Controller
             }
         } else {
             try {
-                $audio = $speech->render($this->spoken($reply->content), SpeechTone::guess($reply->content));
+                $audio = $speech->render($pronouncer->apply($this->spoken($reply->content)), SpeechTone::guess($reply->content));
                 DB::table('speech_renders')->where('id', $render->id)->update([
                     'status' => 'completed', 'audio_ciphertext' => Crypt::encryptString($audio),
                     'expires_at' => now()->addMinutes(15), 'updated_at' => now(),

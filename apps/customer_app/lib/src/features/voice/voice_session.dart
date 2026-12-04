@@ -21,6 +21,15 @@ enum VoiceProblem {
   recognition,
   delivery,
   playback,
+
+  /// A free account used today's voice time; subscribing continues it.
+  limit,
+}
+
+/// Thrown by [VoiceSession.send] when the server refuses a voice message
+/// because the free voice time is used up.
+class VoiceLimitReached implements Exception {
+  const VoiceLimitReached();
 }
 
 abstract interface class VoiceDevice {
@@ -271,8 +280,14 @@ class VoiceSession extends ChangeNotifier {
         if (_current(turn)) _change(VoicePhase.speaking);
       });
       if (_current(turn)) await _afterReply();
-    } catch (_) {
+    } catch (error) {
       if (!_current(turn)) return;
+      if (error is VoiceLimitReached) {
+        _deliveryBlocked = true;
+        problem = VoiceProblem.limit;
+        _change(VoicePhase.failed);
+        return;
+      }
       await device.stopSpeaking().catchError((_) {});
       if (!_current(turn)) return;
       problem = reply.isEmpty ? VoiceProblem.delivery : VoiceProblem.playback;
@@ -337,7 +352,8 @@ class VoiceSession extends ChangeNotifier {
         if (problem == VoiceProblem.playback) {
           await retryPlayback();
         } else if (problem != VoiceProblem.permission &&
-            problem != VoiceProblem.delivery) {
+            problem != VoiceProblem.delivery &&
+            problem != VoiceProblem.limit) {
           await start(_language);
         }
       case VoicePhase.starting:

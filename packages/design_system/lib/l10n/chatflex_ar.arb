@@ -584,5 +584,27 @@
   "moodHappy": "فرحان",
   "moodAngry": "زعلان",
   "moodWorried": "قلقان",
-  "moodNeutral": "عادي"
+  "moodNeutral": "عادي",
+  "pronunciationTab": "النطق",
+  "pronunciationIntro": "علّم الصوت كيف ينطق الكلمات بالليبي. اكتب الكلمة كيف تجي في الرد، وكيف لازم تنقال (بالتشكيل أو بكتابة ليبية). الرد المكتوب في الشات ما يتغيرش.",
+  "addPronunciation": "زيد كلمة",
+  "editPronunciation": "عدّل النطق",
+  "pronunciationPhraseLabel": "الكلمة كيف تنكتب",
+  "pronunciationSpokenLabel": "كيف تنقال (مثلا: شِنْ)",
+  "noPronunciations": "ما فيش كلمات لتوا.",
+  "deletePronunciation": "احذف",
+  "pronunciationTestLabel": "جرّب جملة",
+  "pronunciationTestButton": "وريني كيف تنقال",
+  "pronunciationTestResult": "الصوت حيقرأها هكي: {spoken}",
+  "@pronunciationTestResult": {
+    "placeholders": {
+      "spoken": {
+        "type": "String"
+      }
+    }
+  },
+  "pronunciationRequired": "اكتب الكلمة وكيف تنقال",
+  "voiceLimitTitle": "خلص وقتك المجاني",
+  "voiceLimitReached": "خلص وقتك المجاني للمحادثة الصوتية اليوم. اشترك باش تكمل تتكلم معاي.",
+  "voiceSeePlans": "شوف الباقات"
 }

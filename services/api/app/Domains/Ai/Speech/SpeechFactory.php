@@ -8,6 +8,7 @@ final class SpeechFactory
     public function make(): ?SpeechSynthesizer
     {
         $speech = match (config('chatflex.speech.provider')) {
+            'chatterbox' => app(ChatterboxSpeech::class),
             'azure' => app(AzureSpeech::class),
             'gemini' => app(GeminiSpeech::class),
             default => null,

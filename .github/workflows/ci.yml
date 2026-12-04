@@ -31,6 +31,21 @@ jobs:
       - run: vendor/bin/pint --test
       - run: php artisan test
 
+  voice:
+    name: Voice service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/voice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The model itself is not installed here: the tests use a fake engine.
+      - run: pip install fastapi==0.136.0 numpy pytest httpx
+      - run: python -m pytest -q tests
+
   flutter:
     name: Flutter apps and packages
     runs-on: ubuntu-latest
