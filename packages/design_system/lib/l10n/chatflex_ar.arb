@@ -705,5 +705,15 @@
   "wallet": "المحفظة",
   "walletTitle": "محفظتك",
   "walletIntro": "اشحن بكرت من أي محل، وباقتك تتفعّل على طول.",
-  "seePlans": "شوف الباقات والأسعار"
+  "seePlans": "شوف الباقات والأسعار",
+  "payByCard": "ادفع ببطاقة مصرفية",
+  "payByCardHint": "معاملات · الدفع آمن من صفحة البنك",
+  "choosePlan": "اختار الباقة",
+  "cardPaymentWaiting": "نتأكدوا من الدفع مع البنك…",
+  "cardPaymentWaitingNote": "كمّل الدفع في الصفحة اللي فتحت، وارجع هني.",
+  "cardPaymentPaid": "تم الدفع، وباقتك تفعّلت.",
+  "cardPaymentFailed": "الدفع ما كملش، وما انخصم شي.",
+  "cardPaymentReview": "الدفع يحتاج مراجعة. لو انخصم من بطاقتك، نراجعوه ونفعّلولك الباقة.",
+  "cardPaymentUnavailable": "الدفع بالبطاقة مش متاح توا.",
+  "orRechargeCard": "ولا عندك كرت شحن؟"
 }

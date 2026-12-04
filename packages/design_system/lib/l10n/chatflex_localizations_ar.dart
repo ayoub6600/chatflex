@@ -1457,4 +1457,36 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get seePlans => 'شوف الباقات والأسعار';
+
+  @override
+  String get payByCard => 'ادفع ببطاقة مصرفية';
+
+  @override
+  String get payByCardHint => 'معاملات · الدفع آمن من صفحة البنك';
+
+  @override
+  String get choosePlan => 'اختار الباقة';
+
+  @override
+  String get cardPaymentWaiting => 'نتأكدوا من الدفع مع البنك…';
+
+  @override
+  String get cardPaymentWaitingNote =>
+      'كمّل الدفع في الصفحة اللي فتحت، وارجع هني.';
+
+  @override
+  String get cardPaymentPaid => 'تم الدفع، وباقتك تفعّلت.';
+
+  @override
+  String get cardPaymentFailed => 'الدفع ما كملش، وما انخصم شي.';
+
+  @override
+  String get cardPaymentReview =>
+      'الدفع يحتاج مراجعة. لو انخصم من بطاقتك، نراجعوه ونفعّلولك الباقة.';
+
+  @override
+  String get cardPaymentUnavailable => 'الدفع بالبطاقة مش متاح توا.';
+
+  @override
+  String get orRechargeCard => 'ولا عندك كرت شحن؟';
 }

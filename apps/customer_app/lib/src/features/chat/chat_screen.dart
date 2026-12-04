@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../auth/auth_screen.dart';
@@ -16,6 +17,7 @@ import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
 import '../voice/natural_voice.dart';
 import '../settings/theme_settings.dart';
+import '../usage/card_payment.dart';
 import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
 import '../usage/wallet_sheet.dart';
@@ -734,6 +736,13 @@ class _ChatScreenState extends State<ChatScreen> {
         child: WalletSheet(
           wallet: _api.wallet,
           redeem: _api.redeemCard,
+          cardPayment: CardPayment(
+            available: _api.cardPaymentAvailable,
+            plans: _api.customerPlans,
+            start: _api.startCardPayment,
+            status: _api.cardPaymentStatus,
+            open: (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView),
+          ),
           onPlans: () {
             Navigator.pop(sheetContext);
             _subscribe();

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AccountRecoveryController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
+use App\Http\Controllers\Api\V1\CardPaymentController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
 use App\Http\Controllers\Api\V1\UsageController;
+use App\Http\Controllers\MoamalatCheckoutController;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\RequireSecureAuthTransport;
 use Illuminate\Http\Request;
@@ -42,6 +44,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
         Route::get('/billing/wallet', [BillingController::class, 'wallet'])->middleware('throttle:60,1');
         Route::post('/billing/redeem', [BillingController::class, 'redeem'])->middleware('throttle:5,1,billing-redeem');
+        Route::get('/billing/card/options', [CardPaymentController::class, 'options'])->middleware('throttle:60,1');
+        Route::post('/billing/card', [CardPaymentController::class, 'start'])->middleware('throttle:10,1');
+        Route::get('/billing/card/{payment}', [CardPaymentController::class, 'status'])->middleware('throttle:60,1');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/conversations', [ConversationController::class, 'index']);
@@ -56,4 +61,13 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/demo/quotes', DemoQuoteController::class)->middleware('throttle:30,1');
     Route::post('/demo/invoices', [DemoInvoiceController::class, 'store'])->middleware('throttle:30,1');
     Route::get('/demo/invoices', [DemoInvoiceController::class, 'index'])->middleware('throttle:30,1');
+});
+
+// The hosted Moamalat checkout page and what it reports back. Every link is a short-lived signed
+// URL minted by POST /v1/billing/card; nothing here grants a plan by itself.
+Route::prefix('payments/moamalat')->group(function (): void {
+    Route::get('/{payment}', [MoamalatCheckoutController::class, 'show'])->middleware('signed:relative')->name('payments.moamalat.page');
+    Route::post('/{payment}/complete', [MoamalatCheckoutController::class, 'complete'])->middleware(['signed:relative', 'throttle:30,1'])->name('payments.moamalat.complete');
+    Route::post('/{payment}/failed', [MoamalatCheckoutController::class, 'failed'])->middleware(['signed:relative', 'throttle:30,1'])->name('payments.moamalat.failed');
+    Route::post('/{payment}/cancel', [MoamalatCheckoutController::class, 'cancel'])->middleware(['signed:relative', 'throttle:30,1'])->name('payments.moamalat.cancel');
 });
