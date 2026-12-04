@@ -715,5 +715,45 @@
   "cardPaymentFailed": "The payment didn't go through and nothing was charged.",
   "cardPaymentReview": "This payment needs a review. If your card was charged, we'll check it and activate your plan.",
   "cardPaymentUnavailable": "Card payment isn't available right now.",
-  "orRechargeCard": "Have a recharge card?"
+  "orRechargeCard": "Have a recharge card?",
+  "payByTransfer": "Pay by LYPay transfer",
+  "payByTransferHint": "Transfer from your bank app + receipt screenshot",
+  "transferTitle": "Pay by transfer",
+  "transferSteps": "1. Choose a plan.\n2. Transfer its price from your bank app to the account below.\n3. Upload the receipt and we'll activate your plan once we've checked it.",
+  "transferBank": "Bank",
+  "transferAccountName": "Account name",
+  "transferAccountNumber": "Account number",
+  "transferIban": "IBAN",
+  "copied": "Copied",
+  "attachReceipt": "Upload the receipt",
+  "changeReceipt": "Change picture",
+  "sendReceipt": "Send for review",
+  "transferSent": "We got your request ({reference}). We'll check the transfer and activate your plan.",
+  "@transferSent": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "transferPending": "You have a transfer waiting for review ({reference}).",
+  "@transferPending": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "transferRejected": "Your last transfer wasn't accepted: {reason}",
+  "@transferRejected": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "transferApproved": "Your last transfer was accepted and your plan is active.",
+  "transferInvalidReceipt": "Upload the receipt picture (JPG, PNG or WEBP, up to 10 MB).",
+  "transferError": "We couldn't send the request right now. Please try again.",
+  "transferAmount": "Amount to transfer"
 }

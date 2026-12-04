@@ -2769,6 +2769,120 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Have a recharge card?'**
   String get orRechargeCard;
+
+  /// No description provided for @payByTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by LYPay transfer'**
+  String get payByTransfer;
+
+  /// No description provided for @payByTransferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer from your bank app + receipt screenshot'**
+  String get payByTransferHint;
+
+  /// No description provided for @transferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay by transfer'**
+  String get transferTitle;
+
+  /// No description provided for @transferSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Choose a plan.\n2. Transfer its price from your bank app to the account below.\n3. Upload the receipt and we\'ll activate your plan once we\'ve checked it.'**
+  String get transferSteps;
+
+  /// No description provided for @transferBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank'**
+  String get transferBank;
+
+  /// No description provided for @transferAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'Account name'**
+  String get transferAccountName;
+
+  /// No description provided for @transferAccountNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Account number'**
+  String get transferAccountNumber;
+
+  /// No description provided for @transferIban.
+  ///
+  /// In en, this message translates to:
+  /// **'IBAN'**
+  String get transferIban;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @attachReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload the receipt'**
+  String get attachReceipt;
+
+  /// No description provided for @changeReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Change picture'**
+  String get changeReceipt;
+
+  /// No description provided for @sendReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Send for review'**
+  String get sendReceipt;
+
+  /// No description provided for @transferSent.
+  ///
+  /// In en, this message translates to:
+  /// **'We got your request ({reference}). We\'ll check the transfer and activate your plan.'**
+  String transferSent(String reference);
+
+  /// No description provided for @transferPending.
+  ///
+  /// In en, this message translates to:
+  /// **'You have a transfer waiting for review ({reference}).'**
+  String transferPending(String reference);
+
+  /// No description provided for @transferRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last transfer wasn\'t accepted: {reason}'**
+  String transferRejected(String reason);
+
+  /// No description provided for @transferApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your last transfer was accepted and your plan is active.'**
+  String get transferApproved;
+
+  /// No description provided for @transferInvalidReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload the receipt picture (JPG, PNG or WEBP, up to 10 MB).'**
+  String get transferInvalidReceipt;
+
+  /// No description provided for @transferError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t send the request right now. Please try again.'**
+  String get transferError;
+
+  /// No description provided for @transferAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to transfer'**
+  String get transferAmount;
 }
 
 class _ChatFlexLocalizationsDelegate

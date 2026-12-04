@@ -18,6 +18,7 @@ import '../voice/device_voice.dart';
 import '../voice/natural_voice.dart';
 import '../settings/theme_settings.dart';
 import '../usage/card_payment.dart';
+import '../usage/lypay_page.dart';
 import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
 import '../usage/wallet_sheet.dart';
@@ -591,6 +592,27 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// The bank-transfer receipt: a picture up to 10 MB, or null if cancelled.
+  Future<PickedImage?> _pickReceipt() async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp', 'heic'],
+      );
+      if (file == null) return null;
+      final length = await file.length();
+      if (length == null || length > 10 * 1024 * 1024) throw StateError('size');
+      return (bytes: await file.readAsBytes(), name: file.name);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.transferInvalidReceipt)),
+        );
+      }
+      return null;
+    }
+  }
+
   Future<void> _pickImage() async {
     final generation = _generation;
     try {
@@ -742,6 +764,12 @@ class _ChatScreenState extends State<ChatScreen> {
             start: _api.startCardPayment,
             status: _api.cardPaymentStatus,
             open: (url) => launchUrl(url, mode: LaunchMode.inAppBrowserView),
+          ),
+          lypay: LypayTransfer(
+            load: _api.lypay,
+            plans: _api.customerPlans,
+            send: _api.sendLypayReceipt,
+            pickImage: _pickReceipt,
           ),
           onPlans: () {
             Navigator.pop(sheetContext);

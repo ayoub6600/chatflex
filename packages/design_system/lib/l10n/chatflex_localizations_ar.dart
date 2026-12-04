@@ -1489,4 +1489,69 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get orRechargeCard => 'ولا عندك كرت شحن؟';
+
+  @override
+  String get payByTransfer => 'حوّل بالواي باي';
+
+  @override
+  String get payByTransferHint => 'تحويل من تطبيق مصرفك + صورة الإيصال';
+
+  @override
+  String get transferTitle => 'الدفع بالتحويل';
+
+  @override
+  String get transferSteps =>
+      '١. اختار الباقة.\n٢. حوّل قيمتها من تطبيق مصرفك للحساب اللي تحت.\n٣. ارفع صورة الإيصال، ونفعّلولك الباقة أول ما نتأكدوا.';
+
+  @override
+  String get transferBank => 'المصرف';
+
+  @override
+  String get transferAccountName => 'اسم الحساب';
+
+  @override
+  String get transferAccountNumber => 'رقم الحساب';
+
+  @override
+  String get transferIban => 'IBAN';
+
+  @override
+  String get copied => 'تم النسخ';
+
+  @override
+  String get attachReceipt => 'ارفع صورة الإيصال';
+
+  @override
+  String get changeReceipt => 'غيّر الصورة';
+
+  @override
+  String get sendReceipt => 'ابعت للمراجعة';
+
+  @override
+  String transferSent(String reference) {
+    return 'وصلنا طلبك ($reference). نراجعوا التحويل ونفعّلولك الباقة.';
+  }
+
+  @override
+  String transferPending(String reference) {
+    return 'عندك تحويل قيد المراجعة ($reference).';
+  }
+
+  @override
+  String transferRejected(String reason) {
+    return 'تحويلك الأخير ما تقبلش: $reason';
+  }
+
+  @override
+  String get transferApproved => 'تحويلك الأخير تقبّل وباقتك تفعّلت.';
+
+  @override
+  String get transferInvalidReceipt =>
+      'ارفع صورة الإيصال (JPG أو PNG أو WEBP، لين ١٠ ميغا).';
+
+  @override
+  String get transferError => 'ما قدرناش نبعتوا الطلب توا. جرّب مرة ثانية.';
+
+  @override
+  String get transferAmount => 'المبلغ اللي تحوّله';
 }

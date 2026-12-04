@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../session/billing_panel.dart';
 import 'console_api.dart';
+import 'console_text.dart';
 import 'users_page.dart';
 import 'widgets.dart';
 
@@ -12,7 +13,7 @@ class BillingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
+    length: 4,
     child: Column(
       children: [
         TabBar(
@@ -31,6 +32,10 @@ class BillingSection extends StatelessWidget {
               icon: const Icon(Icons.credit_card_outlined),
               text: context.tx.tabCards,
             ),
+            Tab(
+              icon: const Icon(Icons.swap_horiz_rounded),
+              text: context.tx.tabLypay,
+            ),
           ],
         ),
         Expanded(
@@ -39,6 +44,7 @@ class BillingSection extends StatelessWidget {
               BillingPanel(api: api.admin),
               _SalesTab(api: api),
               _CardsTab(api: api),
+              _LypayTab(api: api),
             ],
           ),
         ),
@@ -46,6 +52,13 @@ class BillingSection extends StatelessWidget {
     ),
   );
 }
+
+String _sourceLabel(ConsoleText tx, Object? source) => switch (source) {
+  'card' => tx.sourceCard,
+  'moamalat' => tx.sourceMoamalat,
+  'lypay' => tx.sourceLypay,
+  _ => tx.sourceManual,
+};
 
 class _SalesTab extends StatefulWidget {
   const _SalesTab({required this.api});
@@ -96,6 +109,8 @@ class _SalesTabState extends State<_SalesTab>
               options: [
                 ('all', tx.all),
                 ('card', tx.sourceCard),
+                ('moamalat', tx.sourceMoamalat),
+                ('lypay', tx.sourceLypay),
                 ('manual', tx.sourceManual),
               ],
               selected: _source,
@@ -172,7 +187,7 @@ class _SalesTabState extends State<_SalesTab>
                               ),
                             ),
                             subtitle: Text(
-                              '${(row['user'] as Map)['email']} · ${row['source'] == 'card' ? tx.sourceCard : tx.sourceManual}'
+                              '${(row['user'] as Map)['email']} · ${_sourceLabel(tx, row['source'])}'
                               '${row['source_ref'] == null ? '' : ' (${row['source_ref']})'}\n'
                               '${formatDateTime(row['created_at'] as String?)} · ${tx.unitsOf(asInt(row['units_remaining']), asInt(row['units_granted']))}',
                             ),
@@ -418,6 +433,319 @@ class _CardsTabState extends State<_CardsTab>
           },
         ),
       ],
+    );
+  }
+}
+
+class _LypayTab extends StatefulWidget {
+  const _LypayTab({required this.api});
+  final ConsoleApi api;
+
+  @override
+  State<_LypayTab> createState() => _LypayTabState();
+}
+
+class _LypayTabState extends State<_LypayTab>
+    with AutomaticKeepAliveClientMixin {
+  String _status = 'sent';
+  int _page = 1;
+  late Future<PageResult> _data = _load();
+
+  @override
+  bool get wantKeepAlive => true;
+
+  Future<PageResult> _load() =>
+      widget.api.lypayRequests(status: _status, page: _page);
+
+  void _reload({int page = 1}) => setState(() {
+    _page = page;
+    _data = _load();
+  });
+
+  Future<void> _receipt(Json row) => showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text('${context.tx.lypayReceipt} · ${row['reference']}'),
+      content: SizedBox(
+        width: 420,
+        child: FutureBuilder(
+          future: widget.api.lypayReceipt(asInt(row['id'])),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) return Text(context.tx.loadError);
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return InteractiveViewer(
+              child: Image.memory(
+                snapshot.data!,
+                errorBuilder: (_, _, _) => Text(context.tx.loadError),
+              ),
+            );
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.tx.close),
+        ),
+      ],
+    ),
+  );
+
+  Future<void> _approve(Json row) async {
+    final tx = context.tx;
+    final ok = await confirmAction(
+      context,
+      title:
+          '${tx.lypayApprove} · ${formatDinar(context, asInt(row['amount_minor']))}',
+      body: tx.lypayApproveBody,
+      action: tx.lypayApprove,
+    );
+    if (!ok || !mounted) return;
+    if (await runAction(
+      context,
+      () => widget.api.approveLypay(asInt(row['id'])),
+    )) {
+      _reload(page: _page);
+    }
+  }
+
+  Future<void> _reject(Json row) async {
+    final tx = context.tx;
+    final reason = await askText(
+      context,
+      title: '${tx.lypayReject} · ${row['reference']}',
+      label: tx.lypayRejectReason,
+      maxLength: 200,
+      validator: (value) =>
+          value.trim().length < 3 ? tx.lypayRejectReason : null,
+      action: tx.lypayReject,
+      destructive: true,
+    );
+    if (reason == null || !mounted) return;
+    if (await runAction(
+      context,
+      () => widget.api.rejectLypay(asInt(row['id']), reason.trim()),
+    )) {
+      _reload(page: _page);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final tx = context.tx;
+    return ConsolePage(
+      title: tx.tabLypay,
+      onRefresh: () async => _reload(page: _page),
+      actions: [
+        OutlinedButton.icon(
+          onPressed: () => _reload(page: _page),
+          icon: const Icon(Icons.refresh),
+          label: Text(tx.refresh),
+        ),
+      ],
+      children: [
+        _LypaySettingsCard(api: widget.api),
+        const SizedBox(height: 16),
+        FilterBar(
+          options: [
+            ('sent', tx.lypayPending),
+            ('approved', tx.lypayApproved),
+            ('rejected', tx.lypayRejected),
+            ('all', tx.all),
+          ],
+          selected: _status,
+          onSelected: (value) {
+            _status = value;
+            _reload();
+          },
+        ),
+        const SizedBox(height: 16),
+        Loader<PageResult>(
+          future: _data,
+          onRetry: () => _reload(page: _page),
+          builder: (context, result) => Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Column(
+                children: [
+                  if (result.items.isEmpty)
+                    EmptyState(
+                      icon: Icons.swap_horiz_rounded,
+                      text: tx.lypayNone,
+                    ),
+                  for (final (index, row) in result.items.indexed) ...[
+                    if (index > 0) const Divider(height: 1),
+                    ListTile(
+                      key: ValueKey('lypay-${row['id']}'),
+                      leading: IconButton(
+                        tooltip: tx.lypayReceipt,
+                        onPressed: () => _receipt(row),
+                        icon: const Icon(Icons.receipt_long_outlined),
+                      ),
+                      title: Text(
+                        '${row['reference']} · ${formatDinar(context, asInt(row['amount_minor']))}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '${(row['user'] as Map)['email']} · ${tx.ar ? row['plan_name_ar'] : row['plan_name_en']}\n'
+                        '${formatDateTime(row['created_at'] as String?)}'
+                        '${row['duplicate_of'] == null ? '' : ' · ${tx.lypayDuplicate}'}'
+                        '${row['reject_reason'] == null ? '' : '\n${row['reject_reason']}'}',
+                      ),
+                      isThreeLine: true,
+                      trailing: row['status'] == 'sent'
+                          ? Wrap(
+                              spacing: 4,
+                              children: [
+                                IconButton(
+                                  tooltip: tx.lypayReject,
+                                  onPressed: () => _reject(row),
+                                  icon: Icon(
+                                    Icons.close_rounded,
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                ),
+                                FilledButton(
+                                  key: ValueKey('lypay-approve-${row['id']}'),
+                                  onPressed: () => _approve(row),
+                                  child: Text(tx.lypayApproveShort),
+                                ),
+                              ],
+                            )
+                          : row['status'] == 'approved'
+                          ? Pill(tx.lypayApproved, tone: PillTone.good)
+                          : Pill(tx.lypayRejected, tone: PillTone.bad),
+                    ),
+                  ],
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    child: Pager(
+                      page: result.page,
+                      lastPage: result.lastPage,
+                      total: result.total,
+                      onPage: (page) => _reload(page: page),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The company account customers transfer to, and the switch that offers LYPay.
+class _LypaySettingsCard extends StatefulWidget {
+  const _LypaySettingsCard({required this.api});
+  final ConsoleApi api;
+
+  @override
+  State<_LypaySettingsCard> createState() => _LypaySettingsCardState();
+}
+
+class _LypaySettingsCardState extends State<_LypaySettingsCard> {
+  final _fields = {
+    for (final key in [
+      'bank_name',
+      'account_name',
+      'account_number',
+      'iban',
+      'note',
+    ])
+      key: TextEditingController(),
+  };
+  bool _enabled = false;
+  bool _loaded = false;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.api.lypaySettings().then(_fill).catchError((_) {});
+  }
+
+  void _fill(Json settings) {
+    if (!mounted) return;
+    setState(() {
+      _enabled = settings['enabled'] == true;
+      for (final entry in _fields.entries) {
+        entry.value.text = '${settings[entry.key] ?? ''}';
+      }
+      _loaded = true;
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _fields.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await runAction(context, () async {
+      _fill(
+        await widget.api.saveLypaySettings({
+          'enabled': _enabled,
+          for (final entry in _fields.entries)
+            entry.key: entry.value.text.trim().isEmpty
+                ? null
+                : entry.value.text.trim(),
+        }),
+      );
+    });
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tx = context.tx;
+    final labels = {
+      'bank_name': tx.lypayBank,
+      'account_name': tx.lypayAccountName,
+      'account_number': tx.lypayAccountNumber,
+      'iban': tx.lypayIban,
+      'note': tx.lypayNote,
+    };
+    return SectionCard(
+      title: tx.lypaySettings,
+      child: !_loaded
+          ? const LinearProgressIndicator()
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SwitchListTile(
+                  key: const ValueKey('lypay-enabled'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(tx.lypayEnabled),
+                  value: _enabled,
+                  onChanged: (value) => setState(() => _enabled = value),
+                ),
+                for (final entry in _fields.entries)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: TextField(
+                      controller: entry.value,
+                      decoration: InputDecoration(labelText: labels[entry.key]),
+                    ),
+                  ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: FilledButton(
+                    onPressed: _saving ? null : _save,
+                    child: Text(tx.save),
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

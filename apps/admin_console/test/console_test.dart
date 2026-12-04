@@ -166,6 +166,41 @@ class FakeConsole extends ConsoleApi {
   Future<void> voidCard(int id) async => calls.add('void:$id');
 
   @override
+  Future<PageResult> lypayRequests({
+    String status = 'all',
+    int page = 1,
+  }) async => PageResult(
+    items: [
+      {
+        'id': 3,
+        'reference': 'LP2345ABCD',
+        'status': 'sent',
+        'user': {'id': 7, 'email': 'salem@example.test'},
+        'plan_name_ar': 'أسبوعية',
+        'plan_name_en': 'Weekly',
+        'amount_minor': 5500,
+        'duplicate_of': null,
+        'reject_reason': null,
+        'created_at': '2026-12-04T10:00:00Z',
+      },
+    ],
+    total: 1,
+  );
+
+  @override
+  Future<Json> lypaySettings() async => {
+    'enabled': true,
+    'bank_name': 'مصرف الجمهورية',
+    'account_name': 'شات فليكس',
+    'account_number': '123-456',
+    'iban': null,
+    'note': null,
+  };
+
+  @override
+  Future<void> approveLypay(int id) async => calls.add('lypay-approve:$id');
+
+  @override
   Future<Json> system() async => {
     'environment': 'production',
     'release': '20261203-1',
@@ -289,6 +324,25 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الكرت'));
     await tester.pumpAndSettle();
     expect(console.calls, contains('void:9'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a bank transfer is approved from the LYPay tab', (tester) async {
+    _wide(tester);
+    final console = FakeConsole();
+    await tester.pumpWidget(_app(console));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الباقات والمبيعات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('الواي باي'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('LP2345ABCD'), findsOneWidget);
+    expect(find.text('123-456'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('lypay-approve-3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'قبول وتفعيل الباقة'));
+    await tester.pumpAndSettle();
+    expect(console.calls, contains('lypay-approve:3'));
     expect(tester.takeException(), isNull);
   });
 

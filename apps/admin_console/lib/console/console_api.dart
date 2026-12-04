@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 
 import '../session/admin_api.dart';
@@ -205,6 +207,34 @@ class ConsoleApi {
                   as Json)['voided']
               as num)
           .toInt();
+
+  Future<PageResult> lypayRequests({
+    String status = 'all',
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/lypay', {'status': status, 'page': page}),
+  );
+
+  /// The receipt picture, through the signed-in session only.
+  Future<Uint8List> lypayReceipt(int id) async {
+    try {
+      final result = await _http.get<List<int>>(
+        '$_base/lypay/$id/receipt',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(result.data!);
+    } catch (error) {
+      throw ConsoleFailure.from(error);
+    }
+  }
+
+  Future<void> approveLypay(int id) => _send('POST', '/lypay/$id/approve');
+  Future<void> rejectLypay(int id, String reason) =>
+      _send('POST', '/lypay/$id/reject', {'reason': reason});
+  Future<Json> lypaySettings() async =>
+      (await _get('/lypay/settings'))['data'] as Json;
+  Future<Json> saveLypaySettings(Json settings) async =>
+      (await _send('PUT', '/lypay/settings', settings))['data'] as Json;
 
   Future<Json> system() async => (await _get('/system'))['data'] as Json;
 
