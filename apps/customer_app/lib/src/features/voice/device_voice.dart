@@ -105,19 +105,21 @@ class DeviceVoice implements VoiceDevice {
   /// Plays through the speaker even when the ring/silent switch is on silent,
   /// and picks the best quality voice the phone has for the language.
   Future<void> _prepare(String locale) async {
+    // Every time, not once: after the microphone stops listening, iOS can
+    // move the sound to the small earpiece instead of the loudspeaker.
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await _tts.setSharedInstance(true);
+      await _tts.setIosAudioCategory(
+        IosTextToSpeechAudioCategory.playAndRecord,
+        [
+          IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+          IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+          IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+        ],
+        IosTextToSpeechAudioMode.voicePrompt,
+      );
+    }
     if (!_ttsReady) {
-      if (defaultTargetPlatform == TargetPlatform.iOS) {
-        await _tts.setSharedInstance(true);
-        await _tts.setIosAudioCategory(
-          IosTextToSpeechAudioCategory.playAndRecord,
-          [
-            IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
-            IosTextToSpeechAudioCategoryOptions.allowBluetooth,
-            IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
-          ],
-          IosTextToSpeechAudioMode.voicePrompt,
-        );
-      }
       _tts.setProgressHandler((_, _, _, _) {
         _lastWordMs = _clock.elapsedMilliseconds;
       });
