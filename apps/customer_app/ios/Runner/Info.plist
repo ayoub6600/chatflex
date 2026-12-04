@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>ChatFlex uses the microphone when you tap to speak. يستخدم ChatFlex الميكروفون عند ضغط زر الكلام.</string>
+	<string>ChatFlex listens to you only while voice conversation is open. شات فليكس يسمعك بس وانت في المحادثة الصوتية.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Convert your speech to text for your ChatFlex conversation. تحويل كلامك إلى نص داخل محادثتك في ChatFlex.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

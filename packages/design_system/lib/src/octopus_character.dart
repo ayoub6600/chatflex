@@ -1,0 +1,497 @@
+import 'dart:math' as math;
+
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
+
+import 'chatflex_theme.dart';
+
+/// What the octopus is doing, which sets its eyes, mouth and body language.
+enum OctopusMood { idle, listening, thinking, speaking, resting }
+
+/// The ChatFlex octopus as a living character: it breathes, blinks, looks
+/// around, leans in while listening, looks up while thinking and moves its
+/// mouth with the voice while speaking.
+///
+/// [mouth] is read every frame (0 closed, 1 wide open), so the lips follow
+/// the real loudness of the voice that is playing.
+class OctopusCharacter extends StatefulWidget {
+  const OctopusCharacter({
+    super.key,
+    required this.mood,
+    this.level = 0,
+    this.mouth,
+    this.size = 240,
+  });
+
+  final OctopusMood mood;
+
+  /// Microphone loudness while listening, 0 to 1.
+  final double level;
+  final double Function()? mouth;
+  final double size;
+
+  /// Widget tests that wait for animations to settle turn this off (see
+  /// `test/flutter_test_config.dart`); the octopus then holds still.
+  static bool animate = true;
+
+  @override
+  State<OctopusCharacter> createState() => _OctopusCharacterState();
+}
+
+class _OctopusCharacterState extends State<OctopusCharacter>
+    with SingleTickerProviderStateMixin {
+  late final Ticker _ticker;
+  final _pose = _Pose();
+  Duration _last = Duration.zero;
+  final _random = math.Random();
+  double _nextBlink = 1.4;
+  double _blinkStart = -1;
+  double _nextGlance = 2;
+  Offset _glance = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+    if (OctopusCharacter.animate) _ticker.start();
+  }
+
+  void _tick(Duration elapsed) {
+    final dt = ((elapsed - _last).inMicroseconds / 1e6).clamp(0.0, .1);
+    _last = elapsed;
+    final t = elapsed.inMicroseconds / 1e6;
+    final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final mood = widget.mood;
+
+    // Blinks every few seconds, sometimes twice.
+    if (t >= _nextBlink) {
+      _blinkStart = t;
+      _nextBlink =
+          t +
+          (_random.nextDouble() < .18 ? .32 : 2.6 + _random.nextDouble() * 2.8);
+    }
+    final blinkPhase = (t - _blinkStart) / .16;
+    final blink = blinkPhase >= 0 && blinkPhase <= 1
+        ? math.sin(blinkPhase * math.pi)
+        : 0.0;
+
+    // Where the eyes look.
+    if (t >= _nextGlance) {
+      _nextGlance = t + 1.2 + _random.nextDouble() * 2.4;
+      _glance = Offset(
+        (_random.nextDouble() * 2 - 1) * .8,
+        (_random.nextDouble() * 2 - 1) * .5,
+      );
+    }
+    final gaze = switch (mood) {
+      OctopusMood.listening => const Offset(0, .25),
+      OctopusMood.thinking => Offset(
+        .55 + .2 * math.sin(t * 1.3),
+        -.75 + .1 * math.cos(t * 1.3),
+      ),
+      OctopusMood.speaking => Offset(_glance.dx * .25, .1 + _glance.dy * .15),
+      OctopusMood.resting => const Offset(0, .45),
+      OctopusMood.idle => _glance,
+    };
+
+    final mouthTarget = mood == OctopusMood.speaking
+        ? (widget.mouth?.call() ?? 0).clamp(0.0, 1.0)
+        : 0.0;
+    final lid = switch (mood) {
+      OctopusMood.resting => .55,
+      OctopusMood.thinking => .18,
+      _ => 0.0,
+    };
+    final lean = mood == OctopusMood.listening ? 1.0 : 0.0;
+    final energy = switch (mood) {
+      OctopusMood.speaking => 1.0,
+      OctopusMood.listening => .55 + widget.level * .6,
+      OctopusMood.thinking => .45,
+      OctopusMood.idle => .5,
+      OctopusMood.resting => .25,
+    };
+
+    double ease(double from, double to, double speed) =>
+        from + (to - from) * (1 - math.exp(-speed * dt));
+    setState(() {
+      _pose
+        ..time = reduced ? 0 : t
+        ..blink = reduced ? 0 : blink
+        ..gaze = Offset(
+          ease(_pose.gaze.dx, gaze.dx, 9),
+          ease(_pose.gaze.dy, gaze.dy, 9),
+        )
+        // Lips open fast and close a little slower, like a real mouth.
+        ..mouth = ease(
+          _pose.mouth,
+          mouthTarget,
+          mouthTarget > _pose.mouth ? 28 : 16,
+        )
+        ..lid = ease(_pose.lid, lid, 6)
+        ..lean = ease(_pose.lean, lean, 5)
+        ..level = ease(_pose.level, widget.level, 14)
+        ..energy = ease(_pose.energy, energy, 4)
+        ..happy = ease(
+          _pose.happy,
+          mood == OctopusMood.speaking || mood == OctopusMood.idle ? 1 : .4,
+          3,
+        );
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: widget.size,
+    height: widget.size * 1.2,
+    child: RepaintBoundary(
+      child: CustomPaint(painter: _OctopusPainter(_pose.copy())),
+    ),
+  );
+}
+
+class _Pose {
+  double time = 0;
+  double blink = 0;
+  Offset gaze = Offset.zero;
+  double mouth = 0;
+  double lid = 0;
+  double lean = 0;
+  double level = 0;
+  double energy = .5;
+  double happy = 1;
+
+  _Pose copy() => _Pose()
+    ..time = time
+    ..blink = blink
+    ..gaze = gaze
+    ..mouth = mouth
+    ..lid = lid
+    ..lean = lean
+    ..level = level
+    ..energy = energy
+    ..happy = happy;
+}
+
+/// Drawn in the 1024-unit space of the app icon artwork so the character
+/// matches the icon exactly.
+class _OctopusPainter extends CustomPainter {
+  _OctopusPainter(this.p);
+  final _Pose p;
+
+  static const _head1 = Color(0xFFFFAD61);
+  static const _head2 = ChatFlexColors.orange;
+  static const _head3 = Color(0xFFBD4C1E);
+  static const _arm = ChatFlexColors.orangeStrong;
+  static const _ivory = ChatFlexColors.warmIvory;
+  static const _cocoa = ChatFlexColors.cocoa;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Visible part of the artwork: x 230..794, y 150..950 → keep aspect.
+    const box = Rect.fromLTWH(220, 150, 584, 790);
+    final scale = math.min(size.width / box.width, size.height / box.height);
+    canvas.save();
+    canvas.translate(
+      (size.width - box.width * scale) / 2,
+      (size.height - box.height * scale) / 2,
+    );
+    canvas.scale(scale);
+    canvas.translate(-box.left, -box.top);
+
+    final t = p.time;
+    final breathe = math.sin(t * 1.7);
+    final bob = breathe * 7 * (.6 + .4 * p.energy) - p.lean * 10;
+
+    // Soft shadow on the "floor".
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: const Offset(512, 915),
+        width: 380 - bob * 2,
+        height: 34,
+      ),
+      Paint()
+        ..color = const Color(0xFF000000).withValues(alpha: .28)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+    );
+
+    canvas.save();
+    canvas.translate(0, bob);
+    _arms(canvas, t);
+
+    // The head leans in and tilts a little while listening.
+    final tilt = p.lean * .05 * math.sin(t * .9) + .015 * math.sin(t * .6);
+    final squash = 1 + .018 * breathe + p.mouth * .02 + p.level * .03;
+    canvas.save();
+    canvas.translate(512, 640);
+    canvas.rotate(tilt);
+    canvas.scale(1 / math.sqrt(squash) * (1 + p.lean * .03), squash);
+    canvas.translate(-512, -640);
+    _head(canvas);
+    _face(canvas, t);
+    canvas.restore();
+    canvas.restore();
+    canvas.restore();
+  }
+
+  void _arms(Canvas canvas, double t) {
+    final paint = Paint()
+      ..color = _arm
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 58
+      ..strokeCap = StrokeCap.round;
+    final tip = Paint()..color = _arm;
+    const arms = [
+      [390.0, 600.0, 380.0, 720.0, 300.0, 720.0, 290.0, 800.0],
+      [465.0, 620.0, 465.0, 740.0, 420.0, 780.0, 440.0, 860.0],
+      [559.0, 620.0, 559.0, 740.0, 604.0, 780.0, 584.0, 860.0],
+      [634.0, 600.0, 644.0, 720.0, 724.0, 720.0, 734.0, 800.0],
+    ];
+    final amp = 10 + 26 * p.energy;
+    final speed = 1.4 + 2.2 * p.energy;
+    for (var i = 0; i < arms.length; i++) {
+      final a = arms[i];
+      final side = i < 2 ? -1.0 : 1.0;
+      final wave = math.sin(t * speed + i * 1.7);
+      final wave2 = math.cos(t * speed * .8 + i * 2.3);
+      final end = Offset(a[6] + wave * amp * side, a[7] + wave2 * amp * .45);
+      final path = Path()
+        ..moveTo(a[0], a[1])
+        ..cubicTo(
+          a[2] + wave2 * amp * .35,
+          a[3],
+          a[4] + wave * amp * .7,
+          a[5] + wave2 * amp * .3,
+          end.dx,
+          end.dy,
+        );
+      canvas.drawPath(path, paint);
+      canvas.drawCircle(end, 36, tip);
+    }
+  }
+
+  void _head(Canvas canvas) {
+    final head = Path()
+      ..moveTo(290, 540)
+      ..cubicTo(280, 340, 380, 190, 512, 190)
+      ..cubicTo(644, 190, 744, 340, 734, 540)
+      ..quadraticBezierTo(730, 640, 640, 640)
+      ..lineTo(384, 640)
+      ..quadraticBezierTo(294, 640, 290, 540)
+      ..close();
+    canvas.drawPath(
+      head,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_head1, _head2, _head3],
+          stops: [0, .5, 1],
+        ).createShader(const Rect.fromLTWH(280, 190, 460, 450)),
+    );
+    // Rim light along the bottom edge gives the dome volume.
+    canvas.drawPath(
+      head,
+      Paint()
+        ..shader = const RadialGradient(
+          center: Alignment(0, -.35),
+          radius: .9,
+          colors: [Color(0x00000000), Color(0x22000000)],
+          stops: [.7, 1],
+        ).createShader(const Rect.fromLTWH(280, 190, 460, 450)),
+    );
+    canvas.save();
+    canvas.translate(430, 300);
+    canvas.rotate(-25 * math.pi / 180);
+    canvas.drawOval(
+      Rect.fromCenter(center: Offset.zero, width: 140, height: 76),
+      Paint()..color = _ivory.withValues(alpha: .22),
+    );
+    canvas.restore();
+  }
+
+  void _face(Canvas canvas, double t) {
+    // Cheeks glow a little when it is happy to talk.
+    final blush = Paint()
+      ..color = const Color(0xFFFF8A80).withValues(alpha: .16 + .12 * p.happy)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(372, 545), width: 74, height: 40),
+      blush,
+    );
+    canvas.drawOval(
+      Rect.fromCenter(center: const Offset(652, 545), width: 74, height: 40),
+      blush,
+    );
+
+    // Eyebrows: raised while listening, one up while thinking.
+    final brow = Paint()
+      ..color = _cocoa.withValues(alpha: .85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 13
+      ..strokeCap = StrokeCap.round;
+    final thinking = p.lid > .1 && p.lid < .4 ? 1.0 : 0.0;
+    for (final (x, side) in [(436.0, -1.0), (588.0, 1.0)]) {
+      final raise = p.lean * 14 + (side > 0 ? thinking * 18 : -thinking * 4);
+      final y = 376 - raise;
+      canvas.drawPath(
+        Path()
+          ..moveTo(x - 34, y + 8 - side * 4)
+          ..quadraticBezierTo(x, y - 10, x + 34, y + 8 + side * 4),
+        brow,
+      );
+    }
+
+    final close = (p.blink + p.lid).clamp(0.0, 1.0);
+    for (final x in [436.0, 588.0]) {
+      _eye(canvas, Offset(x, 455), close);
+    }
+    _mouth(canvas);
+  }
+
+  void _eye(Canvas canvas, Offset center, double close) {
+    const radius = 54.0;
+    final open = 1 - close;
+    if (open < .08) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(center.dx - 44, center.dy + 4)
+          ..quadraticBezierTo(
+            center.dx,
+            center.dy + 22,
+            center.dx + 44,
+            center.dy + 4,
+          ),
+        Paint()
+          ..color = _cocoa
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 12
+          ..strokeCap = StrokeCap.round,
+      );
+      return;
+    }
+    canvas.save();
+    // The upper lid comes down: clip the eye from the top.
+    final top = center.dy - radius + 2 * radius * close;
+    canvas.clipRect(
+      Rect.fromLTRB(
+        center.dx - radius - 2,
+        top,
+        center.dx + radius + 2,
+        center.dy + radius + 2,
+      ),
+    );
+    canvas.drawCircle(center, radius, Paint()..color = _ivory);
+    final look = Offset(p.gaze.dx * 18, p.gaze.dy * 16);
+    final pupil = center + const Offset(8, -8) * .5 + look;
+    final pupilRadius = 27 + p.level * 4;
+    canvas.drawCircle(pupil, pupilRadius, Paint()..color = _cocoa);
+    canvas.drawCircle(
+      pupil + const Offset(10, -11),
+      9,
+      Paint()..color = _ivory,
+    );
+    canvas.drawCircle(
+      pupil + const Offset(-9, 10),
+      4,
+      Paint()..color = _ivory.withValues(alpha: .7),
+    );
+    canvas.restore();
+    if (close > .02) {
+      canvas.drawLine(
+        Offset(center.dx - radius * .92, top),
+        Offset(center.dx + radius * .92, top),
+        Paint()
+          ..color = _head3.withValues(alpha: .7)
+          ..strokeWidth = 6
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  void _mouth(Canvas canvas) {
+    const center = Offset(512, 556);
+    final open = p.mouth;
+    if (open < .04) {
+      final smile = 18 + 12 * p.happy;
+      canvas.drawPath(
+        Path()
+          ..moveTo(center.dx - 36, center.dy - 8)
+          ..quadraticBezierTo(
+            center.dx,
+            center.dy - 8 + smile,
+            center.dx + 36,
+            center.dy - 8,
+          ),
+        Paint()
+          ..color = _cocoa
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 16
+          ..strokeCap = StrokeCap.round,
+      );
+      return;
+    }
+    // Open mouth: wider for loud vowels, rounder for soft ones.
+    final width = 64 + 40 * open;
+    final height = 14 + 74 * open;
+    final rect = Rect.fromCenter(
+      center: center + Offset(0, height * .22),
+      width: width,
+      height: height,
+    );
+    final mouth = Path()
+      ..moveTo(rect.left, rect.top + height * .18)
+      ..quadraticBezierTo(
+        rect.center.dx,
+        rect.top - 6,
+        rect.right,
+        rect.top + height * .18,
+      )
+      ..quadraticBezierTo(
+        rect.right + 2,
+        rect.bottom,
+        rect.center.dx,
+        rect.bottom,
+      )
+      ..quadraticBezierTo(
+        rect.left - 2,
+        rect.bottom,
+        rect.left,
+        rect.top + height * .18,
+      )
+      ..close();
+    canvas.drawPath(mouth, Paint()..color = _cocoa);
+    canvas.save();
+    canvas.clipPath(mouth);
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: Offset(rect.center.dx, rect.bottom - height * .12),
+        width: width * .7,
+        height: height * .55,
+      ),
+      Paint()..color = const Color(0xFFE5736A),
+    );
+    if (open > .35) {
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(rect.center.dx, rect.top + 4),
+            width: width * .55,
+            height: 12,
+          ),
+          const Radius.circular(6),
+        ),
+        Paint()..color = _ivory.withValues(alpha: .92),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _OctopusPainter oldDelegate) => true;
+}

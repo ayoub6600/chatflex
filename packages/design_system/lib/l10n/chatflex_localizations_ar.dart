@@ -402,13 +402,13 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get mutedPreview => 'الصوت مكتوم · معاينة';
 
   @override
-  String get listeningStatus => 'نسمع فيك';
+  String get listeningStatus => 'نسمع فيك…';
 
   @override
-  String get thinkingStatus => 'نفكر معاك';
+  String get thinkingStatus => 'نفكر…';
 
   @override
-  String get speakingStatus => 'نتكلم معاك';
+  String get speakingStatus => 'شات فليكس يتكلم';
 
   @override
   String get voicePreview => 'معاينة فقط · الصوت غير متصل';
@@ -673,7 +673,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String octopusSemantics(Object status) {
-    return 'الأخطبوط المتحرك، $status، معاينة فقط';
+    return 'شات فليكس، $status';
   }
 
   @override
@@ -943,17 +943,17 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   }
 
   @override
-  String get voiceReady => 'جاهز · اضغط لتتكلم';
+  String get voiceReady => 'جاهز · اضغط على الأخطبوط وتكلم';
 
   @override
-  String get voiceStarting => 'نجهّز الميكروفون واللغة…';
+  String get voiceStarting => 'نجهّز المايك…';
 
   @override
   String get voiceReview => 'راجع الكلام، ثم أرسله أو ابدأ من جديد';
 
   @override
   String get voicePermissionError =>
-      'التعرف على الكلام غير متاح أو الإذن مرفوض. راجع صلاحيات الجهاز.';
+      'نحتاج إذن المايك والتعرف على الكلام باش نسمعك. فعّلهم من الإعدادات وارجع.';
 
   @override
   String get voiceLanguageError =>
@@ -965,27 +965,27 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get voicePlaybackError =>
-      'الرد محفوظ في الدردشة، لكن تعذّر تشغيل صوته على الجهاز.';
+      'الرد محفوظ في الدردشة، لكن ما قدرناش نشغل صوته. اضغط على الأخطبوط نعاوده.';
 
   @override
   String get voiceRecognitionError =>
-      'تعذّر سماع الكلام. حاول مرة أخرى في مكان هادئ.';
+      'ما سمعتكش مليح. اضغط على الأخطبوط وجرب مرة ثانية.';
 
   @override
-  String get voiceDeviceMode => 'صوت الجهاز · نفس المحادثة وحدود الاستخدام';
+  String get voiceDeviceMode => 'محادثة صوتية · نفس الدردشة وحدود الاستخدام';
 
   @override
-  String get voiceStart => 'اضغط للتكلم أو مقاطعة الرد';
+  String get voiceStart => 'تكلم';
 
   @override
-  String get voiceFinish => 'إنهاء الكلام';
+  String get voiceFinish => 'خلصت كلامي';
 
   @override
-  String get voiceInterrupt => 'إيقاف الاستماع أو الصوت';
+  String get voiceInterrupt => 'قاطع';
 
   @override
   String get voiceDevicePrivacy =>
-      'يبدأ الميكروفون بضغطك فقط. قد يعالج نظام الجهاز الصوت عبر الإنترنت. يُرسل النص النهائي للمساعد ويُحفظ في الدردشة. اضغط مجددًا للدور التالي.';
+      'المايك يشتغل بس وانت في المحادثة الصوتية. الكلام يتحول لنص ويتحفظ في الدردشة.';
 
   @override
   String get teaching => 'تعليم اللهجة';
@@ -1218,6 +1218,49 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get deepseekKeyMissing => 'مفتاح DeepSeek مش موجود في الخادم';
+
+  @override
+  String get voiceGreetingText =>
+      'أهلا! كيف حالك اليوم؟ شن الجو عندك؟ أنا شات فليكس، مساعدك الذكي. كيف نقدر نساعدك اليوم؟';
+
+  @override
+  String get voiceGreetingStatus => 'شات فليكس يرحب بيك';
+
+  @override
+  String get voicePausedStatus => 'المايك واقف · اضغط على الأخطبوط وتكلم';
+
+  @override
+  String get voiceTapToInterrupt => 'اضغط على الأخطبوط باش تقاطعه';
+
+  @override
+  String get voiceTapToSend => 'اضغط على الأخطبوط لو خلصت';
+
+  @override
+  String get voiceMute => 'وقف المايك';
+
+  @override
+  String get voiceUnmute => 'شغل المايك';
+
+  @override
+  String get voiceOpenSettings => 'افتح الإعدادات';
+
+  @override
+  String get voiceYou => 'انت';
+
+  @override
+  String get suggestionPlan => 'خطط لي يومي بكرة';
+
+  @override
+  String get suggestionWrite => 'اكتب لي رسالة رسمية';
+
+  @override
+  String get suggestionExplain => 'فسر لي حاجة بطريقة بسيطة';
+
+  @override
+  String get suggestionIdeas => 'عطيني أفكار لمشروع صغير';
+
+  @override
+  String get talkToChatFlex => 'احكي مع شات فليكس';
 
   @override
   String get styleSamplesTab => 'من كلامك';

@@ -14,6 +14,7 @@ import '../auth/account_email_panel.dart';
 import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
+import '../voice/natural_voice.dart';
 import '../settings/theme_settings.dart';
 import '../usage/usage_sheet.dart';
 import '../../core/api_configuration.dart';
@@ -25,9 +26,11 @@ class _PendingText {
     this.position,
     this.messageKey,
     this.conversationKey,
-    this.conversationId,
-  );
+    this.conversationId, {
+    this.voice = false,
+  });
   final String content;
+  final bool voice;
   final int position;
   final String messageKey;
   final String conversationKey;
@@ -76,6 +79,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _busy = false;
   bool _awaitingReply = false;
   bool _loadingConversation = false;
+  bool _openingVoice = false;
   _PendingText? _pendingText;
   int _generation = 0;
   late final ChatFlexApiClient _api;
@@ -326,7 +330,11 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<String?> _dispatchText(_PendingText pending, int generation) async {
+  Future<String?> _dispatchText(
+    _PendingText pending,
+    int generation, {
+    void Function(int, int)? onDelivered,
+  }) async {
     if (!mounted || generation != _generation || _busy && pending.canRetry) {
       return null;
     }
@@ -354,8 +362,11 @@ class _ChatScreenState extends State<ChatScreen> {
         id,
         pending.content,
         requestKey: pending.messageKey,
+        voice: pending.voice,
       );
       if (!mounted || generation != _generation) return null;
+      final messageId = result.last['id'];
+      if (messageId is int) onDelivered?.call(id, messageId);
       setState(() {
         _answers[pending.position] = _Reply.server(
           result.last['content'] as String,
@@ -419,7 +430,10 @@ class _ChatScreenState extends State<ChatScreen> {
     return null;
   }
 
-  Future<String?> _sendVoice(String text) async {
+  Future<String?> _sendVoice(
+    String text, {
+    void Function(int, int)? onDelivered,
+  }) async {
     if (!mounted ||
         _user == null ||
         _busy ||
@@ -434,6 +448,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _newKey(),
       _newKey(),
       _conversationId,
+      voice: true,
     );
     final generation = _generation;
     setState(() {
@@ -443,7 +458,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _busy = true;
       _awaitingReply = true;
     });
-    return _dispatchText(pending, generation);
+    return _dispatchText(pending, generation, onDelivered: onDelivered);
   }
 
   Future<void> _openVoice() async {
@@ -451,34 +466,101 @@ class _ChatScreenState extends State<ChatScreen> {
       await _openAccount();
       return;
     }
-    final session = VoiceSession(
-      device: widget.voiceDevice ?? DeviceVoice.instance,
-      send: _sendVoice,
-      canSend: () =>
-          mounted &&
-          _user != null &&
-          !_busy &&
-          !_loadingConversation &&
-          _pendingText == null &&
-          _image == null,
-    );
+    if (_openingVoice) return;
+    setState(() => _openingVoice = true);
+    NaturalVoice? natural;
+    VoiceSession? session;
     try {
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        barrierColor: Colors.transparent,
-        backgroundColor: Colors.transparent,
-        builder: (context) => SizedBox(
-          height: min(400.0, MediaQuery.sizeOf(context).height * .7),
-          child: ClipRRect(
-            borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-            child: VoiceCallScreen(session: session),
-          ),
+      String? greeting;
+      var naturalAvailable = false;
+      if (widget.voiceDevice == null) {
+        try {
+          final config = await _api.naturalVoice().timeout(
+            const Duration(seconds: 4),
+          );
+          naturalAvailable = config?.available ?? false;
+          greeting = config?.greeting;
+        } catch (_) {
+          // Offline or old server: the phone's voice still works.
+        }
+      }
+      if (!mounted) return;
+      greeting = (greeting == null || greeting.trim().isEmpty)
+          ? context.l10n.voiceGreetingText
+          : greeting;
+      int? conversation;
+      int? message;
+      final VoiceDevice device;
+      if (widget.voiceDevice != null) {
+        device = widget.voiceDevice!;
+      } else if (naturalAvailable) {
+        device = natural = NaturalVoice(
+          recognizer: DeviceVoice.instance,
+          fallback: DeviceVoice.instance,
+          render: () {
+            if (conversation == null || message == null) {
+              throw StateError('No saved assistant reply');
+            }
+            return _api.speech(conversation!, message!);
+          },
+          greetingAudio: _api.greetingSpeech,
+          playback: NaturalSpeechPlayback(),
+        )..prefetchGreeting();
+      } else {
+        device = DeviceVoice.instance;
+      }
+      session = VoiceSession(
+        device: device,
+        greeting: greeting,
+        send: (text) {
+          conversation = null;
+          message = null;
+          return _sendVoice(
+            text,
+            onDelivered: (conversationId, messageId) {
+              conversation = conversationId;
+              message = messageId;
+            },
+          );
+        },
+        canSend: () =>
+            mounted &&
+            _user != null &&
+            !_busy &&
+            !_loadingConversation &&
+            _pendingText == null &&
+            _image == null,
+      );
+      final activeSession = session;
+      await Navigator.of(context).push<void>(
+        PageRouteBuilder<void>(
+          opaque: true,
+          transitionDuration: const Duration(milliseconds: 380),
+          reverseTransitionDuration: const Duration(milliseconds: 260),
+          pageBuilder: (context, _, _) =>
+              VoiceCallScreen(session: activeSession),
+          transitionsBuilder: (context, animation, _, child) {
+            final curved = CurvedAnimation(
+              parent: animation,
+              curve: Curves.easeOutCubic,
+            );
+            return FadeTransition(
+              opacity: curved,
+              child: ScaleTransition(
+                scale: Tween(begin: .94, end: 1.0).animate(curved),
+                child: child,
+              ),
+            );
+          },
         ),
       );
     } finally {
-      await session.close();
-      session.dispose();
+      if (session != null) {
+        await session.close();
+        session.dispose();
+      }
+      await natural?.dispose();
+      if (mounted) setState(() => _openingVoice = false);
     }
   }
 
@@ -851,22 +933,45 @@ class _ChatScreenState extends State<ChatScreen> {
                               )
                             : _messages.isEmpty
                             ? Center(
-                                child: Padding(
+                                child: SingleChildScrollView(
                                   padding: EdgeInsets.all(28),
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      ChatFlexMark(size: 64),
-                                      SizedBox(height: 22),
-                                      Text(
-                                        context.l10n.howCanWeHelp,
-                                        textAlign: TextAlign.center,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .headlineMedium
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
+                                      Semantics(
+                                        button: true,
+                                        label: context.l10n.talkToChatFlex,
+                                        child: GestureDetector(
+                                          onTap: _user == null
+                                              ? null
+                                              : _openVoice,
+                                          child: OctopusCharacter(
+                                            mood: OctopusMood.idle,
+                                            size: compact ? 112 : 132,
+                                          ),
+                                        ),
+                                      ),
+                                      SizedBox(height: 18),
+                                      ShaderMask(
+                                        shaderCallback: (bounds) =>
+                                            LinearGradient(
+                                              colors: [
+                                                scheme.onSurface,
+                                                ChatFlexColors.orange,
+                                              ],
+                                              stops: const [.55, 1],
+                                            ).createShader(bounds),
+                                        child: Text(
+                                          context.l10n.howCanWeHelp,
+                                          textAlign: TextAlign.center,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .headlineMedium
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w800,
+                                                color: Colors.white,
+                                              ),
+                                        ),
                                       ),
                                       SizedBox(height: 10),
                                       Text(
@@ -877,6 +982,53 @@ class _ChatScreenState extends State<ChatScreen> {
                                           height: 1.6,
                                         ),
                                       ),
+                                      SizedBox(height: 22),
+                                      Wrap(
+                                        alignment: WrapAlignment.center,
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          for (final (icon, text) in [
+                                            (
+                                              Icons.wb_sunny_outlined,
+                                              context.l10n.suggestionPlan,
+                                            ),
+                                            (
+                                              Icons.edit_note_rounded,
+                                              context.l10n.suggestionWrite,
+                                            ),
+                                            (
+                                              Icons.lightbulb_outline_rounded,
+                                              context.l10n.suggestionExplain,
+                                            ),
+                                            (
+                                              Icons.storefront_outlined,
+                                              context.l10n.suggestionIdeas,
+                                            ),
+                                          ])
+                                            ActionChip(
+                                              avatar: Icon(
+                                                icon,
+                                                size: 18,
+                                                color: ChatFlexColors.orange,
+                                              ),
+                                              label: Text(text),
+                                              side: BorderSide(
+                                                color: scheme.outline,
+                                              ),
+                                              backgroundColor:
+                                                  scheme.surfaceContainer,
+                                              shape: StadiumBorder(),
+                                              onPressed: () {
+                                                _input.text = text;
+                                                _input.selection =
+                                                    TextSelection.collapsed(
+                                                      offset: text.length,
+                                                    );
+                                              },
+                                            ),
+                                        ],
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -886,66 +1038,102 @@ class _ChatScreenState extends State<ChatScreen> {
                                 itemCount: _messages.length * 2,
                                 itemBuilder: (context, index) {
                                   final user = index.isEven;
+                                  final bubble = Container(
+                                    constraints: BoxConstraints(maxWidth: 560),
+                                    margin: EdgeInsets.only(bottom: 14),
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 16,
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: user
+                                          ? ChatFlexColors.orange.withValues(
+                                              alpha: .13,
+                                            )
+                                          : scheme.surfaceContainer,
+                                      border: user
+                                          ? null
+                                          : Border.all(
+                                              color: scheme.outline.withValues(
+                                                alpha: .5,
+                                              ),
+                                            ),
+                                      borderRadius:
+                                          BorderRadiusDirectional.only(
+                                            topStart: Radius.circular(20),
+                                            topEnd: Radius.circular(20),
+                                            bottomStart: Radius.circular(
+                                              user ? 20 : 6,
+                                            ),
+                                            bottomEnd: Radius.circular(
+                                              user ? 6 : 20,
+                                            ),
+                                          ),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          user
+                                              ? _messages[index ~/ 2]
+                                              : _answers[index ~/ 2].resolve(
+                                                  context.l10n,
+                                                ),
+                                          style: TextStyle(height: 1.55),
+                                        ),
+                                        if (!user &&
+                                            _pendingText?.position ==
+                                                index ~/ 2 &&
+                                            _pendingText!.canRetry)
+                                          TextButton(
+                                            onPressed: _busy
+                                                ? null
+                                                : () => _dispatchText(
+                                                    _pendingText!,
+                                                    _generation,
+                                                  ),
+                                            child: Text(context.l10n.retry),
+                                          ),
+                                        if (!user &&
+                                            index == _messages.length * 2 - 1 &&
+                                            _quotedImage != null)
+                                          TextButton(
+                                            onPressed: _busy ? null : _execute,
+                                            child: Text(
+                                              context.l10n.approveDemo,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  );
                                   return Align(
                                     alignment: user
                                         ? AlignmentDirectional.centerEnd
                                         : AlignmentDirectional.centerStart,
-                                    child: Container(
-                                      constraints: BoxConstraints(
-                                        maxWidth: 560,
-                                      ),
-                                      margin: EdgeInsets.only(bottom: 14),
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                        vertical: 12,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: user
-                                            ? scheme.surfaceContainerHighest
-                                            : scheme.surfaceContainer,
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          Text(
-                                            user
-                                                ? _messages[index ~/ 2]
-                                                : _answers[index ~/ 2].resolve(
-                                                    context.l10n,
-                                                  ),
-                                            style: TextStyle(height: 1.55),
-                                          ),
-                                          if (!user &&
-                                              _pendingText?.position ==
-                                                  index ~/ 2 &&
-                                              _pendingText!.canRetry)
-                                            TextButton(
-                                              onPressed: _busy
-                                                  ? null
-                                                  : () => _dispatchText(
-                                                      _pendingText!,
-                                                      _generation,
+                                    child: user
+                                        ? bubble
+                                        : Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Padding(
+                                                padding:
+                                                    EdgeInsetsDirectional.only(
+                                                      end: 8,
+                                                      top: 2,
                                                     ),
-                                              child: Text(context.l10n.retry),
-                                            ),
-                                          if (!user &&
-                                              index ==
-                                                  _messages.length * 2 - 1 &&
-                                              _quotedImage != null)
-                                            TextButton(
-                                              onPressed: _busy
-                                                  ? null
-                                                  : _execute,
-                                              child: Text(
-                                                context.l10n.approveDemo,
+                                                child: ChatFlexMark(
+                                                  size: 28,
+                                                  backgroundColor:
+                                                      ChatFlexColors.carbon,
+                                                ),
                                               ),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
+                                              Flexible(child: bubble),
+                                            ],
+                                          ),
                                   );
                                 },
                               ),
@@ -960,7 +1148,14 @@ class _ChatScreenState extends State<ChatScreen> {
                                 border: Border.all(
                                   color: scheme.outline.withValues(alpha: .55),
                                 ),
-                                borderRadius: BorderRadius.circular(25),
+                                borderRadius: BorderRadius.circular(26),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: .07),
+                                    blurRadius: 24,
+                                    offset: Offset(0, 8),
+                                  ),
+                                ],
                               ),
                               padding: EdgeInsets.all(7),
                               child: Column(
@@ -1057,8 +1252,15 @@ class _ChatScreenState extends State<ChatScreen> {
                                                 _image != null
                                             ? null
                                             : _openVoice,
+                                        style: IconButton.styleFrom(
+                                          backgroundColor: ChatFlexColors.orange
+                                              .withValues(alpha: .12),
+                                          foregroundColor:
+                                              ChatFlexColors.orange,
+                                        ),
                                         icon: Icon(Icons.graphic_eq_rounded),
                                       ),
+                                      SizedBox(width: 6),
                                       IconButton.filled(
                                         tooltip: context.l10n.send,
                                         onPressed: _busy || _loadingConversation
