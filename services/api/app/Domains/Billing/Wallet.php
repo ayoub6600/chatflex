@@ -29,6 +29,7 @@ final class Wallet
             'user_id' => $userId, 'plan_id' => $plan->id, 'starts_at' => $now,
             'ends_at' => $now->copy()->addDays((int) $plan->period_days),
             'units_granted' => $plan->message_units, 'units_remaining' => $plan->message_units,
+            'voice_seconds_granted' => (int) ($plan->voice_minutes ?? 0) * 60, 'voice_seconds_remaining' => (int) ($plan->voice_minutes ?? 0) * 60,
             'price_minor' => $plan->price_minor, 'currency' => $plan->currency,
             'source' => $source, 'source_ref' => $reference, 'created_by' => $createdBy,
             'created_at' => $now, 'updated_at' => $now,
@@ -44,10 +45,13 @@ final class Wallet
 
     /**
      * Reserves one unit for a conversation request. Must run inside the admission transaction.
+     * Returns the paid plan that covers the message, or null when the user is on the free tier.
+     *
+     * @return object{id: int, code: string, provider: ?string}|null
      *
      * @throws AiAdmissionDenied when plans are enforced and the user has no units left
      */
-    public function reserve(int $userId, int $requestId): bool
+    public function reserve(int $userId, int $requestId): ?object
     {
         $subscription = DB::table('subscriptions')->where('user_id', $userId)
             ->where('ends_at', '>', now())->where('units_remaining', '>', 0)
@@ -57,7 +61,7 @@ final class Wallet
                 throw new AiAdmissionDenied('plan_required', 402);
             }
 
-            return false;
+            return null;
         }
         $updated = DB::table('subscriptions')->where('id', $subscription->id)->where('units_remaining', '>', 0)
             ->decrement('units_remaining', 1, ['updated_at' => now()]);
@@ -69,7 +73,7 @@ final class Wallet
             'reason' => 'message', 'conversation_request_id' => $requestId, 'created_at' => now(),
         ]);
 
-        return true;
+        return DB::table('plans')->where('id', $subscription->plan_id)->first(['id', 'code', 'provider']);
     }
 
     /** Returns a reserved unit when the assistant could not complete the request. */
@@ -95,15 +99,19 @@ final class Wallet
     {
         $active = DB::table('subscriptions as s')->join('plans as p', 'p.id', '=', 's.plan_id')
             ->where('s.user_id', $userId)->where('s.ends_at', '>', now())->orderBy('s.ends_at')
-            ->get(['s.id', 'p.code', 'p.name_ar', 'p.name_en', 's.ends_at', 's.units_granted', 's.units_remaining']);
+            ->get(['s.id', 'p.code', 'p.name_ar', 'p.name_en', 's.ends_at', 's.units_granted', 's.units_remaining',
+                's.voice_seconds_granted', 's.voice_seconds_remaining']);
 
         return [
             'enforced' => $this->enforced(),
             'units_remaining' => (int) $active->sum('units_remaining'),
+            'voice_minutes_remaining' => intdiv((int) $active->sum('voice_seconds_remaining'), 60),
             'subscriptions' => $active->map(fn ($row) => [
                 'id' => (int) $row->id, 'plan_code' => $row->code, 'name_ar' => $row->name_ar, 'name_en' => $row->name_en,
                 'ends_at' => Carbon::parse($row->ends_at)->toIso8601String(),
                 'units_granted' => (int) $row->units_granted, 'units_remaining' => (int) $row->units_remaining,
+                'voice_minutes_granted' => intdiv((int) $row->voice_seconds_granted, 60),
+                'voice_minutes_remaining' => intdiv((int) $row->voice_seconds_remaining, 60),
             ])->values()->all(),
         ];
     }
@@ -134,12 +142,13 @@ final class Wallet
     }
 
     /** @return array<string, mixed> */
-    public static function planShape(object $plan): array
+    public static function planShape(object $plan, bool $forOwner = false): array
     {
         return [
             'id' => (int) $plan->id, 'code' => $plan->code, 'name_ar' => $plan->name_ar, 'name_en' => $plan->name_en,
             'price_minor' => (int) $plan->price_minor, 'currency' => $plan->currency, 'minor_unit' => self::LYD_MINOR_UNIT,
             'period_days' => (int) $plan->period_days, 'message_units' => (int) $plan->message_units, 'active' => (bool) $plan->active,
-        ];
+            'voice_minutes' => (int) ($plan->voice_minutes ?? 0),
+        ] + ($forOwner ? ['provider' => $plan->provider ?? null] : []);
     }
 }

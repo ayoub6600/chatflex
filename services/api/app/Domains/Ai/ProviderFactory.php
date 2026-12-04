@@ -3,6 +3,7 @@
 namespace App\Domains\Ai;
 
 use App\Domains\Ai\Contracts\AiProvider;
+use App\Domains\Ai\Providers\BedrockProvider;
 use App\Domains\Ai\Providers\DeepSeekProvider;
 use App\Domains\Ai\Providers\FailoverProvider;
 use App\Domains\Ai\Providers\MockAiProvider;
@@ -38,9 +39,53 @@ final class ProviderFactory
             'mock' => new MockAiProvider,
             'openai' => new OpenAiProvider,
             'deepseek' => new DeepSeekProvider($profile['max_output_tokens']),
+            'bedrock' => new BedrockProvider($profile['max_output_tokens']),
             'openrouter_free' => new OpenRouterFreeProvider($profile['free_model'], $profile['max_output_tokens']),
             default => throw new RuntimeException('Unknown AI provider.'),
         };
+    }
+
+    /**
+     * Picks who answers a customer's message. Free customers get the free models only (zero cost);
+     * a paid tier gets its own provider first, then the usual fallbacks, ending with the free models.
+     * A tier whose provider has no server key yet is answered like the platform default.
+     *
+     * @param  array<string, mixed>  $profile
+     */
+    public function forCustomer(AiProvider $default, array $profile, ?object $plan): AiProvider
+    {
+        if ($default->id() === 'mock') {
+            return $default;
+        }
+        if ($plan === null) {
+            $freeOnly = (bool) config('chatflex.free_tier_free_models_only', true);
+
+            return $freeOnly && $default->id() !== 'openrouter_free' && $this->configured('openrouter_free')
+                ? $this->single('openrouter_free', $profile) : $default;
+        }
+        $tier = is_string($plan->provider ?? null) ? $plan->provider : '';
+        if ($tier === '' || $tier === 'mock' || $tier === $default->id() || ! $this->configured($tier)) {
+            return $default;
+        }
+        $fallbacks = [];
+        foreach (array_unique([...$this->fallbackIds(), (string) $profile['provider'], 'openrouter_free']) as $id) {
+            if ($id !== 'mock' && $id !== $tier && $this->configured($id)) {
+                $fallbacks[] = $this->single($id, $profile);
+            }
+        }
+
+        return new FailoverProvider($this->single($tier, $profile), $fallbacks);
+    }
+
+    /** Whether the server has a key for a live provider. */
+    public function configured(string $id): bool
+    {
+        $key = match ($id) {
+            'openrouter_free', 'deepseek', 'openai', 'bedrock' => config("chatflex.{$id}.api_key"),
+            default => null,
+        };
+
+        return is_string($key) && trim($key) !== '';
     }
 
     /** @return list<string> */

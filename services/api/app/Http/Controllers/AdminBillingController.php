@@ -14,10 +14,12 @@ use Illuminate\Validation\Rule;
  */
 class AdminBillingController extends Controller
 {
+    public const TIER_PROVIDERS = ['deepseek', 'bedrock', 'openai', 'openrouter_free'];
+
     public function plans(): JsonResponse
     {
         return $this->noStore(['data' => DB::table('plans')->orderBy('price_minor')->orderBy('id')->get()
-            ->map(fn ($plan) => Wallet::planShape($plan))]);
+            ->map(fn ($plan) => Wallet::planShape($plan, true))]);
     }
 
     public function storePlan(Request $request): JsonResponse
@@ -30,7 +32,7 @@ class AdminBillingController extends Controller
             return $id;
         });
 
-        return $this->noStore(['data' => Wallet::planShape(DB::table('plans')->find($id))], 201);
+        return $this->noStore(['data' => Wallet::planShape(DB::table('plans')->find($id), true)], 201);
     }
 
     public function updatePlan(Request $request, int $id): JsonResponse
@@ -42,7 +44,7 @@ class AdminBillingController extends Controller
             $this->audit('billing.plan.updated', ['plan_id' => $id] + $data);
         });
 
-        return $this->noStore(['data' => Wallet::planShape(DB::table('plans')->find($id))]);
+        return $this->noStore(['data' => Wallet::planShape(DB::table('plans')->find($id), true)]);
     }
 
     public function cards(Request $request): JsonResponse
@@ -111,7 +113,7 @@ class AdminBillingController extends Controller
         return $this->noStore(['data' => $wallet->summary($user->id)], 201);
     }
 
-    /** @return array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, active: bool} */
+    /** @return array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, active: bool, voice_minutes?: int, provider?: ?string} */
     private function validatePlan(Request $request, ?int $id = null): array
     {
         $data = $request->validate([
@@ -122,6 +124,9 @@ class AdminBillingController extends Controller
             'period_days' => ['required', 'integer', 'min:1', 'max:366'],
             'message_units' => ['required', 'integer', 'min:1', 'max:1000000'],
             'active' => ['required', 'boolean'],
+            'voice_minutes' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            // Which AI answers this tier's customers; empty means the platform's active provider.
+            'provider' => ['sometimes', 'nullable', Rule::in(self::TIER_PROVIDERS)],
         ]);
         $data['active'] = (bool) $data['active'];
 

@@ -584,5 +584,31 @@
   "moodHappy": "Happy",
   "moodAngry": "Upset",
   "moodWorried": "Worried",
-  "moodNeutral": "Normal"
+  "moodNeutral": "Normal",
+  "subscribeTitle": "You've used today's free messages",
+  "subscribeBody": "Subscribe to a plan to keep chatting now, or come back tomorrow for your free messages.",
+  "subscribeHowTo": "Buy a recharge card for the plan you want, then enter its number below.",
+  "planPriceLyd": "{price} LYD",
+  "@planPriceLyd": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planAllowance": "{messages} messages · {minutes} voice min · {days} days",
+  "@planAllowance": {
+    "placeholders": {
+      "messages": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "plansLoadError": "Could not load the plans. Try again."
 }

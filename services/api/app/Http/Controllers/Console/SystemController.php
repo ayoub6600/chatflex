@@ -37,6 +37,7 @@ class SystemController extends ConsoleController
             'keys' => [
                 'openrouter' => filled(config('chatflex.openrouter_free.api_key')),
                 'deepseek' => filled(config('chatflex.deepseek.api_key')),
+                'bedrock' => filled(config('chatflex.bedrock.api_key')),
                 'openai' => filled(config('chatflex.openai.api_key')),
             ],
             'features' => array_map(fn ($value) => (bool) $value, (array) config('chatflex.features', [])),

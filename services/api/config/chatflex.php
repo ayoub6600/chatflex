@@ -34,6 +34,14 @@ return [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),
     ],
+    // Amazon Bedrock (Nova 2 Lite by default), used by the Plus tier. Pay per use: nothing is billed until a subscriber chats.
+    'bedrock' => [
+        'api_key' => env('AWS_BEARER_TOKEN_BEDROCK'),
+        'region' => env('CHATFLEX_BEDROCK_REGION', 'us-east-1'),
+        'model' => env('CHATFLEX_BEDROCK_MODEL', 'global.amazon.nova-2-lite-v1:0'),
+    ],
+    // Customers without a plan only ever reach free models, so the free tier costs nothing.
+    'free_tier_free_models_only' => (bool) env('CHATFLEX_FREE_TIER_FREE_MODELS_ONLY', true),
     // Comma-separated providers tried in order when the active one fails, e.g. "openrouter_free".
     'ai_fallbacks' => env('CHATFLEX_AI_FALLBACKS', ''),
     'openai' => [
