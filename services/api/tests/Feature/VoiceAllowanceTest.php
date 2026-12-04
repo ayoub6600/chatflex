@@ -57,6 +57,8 @@ class VoiceAllowanceTest extends TestCase
         $owner->forceFill(['is_admin' => true])->save();
 
         foreach ([$subscriber, $owner] as $user) {
+            // Each account authenticates afresh; the guard otherwise keeps the previous user.
+            $this->app['auth']->forgetGuards();
             $token = $user->createToken('mobile')->plainTextToken;
             $conversation = Conversation::factory()->create(['user_id' => $user->id]);
             $this->withToken($token)->getJson('/api/v1/voice/config')->assertJsonPath('data.allowance.limited', false)
