@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
 use App\Http\Controllers\Api\V1\UsageController;
+use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\RequireSecureAuthTransport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -36,7 +37,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/email/verify/{id}/{hash}', [AccountRecoveryController::class, 'verify'])
             ->whereNumber('id')->where('hash', '[a-f0-9]{40}')->middleware(['signed:relative', 'throttle:10,1'])->name('verification.verify');
     });
-    Route::middleware('auth:sanctum')->group(function (): void {
+    Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function (): void {
         Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
         Route::get('/billing/wallet', [BillingController::class, 'wallet'])->middleware('throttle:60,1');

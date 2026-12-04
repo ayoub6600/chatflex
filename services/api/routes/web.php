@@ -6,6 +6,12 @@ use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Console\ActivityController;
+use App\Http\Controllers\Console\ConversationsController;
+use App\Http\Controllers\Console\OverviewController;
+use App\Http\Controllers\Console\SalesController;
+use App\Http\Controllers\Console\SystemController;
+use App\Http\Controllers\Console\UsersController;
 use App\Http\Middleware\EnsureAdminSession;
 use App\Http\Middleware\RequireAdminHttps;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -42,4 +48,29 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::post('/api/billing/cards', [AdminBillingController::class, 'generateCards'])->middleware('throttle:10,1,billing-cards');
         Route::post('/api/billing/grants', [AdminBillingController::class, 'grant']);
     });
+});
+
+// Owner console pages (users, conversations, activity, sales, settings).
+Route::prefix('admin/api/console')->middleware([RequireAdminHttps::class, EnsureAdminSession::class, AuthenticateSession::class, 'throttle:120,1'])->group(function () {
+    Route::get('/overview', OverviewController::class);
+    Route::get('/users', [UsersController::class, 'index']);
+    Route::get('/users/{id}', [UsersController::class, 'show'])->whereNumber('id');
+    Route::post('/users/{id}/suspend', [UsersController::class, 'suspend'])->whereNumber('id');
+    Route::post('/users/{id}/unsuspend', [UsersController::class, 'unsuspend'])->whereNumber('id');
+    Route::post('/users/{id}/verify-email', [UsersController::class, 'verifyEmail'])->whereNumber('id');
+    Route::post('/users/{id}/revoke-sessions', [UsersController::class, 'revokeSessions'])->whereNumber('id');
+    Route::post('/users/{id}/password-reset', [UsersController::class, 'sendPasswordReset'])->whereNumber('id')->middleware('throttle:5,1,console-reset');
+    Route::post('/users/{id}/units', [UsersController::class, 'adjustUnits'])->whereNumber('id')->middleware('throttle:30,1,console-units');
+    Route::post('/users/{id}/subscriptions/{subscription}/cancel', [UsersController::class, 'cancelSubscription'])->whereNumber(['id', 'subscription']);
+    Route::get('/conversations', [ConversationsController::class, 'index']);
+    Route::get('/conversations/{id}', [ConversationsController::class, 'show'])->whereNumber('id');
+    Route::get('/activity/requests', [ActivityController::class, 'requests']);
+    Route::get('/activity/audit', [ActivityController::class, 'auditLog']);
+    Route::get('/sales/subscriptions', [SalesController::class, 'subscriptions']);
+    Route::get('/sales/cards', [SalesController::class, 'cards']);
+    Route::post('/sales/cards/{id}/void', [SalesController::class, 'voidCard'])->whereNumber('id');
+    Route::post('/sales/batches/void', [SalesController::class, 'voidBatch'])->middleware('throttle:10,1,console-void-batch');
+    Route::get('/system', [SystemController::class, 'show']);
+    Route::put('/account/profile', [SystemController::class, 'updateProfile'])->middleware('throttle:10,1,console-profile');
+    Route::put('/account/password', [SystemController::class, 'changePassword'])->middleware('throttle:5,1,console-password');
 });
