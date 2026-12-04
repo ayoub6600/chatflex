@@ -181,6 +181,8 @@ class SpeechRenderingTest extends TestCase
             'odd PCM' => [['mimeType' => 'audio/L16;rate=24000', 'data' => 'AA==']],
             'unsupported rate' => [['mimeType' => 'audio/L16;rate=99999999', 'data' => 'AAAA']],
             'empty PCM' => [['mimeType' => 'audio/L16;rate=24000', 'data' => '']],
+            'not a WAV' => [['mimeType' => 'audio/wav', 'data' => base64_encode(str_repeat('x', 64))]],
+            'stereo WAV' => [['mimeType' => 'audio/wav', 'data' => base64_encode('RIFF'.pack('V', 40).'WAVEfmt '.pack('VvvVVvv', 16, 1, 2, 24000, 96000, 4, 16).'data'.pack('V', 4)."\0\0\0\0")]],
         ];
     }
 
@@ -197,6 +199,24 @@ class SpeechRenderingTest extends TestCase
         $this->postJson($this->url($reply), ['consent_version' => 1])->assertConflict()->assertJsonPath('code', 'speech_failed');
         $this->assertDatabaseHas('speech_renders', ['status' => 'failed', 'audio_ciphertext' => null]);
         Http::assertSentCount(1);
+    }
+
+    public function test_a_whole_wav_from_the_new_model_is_accepted(): void
+    {
+        $this->enable();
+        $user = User::factory()->create();
+        $reply = $this->reply($user);
+        $pcm = str_repeat("\1\0", 2400);
+        // A LIST chunk before the audio, as real encoders often add.
+        $wav = 'RIFF'.pack('V', 0).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, 24000, 48000, 2, 16)
+            .'LIST'.pack('V', 3).'abc'."\0".'data'.pack('V', strlen($pcm)).$pcm;
+        Http::preventStrayRequests();
+        Http::fake([GeminiSpeech::ENDPOINT => Http::response(['candidates' => [['content' => ['parts' => [['inlineData' => ['mimeType' => 'audio/wav', 'data' => base64_encode($wav)]]]]]]])]);
+        $this->withToken($user->createToken('test')->plainTextToken);
+        $audio = $this->postJson($this->url($reply), ['consent_version' => 1])->assertOk()->assertHeader('Content-Type', 'audio/wav')->getContent();
+        $this->assertSame('WAVE', substr($audio, 8, 4));
+        $this->assertSame(24000, unpack('V', substr($audio, 24, 4))[1]);
+        $this->assertSame($pcm, substr($audio, 44));
     }
 
     public function test_network_failure_is_not_retried_and_long_text_never_reaches_provider(): void
