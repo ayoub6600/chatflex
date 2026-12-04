@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -125,7 +126,7 @@ class SubscriptionTiersTest extends TestCase
         return [$user, $user->createToken('test')->plainTextToken, Conversation::factory()->create(['user_id' => $user->id])];
     }
 
-    private function send(string $token, Conversation $conversation): \Illuminate\Testing\TestResponse
+    private function send(string $token, Conversation $conversation): TestResponse
     {
         return $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'هلا', 'request_key' => (string) Str::uuid()]);
     }
