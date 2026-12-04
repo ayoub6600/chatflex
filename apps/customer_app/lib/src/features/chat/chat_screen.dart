@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
@@ -260,8 +261,73 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    if (_dictating) unawaited(_dictationDevice.cancelListening());
     _input.dispose();
     super.dispose();
+  }
+
+  bool _dictating = false;
+  double _dictationLevel = 0;
+
+  VoiceDevice get _dictationDevice =>
+      widget.voiceDevice ?? DeviceVoice.instance;
+
+  /// Speak instead of typing: the words land in the message box, to edit
+  /// or send. Tap again to stop.
+  Future<void> _toggleDictation() async {
+    final device = _dictationDevice;
+    if (_dictating) {
+      await device.stopListening();
+      if (mounted) setState(() => _dictating = false);
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    final language = Localizations.localeOf(context).languageCode;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final locales = await device.initialize();
+      final locale =
+          VoiceSession.localeFor(locales, language) ??
+          VoiceSession.localeFor(locales, 'ar') ??
+          (locales.isEmpty ? null : locales.first);
+      if (locale == null) throw const VoiceDeviceFailure(VoiceProblem.language);
+      if (!mounted) return;
+      final before = _input.text.trimRight();
+      final base = before.isEmpty ? '' : '$before ';
+      setState(() {
+        _dictating = true;
+        _dictationLevel = 0;
+      });
+      void finish() {
+        if (mounted) setState(() => _dictating = false);
+      }
+
+      await device.listen(
+        locale: locale,
+        onResult: (words, _) {
+          if (!mounted || !_dictating) return;
+          final text = '$base$words';
+          _input.value = TextEditingValue(
+            text: text,
+            selection: TextSelection.collapsed(offset: text.length),
+          );
+        },
+        onLevel: (level) {
+          if (mounted && _dictating) {
+            setState(() => _dictationLevel = level.clamp(0.0, 1.0));
+          }
+        },
+        onDone: finish,
+        onError: finish,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _dictating = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text(l10n.voicePermissionError)),
+      );
+    }
   }
 
   Future<void> _send() async {
@@ -1469,6 +1535,38 @@ class _ChatScreenState extends State<ChatScreen> {
                                                           TextOverflow.ellipsis,
                                                     ),
                                                   ),
+                                                ),
+                                              ),
+                                              IconButton(
+                                                key: const ValueKey(
+                                                  'dictation-button',
+                                                ),
+                                                tooltip: _dictating
+                                                    ? context.l10n.stopDictation
+                                                    : context.l10n.dictate,
+                                                onPressed:
+                                                    _busy ||
+                                                        _loadingConversation
+                                                    ? null
+                                                    : _toggleDictation,
+                                                style: _dictating
+                                                    ? IconButton.styleFrom(
+                                                        backgroundColor: Colors
+                                                            .red
+                                                            .withValues(
+                                                              alpha:
+                                                                  .12 +
+                                                                  _dictationLevel *
+                                                                      .25,
+                                                            ),
+                                                        foregroundColor:
+                                                            Colors.red.shade600,
+                                                      )
+                                                    : null,
+                                                icon: Icon(
+                                                  _dictating
+                                                      ? Icons.stop_rounded
+                                                      : Icons.mic_none_rounded,
                                                 ),
                                               ),
                                               IconButton(

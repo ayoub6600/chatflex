@@ -1591,4 +1591,10 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get transferAmount => 'Amount to transfer';
+
+  @override
+  String get dictate => 'Speak to type';
+
+  @override
+  String get stopDictation => 'Stop dictation';
 }
