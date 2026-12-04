@@ -3,6 +3,8 @@
 return [
     'api_version' => env('CHATFLEX_API_VERSION', 'v1'),
     'ai_provider' => env('CHATFLEX_AI_PROVIDER', 'mock'),
+    // Dinar prices of dollar-priced plans are rounded up to this many thousandths (500 = half a dinar).
+    'pricing' => ['round_up_minor' => (int) env('CHATFLEX_PRICE_ROUND_UP_MINOR', 500)],
     'plans_enforced' => (bool) env('CHATFLEX_PLANS_ENFORCED', false),
     'allow_admin_live_activation' => env('CHATFLEX_ALLOW_ADMIN_LIVE_AI', false),
     // Natural voice for spoken replies. Empty provider = the phone's own voice.

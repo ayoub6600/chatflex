@@ -15,6 +15,7 @@ class BillingPanel extends StatefulWidget {
 class _BillingPanelState extends State<BillingPanel> {
   List<BillingPlan>? _plans;
   ({int unused, int redeemed})? _cards;
+  Map<String, dynamic>? _rate;
   bool _loading = true;
   bool _loadFailed = false;
   bool _busy = false;
@@ -35,10 +36,17 @@ class _BillingPanelState extends State<BillingPanel> {
     try {
       final plans = await widget.api.billingPlans();
       final cards = await widget.api.cardCounts();
+      Map<String, dynamic>? rate;
+      try {
+        rate = await widget.api.exchangeRate();
+      } catch (_) {
+        // An older server has no exchange rate yet; plans still work in dinars.
+      }
       if (!mounted) return;
       setState(() {
         _plans = plans;
         _cards = cards;
+        _rate = rate;
       });
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -79,6 +87,22 @@ class _BillingPanelState extends State<BillingPanel> {
       _say(context.l10n.planSaved);
       await _load();
     }
+  }
+
+  Future<void> _changeRate() async {
+    final rate = await showDialog<String>(
+      context: context,
+      builder: (context) => _RateDialog(current: _rate?['rate'] as String?),
+    );
+    if (rate == null || !mounted) return;
+    final repriced = await _guard(() => widget.api.setExchangeRate(rate));
+    if (repriced == null || !mounted) return;
+    if (repriced < 0) {
+      _say(context.l10n.rateInvalid, error: true);
+      return;
+    }
+    _say(context.l10n.exchangeRateSaved(repriced));
+    await _load();
   }
 
   Future<void> _generate() async {
@@ -220,11 +244,20 @@ class _BillingPanelState extends State<BillingPanel> {
               child: ListTile(
                 title: Text(arabic ? plan.nameAr : plan.nameEn),
                 subtitle: Text(
-                  l10n.planSummary(
-                    plan.price,
-                    plan.periodDays,
-                    plan.messageUnits,
-                  ),
+                  plan.usd == null
+                      ? l10n.planSummary(
+                          plan.price,
+                          plan.periodDays,
+                          plan.messageUnits,
+                        )
+                      : l10n.planUsdSuffix(
+                          l10n.planSummary(
+                            plan.price,
+                            plan.periodDays,
+                            plan.messageUnits,
+                          ),
+                          plan.usd!,
+                        ),
                 ),
                 trailing: Chip(
                   label: Text(plan.active ? l10n.planVisible : l10n.planHidden),
@@ -232,6 +265,22 @@ class _BillingPanelState extends State<BillingPanel> {
                 onTap: _busy ? null : () => _editPlan(plan),
               ),
             ),
+          Card(
+            key: const ValueKey('exchange-rate'),
+            child: ListTile(
+              leading: const Icon(Icons.currency_exchange),
+              title: Text(
+                _rate == null
+                    ? l10n.exchangeRateUnset
+                    : l10n.exchangeRateTitle(_rate!['rate'] as String),
+              ),
+              subtitle: Text(l10n.exchangeRateNote),
+              trailing: TextButton(
+                onPressed: _busy ? null : _changeRate,
+                child: Text(l10n.changeRate),
+              ),
+            ),
+          ),
         ],
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -269,6 +318,71 @@ int? priceToMinor(String text) {
       int.parse((match[2] ?? '').padRight(3, '0'));
 }
 
+/// Parses a dollar amount such as "1.5" or "٢" into cents; null when invalid or zero.
+int? usdToCents(String text) {
+  final minor = priceToMinor(text);
+  if (minor == null || minor % 10 != 0 || minor == 0) return null;
+  return minor ~/ 10;
+}
+
+class _RateDialog extends StatefulWidget {
+  const _RateDialog({this.current});
+  final String? current;
+  @override
+  State<_RateDialog> createState() => _RateDialogState();
+}
+
+class _RateDialogState extends State<_RateDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _rate = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _rate.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.changeRate),
+      content: Form(
+        key: _form,
+        child: TextFormField(
+          key: const ValueKey('exchange-rate-field'),
+          controller: _rate,
+          autofocus: true,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          textDirection: TextDirection.ltr,
+          decoration: InputDecoration(labelText: l10n.exchangeRateLabel),
+          validator: (value) {
+            final minor = priceToMinor(value ?? '');
+            return minor == null || minor < 1000 || minor > 100000
+                ? l10n.rateInvalid
+                : null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            final minor = priceToMinor(_rate.text)!;
+            final fraction = '${minor % 1000}'.padLeft(3, '0');
+            Navigator.pop(context, '${minor ~/ 1000}.$fraction');
+          },
+          child: Text(l10n.saveRate),
+        ),
+      ],
+    );
+  }
+}
+
 class _PlanDialog extends StatefulWidget {
   const _PlanDialog({this.plan});
   final BillingPlan? plan;
@@ -282,6 +396,7 @@ class _PlanDialogState extends State<_PlanDialog> {
   late final _nameAr = TextEditingController(text: widget.plan?.nameAr);
   late final _nameEn = TextEditingController(text: widget.plan?.nameEn);
   late final _price = TextEditingController(text: widget.plan?.price);
+  late final _usd = TextEditingController(text: widget.plan?.usd);
   late final _days = TextEditingController(
     text: widget.plan == null ? '30' : '${widget.plan!.periodDays}',
   );
@@ -297,6 +412,7 @@ class _PlanDialogState extends State<_PlanDialog> {
       _nameAr,
       _nameEn,
       _price,
+      _usd,
       _days,
       _messages,
     ]) {
@@ -363,6 +479,23 @@ class _PlanDialogState extends State<_PlanDialog> {
                     : null,
               ),
               TextFormField(
+                key: const ValueKey('plan-usd'),
+                controller: _usd,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textDirection: TextDirection.ltr,
+                decoration: InputDecoration(
+                  labelText: l10n.planUsdPrice,
+                  helperText: l10n.planUsdHint,
+                  helperMaxLines: 2,
+                ),
+                validator: (value) =>
+                    (value ?? '').trim().isEmpty || usdToCents(value!) != null
+                    ? null
+                    : l10n.priceInvalid,
+              ),
+              TextFormField(
                 key: const ValueKey('plan-days'),
                 controller: _days,
                 keyboardType: TextInputType.number,
@@ -401,6 +534,9 @@ class _PlanDialogState extends State<_PlanDialog> {
               'name_ar': _nameAr.text.trim(),
               'name_en': _nameEn.text.trim(),
               'price_minor': priceToMinor(_price.text),
+              'price_usd_cents': _usd.text.trim().isEmpty
+                  ? null
+                  : usdToCents(_usd.text),
               'period_days': _integer(_days.text),
               'message_units': _integer(_messages.text),
               'active': _active,

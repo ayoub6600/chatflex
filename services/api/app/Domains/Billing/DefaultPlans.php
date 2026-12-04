@@ -3,6 +3,7 @@
 namespace App\Domains\Billing;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * The dinar tiers the owner approved on 2026-12-04. Each paid tier names the AI provider that
@@ -22,6 +23,9 @@ final class DefaultPlans
             'message_units' => 3500, 'voice_minutes' => 400, 'provider' => 'deepseek'],
     ];
 
+    /** Dollar prices (cost plus the owner's profit); the dinar price follows the exchange rate. */
+    public const USD_CENTS = ['weekly' => 50, 'monthly' => 150, 'plus' => 300, 'business' => 600];
+
     /** Adds any missing tier. Existing plans with the same code are left as the owner edited them. */
     public function install(): int
     {
@@ -30,7 +34,11 @@ final class DefaultPlans
             if (DB::table('plans')->where('code', $tier['code'])->exists()) {
                 continue;
             }
-            DB::table('plans')->insert($tier + ['currency' => 'LYD', 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+            $row = $tier + ['currency' => 'LYD', 'active' => true, 'created_at' => now(), 'updated_at' => now()];
+            if (Schema::hasColumn('plans', 'price_usd_cents')) {
+                $row['price_usd_cents'] = self::USD_CENTS[$tier['code']];
+            }
+            DB::table('plans')->insert($row);
             $added++;
         }
 

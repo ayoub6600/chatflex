@@ -632,5 +632,40 @@
       }
     }
   },
-  "plansLoadError": "Could not load the plans. Try again."
+  "plansLoadError": "Could not load the plans. Try again.",
+  "exchangeRateTitle": "Dollar rate: {rate} LYD",
+  "@exchangeRateTitle": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeRateUnset": "Dollar rate not set yet",
+  "exchangeRateNote": "Plans with a dollar price change their dinar price automatically when you change the rate, so your profit in dollars stays the same.",
+  "changeRate": "Change rate",
+  "exchangeRateLabel": "Dinars per US dollar (parallel market)",
+  "rateInvalid": "Enter a rate between 1 and 100, for example 11 or 11.25.",
+  "exchangeRateSaved": "Rate saved. {count} plans repriced.",
+  "@exchangeRateSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planUsdPrice": "Price in US dollars (optional)",
+  "planUsdHint": "When set, the dinar price follows the dollar rate.",
+  "planUsdSuffix": "{summary} · ${usd}",
+  "@planUsdSuffix": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "usd": {
+        "type": "String"
+      }
+    }
+  },
+  "saveRate": "Save rate"
 }

@@ -1376,4 +1376,44 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get plansLoadError => 'ما قدرناش نجيبو الباقات. جرّب مرة ثانية.';
+
+  @override
+  String exchangeRateTitle(String rate) {
+    return 'سعر الدولار: $rate د.ل';
+  }
+
+  @override
+  String get exchangeRateUnset => 'سعر الدولار مش محطوط لسه';
+
+  @override
+  String get exchangeRateNote =>
+      'الباقات اللي سعرها بالدولار يتغير سعرها بالليبي بروحه لما تغير سعر الصرف، فربحك بالدولار يبقى نفسه.';
+
+  @override
+  String get changeRate => 'غيّر السعر';
+
+  @override
+  String get exchangeRateLabel => 'كم دينار للدولار (السوق الموازي)';
+
+  @override
+  String get rateInvalid => 'اكتب سعر بين ١ و١٠٠، مثلًا 11 ولا 11.25.';
+
+  @override
+  String exchangeRateSaved(int count) {
+    return 'تحفظ السعر، وتغيرت أسعار $count باقات.';
+  }
+
+  @override
+  String get planUsdPrice => 'السعر بالدولار (اختياري)';
+
+  @override
+  String get planUsdHint => 'لو حطيته، السعر بالليبي يمشي مع سعر الدولار.';
+
+  @override
+  String planUsdSuffix(String summary, String usd) {
+    return '$summary · \$$usd';
+  }
+
+  @override
+  String get saveRate => 'احفظ السعر';
 }

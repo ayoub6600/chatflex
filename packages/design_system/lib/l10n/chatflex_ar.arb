@@ -632,5 +632,40 @@
       }
     }
   },
-  "plansLoadError": "ما قدرناش نجيبو الباقات. جرّب مرة ثانية."
+  "plansLoadError": "ما قدرناش نجيبو الباقات. جرّب مرة ثانية.",
+  "exchangeRateTitle": "سعر الدولار: {rate} د.ل",
+  "@exchangeRateTitle": {
+    "placeholders": {
+      "rate": {
+        "type": "String"
+      }
+    }
+  },
+  "exchangeRateUnset": "سعر الدولار مش محطوط لسه",
+  "exchangeRateNote": "الباقات اللي سعرها بالدولار يتغير سعرها بالليبي بروحه لما تغير سعر الصرف، فربحك بالدولار يبقى نفسه.",
+  "changeRate": "غيّر السعر",
+  "exchangeRateLabel": "كم دينار للدولار (السوق الموازي)",
+  "rateInvalid": "اكتب سعر بين ١ و١٠٠، مثلًا 11 ولا 11.25.",
+  "exchangeRateSaved": "تحفظ السعر، وتغيرت أسعار {count} باقات.",
+  "@exchangeRateSaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "planUsdPrice": "السعر بالدولار (اختياري)",
+  "planUsdHint": "لو حطيته، السعر بالليبي يمشي مع سعر الدولار.",
+  "planUsdSuffix": "{summary} · ${usd}",
+  "@planUsdSuffix": {
+    "placeholders": {
+      "summary": {
+        "type": "String"
+      },
+      "usd": {
+        "type": "String"
+      }
+    }
+  },
+  "saveRate": "احفظ السعر"
 }

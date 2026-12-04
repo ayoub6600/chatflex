@@ -2571,6 +2571,72 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Could not load the plans. Try again.'**
   String get plansLoadError;
+
+  /// No description provided for @exchangeRateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar rate: {rate} LYD'**
+  String exchangeRateTitle(String rate);
+
+  /// No description provided for @exchangeRateUnset.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar rate not set yet'**
+  String get exchangeRateUnset;
+
+  /// No description provided for @exchangeRateNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans with a dollar price change their dinar price automatically when you change the rate, so your profit in dollars stays the same.'**
+  String get exchangeRateNote;
+
+  /// No description provided for @changeRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Change rate'**
+  String get changeRate;
+
+  /// No description provided for @exchangeRateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinars per US dollar (parallel market)'**
+  String get exchangeRateLabel;
+
+  /// No description provided for @rateInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a rate between 1 and 100, for example 11 or 11.25.'**
+  String get rateInvalid;
+
+  /// No description provided for @exchangeRateSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate saved. {count} plans repriced.'**
+  String exchangeRateSaved(int count);
+
+  /// No description provided for @planUsdPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price in US dollars (optional)'**
+  String get planUsdPrice;
+
+  /// No description provided for @planUsdHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When set, the dinar price follows the dollar rate.'**
+  String get planUsdHint;
+
+  /// No description provided for @planUsdSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'{summary} · \${usd}'**
+  String planUsdSuffix(String summary, String usd);
+
+  /// No description provided for @saveRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rate'**
+  String get saveRate;
 }
 
 class _ChatFlexLocalizationsDelegate

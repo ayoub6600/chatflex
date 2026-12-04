@@ -149,6 +149,6 @@ final class Wallet
             'price_minor' => (int) $plan->price_minor, 'currency' => $plan->currency, 'minor_unit' => self::LYD_MINOR_UNIT,
             'period_days' => (int) $plan->period_days, 'message_units' => (int) $plan->message_units, 'active' => (bool) $plan->active,
             'voice_minutes' => (int) ($plan->voice_minutes ?? 0),
-        ] + ($forOwner ? ['provider' => $plan->provider ?? null] : []);
+        ] + ($forOwner ? ['provider' => $plan->provider ?? null, 'price_usd_cents' => isset($plan->price_usd_cents) ? (int) $plan->price_usd_cents : null] : []);
     }
 }

@@ -1405,4 +1405,46 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get plansLoadError => 'Could not load the plans. Try again.';
+
+  @override
+  String exchangeRateTitle(String rate) {
+    return 'Dollar rate: $rate LYD';
+  }
+
+  @override
+  String get exchangeRateUnset => 'Dollar rate not set yet';
+
+  @override
+  String get exchangeRateNote =>
+      'Plans with a dollar price change their dinar price automatically when you change the rate, so your profit in dollars stays the same.';
+
+  @override
+  String get changeRate => 'Change rate';
+
+  @override
+  String get exchangeRateLabel => 'Dinars per US dollar (parallel market)';
+
+  @override
+  String get rateInvalid =>
+      'Enter a rate between 1 and 100, for example 11 or 11.25.';
+
+  @override
+  String exchangeRateSaved(int count) {
+    return 'Rate saved. $count plans repriced.';
+  }
+
+  @override
+  String get planUsdPrice => 'Price in US dollars (optional)';
+
+  @override
+  String get planUsdHint =>
+      'When set, the dinar price follows the dollar rate.';
+
+  @override
+  String planUsdSuffix(String summary, String usd) {
+    return '$summary · \$$usd';
+  }
+
+  @override
+  String get saveRate => 'Save rate';
 }
