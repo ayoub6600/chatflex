@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
@@ -47,6 +48,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/billing/card/options', [CardPaymentController::class, 'options'])->middleware('throttle:60,1');
         Route::post('/billing/card', [CardPaymentController::class, 'start'])->middleware('throttle:10,1');
         Route::get('/billing/card/{payment}', [CardPaymentController::class, 'status'])->middleware('throttle:60,1');
+        Route::get('/billing/lypay', [LypayController::class, 'show'])->middleware('throttle:60,1');
+        Route::post('/billing/lypay', [LypayController::class, 'store'])->middleware('throttle:6,1,billing-lypay');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/conversations', [ConversationController::class, 'index']);

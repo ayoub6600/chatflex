@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'card_payment.dart';
+import 'lypay_page.dart';
 import 'plan_wallet_section.dart';
 
 /// The wallet on its own: the plan, what's left, a recharge card, and paying
@@ -13,6 +14,7 @@ class WalletSheet extends StatefulWidget {
     required this.redeem,
     this.onPlans,
     this.cardPayment,
+    this.lypay,
   });
 
   final Future<Map<String, dynamic>> Function() wallet;
@@ -24,6 +26,9 @@ class WalletSheet extends StatefulWidget {
   /// Paying for a plan by bank card (Moamalat), when the server offers it.
   final CardPayment? cardPayment;
 
+  /// Paying for a plan by bank transfer (LYPay) with a receipt the owner checks.
+  final LypayTransfer? lypay;
+
   @override
   State<WalletSheet> createState() => _WalletSheetState();
 }
@@ -32,7 +37,24 @@ class _WalletSheetState extends State<WalletSheet> {
   late final Future<bool> _cardAvailable =
       widget.cardPayment?.available().catchError((_) => false) ??
       Future.value(false);
+  late final Future<bool> _transferAvailable =
+      widget.lypay
+          ?.load()
+          .then(
+            (info) => info['available'] == true || info['open_request'] != null,
+          )
+          .catchError((_) => false) ??
+      Future.value(false);
   int _walletVersion = 0;
+
+  Future<void> _payByTransfer() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LypayPage(transfer: widget.lypay!),
+      ),
+    );
+    if (mounted) setState(() => _walletVersion++);
+  }
 
   Future<void> _payByCard() async {
     final paid = await payWithCard(context, widget.cardPayment!);
@@ -92,6 +114,37 @@ class _WalletSheetState extends State<WalletSheet> {
                         ),
                         Text(
                           l10n.payByCardHint,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            FutureBuilder<bool>(
+              future: _transferAvailable,
+              builder: (context, snapshot) {
+                if (snapshot.data != true) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('wallet-pay-transfer'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(60),
+                      shape: rounded,
+                    ),
+                    onPressed: _payByTransfer,
+                    icon: const Icon(Icons.swap_horiz_rounded),
+                    label: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.payByTransfer,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          l10n.payByTransferHint,
                           style: theme.textTheme.bodySmall,
                         ),
                       ],

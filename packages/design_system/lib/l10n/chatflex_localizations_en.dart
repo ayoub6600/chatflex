@@ -1523,4 +1523,72 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get orRechargeCard => 'Have a recharge card?';
+
+  @override
+  String get payByTransfer => 'Pay by LYPay transfer';
+
+  @override
+  String get payByTransferHint =>
+      'Transfer from your bank app + receipt screenshot';
+
+  @override
+  String get transferTitle => 'Pay by transfer';
+
+  @override
+  String get transferSteps =>
+      '1. Choose a plan.\n2. Transfer its price from your bank app to the account below.\n3. Upload the receipt and we\'ll activate your plan once we\'ve checked it.';
+
+  @override
+  String get transferBank => 'Bank';
+
+  @override
+  String get transferAccountName => 'Account name';
+
+  @override
+  String get transferAccountNumber => 'Account number';
+
+  @override
+  String get transferIban => 'IBAN';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get attachReceipt => 'Upload the receipt';
+
+  @override
+  String get changeReceipt => 'Change picture';
+
+  @override
+  String get sendReceipt => 'Send for review';
+
+  @override
+  String transferSent(String reference) {
+    return 'We got your request ($reference). We\'ll check the transfer and activate your plan.';
+  }
+
+  @override
+  String transferPending(String reference) {
+    return 'You have a transfer waiting for review ($reference).';
+  }
+
+  @override
+  String transferRejected(String reason) {
+    return 'Your last transfer wasn\'t accepted: $reason';
+  }
+
+  @override
+  String get transferApproved =>
+      'Your last transfer was accepted and your plan is active.';
+
+  @override
+  String get transferInvalidReceipt =>
+      'Upload the receipt picture (JPG, PNG or WEBP, up to 10 MB).';
+
+  @override
+  String get transferError =>
+      'We couldn\'t send the request right now. Please try again.';
+
+  @override
+  String get transferAmount => 'Amount to transfer';
 }

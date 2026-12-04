@@ -715,5 +715,45 @@
   "cardPaymentFailed": "الدفع ما كملش، وما انخصم شي.",
   "cardPaymentReview": "الدفع يحتاج مراجعة. لو انخصم من بطاقتك، نراجعوه ونفعّلولك الباقة.",
   "cardPaymentUnavailable": "الدفع بالبطاقة مش متاح توا.",
-  "orRechargeCard": "ولا عندك كرت شحن؟"
+  "orRechargeCard": "ولا عندك كرت شحن؟",
+  "payByTransfer": "حوّل بالواي باي",
+  "payByTransferHint": "تحويل من تطبيق مصرفك + صورة الإيصال",
+  "transferTitle": "الدفع بالتحويل",
+  "transferSteps": "١. اختار الباقة.\n٢. حوّل قيمتها من تطبيق مصرفك للحساب اللي تحت.\n٣. ارفع صورة الإيصال، ونفعّلولك الباقة أول ما نتأكدوا.",
+  "transferBank": "المصرف",
+  "transferAccountName": "اسم الحساب",
+  "transferAccountNumber": "رقم الحساب",
+  "transferIban": "IBAN",
+  "copied": "تم النسخ",
+  "attachReceipt": "ارفع صورة الإيصال",
+  "changeReceipt": "غيّر الصورة",
+  "sendReceipt": "ابعت للمراجعة",
+  "transferSent": "وصلنا طلبك ({reference}). نراجعوا التحويل ونفعّلولك الباقة.",
+  "@transferSent": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "transferPending": "عندك تحويل قيد المراجعة ({reference}).",
+  "@transferPending": {
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
+  "transferRejected": "تحويلك الأخير ما تقبلش: {reason}",
+  "@transferRejected": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "transferApproved": "تحويلك الأخير تقبّل وباقتك تفعّلت.",
+  "transferInvalidReceipt": "ارفع صورة الإيصال (JPG أو PNG أو WEBP، لين ١٠ ميغا).",
+  "transferError": "ما قدرناش نبعتوا الطلب توا. جرّب مرة ثانية.",
+  "transferAmount": "المبلغ اللي تحوّله"
 }

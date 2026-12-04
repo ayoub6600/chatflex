@@ -270,6 +270,33 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// Paying by bank transfer (LYPay): the account to transfer to and the
+  /// customer's open or last request.
+  Future<Map<String, dynamic>> lypay() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/billing/lypay',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Sends the transfer receipt for a plan. Returns the request; throws
+  /// [DioException] with code `open_request_exists` or `invalid_receipt`.
+  Future<Map<String, dynamic>> sendLypayReceipt({
+    required String planCode,
+    required Uint8List receipt,
+    required String filename,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/billing/lypay',
+      data: FormData.fromMap({
+        'plan': planCode,
+        'receipt': MultipartFile.fromBytes(receipt, filename: filename),
+      }),
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['request']
+        as Map<String, dynamic>;
+  }
+
   Future<List<Map<String, dynamic>>> conversations({String? query}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/conversations',

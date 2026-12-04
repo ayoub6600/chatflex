@@ -180,6 +180,33 @@ class ConsoleText {
   String get ledgerCancel => _('إنهاء اشتراك', 'Subscription ended');
   String get sourceCard => _('كرت شحن', 'Recharge card');
   String get sourceManual => _('دفع يدوي', 'Manual payment');
+  String get sourceMoamalat => _('بطاقة مصرفية', 'Bank card');
+  String get sourceLypay => _('تحويل الواي باي', 'LYPay transfer');
+  String get tabLypay => _('الواي باي', 'LYPay');
+  String get lypayPending => _('تنتظر المراجعة', 'Waiting for review');
+  String get lypayApproved => _('مقبول', 'Approved');
+  String get lypayRejected => _('مرفوض', 'Rejected');
+  String get lypayNone => _('ما فيش طلبات تحويل.', 'No transfer requests.');
+  String get lypayApprove => _('قبول وتفعيل الباقة', 'Approve and activate');
+  String get lypayApproveBody => _(
+    'تأكد إن المبلغ وصل فعلاً لحساب الشركة قبل ما تقبل. القبول يفعّل الباقة للزبون مرة وحدة.',
+    'Check that the money actually reached the company account first. Approving activates the plan once.',
+  );
+  String get lypayApproveShort => _('قبول', 'Approve');
+  String get lypayReject => _('رفض', 'Reject');
+  String get lypayRejectReason =>
+      _('سبب الرفض (يشوفه الزبون)', 'Reason (the customer sees it)');
+  String get lypayDuplicate =>
+      _('نفس الصورة تبعتت قبل', 'Same picture sent before');
+  String get lypayReceipt => _('صورة الإيصال', 'Receipt');
+  String get lypaySettings => _('حساب التحويل', 'Transfer account');
+  String get lypayEnabled =>
+      _('الواي باي مفعّل للزبائن', 'LYPay is on for customers');
+  String get lypayBank => _('المصرف', 'Bank');
+  String get lypayAccountName => _('اسم الحساب', 'Account name');
+  String get lypayAccountNumber => _('رقم الحساب', 'Account number');
+  String get lypayIban => _('IBAN', 'IBAN');
+  String get lypayNote => _('ملاحظة للزبون', 'Note for the customer');
   String get choosePlan => _('اختر الباقة', 'Choose a plan');
   String get paymentReference => _(
     'مرجع الدفع (رقم إيصال أو ملاحظة)',

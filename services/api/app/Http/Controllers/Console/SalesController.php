@@ -11,7 +11,7 @@ class SalesController extends ConsoleController
 {
     public function subscriptions(Request $request): JsonResponse
     {
-        $data = $request->validate(['source' => ['sometimes', 'nullable', 'in:all,card,manual'], 'state' => ['sometimes', 'nullable', 'in:all,active,ended']]);
+        $data = $request->validate(['source' => ['sometimes', 'nullable', 'in:all,card,manual,moamalat,lypay'], 'state' => ['sometimes', 'nullable', 'in:all,active,ended']]);
         $query = DB::table('subscriptions as s')->join('users as u', 'u.id', '=', 's.user_id')->join('plans as p', 'p.id', '=', 's.plan_id')
             ->orderByDesc('s.id')
             ->select(['s.id', 's.starts_at', 's.ends_at', 's.units_granted', 's.units_remaining', 's.price_minor', 's.source', 's.source_ref', 's.created_at',
