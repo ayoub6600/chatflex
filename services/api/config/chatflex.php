@@ -13,6 +13,13 @@ return [
             'region' => env('AZURE_SPEECH_REGION'),
             'voice' => env('CHATFLEX_AZURE_VOICE', 'ar-LY-ImanNeural'),
         ],
+        // ChatFlex's own open-source voice (services/voice). The token is shared only with that service.
+        'chatterbox' => [
+            'url' => env('CHATFLEX_VOICE_URL'),
+            'token' => env('CHATFLEX_VOICE_TOKEN'),
+            'voice' => env('CHATFLEX_VOICE_SPEAKER', 'female'),
+            'timeout' => (int) env('CHATFLEX_VOICE_TIMEOUT', 90),
+        ],
         'gemini' => [
             'key' => env('GEMINI_API_KEY'),
             'free_project_confirmed' => (bool) env('CHATFLEX_GEMINI_FREE_PROJECT_CONFIRMED', false),

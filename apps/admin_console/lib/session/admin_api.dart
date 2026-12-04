@@ -154,6 +154,58 @@ class AdminApi extends ChatFlexApiClient {
     );
   }
 
+  Future<List<Pronunciation>> pronunciations() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/speech/pronunciations',
+    );
+    return (result.data!['data'] as List)
+        .map((row) => Pronunciation.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<Pronunciation> savePronunciation({
+    int? id,
+    required String phrase,
+    required String spoken,
+    required bool active,
+  }) async {
+    final token = await _csrf();
+    final data = {
+      'phrase': phrase,
+      'spoken': spoken,
+      'active': active,
+      '_token': token,
+    };
+    final result = id == null
+        ? await http.post<Map<String, dynamic>>(
+            '/admin/api/speech/pronunciations',
+            data: data,
+          )
+        : await http.put<Map<String, dynamic>>(
+            '/admin/api/speech/pronunciations/$id',
+            data: data,
+          );
+    return Pronunciation.fromJson(result.data!['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> deletePronunciation(int id) async {
+    final token = await _csrf();
+    await http.delete<void>(
+      '/admin/api/speech/pronunciations/$id',
+      data: {'_token': token},
+    );
+  }
+
+  /// How the voice will read [text] with the current dictionary.
+  Future<String> previewPronunciation(String text) async {
+    final token = await _csrf();
+    final result = await http.post<Map<String, dynamic>>(
+      '/admin/api/speech/preview',
+      data: {'text': text, '_token': token},
+    );
+    return (result.data!['data'] as Map<String, dynamic>)['spoken'] as String;
+  }
+
   Future<List<BillingPlan>> billingPlans() async {
     final result = await http.get<Map<String, dynamic>>(
       '/admin/api/billing/plans',

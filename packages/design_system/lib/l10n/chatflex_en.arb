@@ -584,5 +584,24 @@
   "moodHappy": "Happy",
   "moodAngry": "Upset",
   "moodWorried": "Worried",
-  "moodNeutral": "Normal"
+  "moodNeutral": "Normal",
+  "pronunciationTab": "Pronunciation",
+  "pronunciationIntro": "Teach the voice how to say words in Libyan Arabic. Write the word as it appears in a reply and how it should sound (with tashkeel or Libyan spelling). The written reply in chat does not change.",
+  "addPronunciation": "Add word",
+  "editPronunciation": "Edit pronunciation",
+  "pronunciationPhraseLabel": "Word as written",
+  "pronunciationSpokenLabel": "How it sounds (e.g. شِنْ)",
+  "noPronunciations": "No words yet.",
+  "deletePronunciation": "Delete",
+  "pronunciationTestLabel": "Try a sentence",
+  "pronunciationTestButton": "Show how it is read",
+  "pronunciationTestResult": "The voice will read it as: {spoken}",
+  "@pronunciationTestResult": {
+    "placeholders": {
+      "spoken": {
+        "type": "String"
+      }
+    }
+  },
+  "pronunciationRequired": "Enter the word and how it sounds"
 }

@@ -1303,4 +1303,43 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get moodNeutral => 'عادي';
+
+  @override
+  String get pronunciationTab => 'النطق';
+
+  @override
+  String get pronunciationIntro =>
+      'علّم الصوت كيف ينطق الكلمات بالليبي. اكتب الكلمة كيف تجي في الرد، وكيف لازم تنقال (بالتشكيل أو بكتابة ليبية). الرد المكتوب في الشات ما يتغيرش.';
+
+  @override
+  String get addPronunciation => 'زيد كلمة';
+
+  @override
+  String get editPronunciation => 'عدّل النطق';
+
+  @override
+  String get pronunciationPhraseLabel => 'الكلمة كيف تنكتب';
+
+  @override
+  String get pronunciationSpokenLabel => 'كيف تنقال (مثلا: شِنْ)';
+
+  @override
+  String get noPronunciations => 'ما فيش كلمات لتوا.';
+
+  @override
+  String get deletePronunciation => 'احذف';
+
+  @override
+  String get pronunciationTestLabel => 'جرّب جملة';
+
+  @override
+  String get pronunciationTestButton => 'وريني كيف تنقال';
+
+  @override
+  String pronunciationTestResult(String spoken) {
+    return 'الصوت حيقرأها هكي: $spoken';
+  }
+
+  @override
+  String get pronunciationRequired => 'اكتب الكلمة وكيف تنقال';
 }

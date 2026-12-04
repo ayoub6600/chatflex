@@ -40,10 +40,8 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
 
   void _populate(AiRuntimeSettings settings) {
     _settings = settings;
-    _provider = const {
-      'openrouter_free',
-      'deepseek',
-    }.contains(settings.provider)
+    _provider =
+        const {'openrouter_free', 'deepseek'}.contains(settings.provider)
         ? settings.provider
         : 'mock';
     _model.text = settings.freeModel;

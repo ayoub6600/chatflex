@@ -1332,4 +1332,43 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get moodNeutral => 'Normal';
+
+  @override
+  String get pronunciationTab => 'Pronunciation';
+
+  @override
+  String get pronunciationIntro =>
+      'Teach the voice how to say words in Libyan Arabic. Write the word as it appears in a reply and how it should sound (with tashkeel or Libyan spelling). The written reply in chat does not change.';
+
+  @override
+  String get addPronunciation => 'Add word';
+
+  @override
+  String get editPronunciation => 'Edit pronunciation';
+
+  @override
+  String get pronunciationPhraseLabel => 'Word as written';
+
+  @override
+  String get pronunciationSpokenLabel => 'How it sounds (e.g. شِنْ)';
+
+  @override
+  String get noPronunciations => 'No words yet.';
+
+  @override
+  String get deletePronunciation => 'Delete';
+
+  @override
+  String get pronunciationTestLabel => 'Try a sentence';
+
+  @override
+  String get pronunciationTestButton => 'Show how it is read';
+
+  @override
+  String pronunciationTestResult(String spoken) {
+    return 'The voice will read it as: $spoken';
+  }
+
+  @override
+  String get pronunciationRequired => 'Enter the word and how it sounds';
 }

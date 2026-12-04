@@ -115,3 +115,25 @@ class BillingPlan {
     return '$whole.${'$fraction'.padLeft(digits, '0').replaceFirst(RegExp(r'0+$'), '')}';
   }
 }
+
+/// How the voice should say a written word in Libyan Arabic.
+class Pronunciation {
+  const Pronunciation({
+    required this.id,
+    required this.phrase,
+    required this.spoken,
+    required this.active,
+  });
+
+  factory Pronunciation.fromJson(Map<String, dynamic> json) => Pronunciation(
+    id: json['id'] as int,
+    phrase: json['phrase'] as String,
+    spoken: json['spoken'] as String,
+    active: json['active'] as bool,
+  );
+
+  final int id;
+  final String phrase;
+  final String spoken;
+  final bool active;
+}

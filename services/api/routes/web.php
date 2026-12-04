@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminBillingController;
+use App\Http\Controllers\AdminPronunciationController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
@@ -39,6 +40,11 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::post('/api/teaching/lessons', [AdminTeachingController::class, 'storeLesson'])->middleware('throttle:30,1');
         Route::put('/api/teaching/lessons/{id}', [AdminTeachingController::class, 'updateLesson'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/api/teaching/export', [AdminTeachingController::class, 'export']);
+        Route::get('/api/speech/pronunciations', [AdminPronunciationController::class, 'index']);
+        Route::post('/api/speech/pronunciations', [AdminPronunciationController::class, 'store'])->middleware('throttle:60,1');
+        Route::put('/api/speech/pronunciations/{id}', [AdminPronunciationController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/api/speech/pronunciations/{id}', [AdminPronunciationController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/api/speech/preview', [AdminPronunciationController::class, 'preview'])->middleware('throttle:10,1');
         Route::get('/api/teaching/samples', [AdminTeachingController::class, 'samples']);
         Route::put('/api/teaching/samples/{id}', [AdminTeachingController::class, 'updateSample'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/api/billing/plans', [AdminBillingController::class, 'plans']);
