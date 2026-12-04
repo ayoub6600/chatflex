@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
 use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Middleware\EnsureAccountActive;
@@ -26,7 +27,9 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/health', HealthController::class);
     Route::get('/models', ModelCatalogController::class);
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
+    Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
+        Route::post('/auth/social', [SocialAuthController::class, 'authenticate'])->middleware('throttle:10,1');
         Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
         Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
         Route::post('/auth/forgot-password', [AccountRecoveryController::class, 'forgot'])->middleware('throttle:5,1');

@@ -35,4 +35,19 @@ return [
         ],
     ],
 
+    // Public OAuth client identifiers only (no secrets). ID tokens are verified
+    // against the provider's published keys and must name one of these audiences.
+    'google' => [
+        'ios_client_id' => env('CHATFLEX_GOOGLE_IOS_CLIENT_ID'),
+        'web_client_id' => env('CHATFLEX_GOOGLE_WEB_CLIENT_ID'),
+    ],
+
+    'apple' => [
+        // iOS app bundle id once the Sign in with Apple capability is enabled.
+        'bundle_id' => env('CHATFLEX_APPLE_BUNDLE_ID'),
+        // Services ID used by the web app, and its registered return URL.
+        'web_service_id' => env('CHATFLEX_APPLE_WEB_SERVICE_ID'),
+        'web_redirect_uri' => env('CHATFLEX_APPLE_WEB_REDIRECT_URI'),
+    ],
+
 ];

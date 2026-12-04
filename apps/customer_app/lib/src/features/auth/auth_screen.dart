@@ -1,10 +1,20 @@
+import 'dart:async';
+
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+
+import 'google_web_button.dart';
+import 'social_sign_in.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.api});
+  const AuthScreen({super.key, required this.api, this.socialSignIn});
   final ChatFlexApiClient api;
+
+  /// Replaced in tests; defaults to the real Google/Apple flows.
+  final SocialSignIn? socialSignIn;
 
   @override
   State<AuthScreen> createState() => _AuthScreenState();
@@ -20,9 +30,76 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _showPassword = false;
   bool _submitted = false;
   String Function(ChatFlexLocalizations)? _error;
+  late final SocialSignIn _social =
+      widget.socialSignIn ?? SocialSignIn(widget.api);
+  SocialSignInOptions _socialOptions = SocialSignInOptions.none;
+  bool _googleWebReady = false;
+  StreamSubscription<SocialCredential>? _googleWebEvents;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadSocialOptions());
+  }
+
+  Future<void> _loadSocialOptions() async {
+    final options = await _social.load();
+    if (!mounted) return;
+    setState(() => _socialOptions = options);
+    if (kIsWeb && options.google) {
+      try {
+        await _social.prepareGoogle(options);
+        _googleWebEvents = _social.googleWebCredentials.listen(
+          (credential) => _continueWith(() async => credential),
+          onError: (Object _) {
+            if (mounted) {
+              setState(() => _error = (l10n) => l10n.socialSignInError);
+            }
+          },
+        );
+        if (mounted) setState(() => _googleWebReady = true);
+      } catch (_) {
+        // Leave the Google button hidden; email and Apple still work.
+      }
+    }
+  }
+
+  Future<void> _continueWith(
+    Future<SocialCredential?> Function() providerFlow,
+  ) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final credential = await providerFlow();
+      if (credential == null) return;
+      final result = await _social.exchange(credential);
+      if (mounted) Navigator.of(context).pop(result);
+    } on SocialSignInFailure catch (failure) {
+      if (mounted) {
+        setState(
+          () => _error = switch (failure.code) {
+            'email_required' => (l10n) => l10n.socialEmailRequired,
+            'provider_not_configured' ||
+            'provider_unavailable' => (l10n) => l10n.socialUnavailable,
+            _ => (l10n) => l10n.socialSignInError,
+          },
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = (l10n) => l10n.socialSignInError);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   void dispose() {
+    unawaited(_googleWebEvents?.cancel());
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -256,38 +333,78 @@ class _AuthScreenState extends State<AuthScreen> {
                       : context.l10n.newAccount,
                 ),
               ),
-              SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(child: Divider()),
-                  Flexible(
-                    flex: 4,
-                    child: Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 12),
-                      child: Text(
-                        context.l10n.otherMethods,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+              if (_socialOptions.any) ...[
+                SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: Divider()),
+                    Flexible(
+                      flex: 4,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          context.l10n.otherMethods,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
+                    Expanded(child: Divider()),
+                  ],
+                ),
+                SizedBox(height: 12),
+                if (_socialOptions.apple) ...[
+                  SizedBox(
+                    height: 48,
+                    child: SignInWithAppleButton(
+                      text: context.l10n.continueWithApple,
+                      height: 48,
+                      borderRadius: BorderRadius.circular(24),
+                      style: Theme.of(context).brightness == Brightness.dark
+                          ? SignInWithAppleButtonStyle.white
+                          : SignInWithAppleButtonStyle.black,
+                      onPressed: () {
+                        if (!_busy) {
+                          unawaited(
+                            _continueWith(() => _social.apple(_socialOptions)),
+                          );
+                        }
+                      },
+                    ),
                   ),
-                  Expanded(child: Divider()),
+                  SizedBox(height: 10),
                 ],
-              ),
-              SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: null,
-                icon: Icon(Icons.g_mobiledata_rounded),
-                label: Text(context.l10n.googleSoon),
-              ),
-              SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: null,
-                icon: Icon(Icons.apple),
-                label: Text(context.l10n.appleSoon),
-              ),
+                if (_socialOptions.google && kIsWeb && _googleWebReady)
+                  Center(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => googleWebButton(
+                        locale: Localizations.localeOf(context).languageCode,
+                        width: constraints.maxWidth,
+                      ),
+                    ),
+                  )
+                else if (_socialOptions.google && !kIsWeb)
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _continueWith(
+                            () => _social.google(_socialOptions),
+                          ),
+                    icon: Text(
+                      'G',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 18,
+                        color: Color(0xFF4285F4),
+                      ),
+                    ),
+                    label: Text(context.l10n.continueWithGoogle),
+                  ),
+              ],
             ],
           ),
         ),
