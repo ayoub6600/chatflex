@@ -27,7 +27,7 @@ class ConversationController extends Controller
     {
         $data = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:120']]);
         $query = trim($data['q'] ?? '');
-        $conversations = Conversation::where('user_id', $request->user()->id);
+        $conversations = Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at');
         if ($query !== '') {
             $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $query).'%';
             $conversations->where(function ($builder) use ($pattern) {
@@ -36,8 +36,42 @@ class ConversationController extends Controller
             });
         }
 
-        return response()->json(['data' => $conversations
-            ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get(['id', 'title', 'updated_at'])]);
+        return response()->json(['data' => $conversations->orderByRaw('pinned_at IS NULL')->orderByDesc('pinned_at')
+            ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get(['id', 'title', 'updated_at', 'pinned_at'])
+            ->map(fn (Conversation $conversation) => [
+                'id' => $conversation->id, 'title' => $conversation->title, 'updated_at' => $conversation->updated_at,
+                'pinned' => $conversation->pinned_at !== null,
+            ])]);
+    }
+
+    /** Rename or pin a chat. Pinning does not move it in time. */
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $conversation = $this->owned($request, $id);
+        $data = $request->validate(['title' => ['sometimes', 'string', 'min:1', 'max:120'], 'pinned' => ['sometimes', 'boolean']]);
+        $changes = [];
+        if (array_key_exists('title', $data) && trim($data['title']) !== '') {
+            $changes['title'] = trim($data['title']);
+        }
+        if (array_key_exists('pinned', $data)) {
+            $changes['pinned_at'] = $data['pinned'] ? ($conversation->pinned_at ?? now()) : null;
+        }
+        if ($changes !== []) {
+            Conversation::withoutTimestamps(fn () => Conversation::whereKey($conversation->id)->update($changes));
+        }
+        $fresh = Conversation::findOrFail($conversation->id);
+
+        return response()->json(['data' => ['id' => $fresh->id, 'title' => $fresh->title, 'updated_at' => $fresh->updated_at,
+            'pinned' => $fresh->pinned_at !== null]]);
+    }
+
+    /** Removes a chat from the customer's list for good. */
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $conversation = $this->owned($request, $id);
+        Conversation::withoutTimestamps(fn () => Conversation::whereKey($conversation->id)->update(['hidden_at' => now(), 'pinned_at' => null]));
+
+        return response()->json(null, 204);
     }
 
     public function store(Request $request): JsonResponse
@@ -210,6 +244,6 @@ class ConversationController extends Controller
 
     private function owned(Request $request, int $id): Conversation
     {
-        return Conversation::where('user_id', $request->user()->id)->findOrFail($id);
+        return Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at')->findOrFail($id);
     }
 }

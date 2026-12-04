@@ -21,7 +21,7 @@ class MessageFeedbackController extends Controller
     public function store(Request $request, int $conversation, int $message): JsonResponse
     {
         $data = $request->validate(['rating' => ['required', 'string', 'in:up,down,none']]);
-        $owned = Conversation::where('user_id', $request->user()->id)->findOrFail($conversation);
+        $owned = Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at')->findOrFail($conversation);
         $reply = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
 
         DB::transaction(function () use ($data, $owned, $reply, $request): void {

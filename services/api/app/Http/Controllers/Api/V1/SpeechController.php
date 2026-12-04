@@ -85,7 +85,7 @@ class SpeechController extends Controller
 
     public function render(Request $request, int $conversation, int $message, SpeechFactory $factory, Pronouncer $pronouncer, VoiceAllowance $allowance): Response
     {
-        $owned = Conversation::where('user_id', $request->user()->id)->findOrFail($conversation);
+        $owned = Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at')->findOrFail($conversation);
         $reply = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
         if (array_diff(array_keys($request->all()), ['consent_version'])) {
             throw ValidationException::withMessages(['speech' => 'Unexpected speech field.']);

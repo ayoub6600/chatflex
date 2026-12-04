@@ -3189,6 +3189,66 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Codes can only be used on new accounts before the first plan.'**
   String get inviteCodeClosed;
+
+  /// No description provided for @offlineQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. Your message is saved and will be sent when you\'re back online.'**
+  String get offlineQueued;
+
+  /// No description provided for @offlineNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Saved chats can still be read.'**
+  String get offlineNotice;
+
+  /// No description provided for @conversationOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat options'**
+  String get conversationOptions;
+
+  /// No description provided for @pinConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to top'**
+  String get pinConversation;
+
+  /// No description provided for @unpinConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin'**
+  String get unpinConversation;
+
+  /// No description provided for @renameConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get renameConversation;
+
+  /// No description provided for @deleteConversation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteConversation;
+
+  /// No description provided for @deleteConversationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat?'**
+  String get deleteConversationTitle;
+
+  /// No description provided for @deleteConversationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The chat will be removed from your list and can\'t be brought back.'**
+  String get deleteConversationBody;
+
+  /// No description provided for @saveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get saveTitle;
 }
 
 class _ChatFlexLocalizationsDelegate

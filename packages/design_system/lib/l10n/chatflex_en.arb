@@ -844,5 +844,15 @@
   "inviteJoinedNote": "You joined with a friend's code; the gift comes with your first plan.",
   "inviteCodeUnknown": "That code doesn't exist. Check it.",
   "inviteCodeSelf": "You can't use your own code.",
-  "inviteCodeClosed": "Codes can only be used on new accounts before the first plan."
+  "inviteCodeClosed": "Codes can only be used on new accounts before the first plan.",
+  "offlineQueued": "No internet. Your message is saved and will be sent when you're back online.",
+  "offlineNotice": "You're offline. Saved chats can still be read.",
+  "conversationOptions": "Chat options",
+  "pinConversation": "Pin to top",
+  "unpinConversation": "Unpin",
+  "renameConversation": "Rename",
+  "deleteConversation": "Delete",
+  "deleteConversationTitle": "Delete this chat?",
+  "deleteConversationBody": "The chat will be removed from your list and can't be brought back.",
+  "saveTitle": "Save"
 }
