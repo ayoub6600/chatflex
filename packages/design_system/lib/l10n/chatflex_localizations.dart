@@ -2527,7 +2527,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @voiceLimitReached.
   ///
   /// In en, this message translates to:
-  /// **'You\'ve used today\'s free voice time. Subscribe to keep talking.'**
+  /// **'Your voice time is used up. Subscribe or renew your plan to keep talking.'**
   String get voiceLimitReached;
 
   /// No description provided for @voiceSeePlans.

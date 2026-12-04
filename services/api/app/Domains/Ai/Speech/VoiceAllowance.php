@@ -7,9 +7,10 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Free accounts get a few minutes of voice conversation a day; subscribers and
- * the owner are not limited here. Talk time is estimated from the words both
- * sides said, so it works with the phone's voice and the server's voice alike.
+ * Voice conversation time. Every account gets a few free minutes a day; after
+ * that it uses the voice minutes of its active subscriptions, earliest-ending
+ * first. The owner is never limited. Talk time is estimated from the words
+ * both sides said, so it works with the phone's voice and the server's alike.
  */
 final class VoiceAllowance
 {
@@ -23,25 +24,28 @@ final class VoiceAllowance
 
     public function limited(User $user): bool
     {
-        if ($user->is_admin) {
-            return false;
-        }
-
-        return ! DB::table('subscriptions')->where('user_id', $user->id)->where('ends_at', '>', now())->exists();
+        return ! $user->is_admin;
     }
 
-    public function used(User $user): int
+    public function freeSecondsLeft(User $user): int
     {
-        return (int) DB::table('voice_usage_daily')->where('user_id', $user->id)->where('day', now('UTC')->toDateString())->value('seconds');
+        $used = (int) DB::table('voice_usage_daily')->where('user_id', $user->id)->where('day', now('UTC')->toDateString())->value('seconds');
+
+        return max(0, $this->freeSeconds() - $used);
+    }
+
+    public function paidSecondsLeft(User $user): int
+    {
+        return (int) DB::table('subscriptions')->where('user_id', $user->id)->where('ends_at', '>', now())->sum('voice_seconds_remaining');
     }
 
     /** Null when the account has no voice limit. */
     public function secondsLeft(User $user): ?int
     {
-        return $this->limited($user) ? max(0, $this->freeSeconds() - $this->used($user)) : null;
+        return $this->limited($user) ? $this->freeSecondsLeft($user) + $this->paidSecondsLeft($user) : null;
     }
 
-    /** @throws AiAdmissionDenied when a free account has used today's voice time */
+    /** @throws AiAdmissionDenied when the free minutes and the plan minutes are used up */
     public function admit(User $user): void
     {
         if ($this->secondsLeft($user) === 0) {
@@ -58,14 +62,35 @@ final class VoiceAllowance
         if ($seconds <= 0) {
             return;
         }
-        $day = now('UTC')->toDateString();
-        DB::table('voice_usage_daily')->insertOrIgnore(['user_id' => $user->id, 'day' => $day, 'seconds' => 0]);
-        DB::table('voice_usage_daily')->where('user_id', $user->id)->where('day', $day)->increment('seconds', $seconds);
+        DB::transaction(function () use ($user, $seconds) {
+            $day = now('UTC')->toDateString();
+            DB::table('voice_usage_daily')->insertOrIgnore(['user_id' => $user->id, 'day' => $day, 'seconds' => 0]);
+            $usage = DB::table('voice_usage_daily')->where('user_id', $user->id)->where('day', $day)->lockForUpdate()->first();
+            $free = min($seconds, max(0, $this->freeSeconds() - (int) $usage->seconds));
+            DB::table('voice_usage_daily')->where('user_id', $user->id)->where('day', $day)->increment('seconds', $seconds);
+            $owed = $seconds - $free;
+            $subscriptions = DB::table('subscriptions')->where('user_id', $user->id)->where('ends_at', '>', now())
+                ->where('voice_seconds_remaining', '>', 0)->orderBy('ends_at')->orderBy('id')->lockForUpdate()->get(['id', 'voice_seconds_remaining']);
+            foreach ($subscriptions as $subscription) {
+                if ($owed <= 0) {
+                    break;
+                }
+                $take = min($owed, (int) $subscription->voice_seconds_remaining);
+                DB::table('subscriptions')->where('id', $subscription->id)->decrement('voice_seconds_remaining', $take, ['updated_at' => now()]);
+                $owed -= $take;
+            }
+        });
     }
 
-    /** @return array{limited: bool, seconds_left: int|null, free_seconds: int} */
+    /** @return array{limited: bool, seconds_left: int|null, free_seconds: int, free_seconds_left: int|null, plan_seconds_left: int|null} */
     public function summary(User $user): array
     {
-        return ['limited' => $this->limited($user), 'seconds_left' => $this->secondsLeft($user), 'free_seconds' => $this->freeSeconds()];
+        $limited = $this->limited($user);
+
+        return [
+            'limited' => $limited, 'seconds_left' => $this->secondsLeft($user), 'free_seconds' => $this->freeSeconds(),
+            'free_seconds_left' => $limited ? $this->freeSecondsLeft($user) : null,
+            'plan_seconds_left' => $limited ? $this->paidSecondsLeft($user) : null,
+        ];
     }
 }

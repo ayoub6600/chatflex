@@ -1348,7 +1348,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get voiceLimitReached =>
-      'خلص وقتك المجاني للمحادثة الصوتية اليوم. اشترك باش تكمل تتكلم معاي.';
+      'خلص وقتك للمحادثة الصوتية. اشترك أو جدّد باقتك باش تكمل تتكلم معاي.';
 
   @override
   String get voiceSeePlans => 'شوف الباقات';

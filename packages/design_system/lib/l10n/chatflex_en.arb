@@ -605,7 +605,7 @@
   },
   "pronunciationRequired": "Enter the word and how it sounds",
   "voiceLimitTitle": "Free voice time is up",
-  "voiceLimitReached": "You've used today's free voice time. Subscribe to keep talking.",
+  "voiceLimitReached": "Your voice time is used up. Subscribe or renew your plan to keep talking.",
   "voiceSeePlans": "See plans",
   "subscribeTitle": "You've used today's free messages",
   "subscribeBody": "Subscribe to a plan to keep chatting now, or come back tomorrow for your free messages.",
