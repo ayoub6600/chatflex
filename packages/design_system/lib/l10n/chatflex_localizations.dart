@@ -2536,10 +2536,10 @@ abstract class ChatFlexLocalizations {
   /// **'See plans'**
   String get voiceSeePlans;
 
-  /// Banner on the voice call when the plan's premium voice minutes are used up and the slower standard voice is used.
+  /// Banner on the voice call when the plan's premium voice minutes are used up and the phone's own voice is used.
   ///
   /// In en, this message translates to:
-  /// **'Your plan\'s premium voice minutes are used up, so you\'re hearing the standard voice and replies may be a little slower. Tap to renew.'**
+  /// **'Your plan\'s ChatFlex voice minutes are used up, so you\'re hearing your phone\'s voice for now. Tap to renew.'**
   String get voiceReducedNotice;
 
   /// No description provided for @subscribeTitle.

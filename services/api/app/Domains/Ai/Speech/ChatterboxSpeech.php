@@ -72,7 +72,8 @@ final class ChatterboxSpeech implements SpeechSynthesizer
             usort($pool, fn ($a, $b) => Cache::has(self::busyKey($a)) <=> Cache::has(self::busyKey($b)));
         }
         if ($this->tier === 'standard') {
-            return $pool !== [] ? $pool : $gpu;
+            // No free servers: the phone's own voice reads it, the GPU is kept for plan minutes.
+            return $pool;
         }
 
         return array_values(array_unique(array_merge($gpu, $pool)));

@@ -122,4 +122,19 @@ class VoiceServersTest extends TestCase
         $this->assertSame(1, Http::recorded()->filter(fn ($pair) => $pair[0]->url() === self::CPU_A.'/synthesize')->count());
         Http::assertSent(fn (ClientRequest $request) => $request->hasHeader('Authorization', 'Bearer '.str_repeat('t', 32)));
     }
+
+    public function test_without_free_servers_free_accounts_use_the_phone_voice_and_the_gpu_is_kept_for_plans(): void
+    {
+        config(['chatflex.speech.chatterbox.standard_urls' => '']);
+        $free = User::factory()->create();
+        $this->withToken($free->createToken('t')->plainTextToken)->getJson('/api/v1/voice/config')
+            ->assertOk()->assertJsonPath('data.available', false)->assertJsonPath('data.allowance.blocked', false);
+        $this->assertSame([], app(ChatterboxSpeech::class)->forTier('standard')->servers());
+
+        $owner = User::factory()->create();
+        $owner->forceFill(['is_admin' => true])->save();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($owner->createToken('t')->plainTextToken)->getJson('/api/v1/voice/config')
+            ->assertOk()->assertJsonPath('data.available', true)->assertJsonPath('data.tier', 'premium');
+    }
 }

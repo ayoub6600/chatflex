@@ -310,6 +310,7 @@ class ChatFlexApiClient {
         voiceLimited: limited,
         voiceSecondsLeft: secondsLeft,
         voiceBlocked: blocked,
+        voiceReduced: reduced,
       );
     }
     return NaturalVoiceConfig(
@@ -440,7 +441,7 @@ class NaturalVoiceConfig {
   /// No free minutes left and no plan: the voice conversation is closed.
   final bool voiceBlocked;
 
-  /// The plan's voice minutes ran out: still talking, on the standard voice.
+  /// The plan's voice minutes ran out: still talking, on the phone's voice.
   final bool voiceReduced;
 
   bool get voiceTimeUsedUp => voiceBlocked;

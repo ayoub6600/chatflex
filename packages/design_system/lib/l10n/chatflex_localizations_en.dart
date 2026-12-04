@@ -1384,7 +1384,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get voiceReducedNotice =>
-      'Your plan\'s premium voice minutes are used up, so you\'re hearing the standard voice and replies may be a little slower. Tap to renew.';
+      'Your plan\'s ChatFlex voice minutes are used up, so you\'re hearing your phone\'s voice for now. Tap to renew.';
 
   @override
   String get subscribeTitle => 'You\'ve used today\'s free messages';

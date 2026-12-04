@@ -493,7 +493,7 @@ class _ChatScreenState extends State<ChatScreen> {
           naturalAvailable = config?.available ?? false;
           greeting = config?.greeting;
           timeUsedUp = config?.voiceTimeUsedUp ?? false;
-          reducedVoice = naturalAvailable && (config?.voiceReduced ?? false);
+          reducedVoice = config?.voiceReduced ?? false;
         } catch (_) {
           // Offline or old server: the phone's voice still works.
         }
