@@ -1554,4 +1554,10 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get transferAmount => 'المبلغ اللي تحوّله';
+
+  @override
+  String get dictate => 'احكي وينكتب كلامك';
+
+  @override
+  String get stopDictation => 'وقّف التسجيل';
 }

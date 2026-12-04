@@ -2883,6 +2883,18 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Amount to transfer'**
   String get transferAmount;
+
+  /// No description provided for @dictate.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak to type'**
+  String get dictate;
+
+  /// No description provided for @stopDictation.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop dictation'**
+  String get stopDictation;
 }
 
 class _ChatFlexLocalizationsDelegate

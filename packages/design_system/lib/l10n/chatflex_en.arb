@@ -755,5 +755,7 @@
   "transferApproved": "Your last transfer was accepted and your plan is active.",
   "transferInvalidReceipt": "Upload the receipt picture (JPG, PNG or WEBP, up to 10 MB).",
   "transferError": "We couldn't send the request right now. Please try again.",
-  "transferAmount": "Amount to transfer"
+  "transferAmount": "Amount to transfer",
+  "dictate": "Speak to type",
+  "stopDictation": "Stop dictation"
 }

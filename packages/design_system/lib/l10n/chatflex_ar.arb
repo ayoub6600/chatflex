@@ -755,5 +755,7 @@
   "transferApproved": "تحويلك الأخير تقبّل وباقتك تفعّلت.",
   "transferInvalidReceipt": "ارفع صورة الإيصال (JPG أو PNG أو WEBP، لين ١٠ ميغا).",
   "transferError": "ما قدرناش نبعتوا الطلب توا. جرّب مرة ثانية.",
-  "transferAmount": "المبلغ اللي تحوّله"
+  "transferAmount": "المبلغ اللي تحوّله",
+  "dictate": "احكي وينكتب كلامك",
+  "stopDictation": "وقّف التسجيل"
 }
