@@ -231,41 +231,45 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                         top: 8,
                         left: 24,
                         right: 24,
-                        child: Material(
+                        child: GlassPanel(
                           key: const ValueKey('voice-reduced-notice'),
-                          color: ChatFlexColors.amber.withValues(alpha: .14),
+                          tint: ChatFlexColors.amber,
+                          shadow: false,
                           borderRadius: BorderRadius.circular(14),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () {
-                              unawaited(session.close());
-                              Navigator.of(context)
-                                  .maybePop(VoiceCallScreen.subscribe);
-                            },
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 10,
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.speed_rounded,
-                                    color: ChatFlexColors.amber,
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Text(
-                                      l10n.voiceReducedNotice,
-                                      style: const TextStyle(
-                                        color: ivory,
-                                        fontSize: 12.5,
-                                        height: 1.35,
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () {
+                                unawaited(session.close());
+                                Navigator.of(context)
+                                    .maybePop(VoiceCallScreen.subscribe);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 10,
+                                ),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.speed_rounded,
+                                      color: ChatFlexColors.amber,
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        l10n.voiceReducedNotice,
+                                        style: const TextStyle(
+                                          color: ivory,
+                                          fontSize: 12.5,
+                                          height: 1.35,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -348,7 +352,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                       background:
                           session.muted || session.phase == VoicePhase.paused
                           ? ivory
-                          : const Color(0xFF2A2522),
+                          : Colors.transparent,
                       foreground:
                           session.muted || session.phase == VoicePhase.paused
                           ? ChatFlexColors.carbon
@@ -440,17 +444,26 @@ class _RoundButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => IconButton.filled(
-    tooltip: tooltip,
-    onPressed: onPressed,
-    style: IconButton.styleFrom(
-      backgroundColor: background,
-      foregroundColor: foreground,
-      minimumSize: const Size(60, 60),
-    ),
-    iconSize: 26,
-    icon: Icon(icon),
-  );
+  Widget build(BuildContext context) {
+    final button = IconButton.filled(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      style: IconButton.styleFrom(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        minimumSize: const Size(60, 60),
+      ),
+      iconSize: 26,
+      icon: Icon(icon),
+    );
+    // A see-through button is frosted glass over the warm background.
+    if (background.a > 0) return button;
+    return GlassPanel(
+      borderRadius: BorderRadius.circular(30),
+      shadow: false,
+      child: button,
+    );
+  }
 }
 
 /// Warm glow behind the octopus, with ripples while it listens.

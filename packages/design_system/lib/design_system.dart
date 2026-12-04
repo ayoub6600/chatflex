@@ -9,3 +9,4 @@ export 'src/account_recovery_screen.dart';
 export 'package:shared_models/shared_models.dart' show AccountActionIssue;
 
 export 'src/octopus_character.dart';
+export 'src/glass.dart';

@@ -707,11 +707,14 @@ class _ChatScreenState extends State<ChatScreen> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .85,
       ),
-      builder: (_) => UsageSheet(
-        usage: usage,
-        reload: _user == null ? null : _api.usage,
-        wallet: _user == null ? null : _api.wallet,
-        redeem: _user == null ? null : _api.redeemCard,
+      backgroundColor: Colors.transparent,
+      builder: (_) => GlassSheet(
+        child: UsageSheet(
+          usage: usage,
+          reload: _user == null ? null : _api.usage,
+          wallet: _user == null ? null : _api.wallet,
+          redeem: _user == null ? null : _api.redeemCard,
+        ),
       ),
     );
   }
@@ -725,10 +728,13 @@ class _ChatScreenState extends State<ChatScreen> {
       constraints: BoxConstraints(
         maxHeight: MediaQuery.sizeOf(context).height * .85,
       ),
-      builder: (_) => SubscribeSheet(
-        plans: _api.customerPlans,
-        wallet: _api.wallet,
-        redeem: _api.redeemCard,
+      backgroundColor: Colors.transparent,
+      builder: (_) => GlassSheet(
+        child: SubscribeSheet(
+          plans: _api.customerPlans,
+          wallet: _api.wallet,
+          redeem: _api.redeemCard,
+        ),
       ),
     );
   }
@@ -930,8 +936,17 @@ class _ChatScreenState extends State<ChatScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final compact = MediaQuery.sizeOf(context).width < 500;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       drawer: wide ? null : Drawer(child: _sidebar(inDrawer: true)),
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        flexibleSpace: const GlassPanel(
+          borderRadius: BorderRadius.zero,
+          shadow: false,
+          bottomEdgeOnly: true,
+          child: SizedBox.expand(),
+        ),
         title: wide
             ? Text(
                 context.l10n.newConversation,
@@ -979,390 +994,474 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Row(
-          children: [
-            if (wide) _sidebar(inDrawer: false),
-            Expanded(
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 780),
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: _loadingConversation
-                            ? Center(
-                                child: Semantics(
-                                  label: context.l10n.loadingConversation,
-                                  child: CircularProgressIndicator(),
-                                ),
-                              )
-                            : _messages.isEmpty
-                            ? Center(
-                                child: SingleChildScrollView(
-                                  padding: EdgeInsets.all(28),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Semantics(
-                                        button: true,
-                                        label: context.l10n.talkToChatFlex,
-                                        child: GestureDetector(
-                                          onTap: _user == null
-                                              ? null
-                                              : _openVoice,
-                                          child: OctopusCharacter(
-                                            mood: OctopusMood.idle,
-                                            size: compact ? 112 : 132,
-                                          ),
+      body: Builder(
+        builder: (context) {
+          // Below the Scaffold, the top padding includes the glass bar.
+          final topInset = MediaQuery.paddingOf(context).top;
+          return Stack(
+            children: [
+              const GlassBackdrop(),
+              SafeArea(
+                top: false,
+                child: Row(
+                  children: [
+                    if (wide)
+                      Padding(
+                        padding: EdgeInsets.only(top: topInset),
+                        child: _sidebar(inDrawer: false),
+                      ),
+                    Expanded(
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxWidth: 780),
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: _loadingConversation
+                                    ? Center(
+                                        child: Semantics(
+                                          label:
+                                              context.l10n.loadingConversation,
+                                          child: CircularProgressIndicator(),
                                         ),
-                                      ),
-                                      SizedBox(height: 18),
-                                      ShaderMask(
-                                        shaderCallback: (bounds) =>
-                                            LinearGradient(
-                                              colors: [
-                                                scheme.onSurface,
-                                                ChatFlexColors.orange,
-                                              ],
-                                              stops: const [.55, 1],
-                                            ).createShader(bounds),
-                                        child: Text(
-                                          context.l10n.howCanWeHelp,
-                                          textAlign: TextAlign.center,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .headlineMedium
-                                              ?.copyWith(
-                                                fontWeight: FontWeight.w800,
-                                                color: Colors.white,
-                                              ),
-                                        ),
-                                      ),
-                                      SizedBox(height: 10),
-                                      Text(
-                                        context.l10n.chatIntro,
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(
-                                          color: scheme.onSurfaceVariant,
-                                          height: 1.6,
-                                        ),
-                                      ),
-                                      SizedBox(height: 22),
-                                      Wrap(
-                                        alignment: WrapAlignment.center,
-                                        spacing: 8,
-                                        runSpacing: 8,
-                                        children: [
-                                          for (final (icon, text) in [
-                                            (
-                                              Icons.wb_sunny_outlined,
-                                              context.l10n.suggestionPlan,
-                                            ),
-                                            (
-                                              Icons.edit_note_rounded,
-                                              context.l10n.suggestionWrite,
-                                            ),
-                                            (
-                                              Icons.lightbulb_outline_rounded,
-                                              context.l10n.suggestionExplain,
-                                            ),
-                                            (
-                                              Icons.storefront_outlined,
-                                              context.l10n.suggestionIdeas,
-                                            ),
-                                          ])
-                                            ActionChip(
-                                              avatar: Icon(
-                                                icon,
-                                                size: 18,
-                                                color: ChatFlexColors.orange,
-                                              ),
-                                              label: Text(text),
-                                              side: BorderSide(
-                                                color: scheme.outline,
-                                              ),
-                                              backgroundColor:
-                                                  scheme.surfaceContainer,
-                                              shape: StadiumBorder(),
-                                              onPressed: () {
-                                                _input.text = text;
-                                                _input.selection =
-                                                    TextSelection.collapsed(
-                                                      offset: text.length,
-                                                    );
-                                              },
-                                            ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            : ListView.builder(
-                                padding: EdgeInsets.all(20),
-                                itemCount: _messages.length * 2,
-                                itemBuilder: (context, index) {
-                                  final user = index.isEven;
-                                  final bubble = Container(
-                                    constraints: BoxConstraints(maxWidth: 560),
-                                    margin: EdgeInsets.only(bottom: 14),
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 16,
-                                      vertical: 12,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: user
-                                          ? ChatFlexColors.orange.withValues(
-                                              alpha: .13,
-                                            )
-                                          : scheme.surfaceContainer,
-                                      border: user
-                                          ? null
-                                          : Border.all(
-                                              color: scheme.outline.withValues(
-                                                alpha: .5,
-                                              ),
-                                            ),
-                                      borderRadius:
-                                          BorderRadiusDirectional.only(
-                                            topStart: Radius.circular(20),
-                                            topEnd: Radius.circular(20),
-                                            bottomStart: Radius.circular(
-                                              user ? 20 : 6,
-                                            ),
-                                            bottomEnd: Radius.circular(
-                                              user ? 6 : 20,
-                                            ),
+                                      )
+                                    : _messages.isEmpty
+                                    ? Center(
+                                        child: SingleChildScrollView(
+                                          padding: EdgeInsets.fromLTRB(
+                                            28,
+                                            topInset + 12,
+                                            28,
+                                            28,
                                           ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Text(
-                                          user
-                                              ? _messages[index ~/ 2]
-                                              : _answers[index ~/ 2].resolve(
-                                                  context.l10n,
-                                                ),
-                                          style: TextStyle(height: 1.55),
-                                        ),
-                                        if (!user &&
-                                            _pendingText?.position ==
-                                                index ~/ 2 &&
-                                            _pendingText!.canRetry)
-                                          TextButton(
-                                            onPressed: _busy
-                                                ? null
-                                                : () => _dispatchText(
-                                                    _pendingText!,
-                                                    _generation,
-                                                  ),
-                                            child: Text(context.l10n.retry),
-                                          ),
-                                        if (!user &&
-                                            index == _messages.length * 2 - 1 &&
-                                            _quotedImage != null)
-                                          TextButton(
-                                            onPressed: _busy ? null : _execute,
-                                            child: Text(
-                                              context.l10n.approveDemo,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  );
-                                  return Align(
-                                    alignment: user
-                                        ? AlignmentDirectional.centerEnd
-                                        : AlignmentDirectional.centerStart,
-                                    child: user
-                                        ? bubble
-                                        : Row(
+                                          child: Column(
                                             mainAxisSize: MainAxisSize.min,
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
                                             children: [
-                                              Padding(
-                                                padding:
-                                                    EdgeInsetsDirectional.only(
-                                                      end: 8,
-                                                      top: 2,
-                                                    ),
-                                                child: ChatFlexMark(
-                                                  size: 28,
-                                                  backgroundColor:
-                                                      ChatFlexColors.carbon,
+                                              Semantics(
+                                                button: true,
+                                                label:
+                                                    context.l10n.talkToChatFlex,
+                                                child: GestureDetector(
+                                                  onTap: _user == null
+                                                      ? null
+                                                      : _openVoice,
+                                                  child: OctopusCharacter(
+                                                    mood: OctopusMood.idle,
+                                                    size: compact ? 112 : 132,
+                                                  ),
                                                 ),
                                               ),
-                                              Flexible(child: bubble),
+                                              SizedBox(height: 18),
+                                              ShaderMask(
+                                                shaderCallback: (bounds) =>
+                                                    LinearGradient(
+                                                      colors: [
+                                                        scheme.onSurface,
+                                                        ChatFlexColors.orange,
+                                                      ],
+                                                      stops: const [.55, 1],
+                                                    ).createShader(bounds),
+                                                child: Text(
+                                                  context.l10n.howCanWeHelp,
+                                                  textAlign: TextAlign.center,
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .headlineMedium
+                                                      ?.copyWith(
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        color: Colors.white,
+                                                      ),
+                                                ),
+                                              ),
+                                              SizedBox(height: 10),
+                                              Text(
+                                                context.l10n.chatIntro,
+                                                textAlign: TextAlign.center,
+                                                style: TextStyle(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                  height: 1.6,
+                                                ),
+                                              ),
+                                              SizedBox(height: 22),
+                                              Wrap(
+                                                alignment: WrapAlignment.center,
+                                                spacing: 8,
+                                                runSpacing: 8,
+                                                children: [
+                                                  for (final (icon, text) in [
+                                                    (
+                                                      Icons.wb_sunny_outlined,
+                                                      context
+                                                          .l10n
+                                                          .suggestionPlan,
+                                                    ),
+                                                    (
+                                                      Icons.edit_note_rounded,
+                                                      context
+                                                          .l10n
+                                                          .suggestionWrite,
+                                                    ),
+                                                    (
+                                                      Icons
+                                                          .lightbulb_outline_rounded,
+                                                      context
+                                                          .l10n
+                                                          .suggestionExplain,
+                                                    ),
+                                                    (
+                                                      Icons.storefront_outlined,
+                                                      context
+                                                          .l10n
+                                                          .suggestionIdeas,
+                                                    ),
+                                                  ])
+                                                    ActionChip(
+                                                      avatar: Icon(
+                                                        icon,
+                                                        size: 18,
+                                                        color: ChatFlexColors
+                                                            .orange,
+                                                      ),
+                                                      label: Text(text),
+                                                      side: BorderSide(
+                                                        color: Colors.white
+                                                            .withValues(
+                                                              alpha: .14,
+                                                            ),
+                                                      ),
+                                                      backgroundColor: scheme
+                                                          .surfaceContainer
+                                                          .withValues(
+                                                            alpha: .55,
+                                                          ),
+                                                      shape: StadiumBorder(),
+                                                      onPressed: () {
+                                                        _input.text = text;
+                                                        _input.selection =
+                                                            TextSelection.collapsed(
+                                                              offset:
+                                                                  text.length,
+                                                            );
+                                                      },
+                                                    ),
+                                                ],
+                                              ),
                                             ],
                                           ),
-                                  );
-                                },
-                              ),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
-                        child: Column(
-                          children: [
-                            Container(
-                              decoration: BoxDecoration(
-                                color: scheme.surfaceContainer,
-                                border: Border.all(
-                                  color: scheme.outline.withValues(alpha: .55),
-                                ),
-                                borderRadius: BorderRadius.circular(26),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: .07),
-                                    blurRadius: 24,
-                                    offset: Offset(0, 8),
-                                  ),
-                                ],
-                              ),
-                              padding: EdgeInsets.all(7),
-                              child: Column(
-                                children: [
-                                  if (_filename != null)
-                                    ListTile(
-                                      dense: true,
-                                      leading: Icon(Icons.image_outlined),
-                                      title: Text(
-                                        _filename!,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                      trailing: IconButton(
-                                        tooltip: context.l10n.removeImage,
-                                        icon: Icon(Icons.close),
-                                        onPressed: () => setState(() {
-                                          _image = null;
-                                          _filename = null;
-                                        }),
-                                      ),
-                                    ),
-                                  TextField(
-                                    controller: _input,
-                                    minLines: 1,
-                                    maxLines: 5,
-                                    textDirection: Directionality.of(context),
-                                    decoration: InputDecoration(
-                                      hintText: context.l10n.messagePlaceholder,
-                                      filled: false,
-                                      border: InputBorder.none,
-                                      enabledBorder: InputBorder.none,
-                                      focusedBorder: InputBorder.none,
-                                      contentPadding: EdgeInsets.symmetric(
-                                        horizontal: 14,
-                                        vertical: 12,
-                                      ),
-                                    ),
-                                  ),
-                                  Row(
-                                    textDirection: TextDirection.ltr,
-                                    children: [
-                                      IconButton(
-                                        tooltip: context.l10n.addAttachment,
-                                        onPressed: _attachments,
-                                        onLongPress: _attachments,
-                                        icon: Icon(
-                                          Icons.add_circle_outline_rounded,
                                         ),
+                                      )
+                                    : ListView.builder(
+                                        // Messages slide under the glass bar.
+                                        padding: EdgeInsets.fromLTRB(
+                                          20,
+                                          topInset + 12,
+                                          20,
+                                          20,
+                                        ),
+                                        itemCount: _messages.length * 2,
+                                        itemBuilder: (context, index) {
+                                          final user = index.isEven;
+                                          final bubble = Container(
+                                            constraints: BoxConstraints(
+                                              maxWidth: 560,
+                                            ),
+                                            margin: EdgeInsets.only(bottom: 14),
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 12,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: user
+                                                  ? ChatFlexColors.orange
+                                                        .withValues(alpha: .13)
+                                                  : scheme.surfaceContainer
+                                                        .withValues(alpha: .62),
+                                              border: Border.all(
+                                                color: user
+                                                    ? ChatFlexColors.orange
+                                                          .withValues(
+                                                            alpha: .22,
+                                                          )
+                                                    : Colors.white.withValues(
+                                                        alpha: .10,
+                                                      ),
+                                              ),
+                                              borderRadius:
+                                                  BorderRadiusDirectional.only(
+                                                    topStart: Radius.circular(
+                                                      20,
+                                                    ),
+                                                    topEnd: Radius.circular(20),
+                                                    bottomStart:
+                                                        Radius.circular(
+                                                          user ? 20 : 6,
+                                                        ),
+                                                    bottomEnd: Radius.circular(
+                                                      user ? 6 : 20,
+                                                    ),
+                                                  ),
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Text(
+                                                  user
+                                                      ? _messages[index ~/ 2]
+                                                      : _answers[index ~/ 2]
+                                                            .resolve(
+                                                              context.l10n,
+                                                            ),
+                                                  style: TextStyle(
+                                                    height: 1.55,
+                                                  ),
+                                                ),
+                                                if (!user &&
+                                                    _pendingText?.position ==
+                                                        index ~/ 2 &&
+                                                    _pendingText!.canRetry)
+                                                  TextButton(
+                                                    onPressed: _busy
+                                                        ? null
+                                                        : () => _dispatchText(
+                                                            _pendingText!,
+                                                            _generation,
+                                                          ),
+                                                    child: Text(
+                                                      context.l10n.retry,
+                                                    ),
+                                                  ),
+                                                if (!user &&
+                                                    index ==
+                                                        _messages.length * 2 -
+                                                            1 &&
+                                                    _quotedImage != null)
+                                                  TextButton(
+                                                    onPressed: _busy
+                                                        ? null
+                                                        : _execute,
+                                                    child: Text(
+                                                      context.l10n.approveDemo,
+                                                    ),
+                                                  ),
+                                              ],
+                                            ),
+                                          );
+                                          return Align(
+                                            alignment: user
+                                                ? AlignmentDirectional.centerEnd
+                                                : AlignmentDirectional
+                                                      .centerStart,
+                                            child: user
+                                                ? bubble
+                                                : Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Padding(
+                                                        padding:
+                                                            EdgeInsetsDirectional.only(
+                                                              end: 8,
+                                                              top: 2,
+                                                            ),
+                                                        child: ChatFlexMark(
+                                                          size: 28,
+                                                          backgroundColor:
+                                                              ChatFlexColors
+                                                                  .carbon,
+                                                        ),
+                                                      ),
+                                                      Flexible(child: bubble),
+                                                    ],
+                                                  ),
+                                          );
+                                        },
                                       ),
-                                      Expanded(
-                                        child: Align(
-                                          alignment: Alignment.centerLeft,
-                                          child: TextButton.icon(
-                                            onPressed: () =>
-                                                showModalBottomSheet<void>(
-                                                  context: context,
-                                                  builder: (context) => SafeArea(
-                                                    child: ListTile(
-                                                      leading: Icon(
-                                                        Icons.auto_awesome,
-                                                      ),
-                                                      title: Text(
-                                                        context
-                                                            .l10n
-                                                            .automaticSelection,
-                                                      ),
-                                                      subtitle: Text(
-                                                        context
-                                                            .l10n
-                                                            .modelSelectionPending,
-                                                      ),
+                              ),
+                              Padding(
+                                padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
+                                child: Column(
+                                  children: [
+                                    GlassPanel(
+                                      key: const ValueKey('chat-composer'),
+                                      borderRadius: BorderRadius.circular(26),
+                                      padding: EdgeInsets.all(7),
+                                      child: Column(
+                                        children: [
+                                          if (_filename != null)
+                                            ListTile(
+                                              dense: true,
+                                              leading: Icon(
+                                                Icons.image_outlined,
+                                              ),
+                                              title: Text(
+                                                _filename!,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              trailing: IconButton(
+                                                tooltip:
+                                                    context.l10n.removeImage,
+                                                icon: Icon(Icons.close),
+                                                onPressed: () => setState(() {
+                                                  _image = null;
+                                                  _filename = null;
+                                                }),
+                                              ),
+                                            ),
+                                          TextField(
+                                            controller: _input,
+                                            minLines: 1,
+                                            maxLines: 5,
+                                            textDirection: Directionality.of(
+                                              context,
+                                            ),
+                                            decoration: InputDecoration(
+                                              hintText: context
+                                                  .l10n
+                                                  .messagePlaceholder,
+                                              filled: false,
+                                              border: InputBorder.none,
+                                              enabledBorder: InputBorder.none,
+                                              focusedBorder: InputBorder.none,
+                                              contentPadding:
+                                                  EdgeInsets.symmetric(
+                                                    horizontal: 14,
+                                                    vertical: 12,
+                                                  ),
+                                            ),
+                                          ),
+                                          Row(
+                                            textDirection: TextDirection.ltr,
+                                            children: [
+                                              IconButton(
+                                                tooltip:
+                                                    context.l10n.addAttachment,
+                                                onPressed: _attachments,
+                                                onLongPress: _attachments,
+                                                icon: Icon(
+                                                  Icons
+                                                      .add_circle_outline_rounded,
+                                                ),
+                                              ),
+                                              Expanded(
+                                                child: Align(
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  child: TextButton.icon(
+                                                    onPressed: () =>
+                                                        showModalBottomSheet<
+                                                          void
+                                                        >(
+                                                          context: context,
+                                                          builder: (context) => SafeArea(
+                                                            child: ListTile(
+                                                              leading: Icon(
+                                                                Icons
+                                                                    .auto_awesome,
+                                                              ),
+                                                              title: Text(
+                                                                context
+                                                                    .l10n
+                                                                    .automaticSelection,
+                                                              ),
+                                                              subtitle: Text(
+                                                                context
+                                                                    .l10n
+                                                                    .modelSelectionPending,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                    icon: Icon(
+                                                      Icons.auto_awesome,
+                                                      size: 16,
+                                                    ),
+                                                    label: Text(
+                                                      context.l10n.autoModel,
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                     ),
                                                   ),
                                                 ),
-                                            icon: Icon(
-                                              Icons.auto_awesome,
-                                              size: 16,
-                                            ),
-                                            label: Text(
-                                              context.l10n.autoModel,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                            ),
+                                              ),
+                                              IconButton(
+                                                tooltip: context
+                                                    .l10n
+                                                    .voiceConversation,
+                                                onPressed:
+                                                    _busy ||
+                                                        _loadingConversation ||
+                                                        _pendingText != null ||
+                                                        _image != null
+                                                    ? null
+                                                    : _openVoice,
+                                                style: IconButton.styleFrom(
+                                                  backgroundColor:
+                                                      ChatFlexColors.orange
+                                                          .withValues(
+                                                            alpha: .12,
+                                                          ),
+                                                  foregroundColor:
+                                                      ChatFlexColors.orange,
+                                                ),
+                                                icon: Icon(
+                                                  Icons.graphic_eq_rounded,
+                                                ),
+                                              ),
+                                              SizedBox(width: 6),
+                                              IconButton.filled(
+                                                tooltip: context.l10n.send,
+                                                onPressed:
+                                                    _busy ||
+                                                        _loadingConversation
+                                                    ? null
+                                                    : _send,
+                                                style: IconButton.styleFrom(
+                                                  backgroundColor:
+                                                      ChatFlexColors
+                                                          .orangeStrong,
+                                                  foregroundColor: Colors.white,
+                                                ),
+                                                icon: Icon(
+                                                  Icons.arrow_upward_rounded,
+                                                ),
+                                              ),
+                                            ],
                                           ),
-                                        ),
+                                        ],
                                       ),
-                                      IconButton(
-                                        tooltip: context.l10n.voiceConversation,
-                                        onPressed:
-                                            _busy ||
-                                                _loadingConversation ||
-                                                _pendingText != null ||
-                                                _image != null
-                                            ? null
-                                            : _openVoice,
-                                        style: IconButton.styleFrom(
-                                          backgroundColor: ChatFlexColors.orange
-                                              .withValues(alpha: .12),
-                                          foregroundColor:
-                                              ChatFlexColors.orange,
-                                        ),
-                                        icon: Icon(Icons.graphic_eq_rounded),
+                                    ),
+                                    SizedBox(height: 8),
+                                    Text(
+                                      context.l10n.chatFooter,
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        color: scheme.onSurfaceVariant,
+                                        fontSize: 11,
                                       ),
-                                      SizedBox(width: 6),
-                                      IconButton.filled(
-                                        tooltip: context.l10n.send,
-                                        onPressed: _busy || _loadingConversation
-                                            ? null
-                                            : _send,
-                                        style: IconButton.styleFrom(
-                                          backgroundColor:
-                                              ChatFlexColors.orangeStrong,
-                                          foregroundColor: Colors.white,
-                                        ),
-                                        icon: Icon(Icons.arrow_upward_rounded),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            SizedBox(height: 8),
-                            Text(
-                              context.l10n.chatFooter,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: scheme.onSurfaceVariant,
-                                fontSize: 11,
-                              ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }
