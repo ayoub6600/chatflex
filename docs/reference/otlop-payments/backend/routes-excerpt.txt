@@ -1,0 +1,49 @@
+// Excerpt: payment-related lines from routes/api.php and routes/web.php
+api.php:1482:    // Bank-card (Moamalat) wallet top-up, server-authoritative (same contract as the Taxista apps). The app starts a
+api.php:1483:    // top-up and reads its status; the server credits once after the gateway's own record confirms the payment.
+api.php:1484:    Route::prefix('payment/moamalat')->group(function () {
+api.php:1485:        Route::get('options', [\App\Http\Controllers\Api\MoamalatTopUpController::class, 'options']);
+api.php:1486:        Route::post('initiate', [\App\Http\Controllers\Api\MoamalatTopUpController::class, 'initiate'])->middleware('throttle:20,1');
+api.php:1487:        Route::get('{topup}/status', [\App\Http\Controllers\Api\MoamalatTopUpController::class, 'status']);
+api.php:1490:    // «شحن بتحويل LYPay»: the customer transfers from their bank app and uploads the screenshot; an admin approves (wallet
+api.php:1491:    // credited once) or rejects with a reason. Nothing here credits. Admin side: admin/lypay-topups below.
+api.php:1492:    Route::prefix('payment/lypay')->group(function () {
+api.php:1493:        $c = \App\Http\Controllers\Api\LypayTopUpController::class;
+api.php:1495:        Route::post('/', [$c, 'store'])->middleware('throttle:lypay-submit');
+api.php:1498:    // Admin: lypay.review = the requests, the screenshot, open/approve (credits the wallet)/reject; lypay.settings = the company account.
+api.php:1500:        $c = \App\Http\Controllers\Api\LypayTopUpAdminController::class;
+api.php:1501:        Route::middleware('admin.ability:lypay.review')->group(function () use ($c) {
+api.php:1502:            Route::get('admin/lypay-topups', [$c, 'index']);
+api.php:1503:            Route::get('admin/lypay-topups/count', [$c, 'count']);
+api.php:1504:            Route::get('admin/lypay-topups/{id}', [$c, 'show'])->whereNumber('id');
+api.php:1505:            Route::get('admin/lypay-topups/{id}/receipt', [$c, 'receipt'])->whereNumber('id');
+api.php:1506:            Route::post('admin/lypay-topups/{id}/open', [$c, 'open'])->whereNumber('id');
+api.php:1507:            Route::post('admin/lypay-topups/{id}/approve', [$c, 'approve'])->whereNumber('id');
+api.php:1508:            Route::post('admin/lypay-topups/{id}/reject', [$c, 'reject'])->whereNumber('id');
+api.php:1510:        Route::middleware('admin.ability:lypay.settings')->group(function () use ($c) {
+api.php:1511:            Route::get('admin/lypay-settings', [$c, 'settings']);
+api.php:1512:            Route::put('admin/lypay-settings', [$c, 'saveSettings']);
+api.php:2036:        Route::get('topup-contact', [CardsController::class, 'topupContact']);
+api.php:2065:            Route::get('topup-contact', [CardsAdminController::class, 'topupContact']);
+api.php:2066:            Route::put('topup-contact', [CardsAdminController::class, 'saveTopupContact']);
+api.php:2290:| MOAMALAT HOSTED CHECKOUT (wallet top-up)
+api.php:2293:| signed link minted by POST payment/moamalat/initiate. Stateless api group: no session cookie, no CSRF. The page and
+api.php:2294:| its callbacks can never credit a wallet; they only trigger MoamalatTopUpService::verify (the gateway's own record).
+api.php:2296:Route::prefix('payments/moamalat')->group(function () {
+api.php:2297:    // Moamalat's server-to-server notification (signed by the gateway; only triggers a check)
+api.php:2298:    Route::post('notify', [\App\Http\Controllers\MoamalatCheckoutController::class, 'notify'])->middleware('throttle:120,1')->name('payments.moamalat.notify');
+api.php:2299:    Route::get('topups/{topup}', [\App\Http\Controllers\MoamalatCheckoutController::class, 'show'])->middleware('signed:relative')->name('payments.moamalat.page');
+api.php:2300:    Route::post('topups/{topup}/complete', [\App\Http\Controllers\MoamalatCheckoutController::class, 'complete'])->middleware(['signed:relative', 'throttle:30,1'])->name('payments.moamalat.complete');
+api.php:2301:    Route::post('topups/{topup}/failed', [\App\Http\Controllers\MoamalatCheckoutController::class, 'failed'])->middleware(['signed:relative', 'throttle:30,1'])->name('payments.moamalat.failed');
+api.php:2302:    Route::post('topups/{topup}/cancel', [\App\Http\Controllers\MoamalatCheckoutController::class, 'cancel'])->middleware(['signed:relative', 'throttle:30,1'])->name('payments.moamalat.cancel');
+web.php:4:use App\Http\Controllers\MoamalatPaymentController;
+web.php:50:Route::get('/api/initiate-payment', [MoamalatPaymentController::class, 'apiPayment'])->middleware('auth:sanctum');
+app/Http/Middleware/VerifyCsrfToken.php:17:    'generate-moamalat-payment',
+app/Console/Kernel.php:33:        // Bank-card wallet top-ups the gateway approved but nobody settled yet (MoamalatTopUpService::verify). Read-only
+app/Console/Kernel.php:34:        // toward the gateway; does nothing while MOAMALAT_* is not configured.
+app/Console/Kernel.php:35:        $schedule->command('moamalat:reconcile')->everyTwoMinutes()->withoutOverlapping(10);
+app/Console/Kernel.php:36:        // LYPay transfer top-ups still unopened after 15 minutes: one more admin alert per request.
+app/Console/Kernel.php:37:        $schedule->command('topups:lypay-remind')->everyMinute()->withoutOverlapping(5);
+app/Providers/RouteServiceProvider.php:91:        // LYPay screenshot uploads, per account (a plain throttle:N,1 keys on getAuthIdentifier(), which an admin token's
+app/Providers/RouteServiceProvider.php:93:        RateLimiter::for('lypay-submit', function (Request $request) {
+app/Providers/RouteServiceProvider.php:96:            return Limit::perMinute(10)->by($user ? 'lypay:'.class_basename($user).':'.$user->id : 'lypay-ip:'.$request->ip());

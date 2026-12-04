@@ -1,0 +1,15 @@
+128-    /*
+129-    |--------------------------------------------------------------------------
+130:    | Moamalat payment gateway
+131-    |--------------------------------------------------------------------------
+132:    | Audit finding (2026-08-04, item 7): MoamalatPaymentController::
+133-    | apiPayment() had the live merchant_id/terminal_id/secret_key hardcoded
+134-    | directly in source (committed to git, visible to anyone with repo
+135-    | access) rather than read from config. Moved here — same values,
+136-    | now sourced from .env instead of a literal in the controller.
+137-    */
+138:    'moamalat' => [
+139:        'merchant_id' => env('MOAMALAT_MERCHANT_ID'),
+140:        'terminal_id' => env('MOAMALAT_TERMINAL_ID'),
+141:        'secret_key' => env('MOAMALAT_SECRET_KEY'),
+142-    ],
