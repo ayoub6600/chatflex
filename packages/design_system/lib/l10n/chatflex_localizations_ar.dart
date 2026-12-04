@@ -1391,7 +1391,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get exchangeRateNote =>
-      'الباقات اللي سعرها بالدولار يتغير سعرها بالليبي بروحه لما تغير سعر الصرف، فربحك بالدولار يبقى نفسه.';
+      'السعر يتقرا من تليجرام كل دقيقة، والباقات اللي سعرها بالدولار تمشي معاه، فربحك بالدولار يبقى نفسه.';
 
   @override
   String get changeRate => 'غيّر السعر';
@@ -1420,4 +1420,29 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get saveRate => 'احفظ السعر';
+
+  @override
+  String rateSourceTelegram(String channel, String market, String margin) {
+    return 'من تليجرام @$channel · السوق $market + الهامش $margin';
+  }
+
+  @override
+  String rateSourceManual(String market, String margin) {
+    return 'مكتوب باليد · السوق $market + الهامش $margin';
+  }
+
+  @override
+  String get refreshRate => 'حدّث توا';
+
+  @override
+  String get changeMargin => 'الهامش';
+
+  @override
+  String get marginLabel => 'كم دينار تزيد على سعر السوق';
+
+  @override
+  String get marginInvalid => 'اكتب هامش بين ٠ و٥ دينار.';
+
+  @override
+  String get saveMargin => 'احفظ الهامش';
 }

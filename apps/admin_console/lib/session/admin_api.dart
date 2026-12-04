@@ -238,6 +238,32 @@ class AdminApi extends ChatFlexApiClient {
         as Map<String, dynamic>?;
   }
 
+  /// Reads the Telegram channels now and returns the current rate.
+  Future<Map<String, dynamic>?> refreshExchangeRate() async {
+    final result = await http.post<Map<String, dynamic>>(
+      '/admin/api/billing/exchange-rate/refresh',
+      data: {'_token': await _csrf()},
+    );
+    return (result.data!['data'] as Map<String, dynamic>)['current']
+        as Map<String, dynamic>?;
+  }
+
+  /// Saves the margin added on top of the market rate; returns how many
+  /// plans were repriced, or -1 when the server rejected the margin.
+  Future<int> setRateMargin(String margin) async {
+    try {
+      final result = await http.put<Map<String, dynamic>>(
+        '/admin/api/billing/exchange-rate/settings',
+        data: {'margin': margin, '_token': await _csrf()},
+      );
+      return (result.data!['data'] as Map<String, dynamic>)['plans_repriced']
+          as int;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 422) return -1;
+      rethrow;
+    }
+  }
+
   /// Saves a new rate and returns how many dollar-priced plans were repriced,
   /// or -1 when the server rejected the rate.
   Future<int> setExchangeRate(String rate) async {

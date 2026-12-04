@@ -10,6 +10,8 @@ class _BillingApi extends AdminApi {
   final saved = <Map<String, dynamic>>[];
   final grants = <String>[];
   final rates = <String>[];
+  final margins = <String>[];
+  var refreshes = 0;
   Map<String, dynamic>? rate;
 
   @override
@@ -18,8 +20,28 @@ class _BillingApi extends AdminApi {
   @override
   Future<int> setExchangeRate(String value) async {
     rates.add(value);
-    rate = {'rate': value.replaceFirst(RegExp(r'\.?0+$'), '')};
+    final shown = value.replaceFirst(RegExp(r'\.?0+$'), '');
+    rate = {'rate': shown, 'market': shown, 'margin': '0', 'source': 'manual'};
     return plans.length;
+  }
+
+  @override
+  Future<int> setRateMargin(String value) async {
+    margins.add(value);
+    return plans.length;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> refreshExchangeRate() async {
+    refreshes++;
+    rate = {
+      'rate': '11.3',
+      'market': '11.05',
+      'margin': '0.25',
+      'source': 'telegram',
+      'source_ref': 'dollar_ly/20',
+    };
+    return rate;
   }
 
   @override
@@ -204,5 +226,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.rates.single, '11.250');
     expect(find.text('سعر الدولار: 11.25 د.ل'), findsOneWidget);
+
+    await tester.tap(find.text('الهامش'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('margin-field')), '٠٫٢٥');
+    await tester.tap(find.text('احفظ الهامش'));
+    await tester.pumpAndSettle();
+    expect(api.margins.single, '0.250');
+
+    await tester.tap(find.text('حدّث توا'));
+    await tester.pumpAndSettle();
+    expect(api.refreshes, 1);
+    expect(find.text('سعر الدولار: 11.3 د.ل'), findsOneWidget);
+    expect(
+      find.textContaining('من تليجرام @dollar_ly · السوق 11.05 + الهامش 0.25'),
+      findsOneWidget,
+    );
   });
 }

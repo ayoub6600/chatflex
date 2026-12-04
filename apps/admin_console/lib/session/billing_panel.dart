@@ -90,9 +90,19 @@ class _BillingPanelState extends State<BillingPanel> {
   }
 
   Future<void> _changeRate() async {
+    final l10n = context.l10n;
     final rate = await showDialog<String>(
       context: context,
-      builder: (context) => _RateDialog(current: _rate?['rate'] as String?),
+      builder: (context) => _RateDialog(
+        current: _rate?['rate'] as String?,
+        title: l10n.changeRate,
+        label: l10n.exchangeRateLabel,
+        invalid: l10n.rateInvalid,
+        save: l10n.saveRate,
+        fieldKey: 'exchange-rate-field',
+        min: 1000,
+        max: 100000,
+      ),
     );
     if (rate == null || !mounted) return;
     final repriced = await _guard(() => widget.api.setExchangeRate(rate));
@@ -103,6 +113,49 @@ class _BillingPanelState extends State<BillingPanel> {
     }
     _say(context.l10n.exchangeRateSaved(repriced));
     await _load();
+  }
+
+  Future<void> _changeMargin() async {
+    final l10n = context.l10n;
+    final margin = await showDialog<String>(
+      context: context,
+      builder: (context) => _RateDialog(
+        current: _rate?['margin'] as String? ?? '0',
+        title: l10n.changeMargin,
+        label: l10n.marginLabel,
+        invalid: l10n.marginInvalid,
+        save: l10n.saveMargin,
+        fieldKey: 'margin-field',
+        min: 0,
+        max: 5000,
+      ),
+    );
+    if (margin == null || !mounted) return;
+    final repriced = await _guard(() => widget.api.setRateMargin(margin));
+    if (repriced == null || !mounted) return;
+    if (repriced < 0) {
+      _say(context.l10n.marginInvalid, error: true);
+      return;
+    }
+    _say(context.l10n.exchangeRateSaved(repriced));
+    await _load();
+  }
+
+  Future<void> _refreshRate() async {
+    final current = await _guard(() => widget.api.refreshExchangeRate());
+    if (current == null || !mounted) return;
+    await _load();
+  }
+
+  String _rateSource(Map<String, dynamic> rate) {
+    final l10n = context.l10n;
+    final market = rate['market'] as String? ?? rate['rate'] as String;
+    final margin = rate['margin'] as String? ?? '0';
+    final ref = rate['source_ref'] as String?;
+    if (rate['source'] == 'telegram' && ref != null) {
+      return l10n.rateSourceTelegram(ref.split('/').first, market, margin);
+    }
+    return l10n.rateSourceManual(market, margin);
   }
 
   Future<void> _generate() async {
@@ -267,17 +320,46 @@ class _BillingPanelState extends State<BillingPanel> {
             ),
           Card(
             key: const ValueKey('exchange-rate'),
-            child: ListTile(
-              leading: const Icon(Icons.currency_exchange),
-              title: Text(
-                _rate == null
-                    ? l10n.exchangeRateUnset
-                    : l10n.exchangeRateTitle(_rate!['rate'] as String),
-              ),
-              subtitle: Text(l10n.exchangeRateNote),
-              trailing: TextButton(
-                onPressed: _busy ? null : _changeRate,
-                child: Text(l10n.changeRate),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.currency_exchange),
+                    title: Text(
+                      _rate == null
+                          ? l10n.exchangeRateUnset
+                          : l10n.exchangeRateTitle(_rate!['rate'] as String),
+                    ),
+                    subtitle: Text(
+                      _rate == null
+                          ? l10n.exchangeRateNote
+                          : '${_rateSource(_rate!)}\n${l10n.exchangeRateNote}',
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _busy ? null : _refreshRate,
+                          icon: const Icon(Icons.sync),
+                          label: Text(l10n.refreshRate),
+                        ),
+                        TextButton(
+                          onPressed: _busy ? null : _changeMargin,
+                          child: Text(l10n.changeMargin),
+                        ),
+                        TextButton(
+                          onPressed: _busy ? null : _changeRate,
+                          child: Text(l10n.changeRate),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -325,9 +407,28 @@ int? usdToCents(String text) {
   return minor ~/ 10;
 }
 
+/// Asks for a dinar amount: the dollar rate or the margin on top of it.
 class _RateDialog extends StatefulWidget {
-  const _RateDialog({this.current});
+  const _RateDialog({
+    this.current,
+    required this.title,
+    required this.label,
+    required this.invalid,
+    required this.save,
+    required this.fieldKey,
+    required this.min,
+    required this.max,
+  });
   final String? current;
+  final String title;
+  final String label;
+  final String invalid;
+  final String save;
+  final String fieldKey;
+
+  /// Allowed range in thousandths of a dinar.
+  final int min;
+  final int max;
   @override
   State<_RateDialog> createState() => _RateDialogState();
 }
@@ -346,20 +447,20 @@ class _RateDialogState extends State<_RateDialog> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return AlertDialog(
-      title: Text(l10n.changeRate),
+      title: Text(widget.title),
       content: Form(
         key: _form,
         child: TextFormField(
-          key: const ValueKey('exchange-rate-field'),
+          key: ValueKey(widget.fieldKey),
           controller: _rate,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           textDirection: TextDirection.ltr,
-          decoration: InputDecoration(labelText: l10n.exchangeRateLabel),
+          decoration: InputDecoration(labelText: widget.label),
           validator: (value) {
             final minor = priceToMinor(value ?? '');
-            return minor == null || minor < 1000 || minor > 100000
-                ? l10n.rateInvalid
+            return minor == null || minor < widget.min || minor > widget.max
+                ? widget.invalid
                 : null;
           },
         ),
@@ -376,7 +477,7 @@ class _RateDialogState extends State<_RateDialog> {
             final fraction = '${minor % 1000}'.padLeft(3, '0');
             Navigator.pop(context, '${minor ~/ 1000}.$fraction');
           },
-          child: Text(l10n.saveRate),
+          child: Text(widget.save),
         ),
       ],
     );

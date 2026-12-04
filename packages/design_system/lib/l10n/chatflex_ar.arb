@@ -644,7 +644,7 @@
     }
   },
   "exchangeRateUnset": "سعر الدولار مش محطوط لسه",
-  "exchangeRateNote": "الباقات اللي سعرها بالدولار يتغير سعرها بالليبي بروحه لما تغير سعر الصرف، فربحك بالدولار يبقى نفسه.",
+  "exchangeRateNote": "السعر يتقرا من تليجرام كل دقيقة، والباقات اللي سعرها بالدولار تمشي معاه، فربحك بالدولار يبقى نفسه.",
   "changeRate": "غيّر السعر",
   "exchangeRateLabel": "كم دينار للدولار (السوق الموازي)",
   "rateInvalid": "اكتب سعر بين ١ و١٠٠، مثلًا 11 ولا 11.25.",
@@ -669,5 +669,35 @@
       }
     }
   },
-  "saveRate": "احفظ السعر"
+  "saveRate": "احفظ السعر",
+  "rateSourceTelegram": "من تليجرام @{channel} · السوق {market} + الهامش {margin}",
+  "@rateSourceTelegram": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      },
+      "market": {
+        "type": "String"
+      },
+      "margin": {
+        "type": "String"
+      }
+    }
+  },
+  "rateSourceManual": "مكتوب باليد · السوق {market} + الهامش {margin}",
+  "@rateSourceManual": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      },
+      "margin": {
+        "type": "String"
+      }
+    }
+  },
+  "refreshRate": "حدّث توا",
+  "changeMargin": "الهامش",
+  "marginLabel": "كم دينار تزيد على سعر السوق",
+  "marginInvalid": "اكتب هامش بين ٠ و٥ دينار.",
+  "saveMargin": "احفظ الهامش"
 }

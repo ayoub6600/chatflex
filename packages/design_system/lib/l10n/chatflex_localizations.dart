@@ -2593,7 +2593,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @exchangeRateNote.
   ///
   /// In en, this message translates to:
-  /// **'Plans with a dollar price change their dinar price automatically when you change the rate, so your profit in dollars stays the same.'**
+  /// **'The rate is read from Telegram every minute. Plans with a dollar price follow it, so your profit in dollars stays the same.'**
   String get exchangeRateNote;
 
   /// No description provided for @changeRate.
@@ -2643,6 +2643,48 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Save rate'**
   String get saveRate;
+
+  /// No description provided for @rateSourceTelegram.
+  ///
+  /// In en, this message translates to:
+  /// **'From Telegram @{channel} · market {market} + margin {margin}'**
+  String rateSourceTelegram(String channel, String market, String margin);
+
+  /// No description provided for @rateSourceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Typed by hand · market {market} + margin {margin}'**
+  String rateSourceManual(String market, String margin);
+
+  /// No description provided for @refreshRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh now'**
+  String get refreshRate;
+
+  /// No description provided for @changeMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Margin'**
+  String get changeMargin;
+
+  /// No description provided for @marginLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Dinars added on top of the market rate'**
+  String get marginLabel;
+
+  /// No description provided for @marginInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a margin between 0 and 5 dinars.'**
+  String get marginInvalid;
+
+  /// No description provided for @saveMargin.
+  ///
+  /// In en, this message translates to:
+  /// **'Save margin'**
+  String get saveMargin;
 }
 
 class _ChatFlexLocalizationsDelegate

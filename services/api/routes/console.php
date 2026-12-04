@@ -32,3 +32,4 @@ Artisan::command('chatflex:admin {email} {--revoke}', function () {
 })->purpose('Grant or revoke admin access for an existing account with explicit console confirmation');
 
 Schedule::command('chatflex:speech-prune')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('rates:lyd')->everyMinute()->withoutOverlapping(2);
