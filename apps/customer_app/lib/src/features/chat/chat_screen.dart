@@ -573,7 +573,7 @@ class _ChatScreenState extends State<ChatScreen> {
           },
         ),
       );
-      if (outcome == VoiceCallScreen.subscribe && mounted) _usage();
+      if (outcome == VoiceCallScreen.subscribe && mounted) _subscribe();
     } finally {
       if (session != null) {
         await session.close();
@@ -691,7 +691,7 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
     );
-    if (subscribe == true && mounted) _usage();
+    if (subscribe == true && mounted) _subscribe();
   }
 
   void _usage() {

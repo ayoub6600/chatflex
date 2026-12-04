@@ -1377,7 +1377,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get voiceLimitReached =>
-      'You\'ve used today\'s free voice time. Subscribe to keep talking.';
+      'Your voice time is used up. Subscribe or renew your plan to keep talking.';
 
   @override
   String get voiceSeePlans => 'See plans';
