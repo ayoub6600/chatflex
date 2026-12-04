@@ -19,6 +19,7 @@ import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
 import '../voice/natural_voice.dart';
+import '../notifications/push_registration.dart';
 import '../security/app_lock.dart';
 import '../settings/theme_settings.dart';
 import '../usage/card_payment.dart';
@@ -105,7 +106,11 @@ class ChatScreen extends StatefulWidget {
     this.cache,
     this.share,
     this.pickPhoto,
+    this.push,
   });
+
+  @visibleForTesting
+  final PushRegistration? push;
 
   @visibleForTesting
   final Future<PickedPhoto?> Function(bool camera)? pickPhoto;
@@ -159,6 +164,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   int _generation = 0;
   late final ChatFlexApiClient _api;
   late final ChatCache _cache = widget.cache ?? ChatCache();
+  late final PushRegistration _push = widget.push ?? PushRegistration();
 
   /// No internet right now: saved chats can still be read, and an unsent
   /// message waits and is sent again by itself.
@@ -171,7 +177,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
     _restoreSession();
+    _push.listen(_openFromNotification);
   }
+
+  /// A tapped notification opens what it is about.
+  void _openFromNotification(Map<String, dynamic> data) {
+    if (!mounted || _user == null) return;
+    final conversation = data['conversation_id'];
+    if (conversation is int) {
+      _loadConversation(conversation);
+    } else if (data['screen'] == 'wallet') {
+      _wallet();
+    }
+  }
+
+  void _registerPush() => unawaited(
+    _push.register(_api, locale: Localizations.localeOf(context).languageCode),
+  );
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -203,6 +225,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             _offline = false;
           });
           unawaited(_refreshBalance());
+          _registerPush();
         }
       } catch (error) {
         // Offline: stay signed in and show what was saved on the phone.
@@ -336,6 +359,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   onTap: () async {
                     Navigator.pop(sheetContext);
                     var revoked = true;
+                    await _push.forget(_api);
                     try {
                       await _api.logout();
                     } catch (_) {
@@ -393,6 +417,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           _setHistory(history);
         });
         unawaited(_cache.saveUser(_user!));
+        _registerPush();
         if (_messages.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.guestMessagesUnsaved)),

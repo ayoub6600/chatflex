@@ -3,6 +3,7 @@
 namespace App\Domains\Billing;
 
 use App\Domains\Ai\Data\AiAdmissionDenied;
+use App\Domains\Notifications\PushNotifier;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -40,6 +41,13 @@ final class Wallet
             'created_by' => $createdBy, 'created_at' => $now,
         ]);
         (new Referrals)->rewardIfDue($this, $userId, $source);
+        app(PushNotifier::class)->notify($userId, $source === 'referral' ? [
+            'ar' => ['وصلتك هدية 🎁', "صاحبك اشترك، وتفعّلتلك {$plan->message_units} رسالة هدية."],
+            'en' => ['You got a gift 🎁', "Your friend subscribed: {$plan->message_units} gift messages are yours."],
+        ] : [
+            'ar' => ['تفعّلت باقتك 🎉', "باقة «{$plan->name_ar}» شغالة توا. يلا نحكوا!"],
+            'en' => ['Your plan is active 🎉', "Your {$plan->name_en} plan is ready. Let's chat!"],
+        ], ['screen' => 'wallet']);
 
         return $subscriptionId;
     }

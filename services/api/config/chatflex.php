@@ -46,6 +46,13 @@ return [
         'enabled' => env('CHATFLEX_ACCOUNT_MAIL_ENABLED', false),
         'app_url' => env('CHATFLEX_PUBLIC_APP_URL'),
     ],
+    // Apple push notifications with a token-based key (.p8). Empty = notifications off.
+    'apns' => [
+        'key_id' => env('APNS_KEY_ID'),
+        'team_id' => env('APNS_TEAM_ID'),
+        'key_path' => env('APNS_KEY_PATH'),
+        'bundle_id' => env('APNS_BUNDLE_ID', 'com.chatflex.chatflexCustomer'),
+    ],
     'openrouter_free' => [
         'api_key' => env('OPENROUTER_API_KEY'),
         'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),

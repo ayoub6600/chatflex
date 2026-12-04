@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domains\Notifications\PushNotifier;
 use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,6 +65,13 @@ class AdminTeachingController extends Controller
                 'answered_at' => now(), 'reply_message_id' => $replyId, 'updated_at' => now(),
             ]);
             $this->audit('teaching.escalation.answered', ['escalation_id' => $id, 'lesson_id' => $lessonId, 'replied' => $replyId !== null]);
+            if ($replyId !== null) {
+                $customer = (int) DB::table('conversations')->where('id', $escalation->conversation_id)->value('user_id');
+                $preview = mb_substr(trim($data['customer_reply']), 0, 120);
+                app(PushNotifier::class)->notify($customer, [
+                    'ar' => ['ردّينا على سؤالك 🐙', $preview], 'en' => ['We answered your question 🐙', $preview],
+                ], ['screen' => 'chat', 'conversation_id' => (int) $escalation->conversation_id]);
+            }
 
             return $lessonId;
         });
