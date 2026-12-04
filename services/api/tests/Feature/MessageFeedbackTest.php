@@ -59,6 +59,7 @@ class MessageFeedbackTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$question}/feedback", ['rating' => 'up'])->assertNotFound();
         $this->withToken($token)->postJson($url, ['rating' => 'meh'])->assertUnprocessable();
         $stranger = User::factory()->create()->createToken('test')->plainTextToken;
+        $this->app['auth']->forgetGuards();
         $this->withToken($stranger)->postJson($url, ['rating' => 'down'])->assertNotFound();
     }
 }
