@@ -757,5 +757,13 @@
   "transferError": "ما قدرناش نبعتوا الطلب توا. جرّب مرة ثانية.",
   "transferAmount": "المبلغ اللي تحوّله",
   "dictate": "احكي وينكتب كلامك",
-  "stopDictation": "وقّف التسجيل"
+  "stopDictation": "وقّف التسجيل",
+  "copyReply": "انسخ الرد",
+  "readAloud": "اقرا الرد بصوت",
+  "stopReading": "وقّف القراية",
+  "readAloudFailed": "ما قدرناش نقروا الرد بصوت على هالجهاز",
+  "goodReply": "رد باهي",
+  "badReply": "رد مش باهي",
+  "badReplyThanks": "شكرًا، وصلت ملاحظتك ونصلحوا الرد",
+  "askAgain": "اسأل مرة ثانية"
 }

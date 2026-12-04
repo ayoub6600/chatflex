@@ -67,8 +67,15 @@ class ConversationController extends Controller
     {
         $conversation = $this->owned($request, $id);
 
+        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at']);
+        $ratings = DB::table('message_feedback')->whereIn('message_id', $messages->pluck('id'))->pluck('rating', 'message_id');
+        $messages->each(function ($message) use ($ratings): void {
+            $rating = $ratings[$message->id] ?? null;
+            $message->setAttribute('rating', $rating === null ? null : ((int) $rating > 0 ? 'up' : 'down'));
+        });
+
         return response()->json(['data' => ['id' => $conversation->id, 'title' => $conversation->title,
-            'messages' => $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at'])]]);
+            'messages' => $messages]]);
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,

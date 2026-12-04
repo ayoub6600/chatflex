@@ -2895,6 +2895,54 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Stop dictation'**
   String get stopDictation;
+
+  /// No description provided for @copyReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy reply'**
+  String get copyReply;
+
+  /// No description provided for @readAloud.
+  ///
+  /// In en, this message translates to:
+  /// **'Read aloud'**
+  String get readAloud;
+
+  /// No description provided for @stopReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get stopReading;
+
+  /// No description provided for @readAloudFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read this reply aloud on this device'**
+  String get readAloudFailed;
+
+  /// No description provided for @goodReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Good reply'**
+  String get goodReply;
+
+  /// No description provided for @badReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Bad reply'**
+  String get badReply;
+
+  /// No description provided for @badReplyThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks, we\'ll use this to improve the reply'**
+  String get badReplyThanks;
+
+  /// No description provided for @askAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask again'**
+  String get askAgain;
 }
 
 class _ChatFlexLocalizationsDelegate

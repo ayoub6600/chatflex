@@ -384,6 +384,18 @@ class ChatFlexApiClient {
     );
   }
 
+  /// Rate one assistant reply: 'up', 'down', or 'none' to clear it.
+  Future<void> rateMessage(
+    int conversationId,
+    int messageId,
+    String rating,
+  ) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/feedback',
+      data: {'rating': rating},
+    );
+  }
+
   Future<Uint8List> speech(int conversationId, int messageId) async {
     if (!secureAuthenticationTransport) throw StateError('HTTPS required');
     final response = await _dio.post<List<int>>(

@@ -1597,4 +1597,29 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get stopDictation => 'Stop dictation';
+
+  @override
+  String get copyReply => 'Copy reply';
+
+  @override
+  String get readAloud => 'Read aloud';
+
+  @override
+  String get stopReading => 'Stop reading';
+
+  @override
+  String get readAloudFailed =>
+      'Couldn\'t read this reply aloud on this device';
+
+  @override
+  String get goodReply => 'Good reply';
+
+  @override
+  String get badReply => 'Bad reply';
+
+  @override
+  String get badReplyThanks => 'Thanks, we\'ll use this to improve the reply';
+
+  @override
+  String get askAgain => 'Ask again';
 }

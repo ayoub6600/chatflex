@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LypayController;
+use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
@@ -58,6 +59,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/conversations/{id}/messages', [ConversationController::class, 'message'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/voice/config', [SpeechController::class, 'configuration'])->middleware('throttle:60,1');
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');
+        Route::post('/conversations/{conversation}/messages/{message}/feedback', [MessageFeedbackController::class, 'store'])
+            ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/messages/{message}/speech', [SpeechController::class, 'render'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:40,1');
     });

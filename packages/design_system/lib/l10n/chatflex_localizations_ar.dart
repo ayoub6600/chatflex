@@ -1560,4 +1560,28 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get stopDictation => 'وقّف التسجيل';
+
+  @override
+  String get copyReply => 'انسخ الرد';
+
+  @override
+  String get readAloud => 'اقرا الرد بصوت';
+
+  @override
+  String get stopReading => 'وقّف القراية';
+
+  @override
+  String get readAloudFailed => 'ما قدرناش نقروا الرد بصوت على هالجهاز';
+
+  @override
+  String get goodReply => 'رد باهي';
+
+  @override
+  String get badReply => 'رد مش باهي';
+
+  @override
+  String get badReplyThanks => 'شكرًا، وصلت ملاحظتك ونصلحوا الرد';
+
+  @override
+  String get askAgain => 'اسأل مرة ثانية';
 }

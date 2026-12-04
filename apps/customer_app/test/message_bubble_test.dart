@@ -1,0 +1,117 @@
+import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'chat_reliability_test.dart' show FakeChatApi;
+import 'voice_session_test.dart' show FakeVoiceDevice;
+
+class RatingApi extends FakeChatApi {
+  final ratings = <String>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> sendMessage(
+    int id,
+    String content, {
+    required String requestKey,
+    bool voice = false,
+  }) async {
+    final result = await super.sendMessage(
+      id,
+      content,
+      requestKey: requestKey,
+      voice: voice,
+    );
+    return [
+      {...result.first, 'id': 10},
+      {...result.last, 'id': 11},
+    ];
+  }
+
+  @override
+  Future<void> rateMessage(
+    int conversationId,
+    int messageId,
+    String rating,
+  ) async => ratings.add('$conversationId/$messageId/$rating');
+}
+
+void main() {
+  Future<RatingApi> chat(
+    WidgetTester tester,
+    TextDirection direction,
+    FakeVoiceDevice device,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    final api = RatingApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: direction,
+          child: ChatScreen(api: api, voiceDevice: device),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pumpAndSettle();
+    return api;
+  }
+
+  for (final direction in TextDirection.values) {
+    testWidgets('octopus on the left, customer on the right ($direction)', (
+      tester,
+    ) async {
+      await chat(tester, direction, FakeVoiceDevice());
+      final user = tester.getRect(find.text('أهلاً').last);
+      final reply = tester.getRect(find.text('وصل الرد التجريبي'));
+      final width =
+          tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      expect(user.right, greaterThan(width * .75));
+      expect(reply.left, lessThan(width * .25));
+      expect(reply.left, lessThan(user.left));
+    });
+  }
+
+  testWidgets('copy, read aloud, rate and ask again', (tester) async {
+    final device = FakeVoiceDevice();
+    String? clipboard;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          clipboard = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    final api = await chat(tester, TextDirection.rtl, device);
+
+    await tester.tap(find.byKey(const ValueKey('reply-copy-0')));
+    await tester.pump();
+    expect(clipboard, 'وصل الرد التجريبي');
+
+    await tester.tap(find.byKey(const ValueKey('reply-speak-0')));
+    await tester.pumpAndSettle();
+    expect(device.spoken, ['وصل الرد التجريبي']);
+
+    await tester.tap(find.byKey(const ValueKey('reply-down-0')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(api.ratings, ['3/11/down']);
+    expect(find.text('شكرًا، وصلت ملاحظتك ونصلحوا الرد'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('reply-down-0')));
+    await tester.pump();
+    expect(api.ratings.last, '3/11/none');
+
+    await tester.enterText(find.byType(TextField), 'مسودة');
+    await tester.tap(find.byKey(const ValueKey('reply-again-0')));
+    await tester.pumpAndSettle();
+    expect(api.sentKeys.length, 2);
+    expect(find.text('وصل الرد التجريبي'), findsNWidgets(2));
+    expect(find.text('مسودة'), findsOneWidget);
+  });
+}
