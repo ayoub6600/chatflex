@@ -2,6 +2,7 @@
 
 namespace App\Domains\Billing;
 
+use App\Domains\Notifications\PushNotifier;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -119,10 +120,20 @@ final class LypayTransfers
 
     public function reject(int $id, int $reviewerId, string $reason): bool
     {
-        return DB::table('lypay_requests')->where('id', $id)->where('status', 'sent')->update([
+        $rejected = DB::table('lypay_requests')->where('id', $id)->where('status', 'sent')->update([
             'status' => 'rejected', 'open_user_id' => null, 'reject_reason' => mb_substr($reason, 0, 200),
             'reviewed_by' => $reviewerId, 'reviewed_at' => now(), 'updated_at' => now(),
         ]) === 1;
+        if ($rejected) {
+            $userId = (int) DB::table('lypay_requests')->where('id', $id)->value('user_id');
+            $note = mb_substr($reason, 0, 120);
+            app(PushNotifier::class)->notify($userId, [
+                'ar' => ['ما قبلناش التحويل', $note],
+                'en' => ['Transfer not accepted', $note],
+            ], ['screen' => 'wallet']);
+        }
+
+        return $rejected;
     }
 
     /** @return array<string, mixed>|null */

@@ -226,6 +226,23 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
+  /// Saves this phone's Apple push token for notifications.
+  Future<void> registerPushDevice(
+    String token, {
+    required String environment,
+    required String locale,
+  }) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/devices',
+      data: {'token': token, 'environment': environment, 'locale': locale},
+    );
+  }
+
+  /// Stops notifications to this phone (on sign-out).
+  Future<void> forgetPushDevice(String token) async {
+    await _dio.delete<void>('/api/v1/devices', data: {'token': token});
+  }
+
   /// Your invite code and how many friends joined with it.
   Future<Map<String, dynamic>> referral() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/referral');
