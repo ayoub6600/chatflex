@@ -2709,6 +2709,66 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'See plans and prices'**
   String get seePlans;
+
+  /// No description provided for @payByCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay with a bank card'**
+  String get payByCard;
+
+  /// No description provided for @payByCardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Moamalat · secure payment on the bank\'s page'**
+  String get payByCardHint;
+
+  /// No description provided for @choosePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a plan'**
+  String get choosePlan;
+
+  /// No description provided for @cardPaymentWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking the payment with the bank…'**
+  String get cardPaymentWaiting;
+
+  /// No description provided for @cardPaymentWaitingNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish paying on the page that opened, then come back here.'**
+  String get cardPaymentWaitingNote;
+
+  /// No description provided for @cardPaymentPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received and your plan is active.'**
+  String get cardPaymentPaid;
+
+  /// No description provided for @cardPaymentFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The payment didn\'t go through and nothing was charged.'**
+  String get cardPaymentFailed;
+
+  /// No description provided for @cardPaymentReview.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment needs a review. If your card was charged, we\'ll check it and activate your plan.'**
+  String get cardPaymentReview;
+
+  /// No description provided for @cardPaymentUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Card payment isn\'t available right now.'**
+  String get cardPaymentUnavailable;
+
+  /// No description provided for @orRechargeCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a recharge card?'**
+  String get orRechargeCard;
 }
 
 class _ChatFlexLocalizationsDelegate

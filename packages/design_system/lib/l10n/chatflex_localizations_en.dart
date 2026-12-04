@@ -1489,4 +1489,38 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get seePlans => 'See plans and prices';
+
+  @override
+  String get payByCard => 'Pay with a bank card';
+
+  @override
+  String get payByCardHint => 'Moamalat · secure payment on the bank\'s page';
+
+  @override
+  String get choosePlan => 'Choose a plan';
+
+  @override
+  String get cardPaymentWaiting => 'Checking the payment with the bank…';
+
+  @override
+  String get cardPaymentWaitingNote =>
+      'Finish paying on the page that opened, then come back here.';
+
+  @override
+  String get cardPaymentPaid => 'Payment received and your plan is active.';
+
+  @override
+  String get cardPaymentFailed =>
+      'The payment didn\'t go through and nothing was charged.';
+
+  @override
+  String get cardPaymentReview =>
+      'This payment needs a review. If your card was charged, we\'ll check it and activate your plan.';
+
+  @override
+  String get cardPaymentUnavailable =>
+      'Card payment isn\'t available right now.';
+
+  @override
+  String get orRechargeCard => 'Have a recharge card?';
 }

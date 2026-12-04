@@ -705,5 +705,15 @@
   "wallet": "Wallet",
   "walletTitle": "Your wallet",
   "walletIntro": "Top up with a card from any shop and your plan starts right away.",
-  "seePlans": "See plans and prices"
+  "seePlans": "See plans and prices",
+  "payByCard": "Pay with a bank card",
+  "payByCardHint": "Moamalat · secure payment on the bank's page",
+  "choosePlan": "Choose a plan",
+  "cardPaymentWaiting": "Checking the payment with the bank…",
+  "cardPaymentWaitingNote": "Finish paying on the page that opened, then come back here.",
+  "cardPaymentPaid": "Payment received and your plan is active.",
+  "cardPaymentFailed": "The payment didn't go through and nothing was charged.",
+  "cardPaymentReview": "This payment needs a review. If your card was charged, we'll check it and activate your plan.",
+  "cardPaymentUnavailable": "Card payment isn't available right now.",
+  "orRechargeCard": "Have a recharge card?"
 }

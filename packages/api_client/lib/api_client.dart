@@ -237,6 +237,39 @@ class ChatFlexApiClient {
     }
   }
 
+  /// Whether plans can be bought with a bank card (Moamalat) right now.
+  Future<bool> cardPaymentAvailable() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/billing/card/options',
+    );
+    return (response.data!['data'] as Map)['moamalat'] == true;
+  }
+
+  /// Starts a bank-card payment for a plan. The result holds `payment_url`,
+  /// the secure page to open, and `id` to follow the payment. Null when card
+  /// payment isn't available for this plan.
+  Future<Map<String, dynamic>?> startCardPayment(String planCode) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/billing/card',
+        data: {'plan': planCode},
+      );
+      return response.data!['data'] as Map<String, dynamic>;
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 422) return null;
+      rethrow;
+    }
+  }
+
+  /// The payment's status, checked with the bank by the server. `paid` is
+  /// true once the plan is active; `wallet` is the updated wallet.
+  Future<Map<String, dynamic>> cardPaymentStatus(String id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/billing/card/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   Future<List<Map<String, dynamic>>> conversations({String? query}) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/conversations',

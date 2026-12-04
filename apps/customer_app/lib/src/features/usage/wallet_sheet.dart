@@ -1,16 +1,18 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'card_payment.dart';
 import 'plan_wallet_section.dart';
 
-/// The wallet on its own: the plan, what's left, and the recharge card,
-/// one tap from the top bar.
-class WalletSheet extends StatelessWidget {
+/// The wallet on its own: the plan, what's left, a recharge card, and paying
+/// for a plan with a bank card, one tap from the top bar.
+class WalletSheet extends StatefulWidget {
   const WalletSheet({
     super.key,
     required this.wallet,
     required this.redeem,
     this.onPlans,
+    this.cardPayment,
   });
 
   final Future<Map<String, dynamic>> Function() wallet;
@@ -19,10 +21,31 @@ class WalletSheet extends StatelessWidget {
   /// Opens the plans and prices.
   final VoidCallback? onPlans;
 
+  /// Paying for a plan by bank card (Moamalat), when the server offers it.
+  final CardPayment? cardPayment;
+
+  @override
+  State<WalletSheet> createState() => _WalletSheetState();
+}
+
+class _WalletSheetState extends State<WalletSheet> {
+  late final Future<bool> _cardAvailable =
+      widget.cardPayment?.available().catchError((_) => false) ??
+      Future.value(false);
+  int _walletVersion = 0;
+
+  Future<void> _payByCard() async {
+    final paid = await payWithCard(context, widget.cardPayment!);
+    if (paid && mounted) setState(() => _walletVersion++);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final rounded = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 4, 24, 28),
@@ -41,18 +64,51 @@ class WalletSheet extends StatelessWidget {
               style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             ),
             const SizedBox(height: 18),
-            PlanWalletSection(load: wallet, redeem: redeem),
-            if (onPlans != null) ...[
+            PlanWalletSection(
+              key: ValueKey('wallet-$_walletVersion'),
+              load: widget.wallet,
+              redeem: widget.redeem,
+            ),
+            FutureBuilder<bool>(
+              future: _cardAvailable,
+              builder: (context, snapshot) {
+                if (snapshot.data != true) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: FilledButton.tonalIcon(
+                    key: const ValueKey('wallet-pay-card'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(60),
+                      shape: rounded,
+                    ),
+                    onPressed: _payByCard,
+                    icon: const Icon(Icons.account_balance_rounded),
+                    label: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.payByCard,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        Text(
+                          l10n.payByCardHint,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            if (widget.onPlans != null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 key: const ValueKey('wallet-see-plans'),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: rounded,
                 ),
-                onPressed: onPlans,
+                onPressed: widget.onPlans,
                 icon: const Icon(Icons.sell_outlined),
                 label: Text(l10n.seePlans),
               ),
