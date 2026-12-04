@@ -1657,4 +1657,108 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get personaAndTemplates => 'Modes & templates';
+
+  @override
+  String get recharge => 'Recharge';
+
+  @override
+  String walletWithBalance(int count) {
+    return 'Wallet · $count';
+  }
+
+  @override
+  String balanceLow(int count) {
+    return 'Only $count messages left. Recharge to keep going.';
+  }
+
+  @override
+  String get balanceEmpty =>
+      'Your plan\'s messages ran out. Recharge to continue.';
+
+  @override
+  String get paymentHistory => 'Payment history';
+
+  @override
+  String get historyEmpty => 'No payments yet. Your first plan will show here.';
+
+  @override
+  String get historyByCard => 'Bank card';
+
+  @override
+  String get historyByTransfer => 'Transfer (LYPay)';
+
+  @override
+  String get historyByRechargeCard => 'Recharge card';
+
+  @override
+  String get historyReferralGift => 'Invite gift';
+
+  @override
+  String get historyByOwner => 'From ChatFlex';
+
+  @override
+  String get historyActive => 'Active';
+
+  @override
+  String get historyEnded => 'Ended';
+
+  @override
+  String get historyPending => 'Pending';
+
+  @override
+  String get historyRejected => 'Rejected';
+
+  @override
+  String get historyFailed => 'Not completed';
+
+  @override
+  String get historyFree => 'Free';
+
+  @override
+  String get inviteFriends => 'Invite friends, get free messages';
+
+  @override
+  String inviteIntro(int count) {
+    return 'Send your code to a friend. When they buy their first plan, you both get $count free messages.';
+  }
+
+  @override
+  String get yourInviteCode => 'Your invite code';
+
+  @override
+  String get inviteCopyMessage => 'Copy invite message';
+
+  @override
+  String inviteShareText(String code) {
+    return 'Try ChatFlex, the AI that speaks Libyan 🐙 Enter invite code $code to get gift messages with your first plan.';
+  }
+
+  @override
+  String inviteStats(int invited, int rewarded) {
+    return 'Friends joined: $invited · Gifts earned: $rewarded';
+  }
+
+  @override
+  String get inviteEnterTitle => 'Got a code from a friend?';
+
+  @override
+  String get inviteJoin => 'Use code';
+
+  @override
+  String get inviteJoined =>
+      'Done! You\'ll both get the gift with your first plan.';
+
+  @override
+  String get inviteJoinedNote =>
+      'You joined with a friend\'s code; the gift comes with your first plan.';
+
+  @override
+  String get inviteCodeUnknown => 'That code doesn\'t exist. Check it.';
+
+  @override
+  String get inviteCodeSelf => 'You can\'t use your own code.';
+
+  @override
+  String get inviteCodeClosed =>
+      'Codes can only be used on new accounts before the first plan.';
 }

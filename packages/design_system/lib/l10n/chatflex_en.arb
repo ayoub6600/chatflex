@@ -776,5 +776,73 @@
   "personaTraderHint": "Pricing in dinars, ads and customer replies",
   "personaTitle": "Pick a helper",
   "templatesTitle": "Ready templates",
-  "personaAndTemplates": "Modes & templates"
+  "personaAndTemplates": "Modes & templates",
+  "recharge": "Recharge",
+  "walletWithBalance": "Wallet · {count}",
+  "@walletWithBalance": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "balanceLow": "Only {count} messages left. Recharge to keep going.",
+  "@balanceLow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "balanceEmpty": "Your plan's messages ran out. Recharge to continue.",
+  "paymentHistory": "Payment history",
+  "historyEmpty": "No payments yet. Your first plan will show here.",
+  "historyByCard": "Bank card",
+  "historyByTransfer": "Transfer (LYPay)",
+  "historyByRechargeCard": "Recharge card",
+  "historyReferralGift": "Invite gift",
+  "historyByOwner": "From ChatFlex",
+  "historyActive": "Active",
+  "historyEnded": "Ended",
+  "historyPending": "Pending",
+  "historyRejected": "Rejected",
+  "historyFailed": "Not completed",
+  "historyFree": "Free",
+  "inviteFriends": "Invite friends, get free messages",
+  "inviteIntro": "Send your code to a friend. When they buy their first plan, you both get {count} free messages.",
+  "@inviteIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yourInviteCode": "Your invite code",
+  "inviteCopyMessage": "Copy invite message",
+  "inviteShareText": "Try ChatFlex, the AI that speaks Libyan 🐙 Enter invite code {code} to get gift messages with your first plan.",
+  "@inviteShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteStats": "Friends joined: {invited} · Gifts earned: {rewarded}",
+  "@inviteStats": {
+    "placeholders": {
+      "invited": {
+        "type": "int"
+      },
+      "rewarded": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteEnterTitle": "Got a code from a friend?",
+  "inviteJoin": "Use code",
+  "inviteJoined": "Done! You'll both get the gift with your first plan.",
+  "inviteJoinedNote": "You joined with a friend's code; the gift comes with your first plan.",
+  "inviteCodeUnknown": "That code doesn't exist. Check it.",
+  "inviteCodeSelf": "You can't use your own code.",
+  "inviteCodeClosed": "Codes can only be used on new accounts before the first plan."
 }

@@ -776,5 +776,73 @@
   "personaTraderHint": "تسعير بالدينار، إعلانات، وردود على الزباين",
   "personaTitle": "شن تبي الأخطبوط يكون؟",
   "templatesTitle": "قوالب جاهزة",
-  "personaAndTemplates": "الأوضاع والقوالب"
+  "personaAndTemplates": "الأوضاع والقوالب",
+  "recharge": "اشحن",
+  "walletWithBalance": "المحفظة · {count}",
+  "balanceLow": "باقيلك {count} رسالة بس. اشحن باش ما تتقطعش.",
+  "balanceEmpty": "خلصت رسايل باقتك. اشحن وكمّل.",
+  "paymentHistory": "سجل المدفوعات",
+  "historyEmpty": "لسه ما عندكش مدفوعات. أول باقة تشريها تبان هني.",
+  "historyByCard": "بطاقة مصرفية",
+  "historyByTransfer": "تحويل (الواي باي)",
+  "historyByRechargeCard": "كرت شحن",
+  "historyReferralGift": "هدية دعوة صاحب",
+  "historyByOwner": "من الإدارة",
+  "historyActive": "فعّالة",
+  "historyEnded": "انتهت",
+  "historyPending": "قيد المراجعة",
+  "historyRejected": "مرفوضة",
+  "historyFailed": "ما تمّتش",
+  "historyFree": "مجانًا",
+  "inviteFriends": "ادعُ صحابك وخذ رسايل مجانية",
+  "inviteIntro": "ابعت كودك لصاحبك. أول ما يشري أول باقة، تاخذوا انتوا الزوز {count} رسالة هدية.",
+  "yourInviteCode": "كود الدعوة متاعك",
+  "inviteCopyMessage": "انسخ رسالة الدعوة",
+  "inviteShareText": "جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 حط كود الدعوة {code} وتاخذ رسايل هدية مع أول باقة.",
+  "inviteStats": "صحابك اللي دخلوا: {invited} · اللي جابولك هدية: {rewarded}",
+  "inviteEnterTitle": "عندك كود من صاحب؟",
+  "inviteJoin": "ثبّت الكود",
+  "inviteJoined": "تمام! الهدية توصلكم مع أول باقة تشريها.",
+  "inviteJoinedNote": "دخلت بكود صاحبك، والهدية توصلكم مع أول باقة.",
+  "inviteCodeUnknown": "الكود هذا مش موجود. تأكد منه.",
+  "inviteCodeSelf": "ما تقدرش تستعمل كودك انت.",
+  "inviteCodeClosed": "الكود يتحط بس في أول أيام الحساب وقبل أول باقة.",
+  "@walletWithBalance": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@balanceLow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@inviteIntro": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@inviteShareText": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "@inviteStats": {
+    "placeholders": {
+      "invited": {
+        "type": "int"
+      },
+      "rewarded": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -2,7 +2,9 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'card_payment.dart';
+import 'invite_page.dart';
 import 'lypay_page.dart';
+import 'payment_history_page.dart';
 import 'plan_wallet_section.dart';
 
 /// The wallet on its own: the plan, what's left, a recharge card, and paying
@@ -15,6 +17,8 @@ class WalletSheet extends StatefulWidget {
     this.onPlans,
     this.cardPayment,
     this.lypay,
+    this.history,
+    this.referral,
   });
 
   final Future<Map<String, dynamic>> Function() wallet;
@@ -28,6 +32,12 @@ class WalletSheet extends StatefulWidget {
 
   /// Paying for a plan by bank transfer (LYPay) with a receipt the owner checks.
   final LypayTransfer? lypay;
+
+  /// Past plans and payments.
+  final Future<List<Map<String, dynamic>>> Function()? history;
+
+  /// Invite a friend: both get free messages on the friend's first payment.
+  final ReferralAccess? referral;
 
   @override
   State<WalletSheet> createState() => _WalletSheetState();
@@ -153,6 +163,40 @@ class _WalletSheetState extends State<WalletSheet> {
                 );
               },
             ),
+            if (widget.referral != null) ...[
+              const SizedBox(height: 12),
+              FilledButton.tonalIcon(
+                key: const ValueKey('wallet-invite'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: rounded,
+                ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => InvitePage(access: widget.referral!),
+                  ),
+                ),
+                icon: const Icon(Icons.card_giftcard_rounded),
+                label: Text(l10n.inviteFriends),
+              ),
+            ],
+            if (widget.history != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                key: const ValueKey('wallet-history'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  shape: rounded,
+                ),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PaymentHistoryPage(load: widget.history!),
+                  ),
+                ),
+                icon: const Icon(Icons.receipt_long_rounded),
+                label: Text(l10n.paymentHistory),
+              ),
+            ],
             if (widget.onPlans != null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(

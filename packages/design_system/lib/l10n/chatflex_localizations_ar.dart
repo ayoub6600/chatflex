@@ -1617,4 +1617,105 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get personaAndTemplates => 'الأوضاع والقوالب';
+
+  @override
+  String get recharge => 'اشحن';
+
+  @override
+  String walletWithBalance(int count) {
+    return 'المحفظة · $count';
+  }
+
+  @override
+  String balanceLow(int count) {
+    return 'باقيلك $count رسالة بس. اشحن باش ما تتقطعش.';
+  }
+
+  @override
+  String get balanceEmpty => 'خلصت رسايل باقتك. اشحن وكمّل.';
+
+  @override
+  String get paymentHistory => 'سجل المدفوعات';
+
+  @override
+  String get historyEmpty => 'لسه ما عندكش مدفوعات. أول باقة تشريها تبان هني.';
+
+  @override
+  String get historyByCard => 'بطاقة مصرفية';
+
+  @override
+  String get historyByTransfer => 'تحويل (الواي باي)';
+
+  @override
+  String get historyByRechargeCard => 'كرت شحن';
+
+  @override
+  String get historyReferralGift => 'هدية دعوة صاحب';
+
+  @override
+  String get historyByOwner => 'من الإدارة';
+
+  @override
+  String get historyActive => 'فعّالة';
+
+  @override
+  String get historyEnded => 'انتهت';
+
+  @override
+  String get historyPending => 'قيد المراجعة';
+
+  @override
+  String get historyRejected => 'مرفوضة';
+
+  @override
+  String get historyFailed => 'ما تمّتش';
+
+  @override
+  String get historyFree => 'مجانًا';
+
+  @override
+  String get inviteFriends => 'ادعُ صحابك وخذ رسايل مجانية';
+
+  @override
+  String inviteIntro(int count) {
+    return 'ابعت كودك لصاحبك. أول ما يشري أول باقة، تاخذوا انتوا الزوز $count رسالة هدية.';
+  }
+
+  @override
+  String get yourInviteCode => 'كود الدعوة متاعك';
+
+  @override
+  String get inviteCopyMessage => 'انسخ رسالة الدعوة';
+
+  @override
+  String inviteShareText(String code) {
+    return 'جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 حط كود الدعوة $code وتاخذ رسايل هدية مع أول باقة.';
+  }
+
+  @override
+  String inviteStats(int invited, int rewarded) {
+    return 'صحابك اللي دخلوا: $invited · اللي جابولك هدية: $rewarded';
+  }
+
+  @override
+  String get inviteEnterTitle => 'عندك كود من صاحب؟';
+
+  @override
+  String get inviteJoin => 'ثبّت الكود';
+
+  @override
+  String get inviteJoined => 'تمام! الهدية توصلكم مع أول باقة تشريها.';
+
+  @override
+  String get inviteJoinedNote => 'دخلت بكود صاحبك، والهدية توصلكم مع أول باقة.';
+
+  @override
+  String get inviteCodeUnknown => 'الكود هذا مش موجود. تأكد منه.';
+
+  @override
+  String get inviteCodeSelf => 'ما تقدرش تستعمل كودك انت.';
+
+  @override
+  String get inviteCodeClosed =>
+      'الكود يتحط بس في أول أيام الحساب وقبل أول باقة.';
 }

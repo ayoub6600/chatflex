@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
 use App\Http\Controllers\Api\V1\UsageController;
@@ -45,6 +46,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
         Route::get('/billing/wallet', [BillingController::class, 'wallet'])->middleware('throttle:60,1');
+        Route::get('/billing/history', [BillingController::class, 'history'])->middleware('throttle:30,1');
+        Route::get('/referral', [ReferralController::class, 'show'])->middleware('throttle:30,1');
+        Route::post('/referral', [ReferralController::class, 'store'])->middleware('throttle:10,1');
         Route::post('/billing/redeem', [BillingController::class, 'redeem'])->middleware('throttle:5,1,billing-redeem');
         Route::get('/billing/card/options', [CardPaymentController::class, 'options'])->middleware('throttle:60,1');
         Route::post('/billing/card', [CardPaymentController::class, 'start'])->middleware('throttle:10,1');

@@ -3009,6 +3009,186 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Modes & templates'**
   String get personaAndTemplates;
+
+  /// No description provided for @recharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge'**
+  String get recharge;
+
+  /// No description provided for @walletWithBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet · {count}'**
+  String walletWithBalance(int count);
+
+  /// No description provided for @balanceLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Only {count} messages left. Recharge to keep going.'**
+  String balanceLow(int count);
+
+  /// No description provided for @balanceEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Your plan\'s messages ran out. Recharge to continue.'**
+  String get balanceEmpty;
+
+  /// No description provided for @paymentHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment history'**
+  String get paymentHistory;
+
+  /// No description provided for @historyEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No payments yet. Your first plan will show here.'**
+  String get historyEmpty;
+
+  /// No description provided for @historyByCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank card'**
+  String get historyByCard;
+
+  /// No description provided for @historyByTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer (LYPay)'**
+  String get historyByTransfer;
+
+  /// No description provided for @historyByRechargeCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge card'**
+  String get historyByRechargeCard;
+
+  /// No description provided for @historyReferralGift.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite gift'**
+  String get historyReferralGift;
+
+  /// No description provided for @historyByOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'From ChatFlex'**
+  String get historyByOwner;
+
+  /// No description provided for @historyActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get historyActive;
+
+  /// No description provided for @historyEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Ended'**
+  String get historyEnded;
+
+  /// No description provided for @historyPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get historyPending;
+
+  /// No description provided for @historyRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get historyRejected;
+
+  /// No description provided for @historyFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not completed'**
+  String get historyFailed;
+
+  /// No description provided for @historyFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get historyFree;
+
+  /// No description provided for @inviteFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends, get free messages'**
+  String get inviteFriends;
+
+  /// No description provided for @inviteIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your code to a friend. When they buy their first plan, you both get {count} free messages.'**
+  String inviteIntro(int count);
+
+  /// No description provided for @yourInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Your invite code'**
+  String get yourInviteCode;
+
+  /// No description provided for @inviteCopyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy invite message'**
+  String get inviteCopyMessage;
+
+  /// No description provided for @inviteShareText.
+  ///
+  /// In en, this message translates to:
+  /// **'Try ChatFlex, the AI that speaks Libyan 🐙 Enter invite code {code} to get gift messages with your first plan.'**
+  String inviteShareText(String code);
+
+  /// No description provided for @inviteStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends joined: {invited} · Gifts earned: {rewarded}'**
+  String inviteStats(int invited, int rewarded);
+
+  /// No description provided for @inviteEnterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Got a code from a friend?'**
+  String get inviteEnterTitle;
+
+  /// No description provided for @inviteJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Use code'**
+  String get inviteJoin;
+
+  /// No description provided for @inviteJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Done! You\'ll both get the gift with your first plan.'**
+  String get inviteJoined;
+
+  /// No description provided for @inviteJoinedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined with a friend\'s code; the gift comes with your first plan.'**
+  String get inviteJoinedNote;
+
+  /// No description provided for @inviteCodeUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'That code doesn\'t exist. Check it.'**
+  String get inviteCodeUnknown;
+
+  /// No description provided for @inviteCodeSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t use your own code.'**
+  String get inviteCodeSelf;
+
+  /// No description provided for @inviteCodeClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Codes can only be used on new accounts before the first plan.'**
+  String get inviteCodeClosed;
 }
 
 class _ChatFlexLocalizationsDelegate

@@ -39,6 +39,7 @@ final class Wallet
             'units' => (int) $plan->message_units, 'reason' => mb_substr("plan:{$plan->code}:{$source}", 0, 120),
             'created_by' => $createdBy, 'created_at' => $now,
         ]);
+        (new Referrals)->rewardIfDue($this, $userId, $source);
 
         return $subscriptionId;
     }

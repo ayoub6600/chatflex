@@ -20,6 +20,7 @@ import '../voice/device_voice.dart';
 import '../voice/natural_voice.dart';
 import '../settings/theme_settings.dart';
 import '../usage/card_payment.dart';
+import '../usage/invite_page.dart';
 import '../usage/lypay_page.dart';
 import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
@@ -98,6 +99,8 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _voiceLimitHit = false;
   _PendingText? _pendingText;
   ChatPersona _persona = ChatPersona.chat;
+  Map<String, dynamic>? _balance;
+  bool _lowBalanceDismissed = false;
   int _generation = 0;
   late final ChatFlexApiClient _api;
 
@@ -121,6 +124,7 @@ class _ChatScreenState extends State<ChatScreen> {
           _user = user;
           _history = history;
         });
+        unawaited(_refreshBalance());
       }
     } catch (_) {
       _api.setToken(null);
@@ -170,6 +174,8 @@ class _ChatScreenState extends State<ChatScreen> {
                         setState(() {
                           _user = null;
                           _history = [];
+                          _balance = null;
+                          _lowBalanceDismissed = false;
                         });
                         if (!revoked) {
                           ScaffoldMessenger.of(context).showSnackBar(
@@ -534,6 +540,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _pendingText = null;
         _awaitingReply = false;
       });
+      unawaited(_refreshBalance());
       try {
         final history = await _api.conversations();
         if (mounted && generation == _generation) {
@@ -957,14 +964,43 @@ class _ChatScreenState extends State<ChatScreen> {
             send: _api.sendLypayReceipt,
             pickImage: _pickReceipt,
           ),
+          history: _api.billingHistory,
+          referral: ReferralAccess(
+            load: _api.referral,
+            join: _api.joinReferral,
+          ),
           onPlans: () {
             Navigator.pop(sheetContext);
             _subscribe();
           },
         ),
       ),
-    );
+    ).whenComplete(_refreshBalance);
   }
+
+  /// What is left on the customer's plans, for the counter and the
+  /// low-balance reminder. Quietly keeps the last value when offline.
+  Future<void> _refreshBalance() async {
+    if (_user == null) return;
+    try {
+      final wallet = await _api.wallet();
+      if (mounted && _user != null) setState(() => _balance = wallet);
+    } catch (_) {}
+  }
+
+  /// Remaining messages when the customer has a plan, else null.
+  int? get _unitsLeft {
+    final subscriptions = _balance?['subscriptions'];
+    if (subscriptions is! List || subscriptions.isEmpty) return null;
+    return (_balance!['units_remaining'] as num?)?.toInt();
+  }
+
+  bool get _lowBalance {
+    final units = _unitsLeft;
+    return units != null && units <= _lowBalanceAt && !_lowBalanceDismissed;
+  }
+
+  static const _lowBalanceAt = 10;
 
   void _subscribe() {
     if (_user == null || !mounted) return;
@@ -1228,14 +1264,27 @@ class _ChatScreenState extends State<ChatScreen> {
                 key: const ValueKey('wallet-button'),
                 tooltip: context.l10n.wallet,
                 onPressed: _wallet,
-                icon: const Icon(Icons.account_balance_wallet_rounded),
+                icon: Badge(
+                  key: const ValueKey('balance-badge'),
+                  isLabelVisible: _unitsLeft != null,
+                  backgroundColor: _lowBalance || (_unitsLeft ?? 1) == 0
+                      ? Colors.red.shade600
+                      : ChatFlexColors.orange,
+                  label: Text('${_unitsLeft ?? ''}'),
+                  child: const Icon(Icons.account_balance_wallet_rounded),
+                ),
               )
             else
               TextButton.icon(
                 key: const ValueKey('wallet-button'),
                 onPressed: _wallet,
                 icon: Icon(Icons.account_balance_wallet_rounded, size: 18),
-                label: Text(context.l10n.wallet),
+                label: Text(
+                  _unitsLeft == null
+                      ? context.l10n.wallet
+                      : context.l10n.walletWithBalance(_unitsLeft!),
+                  key: const ValueKey('balance-label'),
+                ),
               ),
           if (compact)
             IconButton(
@@ -1522,6 +1571,63 @@ class _ChatScreenState extends State<ChatScreen> {
                                 padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
                                 child: Column(
                                   children: [
+                                    if (_lowBalance)
+                                      Padding(
+                                        padding: EdgeInsets.only(bottom: 8),
+                                        child: GlassPanel(
+                                          key: const ValueKey('low-balance'),
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
+                                          tint: ChatFlexColors.orange,
+                                          padding: EdgeInsets.fromLTRB(
+                                            14,
+                                            6,
+                                            6,
+                                            6,
+                                          ),
+                                          child: Row(
+                                            children: [
+                                              Icon(
+                                                Icons.battery_alert_rounded,
+                                                color: ChatFlexColors.orange,
+                                              ),
+                                              SizedBox(width: 8),
+                                              Expanded(
+                                                child: Text(
+                                                  _unitsLeft == 0
+                                                      ? context
+                                                            .l10n
+                                                            .balanceEmpty
+                                                      : context.l10n.balanceLow(
+                                                          _unitsLeft!,
+                                                        ),
+                                                ),
+                                              ),
+                                              FilledButton(
+                                                key: const ValueKey(
+                                                  'low-balance-recharge',
+                                                ),
+                                                onPressed: _wallet,
+                                                child: Text(
+                                                  context.l10n.recharge,
+                                                ),
+                                              ),
+                                              IconButton(
+                                                tooltip: context.l10n.close,
+                                                onPressed: () => setState(
+                                                  () => _lowBalanceDismissed =
+                                                      true,
+                                                ),
+                                                icon: Icon(
+                                                  Icons.close_rounded,
+                                                  size: 18,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
                                     GlassPanel(
                                       key: const ValueKey('chat-composer'),
                                       borderRadius: BorderRadius.circular(26),

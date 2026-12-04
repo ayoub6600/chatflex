@@ -23,6 +23,12 @@ class FakeChatApi extends ChatFlexApiClient {
   Future<Map<String, dynamic>> currentUser() async => {'name': 'أيوب'};
 
   @override
+  Future<Map<String, dynamic>> wallet() async => {
+    'units_remaining': 0,
+    'subscriptions': const [],
+  };
+
+  @override
   Future<List<Map<String, dynamic>>> conversations({String? query}) async {
     historyCalls++;
     if (historyCalls > 1 && delayedRefresh != null) {
