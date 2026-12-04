@@ -217,6 +217,36 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// Plans received and payments still pending or refused, newest first.
+  Future<List<Map<String, dynamic>>> billingHistory() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/billing/history',
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
+  /// Your invite code and how many friends joined with it.
+  Future<Map<String, dynamic>> referral() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/referral');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Enters the code of the friend who invited you. Returns null when it
+  /// worked, or the server's reason (such as `referral_unknown`).
+  Future<String?> joinReferral(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/referral',
+      data: {'code': code},
+      options: Options(
+        validateStatus: (status) => status == 201 || status == 422,
+      ),
+    );
+    return response.statusCode == 201
+        ? null
+        : (response.data?['code'] as String? ?? 'failed');
+  }
+
   /// Applies a recharge card. Returns the updated wallet, or null when the
   /// card number is not valid or was already used.
   Future<Map<String, dynamic>?> redeemCard(String code) async {

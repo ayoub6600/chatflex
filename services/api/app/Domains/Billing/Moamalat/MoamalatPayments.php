@@ -2,6 +2,7 @@
 
 namespace App\Domains\Billing\Moamalat;
 
+use App\Domains\Billing\Referrals;
 use App\Domains\Billing\Wallet;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -42,7 +43,7 @@ final class MoamalatPayments
     /** Starts a payment for an active plan, or null when the plan can't be bought by card. */
     public function start(int $userId, string $planCode): ?object
     {
-        $plan = DB::table('plans')->where('code', $planCode)->where('active', true)->first();
+        $plan = DB::table('plans')->where('code', $planCode)->where('code', '!=', Referrals::BONUS_PLAN)->where('active', true)->first();
         if (! $this->available() || ! $plan || (int) $plan->price_minor <= 0 || strtoupper((string) $plan->currency) !== 'LYD') {
             return null;
         }

@@ -64,7 +64,7 @@ final class LypayTransfers
      */
     public function submit(int $userId, string $planCode, UploadedFile $receipt): ?object
     {
-        $plan = DB::table('plans')->where('code', $planCode)->where('active', true)->first();
+        $plan = DB::table('plans')->where('code', $planCode)->where('code', '!=', Referrals::BONUS_PLAN)->where('active', true)->first();
         $mime = $receipt->isValid() && $receipt->getSize() <= self::MAX_BYTES ? (string) (new \finfo(FILEINFO_MIME_TYPE))->file($receipt->getRealPath()) : '';
         if (! $plan || (int) $plan->price_minor <= 0 || ! isset(self::IMAGES[$mime])) {
             return null;
