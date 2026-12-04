@@ -722,7 +722,7 @@ class _ChatScreenState extends State<ChatScreen> {
         maxHeight: MediaQuery.sizeOf(context).height * .85,
       ),
       builder: (_) => SubscribeSheet(
-        plans: _api.plans,
+        plans: _api.customerPlans,
         wallet: _api.wallet,
         redeem: _api.redeemCard,
       ),

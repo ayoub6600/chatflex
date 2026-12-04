@@ -203,7 +203,7 @@ class ChatFlexApiClient {
   }
 
   /// The dinar plans customers can buy, cheapest first.
-  Future<List<Map<String, dynamic>>> plans() async {
+  Future<List<Map<String, dynamic>>> customerPlans() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/billing/plans',
     );
