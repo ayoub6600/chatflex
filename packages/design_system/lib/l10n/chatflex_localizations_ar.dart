@@ -1750,4 +1750,31 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get saveTitle => 'احفظ';
+
+  @override
+  String get appLockTitle => 'قفل بـ Face ID';
+
+  @override
+  String get appLockHint => 'محادثاتك ما تتفتحش إلا بوجهك أو رمز التليفون';
+
+  @override
+  String get appLockReason => 'افتح تشات فليكس';
+
+  @override
+  String get appLocked => 'تشات فليكس مقفول';
+
+  @override
+  String get appUnlock => 'افتح';
+
+  @override
+  String get shareReply => 'شارك الرد';
+
+  @override
+  String get shareAsImage => 'شارك كصورة';
+
+  @override
+  String get shareAsText => 'شارك كنص';
+
+  @override
+  String get sharedFromChatFlex => 'من تشات فليكس';
 }

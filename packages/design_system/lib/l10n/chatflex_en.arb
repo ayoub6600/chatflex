@@ -854,5 +854,14 @@
   "deleteConversation": "Delete",
   "deleteConversationTitle": "Delete this chat?",
   "deleteConversationBody": "The chat will be removed from your list and can't be brought back.",
-  "saveTitle": "Save"
+  "saveTitle": "Save",
+  "appLockTitle": "Lock with Face ID",
+  "appLockHint": "Chats open only with your face or phone passcode",
+  "appLockReason": "Unlock ChatFlex",
+  "appLocked": "ChatFlex is locked",
+  "appUnlock": "Unlock",
+  "shareReply": "Share reply",
+  "shareAsImage": "Share as picture",
+  "shareAsText": "Share as text",
+  "sharedFromChatFlex": "from ChatFlex"
 }

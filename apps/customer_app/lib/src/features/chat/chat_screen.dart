@@ -18,6 +18,7 @@ import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
 import '../voice/natural_voice.dart';
+import '../security/app_lock.dart';
 import '../settings/theme_settings.dart';
 import '../usage/card_payment.dart';
 import '../usage/invite_page.dart';
@@ -29,6 +30,7 @@ import '../../core/api_configuration.dart';
 import 'chat_cache.dart';
 import 'conversation_search.dart';
 import 'message_bubble.dart';
+import 'share_reply.dart';
 import 'starters.dart';
 
 class _PendingText {
@@ -66,7 +68,16 @@ class _Reply {
 }
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key, this.api, this.voiceDevice, this.cache});
+  const ChatScreen({
+    super.key,
+    this.api,
+    this.voiceDevice,
+    this.cache,
+    this.share,
+  });
+
+  @visibleForTesting
+  final ShareSender? share;
 
   @visibleForTesting
   final ChatFlexApiClient? api;
@@ -256,6 +267,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   },
                 ),
                 const Divider(),
+                if (AppLockScope.maybeOf(sheetContext) case final lock?)
+                  FutureBuilder<bool>(
+                    future: lock.supported(),
+                    builder: (context, snapshot) => snapshot.data != true
+                        ? const SizedBox.shrink()
+                        : ListenableBuilder(
+                            listenable: lock,
+                            builder: (context, _) => SwitchListTile(
+                              key: const ValueKey('app-lock-switch'),
+                              secondary: const Icon(Icons.lock_outline_rounded),
+                              title: Text(context.l10n.appLockTitle),
+                              subtitle: Text(context.l10n.appLockHint),
+                              value: lock.enabled,
+                              onChanged: (value) => lock.setEnabled(
+                                value,
+                                context.l10n.appLockReason,
+                              ),
+                            ),
+                          ),
+                  ),
                 ListTile(
                   leading: Icon(Icons.logout),
                   title: Text(
@@ -1700,6 +1731,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                     onSpeak: () =>
                                                         _readAloud(turn, text),
                                                     rating: reply.rating,
+                                                    onShare: () =>
+                                                        showShareReply(
+                                                          context,
+                                                          question:
+                                                              _messages[turn],
+                                                          answer: text,
+                                                          send: widget.share,
+                                                        ),
                                                     onRate:
                                                         reply.id == null ||
                                                             _conversationId ==

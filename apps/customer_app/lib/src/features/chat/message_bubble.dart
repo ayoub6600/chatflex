@@ -103,6 +103,7 @@ class ReplyActions extends StatelessWidget {
     this.rating,
     this.onRate,
     this.onAskAgain,
+    this.onShare,
   });
 
   final int index;
@@ -112,6 +113,7 @@ class ReplyActions extends StatelessWidget {
   final String? rating;
   final ValueChanged<String>? onRate;
   final VoidCallback? onAskAgain;
+  final VoidCallback? onShare;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +167,13 @@ class ReplyActions extends StatelessWidget {
               color: rating == 'down' ? ChatFlexColors.orange : null,
             ),
           ],
+          if (onShare != null)
+            action(
+              'reply-share',
+              Icons.ios_share_rounded,
+              l10n.shareReply,
+              onShare,
+            ),
           if (onAskAgain != null)
             action(
               'reply-again',
