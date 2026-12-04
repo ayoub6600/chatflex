@@ -1777,4 +1777,29 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get sharedFromChatFlex => 'من تشات فليكس';
+
+  @override
+  String get takePhoto => 'صوّر بالكاميرا';
+
+  @override
+  String get choosePhoto => 'اختار صورة';
+
+  @override
+  String get photoForOctopus => 'الأخطبوط يشوفها ويجاوبك عليها';
+
+  @override
+  String get photoReadyHint => 'اكتب سؤالك على الصورة، ولا ابعتها كيف ما هي';
+
+  @override
+  String get photoDefaultQuestion => 'شن تشوف في الصورة هذي؟';
+
+  @override
+  String get photoSignIn => 'سجّل دخول باش تبعت صور';
+
+  @override
+  String get photoFailed =>
+      'ما قدرناش ناخذوا الصورة. جرّب صورة ثانية (أقل من 6 ميغا).';
+
+  @override
+  String get photoUnavailable => 'الصور مش متاحة توا. جرّب بعد شوية.';
 }

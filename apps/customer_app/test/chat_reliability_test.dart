@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:api_client/api_client.dart';
 import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
@@ -16,6 +17,7 @@ class FakeChatApi extends ChatFlexApiClient {
   bool voiceLimit = false;
   final sentKeys = <String>[];
   final personas = <String?>[];
+  final photos = <Uint8List?>[];
   Completer<List<Map<String, dynamic>>>? delayedRefresh;
   final requests = <int, Completer<List<Map<String, dynamic>>>>{};
 
@@ -54,9 +56,12 @@ class FakeChatApi extends ChatFlexApiClient {
     required String requestKey,
     bool voice = false,
     String? persona,
+    Uint8List? photo,
+    String photoName = 'photo.jpg',
   }) async {
     sentKeys.add(requestKey);
     personas.add(persona);
+    photos.add(photo);
     if (voice && voiceLimit) {
       final options = RequestOptions(path: '/messages');
       throw DioException(

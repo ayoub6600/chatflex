@@ -6,6 +6,10 @@
 	<string>Lock your ChatFlex chats with Face ID. قفل محادثاتك في شات فليكس بـ Face ID.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save a shared ChatFlex reply as a picture. حفظ رد شات فليكس كصورة.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to ask ChatFlex about it. صوّر حاجة واسأل عليها شات فليكس.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo to ask ChatFlex about it. اختار صورة واسأل عليها شات فليكس.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ChatFlex listens to you only while voice conversation is open. شات فليكس يسمعك بس وانت في المحادثة الصوتية.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

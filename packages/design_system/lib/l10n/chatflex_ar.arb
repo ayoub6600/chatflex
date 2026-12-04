@@ -863,5 +863,13 @@
   "shareReply": "شارك الرد",
   "shareAsImage": "شارك كصورة",
   "shareAsText": "شارك كنص",
-  "sharedFromChatFlex": "من تشات فليكس"
+  "sharedFromChatFlex": "من تشات فليكس",
+  "takePhoto": "صوّر بالكاميرا",
+  "choosePhoto": "اختار صورة",
+  "photoForOctopus": "الأخطبوط يشوفها ويجاوبك عليها",
+  "photoReadyHint": "اكتب سؤالك على الصورة، ولا ابعتها كيف ما هي",
+  "photoDefaultQuestion": "شن تشوف في الصورة هذي؟",
+  "photoSignIn": "سجّل دخول باش تبعت صور",
+  "photoFailed": "ما قدرناش ناخذوا الصورة. جرّب صورة ثانية (أقل من 6 ميغا).",
+  "photoUnavailable": "الصور مش متاحة توا. جرّب بعد شوية."
 }

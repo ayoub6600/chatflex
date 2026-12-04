@@ -863,5 +863,13 @@
   "shareReply": "Share reply",
   "shareAsImage": "Share as picture",
   "shareAsText": "Share as text",
-  "sharedFromChatFlex": "from ChatFlex"
+  "sharedFromChatFlex": "from ChatFlex",
+  "takePhoto": "Take a photo",
+  "choosePhoto": "Choose a photo",
+  "photoForOctopus": "The octopus looks at it and answers",
+  "photoReadyHint": "Ask about the photo, or just send it",
+  "photoDefaultQuestion": "What do you see in this photo?",
+  "photoSignIn": "Sign in to send photos",
+  "photoFailed": "Couldn't use that photo. Try another one (under 6 MB).",
+  "photoUnavailable": "Photos aren't available right now. Try later."
 }

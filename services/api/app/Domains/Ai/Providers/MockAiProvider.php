@@ -45,6 +45,10 @@ final class MockAiProvider implements AiProvider
                 usage: ['billable' => false],
             );
         }
+        if (is_array($request->context['image'] ?? null)) {
+            return new AiResult(text: 'رد تجريبي محلي: شفت الصورة ('.$request->context['image']['mime'].'). '.$request->message,
+                model: $request->model ?? 'chatflex-balanced', usage: ['billable' => false]);
+        }
         $lesson = $request->context['lessons'][0]['guidance'] ?? null;
         $opening = match ($request->context['mood'] ?? 'neutral') {
             'sad' => 'سلامتك، ربي يصبرك. ',

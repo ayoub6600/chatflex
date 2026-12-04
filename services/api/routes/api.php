@@ -65,6 +65,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/conversations/{id}/messages', [ConversationController::class, 'message'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/voice/config', [SpeechController::class, 'configuration'])->middleware('throttle:60,1');
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');
+        Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])
+            ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:120,1');
         Route::post('/conversations/{conversation}/messages/{message}/feedback', [MessageFeedbackController::class, 'store'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/messages/{message}/speech', [SpeechController::class, 'render'])

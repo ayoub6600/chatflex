@@ -38,7 +38,11 @@ final class OpenAiProvider implements AiProvider
         $input = array_map(fn ($message) => [
             'role' => $message['role'], 'content' => $message['content'],
         ], $history);
-        $input[] = ['role' => 'user', 'content' => $request->message];
+        $image = $request->context['image'] ?? null;
+        $input[] = ['role' => 'user', 'content' => is_array($image) ? [
+            ['type' => 'input_text', 'text' => $request->message],
+            ['type' => 'input_image', 'image_url' => 'data:'.$image['mime'].';base64,'.$image['base64']],
+        ] : $request->message];
         $payload = [
             'model' => $model,
             'input' => $input,
