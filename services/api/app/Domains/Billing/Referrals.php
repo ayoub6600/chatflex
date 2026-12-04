@@ -21,6 +21,11 @@ final class Referrals
 
     public const JOIN_WINDOW_DAYS = 14;
 
+    /** The gift plan's first values; the owner can change them in the console once it exists. */
+    public const GIFT_MESSAGES = 50;
+
+    public const GIFT_DAYS = 30;
+
     private const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
     public function codeFor(int $userId): string
@@ -48,7 +53,8 @@ final class Referrals
     /** @return array<string, mixed> */
     public function summary(int $userId): array
     {
-        $bonus = DB::table('plans')->where('code', self::BONUS_PLAN)->first(['message_units', 'period_days']);
+        $bonus = DB::table('plans')->where('code', self::BONUS_PLAN)->first(['message_units', 'period_days'])
+            ?? (object) ['message_units' => self::GIFT_MESSAGES, 'period_days' => self::GIFT_DAYS];
         $joined = DB::table('referrals')->where('referred_id', $userId)->first(['status']);
 
         return [
@@ -95,13 +101,25 @@ final class Referrals
             return;
         }
         $referral = DB::table('referrals')->where('referred_id', $userId)->where('status', 'pending')->lockForUpdate()->first();
-        $plan = DB::table('plans')->where('code', self::BONUS_PLAN)->first();
-        if (! $referral || ! $plan) {
+        if (! $referral) {
             return;
         }
+        $plan = $this->giftPlan();
         DB::table('referrals')->where('id', $referral->id)->update(['status' => 'rewarded', 'rewarded_at' => now(), 'updated_at' => now()]);
         $wallet->grant((int) $referral->referrer_id, $plan, 'referral', 'referral:'.$referral->id, null);
         $wallet->grant($userId, $plan, 'referral', 'referral:'.$referral->id, null);
+    }
+
+    /** The never-sold gift plan, created the first time a gift is given. */
+    private function giftPlan(): object
+    {
+        DB::table('plans')->insertOrIgnore([
+            'code' => self::BONUS_PLAN, 'name_ar' => 'هدية دعوة صاحب', 'name_en' => 'Invite a friend gift',
+            'price_minor' => 0, 'currency' => 'LYD', 'period_days' => self::GIFT_DAYS, 'message_units' => self::GIFT_MESSAGES,
+            'active' => false, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return DB::table('plans')->where('code', self::BONUS_PLAN)->first();
     }
 
     private function canJoin(int $userId): bool

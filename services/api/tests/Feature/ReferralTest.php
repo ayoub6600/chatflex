@@ -39,7 +39,7 @@ class ReferralTest extends TestCase
 
         $this->signedIn($friend)->postJson('/api/v1/referral', ['code' => strtolower($code)])->assertCreated()
             ->assertJsonPath('data.joined_with_code', true)->assertJsonPath('data.can_enter_code', false);
-        $this->signedIn($friend)->postJson('/api/v1/referral', ['code' => $code])->assertUnprocessable()->assertJsonPath('code', 'referral_closed');
+        $this->signedIn($friend)->postJson('/api/v1/referral', ['code' => $code])->assertUnprocessable()->assertJsonPath('code', 'referral_used');
 
         // An owner grant is not a payment.
         $this->pay($friend, 'admin');
@@ -69,6 +69,9 @@ class ReferralTest extends TestCase
         $this->signedIn($payer)->postJson('/api/v1/referral', ['code' => $code])->assertJsonPath('code', 'referral_closed');
 
         // The gift plan is never sold or listed.
+        $friend = User::factory()->create();
+        $this->signedIn($friend)->postJson('/api/v1/referral', ['code' => $code])->assertCreated();
+        $this->pay($friend, 'lypay');
         DB::table('plans')->where('code', Referrals::BONUS_PLAN)->update(['active' => true]);
         $this->getJson('/api/v1/billing/plans')->assertJsonMissing(['code' => Referrals::BONUS_PLAN]);
     }
