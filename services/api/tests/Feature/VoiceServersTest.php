@@ -47,6 +47,7 @@ class VoiceServersTest extends TestCase
     {
         $conversation = Conversation::factory()->create(['user_id' => $user->id]);
         $reply = $conversation->messages()->create(['role' => 'assistant', 'content' => 'أهلا بيك']);
+        $this->app['auth']->forgetGuards(); // a new account in the same test
         $this->withToken($user->createToken('test')->plainTextToken)
             ->postJson("/api/v1/conversations/{$conversation->id}/messages/{$reply->id}/speech", ['consent_version' => 1])->assertOk();
 
@@ -62,6 +63,7 @@ class VoiceServersTest extends TestCase
         DB::transaction(fn () => app(Wallet::class)->grant($paying->id, DB::table('plans')->find($planId), 'manual', 'test', null));
 
         $this->assertSame([self::GPU], $this->speak($paying));
+        $this->app['auth']->forgetGuards();
         $this->withToken($paying->createToken('t')->plainTextToken)->getJson('/api/v1/voice/config')->assertJsonPath('data.tier', 'premium');
 
         $asked = $this->speak(User::factory()->create());
