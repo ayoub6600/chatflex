@@ -179,10 +179,13 @@ class ConversationController extends Controller
             if ($existing->status !== 'completed') {
                 return response()->json(['message' => 'Request is not completed.', 'status' => $existing->status], 409);
             }
-            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at']);
+            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path']);
             if ($messages->count() !== 2) {
                 return response()->json(['message' => 'Saved result unavailable.'], 409);
             }
+            // A replay answers exactly like the first time.
+            $messages = [$messages[0]->only(['id', 'role', 'content', 'created_at']) + ['has_image' => $messages[0]->image_path !== null],
+                $messages[1]->only(['id', 'role', 'content', 'created_at'])];
 
             return response()->json(['data' => $messages, 'meta' => ['provider' => $existing->provider, 'live' => $existing->provider !== 'mock', 'replayed' => true]]);
         }
