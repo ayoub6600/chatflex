@@ -93,6 +93,13 @@ class SocialAuthTest extends TestCase
         $this->assertSame(1, $user->tokens()->count());
     }
 
+    public function test_suspended_accounts_cannot_sign_in_with_a_provider(): void
+    {
+        User::factory()->create(['email' => 'stopped@example.test', 'suspended_at' => now()]);
+        $this->postJson('/api/v1/auth/social', ['provider' => 'google', 'id_token' => $this->google(['sub' => 'g-5', 'email' => 'stopped@example.test']), 'device_name' => 'iPhone'])
+            ->assertForbidden()->assertJsonPath('code', 'account_suspended');
+    }
+
     public function test_unverified_or_missing_provider_email_cannot_create_or_join_an_account(): void
     {
         User::factory()->create(['email' => 'owner@example.test']);

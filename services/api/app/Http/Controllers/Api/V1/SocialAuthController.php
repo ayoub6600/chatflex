@@ -69,6 +69,9 @@ class SocialAuthController extends Controller
         if ($user === null) {
             return $this->failure('email_required', 'لازم نوصلوا لإيميل مؤكد من الحساب باش نكملوا.', 422);
         }
+        if ($user->suspended_at !== null) {
+            return $this->failure('account_suspended', 'تم إيقاف هذا الحساب. تواصل مع الدعم.', 403);
+        }
 
         $token = $user->createToken($data['device_name'], ['*'], now()->addDays(30));
 
