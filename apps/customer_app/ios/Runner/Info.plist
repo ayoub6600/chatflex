@@ -6,6 +6,17 @@
 	<string>ChatFlex listens to you only while voice conversation is open. شات فليكس يسمعك بس وانت في المحادثة الصوتية.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Convert your speech to text for your ChatFlex conversation. تحويل كلامك إلى نص داخل محادثتك في ChatFlex.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

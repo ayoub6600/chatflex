@@ -142,6 +142,52 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// Public client ids for Continue with Google / Sign in with Apple, or null
+  /// when the server cannot be reached securely.
+  Future<Map<String, dynamic>?> socialSignInConfig() async {
+    if (!secureAuthenticationTransport) return null;
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/v1/auth/social/config',
+      );
+      final data = response.data?['data'];
+      return data is Map<String, dynamic> ? data : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Exchanges a Google or Apple ID token for a ChatFlex session. The server
+  /// verifies the token and links it to an existing account by email.
+  Future<Map<String, dynamic>> authenticateWithProvider({
+    required String provider,
+    required String idToken,
+    required String deviceName,
+    String? nonce,
+    String? name,
+  }) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/api/v1/auth/social',
+        data: {
+          'provider': provider,
+          'id_token': idToken,
+          'device_name': deviceName,
+          if (nonce != null) 'nonce': nonce,
+          if (name != null && name.trim().isNotEmpty) 'name': name.trim(),
+        },
+      );
+      return response.data!['data'] as Map<String, dynamic>;
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      throw SocialSignInFailure(
+        data is Map && data['code'] is String
+            ? data['code'] as String
+            : 'network',
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> currentUser() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/auth/me');
     return response.data!['data'] as Map<String, dynamic>;
@@ -355,4 +401,14 @@ class NaturalVoiceConfig {
   final bool available;
   final String? greeting;
   final String? voice;
+}
+
+/// Why the server refused a Google or Apple sign-in, such as
+/// `email_required`, `provider_not_configured` or `invalid_social_token`.
+class SocialSignInFailure implements Exception {
+  const SocialSignInFailure(this.code);
+  final String code;
+
+  @override
+  String toString() => 'SocialSignInFailure($code)';
 }

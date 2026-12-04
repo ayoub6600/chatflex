@@ -266,10 +266,22 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get otherMethods => 'Other ways to sign in';
 
   @override
-  String get googleSoon => 'Continue with Google · Coming soon';
+  String get continueWithGoogle => 'Continue with Google';
 
   @override
-  String get appleSoon => 'Continue with Apple · Coming soon';
+  String get continueWithApple => 'Continue with Apple';
+
+  @override
+  String get socialSignInError =>
+      'We couldn\'t finish signing you in. Please try again.';
+
+  @override
+  String get socialEmailRequired =>
+      'Please allow sharing your email so we can continue.';
+
+  @override
+  String get socialUnavailable =>
+      'This option isn\'t available right now. Try again later or use your email.';
 
   @override
   String get deviceTheme => 'System';

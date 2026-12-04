@@ -260,10 +260,20 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get otherMethods => 'طرق أخرى';
 
   @override
-  String get googleSoon => 'المتابعة باستخدام Google · قريبًا';
+  String get continueWithGoogle => 'المتابعة باستخدام Google';
 
   @override
-  String get appleSoon => 'المتابعة باستخدام Apple · قريبًا';
+  String get continueWithApple => 'المتابعة باستخدام Apple';
+
+  @override
+  String get socialSignInError => 'ما قدرناش نكملوا الدخول. جرب مرة ثانية.';
+
+  @override
+  String get socialEmailRequired => 'لازم تسمح بمشاركة الإيميل باش نكملوا.';
+
+  @override
+  String get socialUnavailable =>
+      'هذه الطريقة مش متاحة توا. جرب بعد شوية أو ادخل بالإيميل.';
 
   @override
   String get deviceTheme => 'حسب الجهاز';

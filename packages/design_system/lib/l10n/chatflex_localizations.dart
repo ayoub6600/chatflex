@@ -581,17 +581,35 @@ abstract class ChatFlexLocalizations {
   /// **'Other ways to sign in'**
   String get otherMethods;
 
-  /// No description provided for @googleSoon.
+  /// No description provided for @continueWithGoogle.
   ///
   /// In en, this message translates to:
-  /// **'Continue with Google · Coming soon'**
-  String get googleSoon;
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
 
-  /// No description provided for @appleSoon.
+  /// No description provided for @continueWithApple.
   ///
   /// In en, this message translates to:
-  /// **'Continue with Apple · Coming soon'**
-  String get appleSoon;
+  /// **'Continue with Apple'**
+  String get continueWithApple;
+
+  /// No description provided for @socialSignInError.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t finish signing you in. Please try again.'**
+  String get socialSignInError;
+
+  /// No description provided for @socialEmailRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Please allow sharing your email so we can continue.'**
+  String get socialEmailRequired;
+
+  /// No description provided for @socialUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This option isn\'t available right now. Try again later or use your email.'**
+  String get socialUnavailable;
 
   /// No description provided for @deviceTheme.
   ///
