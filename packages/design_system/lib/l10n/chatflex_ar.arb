@@ -854,5 +854,14 @@
   "deleteConversation": "امسح",
   "deleteConversationTitle": "تمسح المحادثة؟",
   "deleteConversationBody": "المحادثة تختفي من قايمتك وما تقدرش ترجعها.",
-  "saveTitle": "احفظ"
+  "saveTitle": "احفظ",
+  "appLockTitle": "قفل بـ Face ID",
+  "appLockHint": "محادثاتك ما تتفتحش إلا بوجهك أو رمز التليفون",
+  "appLockReason": "افتح تشات فليكس",
+  "appLocked": "تشات فليكس مقفول",
+  "appUnlock": "افتح",
+  "shareReply": "شارك الرد",
+  "shareAsImage": "شارك كصورة",
+  "shareAsText": "شارك كنص",
+  "sharedFromChatFlex": "من تشات فليكس"
 }

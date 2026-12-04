@@ -3249,6 +3249,60 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get saveTitle;
+
+  /// No description provided for @appLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock with Face ID'**
+  String get appLockTitle;
+
+  /// No description provided for @appLockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats open only with your face or phone passcode'**
+  String get appLockHint;
+
+  /// No description provided for @appLockReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock ChatFlex'**
+  String get appLockReason;
+
+  /// No description provided for @appLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatFlex is locked'**
+  String get appLocked;
+
+  /// No description provided for @appUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get appUnlock;
+
+  /// No description provided for @shareReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Share reply'**
+  String get shareReply;
+
+  /// No description provided for @shareAsImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as picture'**
+  String get shareAsImage;
+
+  /// No description provided for @shareAsText.
+  ///
+  /// In en, this message translates to:
+  /// **'Share as text'**
+  String get shareAsText;
+
+  /// No description provided for @sharedFromChatFlex.
+  ///
+  /// In en, this message translates to:
+  /// **'from ChatFlex'**
+  String get sharedFromChatFlex;
 }
 
 class _ChatFlexLocalizationsDelegate

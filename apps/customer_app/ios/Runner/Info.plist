@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Lock your ChatFlex chats with Face ID. قفل محادثاتك في شات فليكس بـ Face ID.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save a shared ChatFlex reply as a picture. حفظ رد شات فليكس كصورة.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>ChatFlex listens to you only while voice conversation is open. شات فليكس يسمعك بس وانت في المحادثة الصوتية.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

@@ -1793,4 +1793,31 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get saveTitle => 'Save';
+
+  @override
+  String get appLockTitle => 'Lock with Face ID';
+
+  @override
+  String get appLockHint => 'Chats open only with your face or phone passcode';
+
+  @override
+  String get appLockReason => 'Unlock ChatFlex';
+
+  @override
+  String get appLocked => 'ChatFlex is locked';
+
+  @override
+  String get appUnlock => 'Unlock';
+
+  @override
+  String get shareReply => 'Share reply';
+
+  @override
+  String get shareAsImage => 'Share as picture';
+
+  @override
+  String get shareAsText => 'Share as text';
+
+  @override
+  String get sharedFromChatFlex => 'from ChatFlex';
 }

@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'features/agents/agent_employee_screen.dart';
 import 'features/chat/chat_screen.dart';
 import 'features/invoice/invoice_quote_screen.dart';
+import 'features/security/app_lock.dart';
 import 'features/settings/theme_settings.dart';
 import 'features/updates/app_update_gate.dart';
 import 'core/api_configuration.dart';
@@ -50,18 +51,21 @@ class ChatFlexApp extends StatefulWidget {
 class _ChatFlexAppState extends State<ChatFlexApp> {
   late final ThemeSettings _settings;
   final _language = LanguageSettings(storageKey: 'chatflex_customer_language');
+  final _lock = AppLockSettings();
 
   @override
   void initState() {
     super.initState();
     _settings = ThemeSettings()..load();
     _language.load();
+    _lock.load();
   }
 
   @override
   void dispose() {
     _settings.dispose();
     _language.dispose();
+    _lock.dispose();
     super.dispose();
   }
 
@@ -90,7 +94,13 @@ class _ChatFlexAppState extends State<ChatFlexApp> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
-            child: AppUpdateGate(child: child!),
+            child: AppLockScope(
+              settings: _lock,
+              child: AppLockGate(
+                settings: _lock,
+                child: AppUpdateGate(child: child!),
+              ),
+            ),
           ),
         ),
       ),
