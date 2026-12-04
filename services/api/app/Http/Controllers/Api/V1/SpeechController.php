@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Data\AiAdmissionDenied;
+use App\Domains\Ai\Speech\AzureSpeech;
+use App\Domains\Ai\Speech\ChatterboxSpeech;
+use App\Domains\Ai\Speech\GeminiSpeech;
 use App\Domains\Ai\Speech\Pronouncer;
 use App\Domains\Ai\Speech\SpeechFactory;
 use App\Domains\Ai\Speech\SpeechSynthesizer;
@@ -28,17 +31,25 @@ class SpeechController extends Controller
     public function configuration(Request $request, SpeechFactory $factory, VoiceAllowance $allowance): JsonResponse
     {
         $speech = $this->speech($factory, $allowance->tier($request->user()));
+        $summary = $allowance->summary($request->user());
+        // "Reduced" means the phone's voice; a free hosted voice for everyone isn't reduced.
+        $summary['reduced'] = $summary['reduced'] && $speech === null;
 
         return response()->json(['data' => [
             'available' => $speech !== null,
-            'provider' => $speech === null ? null : (string) config('chatflex.speech.provider'),
+            'provider' => match (true) {
+                $speech instanceof ChatterboxSpeech => 'chatterbox',
+                $speech instanceof GeminiSpeech => 'gemini',
+                $speech instanceof AzureSpeech => 'azure',
+                default => null,
+            },
             'voice' => $speech?->voice(),
             'tier' => $speech === null ? null : $allowance->tier($request->user()),
             'consent_version' => 1, 'max_characters' => self::MAX_CHARACTERS,
             'greeting' => $this->greetingText(),
             'account_daily_limit' => (int) config('chatflex.speech.account_daily_limit'),
             'cache_minutes' => 15,
-            'allowance' => $allowance->summary($request->user()),
+            'allowance' => $summary,
         ]])->header('Cache-Control', 'no-store');
     }
 

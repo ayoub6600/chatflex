@@ -30,6 +30,8 @@ return [
             'voice' => env('CHATFLEX_VOICE_SPEAKER', 'female'),
             'timeout' => (int) env('CHATFLEX_VOICE_TIMEOUT', 90),
         ],
+        // Optional voice for subscribers within their minutes; falls back to 'provider'.
+        'premium_provider' => env('CHATFLEX_SPEECH_PREMIUM_PROVIDER'),
         'gemini' => [
             'key' => env('GEMINI_API_KEY'),
             'free_project_confirmed' => (bool) env('CHATFLEX_GEMINI_FREE_PROJECT_CONFIRMED', false),

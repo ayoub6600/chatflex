@@ -85,7 +85,13 @@ class _ChatFlexAppState extends State<ChatFlexApp> {
         routerConfig: _router,
         builder: (context, child) => ThemeSettingsScope(
           settings: _settings,
-          child: AppUpdateGate(child: child!),
+          // Tapping anywhere that isn't a button or a field closes the
+          // keyboard, on every screen.
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: AppUpdateGate(child: child!),
+          ),
         ),
       ),
     ),

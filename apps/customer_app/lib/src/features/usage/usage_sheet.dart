@@ -87,7 +87,15 @@ class _UsageSheetState extends State<UsageSheet> {
                     context.l10n.usageIntro,
                     style: TextStyle(color: scheme.onSurfaceVariant),
                   ),
-                  SizedBox(height: 24),
+                  SizedBox(height: 20),
+                  // The wallet comes first: it's what people open this for.
+                  if (widget.wallet != null && widget.redeem != null) ...[
+                    PlanWalletSection(
+                      load: widget.wallet!,
+                      redeem: widget.redeem!,
+                    ),
+                    SizedBox(height: 24),
+                  ],
                   if (_usage == null)
                     Text(context.l10n.usageSignIn)
                   else if (snapshot.hasError)
@@ -244,13 +252,8 @@ class _UsageSheetState extends State<UsageSheet> {
                         ),
                       ),
                   ],
-                  Divider(),
-                  if (widget.wallet != null && widget.redeem != null)
-                    PlanWalletSection(
-                      load: widget.wallet!,
-                      redeem: widget.redeem!,
-                    )
-                  else
+                  if (widget.wallet == null || widget.redeem == null) ...[
+                    Divider(),
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.credit_card_outlined),
@@ -261,6 +264,7 @@ class _UsageSheetState extends State<UsageSheet> {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                  ],
                 ],
               ),
             ),

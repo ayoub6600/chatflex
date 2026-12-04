@@ -92,12 +92,23 @@ CHATFLEX_AZURE_VOICE=ar-LY-ImanNeural
 
 لا ترسل المفتاح في الدردشة أو Git.
 
-## Gemini (بديل: يتكلم بإحساس، حدود مجانية قليلة)
+## Gemini (صوت بشري بلهجة ليبية، مجاني من AI Studio)
+
+1. ادخل https://aistudio.google.com بحساب Google، واضغط Get API key ثم Create API key.
+2. حط المفتاح في `/home/chatflex/deploy/shared/.env` على السيرفر فقط:
 
 ```
 CHATFLEX_SPEECH_PROVIDER=gemini
 GEMINI_API_KEY=<المفتاح>
 CHATFLEX_GEMINI_FREE_PROJECT_CONFIRMED=true
+# لما يتفعّل Modal: المشتركين في دقايق باقتهم يسمعوا صوتنا على الـ GPU
+# CHATFLEX_SPEECH_PREMIUM_PROVIDER=chatterbox
 ```
+
+3. `php artisan config:cache` في الإصدار الحالي.
+
+يبدأ بالموديل `gemini-3.8-flash-tts`، ولما يوصل الحد المجاني (429) يتحوّل وحده لـ
+`gemini-3.8-flash-lite-tts`، ولو الاثنين وصلوا الحد يرجع التطبيق لصوت التلفون. Google
+ما تنشرش أرقام الحد المجاني للصوت؛ تشوفها لمشروعك في صفحة Rate limits في AI Studio.
 
 الفئة المجانية لـ Gemini ممكن تستعمل المحتوى لتحسين خدمات Google؛ ما تستعملهاش لبيانات حساسة.

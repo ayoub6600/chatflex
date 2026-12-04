@@ -1476,4 +1476,17 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get saveMargin => 'Save margin';
+
+  @override
+  String get wallet => 'Wallet';
+
+  @override
+  String get walletTitle => 'Your wallet';
+
+  @override
+  String get walletIntro =>
+      'Top up with a card from any shop and your plan starts right away.';
+
+  @override
+  String get seePlans => 'See plans and prices';
 }

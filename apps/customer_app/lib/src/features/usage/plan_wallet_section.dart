@@ -56,70 +56,100 @@ class _PlanWalletSectionState extends State<PlanWalletSection> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
     return FutureBuilder<Map<String, dynamic>>(
       future: _wallet,
       builder: (context, snapshot) {
         final data = snapshot.data;
         final plans = (data?['subscriptions'] as List?) ?? const [];
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.myPlan, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            if (snapshot.connectionState != ConnectionState.done)
-              const LinearProgressIndicator()
-            else if (snapshot.hasError)
-              Text(l10n.usageLoadError)
-            else if (plans.isEmpty)
-              Text(l10n.noActivePlan)
-            else ...[
-              Text(
-                l10n.messagesLeft(data!['units_remaining'] as int),
-                style: Theme.of(context).textTheme.headlineSmall
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              for (final plan in plans.cast<Map<String, dynamic>>())
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.workspace_premium_outlined),
-                  title: Text(
-                    (arabic ? plan['name_ar'] : plan['name_en']) as String,
+        return GlassPanel(
+          key: const ValueKey('wallet-card'),
+          tint: ChatFlexColors.orange,
+          shadow: false,
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_rounded,
+                    color: scheme.primary,
                   ),
-                  subtitle: Text(
-                    l10n.planEnds(
-                      MaterialLocalizations.of(context).formatMediumDate(
-                        DateTime.parse(plan['ends_at'] as String).toLocal(),
+                  const SizedBox(width: 10),
+                  Text(
+                    l10n.myPlan,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (snapshot.connectionState != ConnectionState.done)
+                const LinearProgressIndicator()
+              else if (snapshot.hasError)
+                Text(l10n.usageLoadError)
+              else if (plans.isEmpty)
+                Text(l10n.noActivePlan)
+              else ...[
+                Text(
+                  l10n.messagesLeft(data!['units_remaining'] as int),
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                for (final plan in plans.cast<Map<String, dynamic>>())
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: const Icon(Icons.workspace_premium_outlined),
+                    title: Text(
+                      (arabic ? plan['name_ar'] : plan['name_en']) as String,
+                    ),
+                    subtitle: Text(
+                      l10n.planEnds(
+                        MaterialLocalizations.of(context).formatMediumDate(
+                          DateTime.parse(plan['ends_at'] as String).toLocal(),
+                        ),
+                      ),
+                    ),
+                    trailing: Text('${plan['units_remaining']}'),
+                  ),
+              ],
+              if (_notice != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _notice!,
+                      style: TextStyle(
+                        color: _noticeIsError ? scheme.error : scheme.primary,
                       ),
                     ),
                   ),
-                  trailing: Text('${plan['units_remaining']}'),
                 ),
-            ],
-            if (_notice != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _notice!,
-                    style: TextStyle(
-                      color: _noticeIsError ? scheme.error : scheme.primary,
-                    ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const ValueKey('wallet-recharge'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(52),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-              ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: FilledButton.icon(
                 onPressed: _recharge,
-                icon: const Icon(Icons.credit_card_outlined),
-                label: Text(l10n.rechargeCard),
+                icon: const Icon(Icons.credit_card_rounded),
+                label: Text(
+                  l10n.rechargeCard,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );

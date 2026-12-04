@@ -1445,4 +1445,16 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get saveMargin => 'احفظ الهامش';
+
+  @override
+  String get wallet => 'المحفظة';
+
+  @override
+  String get walletTitle => 'محفظتك';
+
+  @override
+  String get walletIntro => 'اشحن بكرت من أي محل، وباقتك تتفعّل على طول.';
+
+  @override
+  String get seePlans => 'شوف الباقات والأسعار';
 }
