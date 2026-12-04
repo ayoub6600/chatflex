@@ -765,5 +765,16 @@
   "goodReply": "Good reply",
   "badReply": "Bad reply",
   "badReplyThanks": "Thanks, we'll use this to improve the reply",
-  "askAgain": "Ask again"
+  "askAgain": "Ask again",
+  "personaChat": "Chat",
+  "personaTranslator": "Translator",
+  "personaTeacher": "Teacher",
+  "personaTrader": "Trader",
+  "personaChatHint": "Your everyday helper",
+  "personaTranslatorHint": "Translates between Libyan Arabic and English",
+  "personaTeacherHint": "Explains step by step and checks you got it",
+  "personaTraderHint": "Pricing in dinars, ads and customer replies",
+  "personaTitle": "Pick a helper",
+  "templatesTitle": "Ready templates",
+  "personaAndTemplates": "Modes & templates"
 }

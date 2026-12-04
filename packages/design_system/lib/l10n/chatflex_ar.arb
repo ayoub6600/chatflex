@@ -765,5 +765,16 @@
   "goodReply": "رد باهي",
   "badReply": "رد مش باهي",
   "badReplyThanks": "شكرًا، وصلت ملاحظتك ونصلحوا الرد",
-  "askAgain": "اسأل مرة ثانية"
+  "askAgain": "اسأل مرة ثانية",
+  "personaChat": "دردشة",
+  "personaTranslator": "مترجم",
+  "personaTeacher": "معلّم",
+  "personaTrader": "تاجر",
+  "personaChatHint": "صاحبك اللي يفهمك في أي حاجة",
+  "personaTranslatorHint": "يترجم بين الليبي والإنجليزي ويشرح",
+  "personaTeacherHint": "يشرح خطوة بخطوة ويتأكد إنك فهمت",
+  "personaTraderHint": "تسعير بالدينار، إعلانات، وردود على الزباين",
+  "personaTitle": "شن تبي الأخطبوط يكون؟",
+  "templatesTitle": "قوالب جاهزة",
+  "personaAndTemplates": "الأوضاع والقوالب"
 }

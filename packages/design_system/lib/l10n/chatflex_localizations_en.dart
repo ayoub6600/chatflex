@@ -1622,4 +1622,39 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get askAgain => 'Ask again';
+
+  @override
+  String get personaChat => 'Chat';
+
+  @override
+  String get personaTranslator => 'Translator';
+
+  @override
+  String get personaTeacher => 'Teacher';
+
+  @override
+  String get personaTrader => 'Trader';
+
+  @override
+  String get personaChatHint => 'Your everyday helper';
+
+  @override
+  String get personaTranslatorHint =>
+      'Translates between Libyan Arabic and English';
+
+  @override
+  String get personaTeacherHint =>
+      'Explains step by step and checks you got it';
+
+  @override
+  String get personaTraderHint => 'Pricing in dinars, ads and customer replies';
+
+  @override
+  String get personaTitle => 'Pick a helper';
+
+  @override
+  String get templatesTitle => 'Ready templates';
+
+  @override
+  String get personaAndTemplates => 'Modes & templates';
 }
