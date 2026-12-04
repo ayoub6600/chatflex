@@ -2446,6 +2446,96 @@ abstract class ChatFlexLocalizations {
   /// **'Normal'**
   String get moodNeutral;
 
+  /// No description provided for @pronunciationTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Pronunciation'**
+  String get pronunciationTab;
+
+  /// No description provided for @pronunciationIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach the voice how to say words in Libyan Arabic. Write the word as it appears in a reply and how it should sound (with tashkeel or Libyan spelling). The written reply in chat does not change.'**
+  String get pronunciationIntro;
+
+  /// No description provided for @addPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Add word'**
+  String get addPronunciation;
+
+  /// No description provided for @editPronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit pronunciation'**
+  String get editPronunciation;
+
+  /// No description provided for @pronunciationPhraseLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Word as written'**
+  String get pronunciationPhraseLabel;
+
+  /// No description provided for @pronunciationSpokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'How it sounds (e.g. شِنْ)'**
+  String get pronunciationSpokenLabel;
+
+  /// No description provided for @noPronunciations.
+  ///
+  /// In en, this message translates to:
+  /// **'No words yet.'**
+  String get noPronunciations;
+
+  /// No description provided for @deletePronunciation.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deletePronunciation;
+
+  /// No description provided for @pronunciationTestLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a sentence'**
+  String get pronunciationTestLabel;
+
+  /// No description provided for @pronunciationTestButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Show how it is read'**
+  String get pronunciationTestButton;
+
+  /// No description provided for @pronunciationTestResult.
+  ///
+  /// In en, this message translates to:
+  /// **'The voice will read it as: {spoken}'**
+  String pronunciationTestResult(String spoken);
+
+  /// No description provided for @pronunciationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the word and how it sounds'**
+  String get pronunciationRequired;
+
+  /// No description provided for @voiceLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free voice time is up'**
+  String get voiceLimitTitle;
+
+  /// No description provided for @voiceLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used today\'s free voice time. Subscribe to keep talking.'**
+  String get voiceLimitReached;
+
+  /// No description provided for @voiceSeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans'**
+  String get voiceSeePlans;
+
   /// No description provided for @subscribeTitle.
   ///
   /// In en, this message translates to:

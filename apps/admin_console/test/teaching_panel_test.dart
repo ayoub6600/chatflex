@@ -83,6 +83,47 @@ class _TeachingApi extends AdminApi {
     return lesson;
   }
 
+  final pronunciationRows = <Pronunciation>[];
+  final deleted = <int>[];
+
+  @override
+  Future<List<Pronunciation>> pronunciations() async =>
+      List.of(pronunciationRows);
+
+  @override
+  Future<Pronunciation> savePronunciation({
+    int? id,
+    required String phrase,
+    required String spoken,
+    required bool active,
+  }) async {
+    final entry = Pronunciation(
+      id: id ?? pronunciationRows.length + 1,
+      phrase: phrase,
+      spoken: spoken,
+      active: active,
+    );
+    pronunciationRows
+      ..removeWhere((row) => row.id == entry.id)
+      ..add(entry);
+    return entry;
+  }
+
+  @override
+  Future<void> deletePronunciation(int id) async {
+    deleted.add(id);
+    pronunciationRows.removeWhere((row) => row.id == id);
+  }
+
+  @override
+  Future<String> previewPronunciation(String text) async {
+    var spoken = text;
+    for (final row in pronunciationRows) {
+      spoken = spoken.replaceAll(row.phrase, row.spoken);
+    }
+    return spoken;
+  }
+
   @override
   Future<DialectLesson> saveLesson({
     int? id,
@@ -236,5 +277,54 @@ void main() {
       find.text('This question was already handled in another session.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('owner teaches, tries and deletes a pronunciation', (
+    tester,
+  ) async {
+    final api = _TeachingApi();
+    await tester.pumpWidget(_app(api, 'ar'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('النطق'));
+    await tester.tap(find.text('النطق'));
+    await tester.pumpAndSettle();
+    expect(find.text('ما فيش كلمات لتوا.'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'زيد كلمة'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('pronunciation-phrase')),
+      'شن',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('pronunciation-spoken')),
+      'شِنْ',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(FilledButton),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(api.pronunciationRows.single.spoken, 'شِنْ');
+    expect(find.text('شِنْ'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('pronunciation-try')),
+      'شن الجو',
+    );
+    await tester.tap(find.text('وريني كيف تنقال'));
+    await tester.pumpAndSettle();
+    expect(find.text('الصوت حيقرأها هكي: شِنْ الجو'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('شن'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('شن'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('احذف'));
+    await tester.pumpAndSettle();
+    expect(api.deleted, [1]);
+    expect(find.text('ما فيش كلمات لتوا.'), findsOneWidget);
   });
 }

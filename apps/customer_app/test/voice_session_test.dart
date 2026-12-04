@@ -394,4 +394,29 @@ void main() {
     expect(session.muted, isFalse);
     session.dispose();
   });
+
+  test('used-up free voice time ends the conversation for a plan', () async {
+    final device = FakeVoiceDevice();
+    var sends = 0;
+    final session = VoiceSession(
+      device: device,
+      canSend: () => true,
+      send: (_) async {
+        sends++;
+        throw const VoiceLimitReached();
+      },
+    );
+    await session.start('ar');
+    device.result!('سؤال', true);
+    await flush();
+    expect(session.phase, VoicePhase.failed);
+    expect(session.problem, VoiceProblem.limit);
+    expect(session.canStart, isFalse);
+    await session.tap();
+    await session.start('ar');
+    expect(sends, 1);
+    expect(device.listens, 1);
+    expect(device.spoken, isEmpty);
+    session.dispose();
+  });
 }

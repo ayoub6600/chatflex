@@ -11,6 +11,9 @@ import 'voice_session.dart';
 class VoiceCallScreen extends StatefulWidget {
   const VoiceCallScreen({super.key, required this.session});
   final VoiceSession session;
+
+  /// The screen pops with this result when the person taps "See plans".
+  static const subscribe = 'subscribe';
   @override
   State<VoiceCallScreen> createState() => _VoiceCallScreenState();
 }
@@ -87,6 +90,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
         VoiceProblem.language => l10n.voiceLanguageError,
         VoiceProblem.delivery => l10n.voiceDeliveryError,
         VoiceProblem.playback => l10n.voicePlaybackError,
+        VoiceProblem.limit => l10n.voiceLimitReached,
         _ => l10n.voiceRecognitionError,
       },
       VoicePhase.closed => l10n.close,
@@ -250,6 +254,20 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                         onPressed: () => launchUrl(Uri.parse('app-settings:')),
                         icon: const Icon(Icons.settings_rounded),
                         label: Text(l10n.voiceOpenSettings),
+                      ),
+                    ],
+                    if (session.phase == VoicePhase.failed &&
+                        session.problem == VoiceProblem.limit) ...[
+                      const SizedBox(height: 14),
+                      FilledButton.icon(
+                        key: const ValueKey('voice-see-plans'),
+                        onPressed: () {
+                          unawaited(session.close());
+                          Navigator.of(context)
+                              .maybePop(VoiceCallScreen.subscribe);
+                        },
+                        icon: const Icon(Icons.workspace_premium_rounded),
+                        label: Text(l10n.voiceSeePlans),
                       ),
                     ],
                   ],

@@ -293,16 +293,25 @@ class ChatFlexApiClient {
     final data = response.data?['data'];
     if (data is! Map) return null;
     final greeting = data['greeting'];
+    final allowance = data['allowance'];
+    final limited = allowance is Map && allowance['limited'] == true;
+    final secondsLeft = allowance is Map && allowance['seconds_left'] is int
+        ? allowance['seconds_left'] as int
+        : null;
     if (data['available'] != true || data['consent_version'] != 1) {
       return NaturalVoiceConfig(
         available: false,
         greeting: greeting is String ? greeting : null,
+        voiceLimited: limited,
+        voiceSecondsLeft: secondsLeft,
       );
     }
     return NaturalVoiceConfig(
       available: true,
       greeting: greeting is String ? greeting : null,
       voice: data['voice'] is String ? data['voice'] as String : null,
+      voiceLimited: limited,
+      voiceSecondsLeft: secondsLeft,
     );
   }
 
@@ -330,7 +339,7 @@ class ChatFlexApiClient {
     if (response.headers.value('content-type')?.split(';').first !=
             'audio/wav' ||
         bytes.length < 44 ||
-        bytes.length > 4194304 ||
+        bytes.length > 8388608 ||
         String.fromCharCodes(bytes.take(4)) != 'RIFF' ||
         String.fromCharCodes(bytes.skip(8).take(4)) != 'WAVE') {
       throw StateError('Invalid speech response');
@@ -405,10 +414,20 @@ class NaturalVoiceConfig {
     required this.available,
     this.greeting,
     this.voice,
+    this.voiceLimited = false,
+    this.voiceSecondsLeft,
   });
   final bool available;
   final String? greeting;
   final String? voice;
+
+  /// A free account whose voice conversation time is limited each day.
+  final bool voiceLimited;
+
+  /// Seconds of voice conversation left today, or null when unlimited.
+  final int? voiceSecondsLeft;
+
+  bool get voiceTimeUsedUp => voiceLimited && voiceSecondsLeft == 0;
 }
 
 /// Why the server refused a Google or Apple sign-in, such as

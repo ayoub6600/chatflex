@@ -585,6 +585,28 @@
   "moodAngry": "Upset",
   "moodWorried": "Worried",
   "moodNeutral": "Normal",
+  "pronunciationTab": "Pronunciation",
+  "pronunciationIntro": "Teach the voice how to say words in Libyan Arabic. Write the word as it appears in a reply and how it should sound (with tashkeel or Libyan spelling). The written reply in chat does not change.",
+  "addPronunciation": "Add word",
+  "editPronunciation": "Edit pronunciation",
+  "pronunciationPhraseLabel": "Word as written",
+  "pronunciationSpokenLabel": "How it sounds (e.g. شِنْ)",
+  "noPronunciations": "No words yet.",
+  "deletePronunciation": "Delete",
+  "pronunciationTestLabel": "Try a sentence",
+  "pronunciationTestButton": "Show how it is read",
+  "pronunciationTestResult": "The voice will read it as: {spoken}",
+  "@pronunciationTestResult": {
+    "placeholders": {
+      "spoken": {
+        "type": "String"
+      }
+    }
+  },
+  "pronunciationRequired": "Enter the word and how it sounds",
+  "voiceLimitTitle": "Free voice time is up",
+  "voiceLimitReached": "You've used today's free voice time. Subscribe to keep talking.",
+  "voiceSeePlans": "See plans",
   "subscribeTitle": "You've used today's free messages",
   "subscribeBody": "Subscribe to a plan to keep chatting now, or come back tomorrow for your free messages.",
   "subscribeHowTo": "Buy a recharge card for the plan you want, then enter its number below.",

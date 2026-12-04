@@ -8,6 +8,7 @@ use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Billing\Wallet;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
@@ -71,7 +72,7 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, ProviderFactory $factory): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice']]);
@@ -79,14 +80,18 @@ class ConversationController extends Controller
         $hash = hash('sha256', $data['content']);
         $isOwner = (bool) $request->user()->is_admin;
         $lessonCommand = $isOwner ? $learning->command($data['content']) : null;
+        $voiceMode = ($data['mode'] ?? 'text') === 'voice';
         try {
-            [$operationId, $plan] = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand) {
+            [$operationId, $plan] = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand, $voiceMode, $voice) {
                 $id = DB::table('conversation_requests')->insertGetId([
                     'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
                     'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 if ($lessonCommand !== null) {
                     return [$id, null];
+                }
+                if ($voiceMode) {
+                    $voice->admit($request->user());
                 }
                 // A paid unit lifts the free daily caps; if admission fails the whole transaction (and the unit) rolls back.
                 $plan = $isOwner ? null : $wallet->reserve($request->user()->id, $id);
@@ -180,6 +185,10 @@ class ConversationController extends Controller
             $wallet->refund($operationId);
 
             return response()->json(['message' => 'The assistant could not complete this request.', 'status' => 'failed'], 503);
+        }
+
+        if ($voiceMode) {
+            $voice->record($request->user(), $data['content'], $reply['text']);
         }
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',

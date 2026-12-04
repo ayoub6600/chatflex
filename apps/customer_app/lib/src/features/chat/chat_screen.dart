@@ -81,6 +81,7 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _awaitingReply = false;
   bool _loadingConversation = false;
   bool _openingVoice = false;
+  bool _voiceLimitHit = false;
   _PendingText? _pendingText;
   int _generation = 0;
   late final ChatFlexApiClient _api;
@@ -400,6 +401,7 @@ class _ChatScreenState extends State<ChatScreen> {
         final settingsChanged =
             data is Map && data['code'] == 'ai_settings_changed';
         final quotaCode = data is Map ? data['code'] : null;
+        if (quotaCode == 'voice_limit') _voiceLimitHit = true;
         final retryable =
             status == null ||
             inProgress ||
@@ -414,6 +416,7 @@ class _ChatScreenState extends State<ChatScreen> {
               'platform_daily_limit' => l10n.platformTrialReached,
               'ai_settings_changed' => l10n.aiSettingsChanged,
               'plan_required' => l10n.planRequired,
+              'voice_limit' => l10n.voiceLimitReached,
               _ => retryable ? l10n.replyRetrySafe : l10n.requestFailed,
             },
           );
@@ -480,6 +483,7 @@ class _ChatScreenState extends State<ChatScreen> {
     try {
       String? greeting;
       var naturalAvailable = false;
+      var timeUsedUp = false;
       if (widget.voiceDevice == null) {
         try {
           final config = await _api.naturalVoice().timeout(
@@ -487,11 +491,16 @@ class _ChatScreenState extends State<ChatScreen> {
           );
           naturalAvailable = config?.available ?? false;
           greeting = config?.greeting;
+          timeUsedUp = config?.voiceTimeUsedUp ?? false;
         } catch (_) {
           // Offline or old server: the phone's voice still works.
         }
       }
       if (!mounted) return;
+      if (timeUsedUp) {
+        await _voicePaywall();
+        return;
+      }
       greeting = (greeting == null || greeting.trim().isEmpty)
           ? context.l10n.voiceGreetingText
           : greeting;
@@ -519,16 +528,19 @@ class _ChatScreenState extends State<ChatScreen> {
       session = VoiceSession(
         device: device,
         greeting: greeting,
-        send: (text) {
+        send: (text) async {
           conversation = null;
           message = null;
-          return _sendVoice(
+          _voiceLimitHit = false;
+          final answer = await _sendVoice(
             text,
             onDelivered: (conversationId, messageId) {
               conversation = conversationId;
               message = messageId;
             },
           );
+          if (answer == null && _voiceLimitHit) throw const VoiceLimitReached();
+          return answer;
         },
         canSend: () =>
             mounted &&
@@ -539,8 +551,8 @@ class _ChatScreenState extends State<ChatScreen> {
             _image == null,
       );
       final activeSession = session;
-      await Navigator.of(context).push<void>(
-        PageRouteBuilder<void>(
+      final outcome = await Navigator.of(context).push<String>(
+        PageRouteBuilder<String>(
           opaque: true,
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 260),
@@ -561,6 +573,7 @@ class _ChatScreenState extends State<ChatScreen> {
           },
         ),
       );
+      if (outcome == VoiceCallScreen.subscribe && mounted) _usage();
     } finally {
       if (session != null) {
         await session.close();
@@ -654,6 +667,31 @@ class _ChatScreenState extends State<ChatScreen> {
       _requestKey = null;
       _pendingText = null;
     });
+  }
+
+  /// Shown when a free account has used today's voice time.
+  Future<void> _voicePaywall() async {
+    final l10n = context.l10n;
+    final subscribe = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        icon: const Icon(Icons.workspace_premium_rounded),
+        title: Text(l10n.voiceLimitTitle),
+        content: Text(l10n.voiceLimitReached),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.close),
+          ),
+          FilledButton(
+            key: const ValueKey('voice-paywall-plans'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.voiceSeePlans),
+          ),
+        ],
+      ),
+    );
+    if (subscribe == true && mounted) _usage();
   }
 
   void _usage() {
