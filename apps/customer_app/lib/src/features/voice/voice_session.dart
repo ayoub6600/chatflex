@@ -104,13 +104,21 @@ class VoiceSession extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Opens the conversation: greet out loud, then start listening. The
-  /// microphone permission is asked for right after the greeting, when the
-  /// assistant has just asked how it can help.
+  /// Opens the conversation. The microphone permission is asked for first,
+  /// right after the person tapped the voice button (never at install, and
+  /// never on top of the greeting); then it greets out loud and listens.
   Future<void> begin(String language) async {
     if (_began || _closed) return;
     _began = true;
     _language = language;
+    final askTurn = ++_turn;
+    _change(VoicePhase.starting);
+    try {
+      await device.initialize();
+    } catch (_) {
+      // Refused or unavailable: start() below reports it after the greeting.
+    }
+    if (!_current(askTurn)) return;
     final text = greeting?.trim() ?? '';
     if (text.isNotEmpty) {
       final turn = ++_turn;
@@ -122,6 +130,9 @@ class VoiceSession extends ChangeNotifier {
         // A missing voice must not block the conversation: listen anyway.
       }
       if (!_current(turn)) return;
+    }
+    if (phase == VoicePhase.starting || phase == VoicePhase.greeting) {
+      _change(VoicePhase.ready);
     }
     await start(language);
   }
