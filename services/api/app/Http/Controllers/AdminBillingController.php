@@ -3,9 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Domains\Billing\ExchangeRate;
+use App\Domains\Billing\LydTelegramFeed;
 use App\Domains\Billing\Wallet;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -23,9 +25,58 @@ class AdminBillingController extends Controller
             ->map(fn ($plan) => Wallet::planShape($plan, true))]);
     }
 
-    public function exchangeRate(ExchangeRate $rates): JsonResponse
+    public function exchangeRate(ExchangeRate $rates, LydTelegramFeed $feed): JsonResponse
     {
-        return $this->noStore(['data' => ['current' => $rates->current(), 'history' => $rates->history()]]);
+        return $this->noStore(['data' => $this->rateState($rates, $feed)]);
+    }
+
+    /** Reads the Telegram channels now instead of waiting for the next minute. */
+    public function refreshExchangeRate(ExchangeRate $rates, LydTelegramFeed $feed): JsonResponse
+    {
+        $result = $feed->run();
+
+        return $this->noStore(['data' => $this->rateState($rates, $feed) + ['refresh' => $result]]);
+    }
+
+    /** The owner's margin on top of the market rate, and which Telegram channels to read. */
+    public function updateRateSettings(Request $request, ExchangeRate $rates, LydTelegramFeed $feed): JsonResponse
+    {
+        $data = $request->validate([
+            'margin' => ['required', 'string', 'max:10'],
+            'channels' => ['sometimes', 'nullable', 'string', 'max:200', 'regex:/^[@A-Za-z0-9_,\s]*$/'],
+        ]);
+        $margin = ExchangeRate::parseMargin($data['margin']);
+        if ($margin === null) {
+            return $this->noStore(['message' => 'The margin must be between 0 and 5 dinars.', 'errors' => ['margin' => ['invalid']]], 422);
+        }
+        $changed = DB::transaction(function () use ($rates, $margin, $data, $request) {
+            if ($request->has('channels')) {
+                DB::table('pricing_settings')->where('id', 1)->update(['telegram_channels' => filled($data['channels']) ? trim($data['channels']) : null]);
+            }
+            $changed = $rates->setMargin($margin);
+            $this->audit('billing.rate_settings.updated', ['margin_milli' => $margin, 'channels' => $data['channels'] ?? null, 'plans_repriced' => $changed]);
+
+            return $changed;
+        });
+
+        return $this->noStore(['data' => $this->rateState($rates, $feed) + ['plans_repriced' => $changed]]);
+    }
+
+    /** @return array<string, mixed> */
+    private function rateState(ExchangeRate $rates, LydTelegramFeed $feed): array
+    {
+        $settings = DB::table('pricing_settings')->where('id', 1)->first();
+
+        return [
+            'current' => $rates->current(), 'history' => $rates->history(),
+            'margin' => ExchangeRate::format($rates->margin()), 'channels' => $feed->channels(),
+            'feed_checked_at' => $settings?->feed_checked_at ? Carbon::parse($settings->feed_checked_at)->toIso8601String() : null,
+            'latest_cash' => DB::table('lyd_rate_ticks')->where('kind', 'cash')->orderByDesc('posted_at')->limit(5)
+                ->get(['rate_milli', 'channel', 'posted_at'])->map(fn ($tick) => [
+                    'rate' => ExchangeRate::format((int) $tick->rate_milli), 'channel' => $tick->channel,
+                    'posted_at' => Carbon::parse($tick->posted_at)->toIso8601String(),
+                ])->all(),
+        ];
     }
 
     /** The owner sets today's parallel-market rate; dollar-priced plans are repriced at once. */
@@ -43,7 +94,7 @@ class AdminBillingController extends Controller
             return $changed;
         });
 
-        return $this->noStore(['data' => ['current' => $rates->current(), 'history' => $rates->history(), 'plans_repriced' => $changed]]);
+        return $this->noStore(['data' => $this->rateState($rates, app(LydTelegramFeed::class)) + ['plans_repriced' => $changed]]);
     }
 
     public function storePlan(Request $request): JsonResponse

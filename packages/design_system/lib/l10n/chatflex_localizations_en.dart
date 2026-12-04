@@ -1416,7 +1416,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get exchangeRateNote =>
-      'Plans with a dollar price change their dinar price automatically when you change the rate, so your profit in dollars stays the same.';
+      'The rate is read from Telegram every minute. Plans with a dollar price follow it, so your profit in dollars stays the same.';
 
   @override
   String get changeRate => 'Change rate';
@@ -1447,4 +1447,29 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get saveRate => 'Save rate';
+
+  @override
+  String rateSourceTelegram(String channel, String market, String margin) {
+    return 'From Telegram @$channel · market $market + margin $margin';
+  }
+
+  @override
+  String rateSourceManual(String market, String margin) {
+    return 'Typed by hand · market $market + margin $margin';
+  }
+
+  @override
+  String get refreshRate => 'Refresh now';
+
+  @override
+  String get changeMargin => 'Margin';
+
+  @override
+  String get marginLabel => 'Dinars added on top of the market rate';
+
+  @override
+  String get marginInvalid => 'Enter a margin between 0 and 5 dinars.';
+
+  @override
+  String get saveMargin => 'Save margin';
 }

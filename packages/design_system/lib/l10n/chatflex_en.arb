@@ -642,7 +642,7 @@
     }
   },
   "exchangeRateUnset": "Dollar rate not set yet",
-  "exchangeRateNote": "Plans with a dollar price change their dinar price automatically when you change the rate, so your profit in dollars stays the same.",
+  "exchangeRateNote": "The rate is read from Telegram every minute. Plans with a dollar price follow it, so your profit in dollars stays the same.",
   "changeRate": "Change rate",
   "exchangeRateLabel": "Dinars per US dollar (parallel market)",
   "rateInvalid": "Enter a rate between 1 and 100, for example 11 or 11.25.",
@@ -667,5 +667,35 @@
       }
     }
   },
-  "saveRate": "Save rate"
+  "saveRate": "Save rate",
+  "rateSourceTelegram": "From Telegram @{channel} · market {market} + margin {margin}",
+  "@rateSourceTelegram": {
+    "placeholders": {
+      "channel": {
+        "type": "String"
+      },
+      "market": {
+        "type": "String"
+      },
+      "margin": {
+        "type": "String"
+      }
+    }
+  },
+  "rateSourceManual": "Typed by hand · market {market} + margin {margin}",
+  "@rateSourceManual": {
+    "placeholders": {
+      "market": {
+        "type": "String"
+      },
+      "margin": {
+        "type": "String"
+      }
+    }
+  },
+  "refreshRate": "Refresh now",
+  "changeMargin": "Margin",
+  "marginLabel": "Dinars added on top of the market rate",
+  "marginInvalid": "Enter a margin between 0 and 5 dinars.",
+  "saveMargin": "Save margin"
 }

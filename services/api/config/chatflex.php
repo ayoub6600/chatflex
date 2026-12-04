@@ -4,7 +4,12 @@ return [
     'api_version' => env('CHATFLEX_API_VERSION', 'v1'),
     'ai_provider' => env('CHATFLEX_AI_PROVIDER', 'mock'),
     // Dinar prices of dollar-priced plans are rounded up to this many thousandths (500 = half a dinar).
-    'pricing' => ['round_up_minor' => (int) env('CHATFLEX_PRICE_ROUND_UP_MINOR', 500)],
+    'pricing' => [
+        'round_up_minor' => (int) env('CHATFLEX_PRICE_ROUND_UP_MINOR', 500),
+        // Public Telegram channels read every minute for the parallel-market cash rate (changeable in the admin panel).
+        'telegram_feed' => (bool) env('CHATFLEX_LYD_TELEGRAM_FEED', true),
+        'telegram_channels' => env('CHATFLEX_LYD_TELEGRAM_CHANNELS', 'dollar_ly,lydollar'),
+    ],
     'plans_enforced' => (bool) env('CHATFLEX_PLANS_ENFORCED', false),
     'allow_admin_live_activation' => env('CHATFLEX_ALLOW_ADMIN_LIVE_AI', false),
     // Natural voice for spoken replies. Empty provider = the phone's own voice.

@@ -52,6 +52,8 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::put('/api/billing/plans/{id}', [AdminBillingController::class, 'updatePlan'])->whereNumber('id');
         Route::get('/api/billing/exchange-rate', [AdminBillingController::class, 'exchangeRate']);
         Route::put('/api/billing/exchange-rate', [AdminBillingController::class, 'updateExchangeRate'])->middleware('throttle:20,1,billing-rate');
+        Route::post('/api/billing/exchange-rate/refresh', [AdminBillingController::class, 'refreshExchangeRate'])->middleware('throttle:6,1,billing-rate-refresh');
+        Route::put('/api/billing/exchange-rate/settings', [AdminBillingController::class, 'updateRateSettings'])->middleware('throttle:20,1,billing-rate');
         Route::get('/api/billing/cards', [AdminBillingController::class, 'cards']);
         Route::post('/api/billing/cards', [AdminBillingController::class, 'generateCards'])->middleware('throttle:10,1,billing-cards');
         Route::post('/api/billing/grants', [AdminBillingController::class, 'grant']);
