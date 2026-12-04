@@ -596,5 +596,15 @@
   "pronunciationTestLabel": "جرّب جملة",
   "pronunciationTestButton": "وريني كيف تنقال",
   "pronunciationTestResult": "الصوت حيقرأها هكي: {spoken}",
-  "pronunciationRequired": "اكتب الكلمة وكيف تنقال"
+  "@pronunciationTestResult": {
+    "placeholders": {
+      "spoken": {
+        "type": "String"
+      }
+    }
+  },
+  "pronunciationRequired": "اكتب الكلمة وكيف تنقال",
+  "voiceLimitTitle": "خلص وقتك المجاني",
+  "voiceLimitReached": "خلص وقتك المجاني للمحادثة الصوتية اليوم. اشترك باش تكمل تتكلم معاي.",
+  "voiceSeePlans": "شوف الباقات"
 }

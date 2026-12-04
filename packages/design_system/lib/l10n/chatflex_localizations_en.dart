@@ -1371,4 +1371,14 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get pronunciationRequired => 'Enter the word and how it sounds';
+
+  @override
+  String get voiceLimitTitle => 'Free voice time is up';
+
+  @override
+  String get voiceLimitReached =>
+      'You\'ve used today\'s free voice time. Subscribe to keep talking.';
+
+  @override
+  String get voiceSeePlans => 'See plans';
 }

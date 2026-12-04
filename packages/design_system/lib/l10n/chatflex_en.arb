@@ -603,5 +603,8 @@
       }
     }
   },
-  "pronunciationRequired": "Enter the word and how it sounds"
+  "pronunciationRequired": "Enter the word and how it sounds",
+  "voiceLimitTitle": "Free voice time is up",
+  "voiceLimitReached": "You've used today's free voice time. Subscribe to keep talking.",
+  "voiceSeePlans": "See plans"
 }

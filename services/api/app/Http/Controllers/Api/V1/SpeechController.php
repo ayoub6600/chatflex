@@ -7,6 +7,7 @@ use App\Domains\Ai\Speech\Pronouncer;
 use App\Domains\Ai\Speech\SpeechFactory;
 use App\Domains\Ai\Speech\SpeechSynthesizer;
 use App\Domains\Ai\Speech\SpeechTone;
+use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -24,7 +25,7 @@ class SpeechController extends Controller
 {
     public const MAX_CHARACTERS = 1600;
 
-    public function configuration(SpeechFactory $factory): JsonResponse
+    public function configuration(Request $request, SpeechFactory $factory, VoiceAllowance $allowance): JsonResponse
     {
         $speech = $this->speech($factory);
 
@@ -36,6 +37,7 @@ class SpeechController extends Controller
             'greeting' => $this->greetingText(),
             'account_daily_limit' => (int) config('chatflex.speech.account_daily_limit'),
             'cache_minutes' => 15,
+            'allowance' => $allowance->summary($request->user()),
         ]])->header('Cache-Control', 'no-store');
     }
 

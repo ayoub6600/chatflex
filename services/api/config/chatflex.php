@@ -25,6 +25,8 @@ return [
             'free_project_confirmed' => (bool) env('CHATFLEX_GEMINI_FREE_PROJECT_CONFIRMED', false),
         ],
         'greeting' => env('CHATFLEX_VOICE_GREETING', 'أهلا! كيف حالك اليوم؟ شن الجو عندك؟ أنا شات فليكس، مساعدك الذكي. كيف نقدر نساعدك اليوم؟'),
+        // Voice conversation seconds a day for accounts without an active subscription.
+        'free_voice_seconds' => (int) env('CHATFLEX_VOICE_FREE_SECONDS', 180),
         'platform_daily_limit' => (int) env('CHATFLEX_SPEECH_PLATFORM_DAILY_LIMIT', 400),
         'account_daily_limit' => (int) env('CHATFLEX_SPEECH_ACCOUNT_DAILY_LIMIT', 60),
     ],

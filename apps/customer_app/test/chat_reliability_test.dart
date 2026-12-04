@@ -13,6 +13,7 @@ class FakeChatApi extends ChatFlexApiClient {
   int historyCalls = 0;
   bool failRefresh = false;
   bool failFirstSend = false;
+  bool voiceLimit = false;
   final sentKeys = <String>[];
   Completer<List<Map<String, dynamic>>>? delayedRefresh;
   final requests = <int, Completer<List<Map<String, dynamic>>>>{};
@@ -47,6 +48,17 @@ class FakeChatApi extends ChatFlexApiClient {
     bool voice = false,
   }) async {
     sentKeys.add(requestKey);
+    if (voice && voiceLimit) {
+      final options = RequestOptions(path: '/messages');
+      throw DioException(
+        requestOptions: options,
+        response: Response(
+          requestOptions: options,
+          statusCode: 402,
+          data: {'code': 'voice_limit'},
+        ),
+      );
+    }
     if (failFirstSend && sentKeys.length == 1) {
       throw DioException(
         requestOptions: RequestOptions(path: '/messages'),

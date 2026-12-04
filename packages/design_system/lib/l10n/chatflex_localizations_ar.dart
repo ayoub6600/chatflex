@@ -1342,4 +1342,14 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get pronunciationRequired => 'اكتب الكلمة وكيف تنقال';
+
+  @override
+  String get voiceLimitTitle => 'خلص وقتك المجاني';
+
+  @override
+  String get voiceLimitReached =>
+      'خلص وقتك المجاني للمحادثة الصوتية اليوم. اشترك باش تكمل تتكلم معاي.';
+
+  @override
+  String get voiceSeePlans => 'شوف الباقات';
 }

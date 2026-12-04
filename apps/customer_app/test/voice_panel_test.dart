@@ -51,6 +51,38 @@ void main() {
       ); // A late retry does not restart a closed voice panel.
     },
   );
+  testWidgets('used-up free voice time offers the plans', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    final api = FakeChatApi()..voiceLimit = true;
+    final device = FakeVoiceDevice();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(api: api, voiceDevice: device),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('المحادثة الصوتية'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    await tester.pump();
+    device.result!('سؤال بالصوت', true);
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text(
+        'خلص وقتك المجاني للمحادثة الصوتية اليوم. اشترك باش تكمل تتكلم معاي.',
+      ),
+      findsWidgets,
+    );
+    expect(device.spoken, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('voice-see-plans')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byKey(const ValueKey('voice-see-plans')), findsNothing);
+    expect(api.sentKeys, hasLength(1));
+  });
   for (final language in ['ar', 'en']) {
     testWidgets('voice mode fits small $language screens with large text', (
       tester,

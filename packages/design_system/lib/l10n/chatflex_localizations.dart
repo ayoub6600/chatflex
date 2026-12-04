@@ -2517,6 +2517,24 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Enter the word and how it sounds'**
   String get pronunciationRequired;
+
+  /// No description provided for @voiceLimitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Free voice time is up'**
+  String get voiceLimitTitle;
+
+  /// No description provided for @voiceLimitReached.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used today\'s free voice time. Subscribe to keep talking.'**
+  String get voiceLimitReached;
+
+  /// No description provided for @voiceSeePlans.
+  ///
+  /// In en, this message translates to:
+  /// **'See plans'**
+  String get voiceSeePlans;
 }
 
 class _ChatFlexLocalizationsDelegate
