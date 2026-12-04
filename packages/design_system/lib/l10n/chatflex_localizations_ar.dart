@@ -1718,4 +1718,36 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get inviteCodeClosed =>
       'الكود يتحط بس في أول أيام الحساب وقبل أول باقة.';
+
+  @override
+  String get offlineQueued =>
+      'ما فيش نت. رسالتك محفوظة ونبعتوها بروحها أول ما يرجع النت.';
+
+  @override
+  String get offlineNotice => 'ما فيش نت توا. تقدر تقرا محادثاتك المحفوظة.';
+
+  @override
+  String get conversationOptions => 'خيارات المحادثة';
+
+  @override
+  String get pinConversation => 'ثبّت فوق';
+
+  @override
+  String get unpinConversation => 'شيل التثبيت';
+
+  @override
+  String get renameConversation => 'غيّر الاسم';
+
+  @override
+  String get deleteConversation => 'امسح';
+
+  @override
+  String get deleteConversationTitle => 'تمسح المحادثة؟';
+
+  @override
+  String get deleteConversationBody =>
+      'المحادثة تختفي من قايمتك وما تقدرش ترجعها.';
+
+  @override
+  String get saveTitle => 'احفظ';
 }

@@ -844,5 +844,15 @@
         "type": "int"
       }
     }
-  }
+  },
+  "offlineQueued": "ما فيش نت. رسالتك محفوظة ونبعتوها بروحها أول ما يرجع النت.",
+  "offlineNotice": "ما فيش نت توا. تقدر تقرا محادثاتك المحفوظة.",
+  "conversationOptions": "خيارات المحادثة",
+  "pinConversation": "ثبّت فوق",
+  "unpinConversation": "شيل التثبيت",
+  "renameConversation": "غيّر الاسم",
+  "deleteConversation": "امسح",
+  "deleteConversationTitle": "تمسح المحادثة؟",
+  "deleteConversationBody": "المحادثة تختفي من قايمتك وما تقدرش ترجعها.",
+  "saveTitle": "احفظ"
 }

@@ -336,6 +336,19 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
+  /// Renames and/or pins a chat.
+  Future<void> updateConversation(int id, {String? title, bool? pinned}) async {
+    await _dio.patch<Map<String, dynamic>>(
+      '/api/v1/conversations/$id',
+      data: {'title': ?title, 'pinned': ?pinned},
+    );
+  }
+
+  /// Removes a chat from the list.
+  Future<void> deleteConversation(int id) async {
+    await _dio.delete<void>('/api/v1/conversations/$id');
+  }
+
   Future<int> createConversation(
     String title, {
     required String requestKey,

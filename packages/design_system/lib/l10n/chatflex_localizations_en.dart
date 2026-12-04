@@ -1761,4 +1761,36 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get inviteCodeClosed =>
       'Codes can only be used on new accounts before the first plan.';
+
+  @override
+  String get offlineQueued =>
+      'No internet. Your message is saved and will be sent when you\'re back online.';
+
+  @override
+  String get offlineNotice => 'You\'re offline. Saved chats can still be read.';
+
+  @override
+  String get conversationOptions => 'Chat options';
+
+  @override
+  String get pinConversation => 'Pin to top';
+
+  @override
+  String get unpinConversation => 'Unpin';
+
+  @override
+  String get renameConversation => 'Rename';
+
+  @override
+  String get deleteConversation => 'Delete';
+
+  @override
+  String get deleteConversationTitle => 'Delete this chat?';
+
+  @override
+  String get deleteConversationBody =>
+      'The chat will be removed from your list and can\'t be brought back.';
+
+  @override
+  String get saveTitle => 'Save';
 }

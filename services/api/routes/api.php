@@ -60,6 +60,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/conversations', [ConversationController::class, 'index']);
         Route::post('/conversations', [ConversationController::class, 'store']);
         Route::get('/conversations/{id}', [ConversationController::class, 'show'])->whereNumber('id');
+        Route::patch('/conversations/{id}', [ConversationController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/conversations/{id}', [ConversationController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
         Route::post('/conversations/{id}/messages', [ConversationController::class, 'message'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/voice/config', [SpeechController::class, 'configuration'])->middleware('throttle:60,1');
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');

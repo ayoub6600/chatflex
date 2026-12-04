@@ -26,6 +26,7 @@ import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
 import '../usage/wallet_sheet.dart';
 import '../../core/api_configuration.dart';
+import 'chat_cache.dart';
 import 'conversation_search.dart';
 import 'message_bubble.dart';
 import 'starters.dart';
@@ -65,10 +66,12 @@ class _Reply {
 }
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen({super.key, this.api, this.voiceDevice});
+  const ChatScreen({super.key, this.api, this.voiceDevice, this.cache});
 
   @visibleForTesting
   final ChatFlexApiClient? api;
+  @visibleForTesting
+  final ChatCache? cache;
   @visibleForTesting
   final VoiceDevice? voiceDevice;
 
@@ -76,7 +79,7 @@ class ChatScreen extends StatefulWidget {
   State<ChatScreen> createState() => _ChatScreenState();
 }
 
-class _ChatScreenState extends State<ChatScreen> {
+class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _input = TextEditingController();
   final _messages = <String>[];
   final _answers = <_Reply>[];
@@ -103,12 +106,32 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _lowBalanceDismissed = false;
   int _generation = 0;
   late final ChatFlexApiClient _api;
+  late final ChatCache _cache = widget.cache ?? ChatCache();
+
+  /// No internet right now: saved chats can still be read, and an unsent
+  /// message waits and is sent again by itself.
+  bool _offline = false;
+  Timer? _retryTimer;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
     _restoreSession();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _retryWaiting();
+  }
+
+  static bool _noConnection(Object error) =>
+      error is DioException && error.response == null;
+
+  void _setHistory(List<Map<String, dynamic>> history) {
+    _history = history;
+    unawaited(_cache.saveHistory(history));
   }
 
   Future<void> _restoreSession() async {
@@ -117,18 +140,98 @@ class _ChatScreenState extends State<ChatScreen> {
       final token = await _storage.read(key: 'chatflex_session');
       if (token == null) return;
       _api.setToken(token);
-      final user = await _api.currentUser();
-      final history = await _api.conversations();
-      if (mounted) {
-        setState(() {
-          _user = user;
-          _history = history;
-        });
-        unawaited(_refreshBalance());
+      try {
+        final user = await _api.currentUser();
+        final history = await _api.conversations();
+        unawaited(_cache.saveUser(user));
+        if (mounted) {
+          setState(() {
+            _user = user;
+            _setHistory(history);
+            _offline = false;
+          });
+          unawaited(_refreshBalance());
+        }
+      } catch (error) {
+        // Offline: stay signed in and show what was saved on the phone.
+        final cached = _noConnection(error) ? await _cache.user() : null;
+        if (cached == null) rethrow;
+        final history = await _cache.history() ?? [];
+        if (mounted) {
+          setState(() {
+            _user = cached;
+            _history = history;
+            _offline = true;
+          });
+        }
       }
     } catch (_) {
       _api.setToken(null);
     }
+  }
+
+  /// Pin, rename or delete a chat from the side list.
+  Future<void> _manageConversation(
+    Map<String, dynamic> chat,
+    String action,
+  ) async {
+    final id = chat['id'] as int;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      switch (action) {
+        case 'pin':
+          await _api.updateConversation(id, pinned: chat['pinned'] != true);
+        case 'rename':
+          final title = await _askTitle(chat['title'] as String);
+          if (title == null) return;
+          await _api.updateConversation(id, title: title);
+        case 'delete':
+          final sure = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: Text(l10n.deleteConversationTitle),
+              content: Text(l10n.deleteConversationBody),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  key: const ValueKey('confirm-delete-conversation'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                  ),
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(l10n.deleteConversation),
+                ),
+              ],
+            ),
+          );
+          if (sure != true) return;
+          await _api.deleteConversation(id);
+          unawaited(_cache.forget(id));
+          if (id == _conversationId) _newChat();
+      }
+      final history = await _api.conversations();
+      if (mounted) setState(() => _setHistory(history));
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.requestFailed)));
+    }
+  }
+
+  Future<String?> _askTitle(String current) => showDialog<String>(
+    context: context,
+    builder: (context) => _RenameDialog(current: current),
+  );
+
+  /// Sends a message that is waiting for the internet again.
+  void _retryWaiting() {
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    final pending = _pendingText;
+    if (!mounted || pending == null || !pending.canRetry || _busy) return;
+    _dispatchText(pending, _generation);
   }
 
   Future<void> _openAccount() async {
@@ -169,11 +272,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     try {
                       await _storage.delete(key: 'chatflex_session');
                       _api.setToken(null);
+                      unawaited(_cache.clear());
                       if (mounted) {
                         _newChat();
                         setState(() {
                           _user = null;
                           _history = [];
+                          _offline = false;
                           _balance = null;
                           _lowBalanceDismissed = false;
                         });
@@ -213,8 +318,9 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) {
         setState(() {
           _user = result['user'] as Map<String, dynamic>;
-          _history = history;
+          _setHistory(history);
         });
+        unawaited(_cache.saveUser(_user!));
         if (_messages.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.guestMessagesUnsaved)),
@@ -252,38 +358,50 @@ class _ChatScreenState extends State<ChatScreen> {
       _requestKey = null;
       _pendingText = null;
     });
+    List<Map<String, dynamic>>? messages;
+    var fromPhone = false;
     try {
-      final messages = await _api.conversationMessages(id);
-      if (!mounted || generation != _generation) return;
-      setState(() {
-        _conversationId = id;
-        _loadingConversation = false;
-        _messages.clear();
-        _answers.clear();
-        for (var i = 0; i + 1 < messages.length; i += 2) {
-          _messages.add(messages[i]['content'] as String);
-          final reply = messages[i + 1];
-          _answers.add(
-            _Reply.server(
-              reply['content'] as String,
-              id: reply['id'] is int ? reply['id'] as int : null,
-              rating: reply['rating'] as String?,
-            ),
-          );
-        }
-      });
-    } catch (_) {
-      if (mounted && generation == _generation) {
-        setState(() => _loadingConversation = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.conversationLoadError)),
-        );
+      messages = await _api.conversationMessages(id);
+      unawaited(_cache.saveMessages(id, messages));
+    } catch (error) {
+      if (_noConnection(error)) {
+        messages = await _cache.messages(id);
+        fromPhone = messages != null;
       }
     }
+    if (!mounted || generation != _generation) return;
+    if (messages == null) {
+      setState(() => _loadingConversation = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.conversationLoadError)),
+      );
+      return;
+    }
+    final loaded = messages;
+    setState(() {
+      if (fromPhone) _offline = true;
+      _conversationId = id;
+      _loadingConversation = false;
+      _messages.clear();
+      _answers.clear();
+      for (var i = 0; i + 1 < loaded.length; i += 2) {
+        _messages.add(loaded[i]['content'] as String);
+        final reply = loaded[i + 1];
+        _answers.add(
+          _Reply.server(
+            reply['content'] as String,
+            id: reply['id'] is int ? reply['id'] as int : null,
+            rating: reply['rating'] as String?,
+          ),
+        );
+      }
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _retryTimer?.cancel();
     if (_dictating) unawaited(_dictationDevice.cancelListening());
     if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
     _input.dispose();
@@ -502,6 +620,8 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!mounted || generation != _generation || _busy && pending.canRetry) {
       return null;
     }
+    _retryTimer?.cancel();
+    _retryTimer = null;
     if (pending.canRetry) {
       setState(() {
         pending.canRetry = false;
@@ -539,12 +659,13 @@ class _ChatScreenState extends State<ChatScreen> {
         );
         _pendingText = null;
         _awaitingReply = false;
+        _offline = false;
       });
       unawaited(_refreshBalance());
       try {
         final history = await _api.conversations();
         if (mounted && generation == _generation) {
-          setState(() => _history = history);
+          setState(() => _setHistory(history));
         }
       } catch (_) {
         if (mounted && generation == _generation) {
@@ -567,6 +688,7 @@ class _ChatScreenState extends State<ChatScreen> {
             data is Map && data['code'] == 'ai_settings_changed';
         final quotaCode = data is Map ? data['code'] : null;
         if (quotaCode == 'voice_limit') _voiceLimitHit = true;
+        final offline = _noConnection(error);
         final retryable =
             status == null ||
             inProgress ||
@@ -575,6 +697,7 @@ class _ChatScreenState extends State<ChatScreen> {
             (status >= 500 && !providerFailed);
         setState(() {
           pending.canRetry = retryable;
+          _offline = offline;
           _answers[pending.position] = _Reply.notice(
             (l10n) => switch (quotaCode) {
               'account_daily_limit' => l10n.dailyTrialReached,
@@ -582,11 +705,21 @@ class _ChatScreenState extends State<ChatScreen> {
               'ai_settings_changed' => l10n.aiSettingsChanged,
               'plan_required' => l10n.planRequired,
               'voice_limit' => l10n.voiceLimitReached,
-              _ => retryable ? l10n.replyRetrySafe : l10n.requestFailed,
+              _ =>
+                offline
+                    ? l10n.offlineQueued
+                    : retryable
+                    ? l10n.replyRetrySafe
+                    : l10n.requestFailed,
             },
           );
           if (!retryable) _pendingText = null;
         });
+        // No internet: try again by itself every little while.
+        if (offline && !pending.voice) {
+          _retryTimer?.cancel();
+          _retryTimer = Timer(const Duration(seconds: 15), _retryWaiting);
+        }
         // Free messages ran out: show the plans so the customer can subscribe.
         if (!pending.voice &&
             (quotaCode == 'account_daily_limit' ||
@@ -1130,19 +1263,66 @@ class _ChatScreenState extends State<ChatScreen> {
                             )
                           : ListView.builder(
                               itemCount: _history.length,
-                              itemBuilder: (context, index) => ListTile(
-                                leading: Icon(Icons.chat_bubble_outline),
-                                title: Text(
-                                  _history[index]['title'] as String,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                onTap: () {
-                                  final id = _history[index]['id'] as int;
-                                  closeDrawer();
-                                  _loadConversation(id);
-                                },
-                              ),
+                              itemBuilder: (context, index) {
+                                final chat = _history[index];
+                                final id = chat['id'] as int;
+                                final pinned = chat['pinned'] == true;
+                                return ListTile(
+                                  key: ValueKey('conversation-$id'),
+                                  selected: id == _conversationId,
+                                  leading: Icon(
+                                    pinned
+                                        ? Icons.push_pin_rounded
+                                        : Icons.chat_bubble_outline,
+                                    color: pinned
+                                        ? ChatFlexColors.orange
+                                        : null,
+                                  ),
+                                  title: Text(
+                                    chat['title'] as String,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: PopupMenuButton<String>(
+                                    key: ValueKey('conversation-menu-$id'),
+                                    tooltip: context.l10n.conversationOptions,
+                                    icon: Icon(Icons.more_horiz_rounded),
+                                    onSelected: (action) =>
+                                        _manageConversation(chat, action),
+                                    itemBuilder: (context) => [
+                                      PopupMenuItem(
+                                        value: 'pin',
+                                        child: Text(
+                                          pinned
+                                              ? context.l10n.unpinConversation
+                                              : context.l10n.pinConversation,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'rename',
+                                        child: Text(
+                                          context.l10n.renameConversation,
+                                        ),
+                                      ),
+                                      PopupMenuItem(
+                                        value: 'delete',
+                                        child: Text(
+                                          context.l10n.deleteConversation,
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () {
+                                    closeDrawer();
+                                    _loadConversation(id);
+                                  },
+                                );
+                              },
                             ))
                     : _messages.isEmpty
                     ? Padding(
@@ -1571,6 +1751,33 @@ class _ChatScreenState extends State<ChatScreen> {
                                 padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
                                 child: Column(
                                   children: [
+                                    if (_offline)
+                                      Padding(
+                                        key: const ValueKey('offline-banner'),
+                                        padding: EdgeInsets.only(bottom: 8),
+                                        child: Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.cloud_off_rounded,
+                                              size: 16,
+                                              color: scheme.onSurfaceVariant,
+                                            ),
+                                            SizedBox(width: 6),
+                                            Flexible(
+                                              child: Text(
+                                                context.l10n.offlineNotice,
+                                                style: TextStyle(
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                  fontSize: 12.5,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     if (_lowBalance)
                                       Padding(
                                         padding: EdgeInsets.only(bottom: 8),
@@ -1824,4 +2031,52 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+}
+
+/// Asks for a chat's new name. Owns its text controller so it outlives the
+/// closing animation.
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog({required this.current});
+  final String current;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _controller = TextEditingController(text: widget.current);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    final value = _controller.text.trim();
+    Navigator.pop(context, value.isEmpty ? null : value);
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(context.l10n.renameConversation),
+    content: TextField(
+      key: const ValueKey('rename-conversation-field'),
+      controller: _controller,
+      autofocus: true,
+      maxLength: 120,
+      onSubmitted: (_) => _done(),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l10n.cancel),
+      ),
+      FilledButton(
+        key: const ValueKey('confirm-rename-conversation'),
+        onPressed: _done,
+        child: Text(context.l10n.saveTitle),
+      ),
+    ],
+  );
 }
