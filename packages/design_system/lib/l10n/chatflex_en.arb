@@ -757,5 +757,13 @@
   "transferError": "We couldn't send the request right now. Please try again.",
   "transferAmount": "Amount to transfer",
   "dictate": "Speak to type",
-  "stopDictation": "Stop dictation"
+  "stopDictation": "Stop dictation",
+  "copyReply": "Copy reply",
+  "readAloud": "Read aloud",
+  "stopReading": "Stop reading",
+  "readAloudFailed": "Couldn't read this reply aloud on this device",
+  "goodReply": "Good reply",
+  "badReply": "Bad reply",
+  "badReplyThanks": "Thanks, we'll use this to improve the reply",
+  "askAgain": "Ask again"
 }

@@ -1,0 +1,179 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+
+/// One chat bubble. The octopus and its replies always sit on the LEFT and the
+/// customer's messages on the RIGHT, whatever the language direction, like
+/// every familiar messenger. Text inside a bubble keeps its own direction.
+class MessageBubble extends StatelessWidget {
+  const MessageBubble({
+    super.key,
+    required this.fromUser,
+    required this.text,
+    this.extras = const [],
+    this.actions,
+  });
+
+  final bool fromUser;
+  final String text;
+  final List<Widget> extras;
+  final Widget? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bubble = Container(
+      constraints: const BoxConstraints(maxWidth: 560),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: fromUser
+            ? ChatFlexColors.orange.withValues(alpha: .13)
+            : scheme.surfaceContainer.withValues(alpha: .62),
+        border: Border.all(
+          color: fromUser
+              ? ChatFlexColors.orange.withValues(alpha: .22)
+              : Colors.white.withValues(alpha: .10),
+        ),
+        // The small corner points at whoever spoke.
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(20),
+          topRight: const Radius.circular(20),
+          bottomLeft: Radius.circular(fromUser ? 20 : 6),
+          bottomRight: Radius.circular(fromUser ? 6 : 20),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(text, style: const TextStyle(height: 1.55)),
+          ...extras,
+        ],
+      ),
+    );
+    if (fromUser) {
+      return Align(
+        key: const ValueKey('bubble-user'),
+        alignment: Alignment.centerRight,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 36, bottom: 14),
+          child: bubble,
+        ),
+      );
+    }
+    return Align(
+      key: const ValueKey('bubble-assistant'),
+      alignment: Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(right: 24, bottom: 14),
+        child: Row(
+          textDirection: TextDirection.ltr,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(right: 8, top: 2),
+              child: ChatFlexMark(
+                size: 28,
+                backgroundColor: ChatFlexColors.carbon,
+              ),
+            ),
+            Flexible(
+              child: Column(
+                textDirection: TextDirection.ltr,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [bubble, ?actions],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The small row under a reply: copy, read aloud, 👍 👎 and ask again.
+class ReplyActions extends StatelessWidget {
+  const ReplyActions({
+    super.key,
+    required this.index,
+    required this.onCopy,
+    required this.speaking,
+    required this.onSpeak,
+    this.rating,
+    this.onRate,
+    this.onAskAgain,
+  });
+
+  final int index;
+  final VoidCallback onCopy;
+  final bool speaking;
+  final VoidCallback onSpeak;
+  final String? rating;
+  final ValueChanged<String>? onRate;
+  final VoidCallback? onAskAgain;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    Widget action(
+      String key,
+      IconData icon,
+      String tooltip,
+      VoidCallback? onPressed, {
+      Color? color,
+    }) => IconButton(
+      key: ValueKey('$key-$index'),
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      iconSize: 18,
+      color: color ?? muted,
+      onPressed: onPressed,
+      icon: Icon(icon),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 2),
+      child: Wrap(
+        textDirection: TextDirection.ltr,
+        children: [
+          action('reply-copy', Icons.copy_rounded, l10n.copyReply, onCopy),
+          action(
+            'reply-speak',
+            speaking ? Icons.stop_circle_outlined : Icons.volume_up_rounded,
+            speaking ? l10n.stopReading : l10n.readAloud,
+            onSpeak,
+            color: speaking ? ChatFlexColors.orange : null,
+          ),
+          if (onRate != null) ...[
+            action(
+              'reply-up',
+              rating == 'up'
+                  ? Icons.thumb_up_alt_rounded
+                  : Icons.thumb_up_alt_outlined,
+              l10n.goodReply,
+              () => onRate!(rating == 'up' ? 'none' : 'up'),
+              color: rating == 'up' ? ChatFlexColors.orange : null,
+            ),
+            action(
+              'reply-down',
+              rating == 'down'
+                  ? Icons.thumb_down_alt_rounded
+                  : Icons.thumb_down_alt_outlined,
+              l10n.badReply,
+              () => onRate!(rating == 'down' ? 'none' : 'down'),
+              color: rating == 'down' ? ChatFlexColors.orange : null,
+            ),
+          ],
+          if (onAskAgain != null)
+            action(
+              'reply-again',
+              Icons.refresh_rounded,
+              l10n.askAgain,
+              onAskAgain,
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
@@ -25,6 +26,7 @@ import '../usage/usage_sheet.dart';
 import '../usage/wallet_sheet.dart';
 import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
+import 'message_bubble.dart';
 
 class _PendingText {
   _PendingText(
@@ -46,10 +48,14 @@ class _PendingText {
 
 /// Keep server content verbatim while interface notices follow language changes.
 class _Reply {
-  const _Reply.server(this.content) : notice = null;
-  const _Reply.notice(this.notice) : content = null;
+  _Reply.server(this.content, {this.id, this.rating}) : notice = null;
+  _Reply.notice(this.notice) : content = null, id = null;
   final String? content;
   final String Function(ChatFlexLocalizations)? notice;
+
+  /// Server id of the assistant message, used for 👍 / 👎.
+  final int? id;
+  String? rating;
 
   String resolve(ChatFlexLocalizations l10n) => content ?? notice!(l10n);
 }
@@ -246,7 +252,14 @@ class _ChatScreenState extends State<ChatScreen> {
         _answers.clear();
         for (var i = 0; i + 1 < messages.length; i += 2) {
           _messages.add(messages[i]['content'] as String);
-          _answers.add(_Reply.server(messages[i + 1]['content'] as String));
+          final reply = messages[i + 1];
+          _answers.add(
+            _Reply.server(
+              reply['content'] as String,
+              id: reply['id'] is int ? reply['id'] as int : null,
+              rating: reply['rating'] as String?,
+            ),
+          );
         }
       });
     } catch (_) {
@@ -262,12 +275,80 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void dispose() {
     if (_dictating) unawaited(_dictationDevice.cancelListening());
+    if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
     _input.dispose();
     super.dispose();
   }
 
   bool _dictating = false;
   double _dictationLevel = 0;
+
+  /// The reply being read aloud by the phone voice, if any.
+  int? _readingAloud;
+
+  Future<void> _copyReply(String text) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.copied)));
+  }
+
+  Future<void> _readAloud(int turn, String text) async {
+    final device = _dictationDevice;
+    final wasReading = _readingAloud;
+    if (wasReading != null) {
+      setState(() => _readingAloud = null);
+      await device.stopSpeaking();
+      if (wasReading == turn) return;
+    }
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final language = RegExp(r'[\u0600-\u06FF]').hasMatch(text) ? 'ar' : 'en';
+    setState(() => _readingAloud = turn);
+    try {
+      await device.speak(text, language, () {});
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.readAloudFailed)));
+    } finally {
+      if (mounted && _readingAloud == turn) {
+        setState(() => _readingAloud = null);
+      }
+    }
+  }
+
+  /// 👍 / 👎 on a reply. A 👎 reaches the owner's dialect teaching page.
+  Future<void> _rate(_Reply reply, String rating) async {
+    final conversation = _conversationId;
+    final id = reply.id;
+    if (conversation == null || id == null) return;
+    final before = reply.rating;
+    final next = rating == 'none' ? null : rating;
+    setState(() => reply.rating = next);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    try {
+      await _api.rateMessage(conversation, id, rating);
+      if (next == 'down') {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(l10n.badReplyThanks)));
+      }
+    } catch (_) {
+      if (mounted) setState(() => reply.rating = before);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.requestFailed)));
+    }
+  }
+
+  /// Send the last question again for a fresh answer.
+  void _askAgain(String question) {
+    final draft = _input.value;
+    _input.text = question;
+    unawaited(_send());
+    // _send takes the question synchronously; keep whatever was being typed.
+    _input.value = draft;
+  }
 
   VoiceDevice get _dictationDevice =>
       widget.voiceDevice ?? DeviceVoice.instance;
@@ -442,6 +523,7 @@ class _ChatScreenState extends State<ChatScreen> {
       setState(() {
         _answers[pending.position] = _Reply.server(
           result.last['content'] as String,
+          id: messageId is int ? messageId : null,
         );
         _pendingText = null;
         _awaitingReply = false;
@@ -1308,123 +1390,76 @@ class _ChatScreenState extends State<ChatScreen> {
                                         itemCount: _messages.length * 2,
                                         itemBuilder: (context, index) {
                                           final user = index.isEven;
-                                          final bubble = Container(
-                                            constraints: BoxConstraints(
-                                              maxWidth: 560,
-                                            ),
-                                            margin: EdgeInsets.only(bottom: 14),
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 12,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: user
-                                                  ? ChatFlexColors.orange
-                                                        .withValues(alpha: .13)
-                                                  : scheme.surfaceContainer
-                                                        .withValues(alpha: .62),
-                                              border: Border.all(
-                                                color: user
-                                                    ? ChatFlexColors.orange
-                                                          .withValues(
-                                                            alpha: .22,
+                                          final turn = index ~/ 2;
+                                          if (user) {
+                                            return MessageBubble(
+                                              fromUser: true,
+                                              text: _messages[turn],
+                                            );
+                                          }
+                                          final reply = _answers[turn];
+                                          final text = reply.resolve(
+                                            context.l10n,
+                                          );
+                                          final last =
+                                              turn == _messages.length - 1;
+                                          return MessageBubble(
+                                            fromUser: false,
+                                            text: text,
+                                            actions: reply.content == null
+                                                ? null
+                                                : ReplyActions(
+                                                    index: turn,
+                                                    onCopy: () =>
+                                                        _copyReply(text),
+                                                    speaking:
+                                                        _readingAloud == turn,
+                                                    onSpeak: () =>
+                                                        _readAloud(turn, text),
+                                                    rating: reply.rating,
+                                                    onRate:
+                                                        reply.id == null ||
+                                                            _conversationId ==
+                                                                null
+                                                        ? null
+                                                        : (rating) => _rate(
+                                                            reply,
+                                                            rating,
+                                                          ),
+                                                    onAskAgain:
+                                                        last &&
+                                                            !_busy &&
+                                                            _pendingText == null
+                                                        ? () => _askAgain(
+                                                            _messages[turn],
                                                           )
-                                                    : Colors.white.withValues(
-                                                        alpha: .10,
-                                                      ),
-                                              ),
-                                              borderRadius:
-                                                  BorderRadiusDirectional.only(
-                                                    topStart: Radius.circular(
-                                                      20,
-                                                    ),
-                                                    topEnd: Radius.circular(20),
-                                                    bottomStart:
-                                                        Radius.circular(
-                                                          user ? 20 : 6,
-                                                        ),
-                                                    bottomEnd: Radius.circular(
-                                                      user ? 6 : 20,
-                                                    ),
+                                                        : null,
                                                   ),
-                                            ),
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                Text(
-                                                  user
-                                                      ? _messages[index ~/ 2]
-                                                      : _answers[index ~/ 2]
-                                                            .resolve(
-                                                              context.l10n,
-                                                            ),
-                                                  style: TextStyle(
-                                                    height: 1.55,
+                                            extras: [
+                                              if (_pendingText?.position ==
+                                                      turn &&
+                                                  _pendingText!.canRetry)
+                                                TextButton(
+                                                  onPressed: _busy
+                                                      ? null
+                                                      : () => _dispatchText(
+                                                          _pendingText!,
+                                                          _generation,
+                                                        ),
+                                                  child: Text(
+                                                    context.l10n.retry,
                                                   ),
                                                 ),
-                                                if (!user &&
-                                                    _pendingText?.position ==
-                                                        index ~/ 2 &&
-                                                    _pendingText!.canRetry)
-                                                  TextButton(
-                                                    onPressed: _busy
-                                                        ? null
-                                                        : () => _dispatchText(
-                                                            _pendingText!,
-                                                            _generation,
-                                                          ),
-                                                    child: Text(
-                                                      context.l10n.retry,
-                                                    ),
+                                              if (last && _quotedImage != null)
+                                                TextButton(
+                                                  onPressed: _busy
+                                                      ? null
+                                                      : _execute,
+                                                  child: Text(
+                                                    context.l10n.approveDemo,
                                                   ),
-                                                if (!user &&
-                                                    index ==
-                                                        _messages.length * 2 -
-                                                            1 &&
-                                                    _quotedImage != null)
-                                                  TextButton(
-                                                    onPressed: _busy
-                                                        ? null
-                                                        : _execute,
-                                                    child: Text(
-                                                      context.l10n.approveDemo,
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                          );
-                                          return Align(
-                                            alignment: user
-                                                ? AlignmentDirectional.centerEnd
-                                                : AlignmentDirectional
-                                                      .centerStart,
-                                            child: user
-                                                ? bubble
-                                                : Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    crossAxisAlignment:
-                                                        CrossAxisAlignment
-                                                            .start,
-                                                    children: [
-                                                      Padding(
-                                                        padding:
-                                                            EdgeInsetsDirectional.only(
-                                                              end: 8,
-                                                              top: 2,
-                                                            ),
-                                                        child: ChatFlexMark(
-                                                          size: 28,
-                                                          backgroundColor:
-                                                              ChatFlexColors
-                                                                  .carbon,
-                                                        ),
-                                                      ),
-                                                      Flexible(child: bubble),
-                                                    ],
-                                                  ),
+                                                ),
+                                            ],
                                           );
                                         },
                                       ),
