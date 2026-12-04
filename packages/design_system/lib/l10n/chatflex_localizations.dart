@@ -3303,6 +3303,54 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'from ChatFlex'**
   String get sharedFromChatFlex;
+
+  /// No description provided for @takePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get takePhoto;
+
+  /// No description provided for @choosePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a photo'**
+  String get choosePhoto;
+
+  /// No description provided for @photoForOctopus.
+  ///
+  /// In en, this message translates to:
+  /// **'The octopus looks at it and answers'**
+  String get photoForOctopus;
+
+  /// No description provided for @photoReadyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask about the photo, or just send it'**
+  String get photoReadyHint;
+
+  /// No description provided for @photoDefaultQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you see in this photo?'**
+  String get photoDefaultQuestion;
+
+  /// No description provided for @photoSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to send photos'**
+  String get photoSignIn;
+
+  /// No description provided for @photoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use that photo. Try another one (under 6 MB).'**
+  String get photoFailed;
+
+  /// No description provided for @photoUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos aren\'t available right now. Try later.'**
+  String get photoUnavailable;
 }
 
 class _ChatFlexLocalizationsDelegate

@@ -1820,4 +1820,30 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get sharedFromChatFlex => 'from ChatFlex';
+
+  @override
+  String get takePhoto => 'Take a photo';
+
+  @override
+  String get choosePhoto => 'Choose a photo';
+
+  @override
+  String get photoForOctopus => 'The octopus looks at it and answers';
+
+  @override
+  String get photoReadyHint => 'Ask about the photo, or just send it';
+
+  @override
+  String get photoDefaultQuestion => 'What do you see in this photo?';
+
+  @override
+  String get photoSignIn => 'Sign in to send photos';
+
+  @override
+  String get photoFailed =>
+      'Couldn\'t use that photo. Try another one (under 6 MB).';
+
+  @override
+  String get photoUnavailable =>
+      'Photos aren\'t available right now. Try later.';
 }

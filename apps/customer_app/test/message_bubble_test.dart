@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,6 +19,8 @@ class RatingApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    Uint8List? photo,
+    String photoName = 'photo.jpg',
   }) async {
     final result = await super.sendMessage(
       id,

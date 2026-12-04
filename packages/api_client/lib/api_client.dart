@@ -375,15 +375,23 @@ class ChatFlexApiClient {
     required String requestKey,
     bool voice = false,
     String? persona,
+    Uint8List? photo,
+    String photoName = 'photo.jpg',
   }) async {
+    final fields = <String, dynamic>{
+      'content': content,
+      'request_key': requestKey,
+      if (voice) 'mode': 'voice',
+      'persona': ?persona,
+    };
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$id/messages',
-      data: {
-        'content': content,
-        'request_key': requestKey,
-        if (voice) 'mode': 'voice',
-        'persona': ?persona,
-      },
+      data: photo == null
+          ? fields
+          : FormData.fromMap({
+              ...fields,
+              'image': MultipartFile.fromBytes(photo, filename: photoName),
+            }),
     );
     return (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
@@ -427,6 +435,15 @@ class ChatFlexApiClient {
       voiceBlocked: blocked,
       voiceReduced: reduced,
     );
+  }
+
+  /// The photo the customer sent with one of their messages.
+  Future<Uint8List> messageImage(int conversationId, int messageId) async {
+    final response = await _dio.get<List<int>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/image',
+      options: Options(responseType: ResponseType.bytes),
+    );
+    return Uint8List.fromList(response.data!);
   }
 
   /// Rate one assistant reply: 'up', 'down', or 'none' to clear it.

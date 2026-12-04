@@ -11,12 +11,16 @@ class MessageBubble extends StatelessWidget {
     required this.text,
     this.extras = const [],
     this.actions,
+    this.image,
   });
 
   final bool fromUser;
   final String text;
   final List<Widget> extras;
   final Widget? actions;
+
+  /// A photo shown above the text (customer messages).
+  final Widget? image;
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +49,7 @@ class MessageBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          ?image,
           Text(text, style: const TextStyle(height: 1.55)),
           ...extras,
         ],

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:chatflex_customer/src/features/chat/chat_cache.dart';
 import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
 import 'package:dio/dio.dart';
@@ -49,6 +51,8 @@ class HistoryApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    Uint8List? photo,
+    String photoName = 'photo.jpg',
   }) async {
     sentKeys.add(requestKey);
     if (offline) throw _offline();

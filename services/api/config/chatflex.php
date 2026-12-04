@@ -49,6 +49,8 @@ return [
     'openrouter_free' => [
         'api_key' => env('OPENROUTER_API_KEY'),
         'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),
+        // Used for messages with a photo; the free router picks a free model that can see images.
+        'vision_model' => env('CHATFLEX_OPENROUTER_VISION_MODEL', 'openrouter/free'),
         'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
     ],
     'deepseek' => [

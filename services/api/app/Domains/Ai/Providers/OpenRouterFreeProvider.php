@@ -39,7 +39,11 @@ final class OpenRouterFreeProvider implements AiProvider
         $messages = array_map(fn ($message) => [
             'role' => $message['role'], 'content' => $message['content'],
         ], $request->context['messages'] ?? []);
-        $messages[] = ['role' => 'user', 'content' => $request->message];
+        $image = $request->context['image'] ?? null;
+        $messages[] = ['role' => 'user', 'content' => is_array($image) ? [
+            ['type' => 'text', 'text' => $request->message],
+            ['type' => 'image_url', 'image_url' => ['url' => 'data:'.$image['mime'].';base64,'.$image['base64']]],
+        ] : $request->message];
         if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
             array_unshift($messages, ['role' => 'system', 'content' => $request->context['system']]);
         }

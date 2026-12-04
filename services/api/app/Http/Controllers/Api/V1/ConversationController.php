@@ -10,16 +10,20 @@ use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\Speech\VoiceAllowance;
+use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Wallet;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
 use App\Domains\Teaching\OwnerLearning;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
+use App\Models\Message;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ConversationController extends Controller
 {
@@ -102,11 +106,13 @@ class ConversationController extends Controller
     {
         $conversation = $this->owned($request, $id);
 
-        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at']);
+        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path']);
         $ratings = DB::table('message_feedback')->whereIn('message_id', $messages->pluck('id'))->pluck('rating', 'message_id');
         $messages->each(function ($message) use ($ratings): void {
             $rating = $ratings[$message->id] ?? null;
             $message->setAttribute('rating', $rating === null ? null : ((int) $rating > 0 ? 'up' : 'down'));
+            $message->setAttribute('has_image', $message->image_path !== null);
+            $message->makeHidden('image_path');
         });
 
         return response()->json(['data' => ['id' => $conversation->id, 'title' => $conversation->title,
@@ -114,13 +120,19 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision): JsonResponse
     {
         $conversation = $this->owned($request, $id);
-        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
+        $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
+            'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
-        $hash = hash('sha256', $data['content']);
+        $image = $this->photo($request);
+        if ($image === false) {
+            return response()->json(['code' => 'image_invalid', 'message' => 'Send a JPEG, PNG or WebP photo.'], 422);
+        }
+        // The same request key with another photo is different content.
+        $hash = hash('sha256', $data['content'].($image === null ? '' : "\0".$image['hash']));
         $isOwner = (bool) $request->user()->is_admin;
         $lessonCommand = $isOwner ? $learning->command($data['content']) : null;
         $voiceMode = ($data['mode'] ?? 'text') === 'voice';
@@ -167,16 +179,29 @@ class ConversationController extends Controller
             if ($existing->status !== 'completed') {
                 return response()->json(['message' => 'Request is not completed.', 'status' => $existing->status], 409);
             }
-            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at']);
+            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path']);
             if ($messages->count() !== 2) {
                 return response()->json(['message' => 'Saved result unavailable.'], 409);
             }
+            // A replay answers exactly like the first time.
+            $messages = [$messages[0]->only(['id', 'role', 'content', 'created_at']) + ['has_image' => $messages[0]->image_path !== null],
+                $messages[1]->only(['id', 'role', 'content', 'created_at'])];
 
             return response()->json(['data' => $messages, 'meta' => ['provider' => $existing->provider, 'live' => $existing->provider !== 'mock', 'replayed' => true]]);
         }
 
         // Free customers only reach free models; each paid tier is answered by its own provider.
         $provider = $isOwner ? $provider : $factory->forCustomer($provider, $runtime->snapshot(), $plan);
+        if ($image !== null) {
+            $seeing = $vision->for($provider);
+            if ($seeing === null) {
+                DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
+                $wallet->refund($operationId);
+
+                return response()->json(['code' => 'image_unsupported', 'message' => 'Photos are not available yet.'], 422);
+            }
+            $provider = $seeing;
+        }
         try {
             $mood = $emotions->read($data['content']);
             if ($lessonCommand !== null) {
@@ -187,6 +212,7 @@ class ConversationController extends Controller
                 $samples = $learning->samples($data['content'], $mood);
                 $result = $provider->respond(new AiRequest(message: $data['content'], context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood,
+                    'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules())
                         .Personas::instruction($data['persona'] ?? null).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
                 ]));
@@ -196,8 +222,13 @@ class ConversationController extends Controller
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
+                if ($image !== null) {
+                    $path = 'chat-images/'.$conversation->id.'/'.$userMessage->id.'-'.substr($image['hash'], 0, 16).'.'.$image['extension'];
+                    Storage::disk('local')->put($path, $image['bytes']);
+                    $userMessage->forceFill(['image_path' => $path, 'image_mime' => $image['mime']])->save();
+                }
                 if ($ownerId !== null && $lessonCommand !== null) {
                     $learning->teach($ownerId, $lessonCommand);
                 } elseif ($ownerId !== null) {
@@ -222,7 +253,8 @@ class ConversationController extends Controller
                     'model_id' => mb_substr($result->model, 0, 160),
                 ]);
 
-                return [$userMessage->only(['id', 'role', 'content', 'created_at']), $assistantMessage->only(['id', 'role', 'content', 'created_at'])];
+                return [$userMessage->only(['id', 'role', 'content', 'created_at']) + ['has_image' => $image !== null],
+                    $assistantMessage->only(['id', 'role', 'content', 'created_at'])];
             });
         } catch (\Throwable $e) {
             DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
@@ -241,6 +273,42 @@ class ConversationController extends Controller
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "
         ."بدون قوائم أو رموز أو روابط أو إيموجي. خلي نبرتك تناسب إحساس الزبون: افرح معاه لو فرحان، وكون حنين لو زعلان. ولو يحتاج تفاصيل كثيرة، قوله إنك تقدر تكتبهاله في الدردشة.\n";
+
+    /** The photo a customer sent with one of their messages. */
+    public function image(Request $request, int $conversation, int $message): Response
+    {
+        $owned = $this->owned($request, $conversation);
+        $row = Message::where('conversation_id', $owned->id)->where('role', 'user')->whereNotNull('image_path')->findOrFail($message);
+        abort_unless(Storage::disk('local')->exists($row->image_path), 404);
+
+        return response(Storage::disk('local')->get($row->image_path), 200, [
+            'Content-Type' => $row->image_mime, 'Cache-Control' => 'private, max-age=86400', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private const IMAGE_KB = 6144;
+
+    private const IMAGE_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+
+    /**
+     * The attached photo, checked by its real bytes (not the name the phone gave it).
+     *
+     * @return array{bytes: string, mime: string, extension: string, hash: string}|false|null
+     */
+    private function photo(Request $request): array|false|null
+    {
+        $file = $request->file('image');
+        if ($file === null) {
+            return null;
+        }
+        $bytes = (string) file_get_contents($file->getRealPath());
+        $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        if (! is_string($mime) || ! isset(self::IMAGE_TYPES[$mime]) || @getimagesizefromstring($bytes) === false) {
+            return false;
+        }
+
+        return ['bytes' => $bytes, 'mime' => $mime, 'extension' => self::IMAGE_TYPES[$mime], 'hash' => hash('sha256', $bytes)];
+    }
 
     private function owned(Request $request, int $id): Conversation
     {

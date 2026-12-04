@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
@@ -42,9 +43,11 @@ class _PendingText {
     this.conversationId, {
     this.voice = false,
     this.persona,
+    this.photo,
   });
   final String content;
   final String? persona;
+  final Uint8List? photo;
   final bool voice;
   final int position;
   final String messageKey;
@@ -67,6 +70,33 @@ class _Reply {
   String resolve(ChatFlexLocalizations l10n) => content ?? notice!(l10n);
 }
 
+/// A photo in the chat: the bytes when it was just sent from this phone,
+/// or where to fetch it from the server for saved chats.
+class _Photo {
+  const _Photo.local(Uint8List this.bytes)
+    : conversationId = null,
+      messageId = null;
+  const _Photo.remote(int this.conversationId, int this.messageId)
+    : bytes = null;
+  final Uint8List? bytes;
+  final int? conversationId;
+  final int? messageId;
+}
+
+/// A photo picked from the camera or the gallery.
+typedef PickedPhoto = ({Uint8List bytes, String name});
+
+Future<PickedPhoto?> _pickWithImagePicker(bool camera) async {
+  final file = await ImagePicker().pickImage(
+    source: camera ? ImageSource.camera : ImageSource.gallery,
+    maxWidth: 1600,
+    maxHeight: 1600,
+    imageQuality: 82,
+  );
+  if (file == null) return null;
+  return (bytes: await file.readAsBytes(), name: file.name);
+}
+
 class ChatScreen extends StatefulWidget {
   const ChatScreen({
     super.key,
@@ -74,7 +104,11 @@ class ChatScreen extends StatefulWidget {
     this.voiceDevice,
     this.cache,
     this.share,
+    this.pickPhoto,
   });
+
+  @visibleForTesting
+  final Future<PickedPhoto?> Function(bool camera)? pickPhoto;
 
   @visibleForTesting
   final ShareSender? share;
@@ -101,6 +135,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   List<Map<String, dynamic>> _history = [];
   int? _conversationId;
   Uint8List? _image;
+
+  /// A photo for the octopus to look at, waiting in the message box.
+  PickedPhoto? _photo;
+
+  /// Photos shown in the chat, by turn.
+  final _photos = <int, _Photo>{};
+  final _photoBytes = <String, Future<Uint8List>>{};
   String? _filename;
   Uint8List? _quotedImage;
   String? _quotedFilename;
@@ -415,8 +456,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _loadingConversation = false;
       _messages.clear();
       _answers.clear();
+      _photos.clear();
       for (var i = 0; i + 1 < loaded.length; i += 2) {
-        _messages.add(loaded[i]['content'] as String);
+        final question = loaded[i];
+        if (question['has_image'] == true && question['id'] is int) {
+          _photos[_messages.length] = _Photo.remote(id, question['id'] as int);
+        }
+        _messages.add(question['content'] as String);
         final reply = loaded[i + 1];
         _answers.add(
           _Reply.server(
@@ -571,7 +617,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _send() async {
-    final value = _input.text.trim();
+    final photo = _photo;
+    var value = _input.text.trim();
+    if (value.isEmpty && photo != null) {
+      value = context.l10n.photoDefaultQuestion;
+    }
     if (value.isEmpty || _busy || _loadingConversation) return;
     if (_pendingText != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -584,6 +634,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final generation = _generation;
     final guest = _user == null;
     setState(() {
+      if (photo != null) _photos[_messages.length] = _Photo.local(photo.bytes);
+      _photo = null;
       _messages.add(value);
       _answers.add(
         _Reply.notice(
@@ -608,6 +660,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _newKey(),
         _conversationId,
         persona: _personaName,
+        photo: photo?.bytes,
       );
       _pendingText = pending;
       await _dispatchText(pending, generation);
@@ -679,6 +732,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         requestKey: pending.messageKey,
         voice: pending.voice,
         persona: pending.persona,
+        photo: pending.photo,
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
@@ -735,6 +789,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               'platform_daily_limit' => l10n.platformTrialReached,
               'ai_settings_changed' => l10n.aiSettingsChanged,
               'plan_required' => l10n.planRequired,
+              'image_unsupported' => l10n.photoUnavailable,
+              'image_invalid' => l10n.photoFailed,
               'voice_limit' => l10n.voiceLimitReached,
               _ =>
                 offline
@@ -939,6 +995,70 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// A photo for the octopus to look at, from the camera or the gallery.
+  Future<void> _choosePhoto({required bool camera}) async {
+    if (_user == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.photoSignIn)));
+      return;
+    }
+    final generation = _generation;
+    try {
+      final picked = await (widget.pickPhoto ?? _pickWithImagePicker)(camera);
+      if (picked == null || !mounted || generation != _generation) return;
+      if (picked.bytes.length > 6 * 1024 * 1024) throw StateError('size');
+      setState(() {
+        _photo = picked;
+        // One kind of picture at a time: the photo replaces an invoice.
+        _image = null;
+        _filename = null;
+      });
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.photoFailed)));
+      }
+    }
+  }
+
+  Widget _photoView(_Photo photo) {
+    final bytes = photo.bytes;
+    Widget frame(Widget child) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240, maxHeight: 240),
+          child: child,
+        ),
+      ),
+    );
+    if (bytes != null) return frame(Image.memory(bytes, fit: BoxFit.cover));
+    final key = '${photo.conversationId}/${photo.messageId}';
+    final future = _photoBytes[key] ??= _api.messageImage(
+      photo.conversationId!,
+      photo.messageId!,
+    );
+    return FutureBuilder<Uint8List>(
+      future: future,
+      builder: (context, snapshot) => snapshot.hasData
+          ? frame(Image.memory(snapshot.data!, fit: BoxFit.cover))
+          : frame(
+              Container(
+                width: 160,
+                height: 120,
+                color: Colors.black12,
+                alignment: Alignment.center,
+                child: Icon(
+                  snapshot.hasError
+                      ? Icons.broken_image_outlined
+                      : Icons.image_outlined,
+                ),
+              ),
+            ),
+    );
+  }
+
   Future<void> _pickImage() async {
     final generation = _generation;
     try {
@@ -1016,6 +1136,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _conversationId = null;
       _messages.clear();
       _answers.clear();
+      _photos.clear();
+      _photo = null;
       _image = null;
       _filename = null;
       _quotedImage = null;
@@ -1199,13 +1321,33 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             color: Theme.of(sheetContext).colorScheme.surface
                 .withValues(alpha: .88),
             child: SafeArea(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     ListTile(
-                      leading: Icon(Icons.image_outlined),
+                      key: const ValueKey('attach-camera'),
+                      leading: Icon(Icons.photo_camera_outlined),
+                      title: Text(context.l10n.takePhoto),
+                      subtitle: Text(context.l10n.photoForOctopus),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _choosePhoto(camera: true);
+                      },
+                    ),
+                    ListTile(
+                      key: const ValueKey('attach-gallery'),
+                      leading: Icon(Icons.photo_library_outlined),
+                      title: Text(context.l10n.choosePhoto),
+                      subtitle: Text(context.l10n.photoForOctopus),
+                      onTap: () {
+                        Navigator.pop(sheetContext);
+                        _choosePhoto(camera: false);
+                      },
+                    ),
+                    ListTile(
+                      leading: Icon(Icons.receipt_long_outlined),
                       title: Text(context.l10n.addImage),
                       subtitle: Text(context.l10n.imageDemoHint),
                       onTap: () {
@@ -1709,6 +1851,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                             return MessageBubble(
                                               fromUser: true,
                                               text: _messages[turn],
+                                              image: _photos[turn] == null
+                                                  ? null
+                                                  : _photoView(_photos[turn]!),
                                             );
                                           }
                                           final reply = _answers[turn];
@@ -1880,6 +2025,55 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                       padding: EdgeInsets.all(7),
                                       child: Column(
                                         children: [
+                                          if (_photo != null)
+                                            Padding(
+                                              key: const ValueKey(
+                                                'photo-preview',
+                                              ),
+                                              padding: EdgeInsets.fromLTRB(
+                                                8,
+                                                6,
+                                                8,
+                                                0,
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  ClipRRect(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          12,
+                                                        ),
+                                                    child: Image.memory(
+                                                      _photo!.bytes,
+                                                      width: 64,
+                                                      height: 64,
+                                                      fit: BoxFit.cover,
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 10),
+                                                  Expanded(
+                                                    child: Text(
+                                                      context
+                                                          .l10n
+                                                          .photoReadyHint,
+                                                      style: TextStyle(
+                                                        color: scheme
+                                                            .onSurfaceVariant,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  IconButton(
+                                                    tooltip: context
+                                                        .l10n
+                                                        .removeImage,
+                                                    icon: Icon(Icons.close),
+                                                    onPressed: () => setState(
+                                                      () => _photo = null,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
                                           if (_filename != null)
                                             ListTile(
                                               dense: true,
