@@ -24,7 +24,7 @@ final class AiRuntime
             'free_model' => $row?->free_model ?? config('chatflex.openrouter_free.model', 'openrouter/free'),
             'max_output_tokens' => (int) ($row?->max_output_tokens ?? config('chatflex.openrouter_free.max_output_tokens', 512)),
             'platform_daily_limit' => (int) ($row?->platform_daily_limit ?? 40),
-            'account_daily_limit' => (int) ($row?->account_daily_limit ?? 5),
+            'account_daily_limit' => (int) ($row?->account_daily_limit ?? 10),
             'revision' => (int) ($row?->revision ?? 0),
             'storage_ready' => $row !== null,
         ];
@@ -33,8 +33,9 @@ final class AiRuntime
     /**
      * Must be called inside the same transaction that creates the unique conversation request.
      * The owner's account skips the per-account trial cap, but still counts toward the platform cap.
+     * A message paid from a subscription skips both free caps.
      */
-    public function admit(int $userId, string $provider, bool $skipAccountLimit = false): void
+    public function admit(int $userId, string $provider, bool $skipAccountLimit = false, bool $skipPlatformLimit = false): void
     {
         if (! Schema::hasTable('ai_runtime_settings')) {
             throw new AiAdmissionDenied('ai_configuration_unavailable', 503);
@@ -51,7 +52,7 @@ final class AiRuntime
             return;
         }
         $day = now('UTC')->toDateString();
-        $scopes = [['platform', 0, $profile['platform_daily_limit']]];
+        $scopes = $skipPlatformLimit ? [] : [['platform', 0, $profile['platform_daily_limit']]];
         if (! $skipAccountLimit) {
             $scopes[] = ['account', $userId, $profile['account_daily_limit']];
         }

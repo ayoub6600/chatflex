@@ -16,6 +16,7 @@ import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
 import '../voice/natural_voice.dart';
 import '../settings/theme_settings.dart';
+import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
 import '../../core/api_configuration.dart';
 import 'conversation_search.dart';
@@ -421,6 +422,12 @@ class _ChatScreenState extends State<ChatScreen> {
           );
           if (!retryable) _pendingText = null;
         });
+        // Free messages ran out: show the plans so the customer can subscribe.
+        if (!pending.voice &&
+            (quotaCode == 'account_daily_limit' ||
+                quotaCode == 'plan_required')) {
+          _subscribe();
+        }
       }
     } finally {
       if (mounted && generation == _generation) {
@@ -701,6 +708,23 @@ class _ChatScreenState extends State<ChatScreen> {
         reload: _user == null ? null : _api.usage,
         wallet: _user == null ? null : _api.wallet,
         redeem: _user == null ? null : _api.redeemCard,
+      ),
+    );
+  }
+
+  void _subscribe() {
+    if (_user == null || !mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .85,
+      ),
+      builder: (_) => SubscribeSheet(
+        plans: _api.customerPlans,
+        wallet: _api.wallet,
+        redeem: _api.redeemCard,
       ),
     );
   }

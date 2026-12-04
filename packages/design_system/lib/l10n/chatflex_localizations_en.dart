@@ -1381,4 +1381,28 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get voiceSeePlans => 'See plans';
+
+  @override
+  String get subscribeTitle => 'You\'ve used today\'s free messages';
+
+  @override
+  String get subscribeBody =>
+      'Subscribe to a plan to keep chatting now, or come back tomorrow for your free messages.';
+
+  @override
+  String get subscribeHowTo =>
+      'Buy a recharge card for the plan you want, then enter its number below.';
+
+  @override
+  String planPriceLyd(String price) {
+    return '$price LYD';
+  }
+
+  @override
+  String planAllowance(int messages, int minutes, int days) {
+    return '$messages messages · $minutes voice min · $days days';
+  }
+
+  @override
+  String get plansLoadError => 'Could not load the plans. Try again.';
 }

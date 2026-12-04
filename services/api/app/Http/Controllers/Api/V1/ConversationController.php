@@ -7,6 +7,7 @@ use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
+use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Billing\Wallet;
 use App\Domains\Teaching\DialectTeacher;
@@ -71,7 +72,7 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice']]);
@@ -81,27 +82,30 @@ class ConversationController extends Controller
         $lessonCommand = $isOwner ? $learning->command($data['content']) : null;
         $voiceMode = ($data['mode'] ?? 'text') === 'voice';
         try {
-            $operationId = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand, $voiceMode, $voice) {
+            [$operationId, $plan] = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand, $voiceMode, $voice) {
                 $id = DB::table('conversation_requests')->insertGetId([
                     'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
                     'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                 ]);
                 if ($lessonCommand !== null) {
-                    return $id;
+                    return [$id, null];
                 }
                 if ($voiceMode) {
                     $voice->admit($request->user());
                 }
-                $runtime->admit($request->user()->id, $provider->id(), skipAccountLimit: $isOwner);
-                if (! $isOwner) {
-                    $wallet->reserve($request->user()->id, $id);
-                }
+                // A paid unit lifts the free daily caps; if admission fails the whole transaction (and the unit) rolls back.
+                $plan = $isOwner ? null : $wallet->reserve($request->user()->id, $id);
+                $runtime->admit($request->user()->id, $provider->id(), skipAccountLimit: $isOwner || $plan !== null, skipPlatformLimit: $plan !== null);
 
-                return $id;
+                return [$id, $plan];
             });
         } catch (AiAdmissionDenied $denied) {
             $reset = now('UTC')->startOfDay()->addDay();
             $payload = ['code' => $denied->reason];
+            if (in_array($denied->reason, ['account_daily_limit', 'plan_required'], true)) {
+                // The app shows the subscription card so the customer can keep chatting.
+                $payload['upgrade'] = true;
+            }
             if ($denied->status === 429) {
                 $payload['retry_at'] = $reset->toIso8601String();
             }
@@ -128,6 +132,8 @@ class ConversationController extends Controller
             return response()->json(['data' => $messages, 'meta' => ['provider' => $existing->provider, 'live' => $existing->provider !== 'mock', 'replayed' => true]]);
         }
 
+        // Free customers only reach free models; each paid tier is answered by its own provider.
+        $provider = $isOwner ? $provider : $factory->forCustomer($provider, $runtime->snapshot(), $plan);
         try {
             $mood = $emotions->read($data['content']);
             if ($lessonCommand !== null) {

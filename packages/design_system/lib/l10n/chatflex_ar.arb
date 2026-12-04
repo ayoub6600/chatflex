@@ -606,5 +606,31 @@
   "pronunciationRequired": "اكتب الكلمة وكيف تنقال",
   "voiceLimitTitle": "خلص وقتك المجاني",
   "voiceLimitReached": "خلص وقتك المجاني للمحادثة الصوتية اليوم. اشترك باش تكمل تتكلم معاي.",
-  "voiceSeePlans": "شوف الباقات"
+  "voiceSeePlans": "شوف الباقات",
+  "subscribeTitle": "خلصت رسائلك المجانية لليوم",
+  "subscribeBody": "اشترك في باقة باش تكمل الكلام توا، ولا ارجع بكرة للرسائل المجانية.",
+  "subscribeHowTo": "اشري كرت شحن للباقة اللي تبيها، وبعدين دخّل رقمه تحت.",
+  "planPriceLyd": "{price} د.ل",
+  "@planPriceLyd": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "planAllowance": "{messages} رسالة · {minutes} دقيقة صوت · {days} يوم",
+  "@planAllowance": {
+    "placeholders": {
+      "messages": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      },
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "plansLoadError": "ما قدرناش نجيبو الباقات. جرّب مرة ثانية."
 }

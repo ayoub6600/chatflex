@@ -202,6 +202,14 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// The dinar plans customers can buy, cheapest first.
+  Future<List<Map<String, dynamic>>> customerPlans() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/billing/plans',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
   Future<Map<String, dynamic>> wallet() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/billing/wallet',

@@ -1352,4 +1352,28 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get voiceSeePlans => 'شوف الباقات';
+
+  @override
+  String get subscribeTitle => 'خلصت رسائلك المجانية لليوم';
+
+  @override
+  String get subscribeBody =>
+      'اشترك في باقة باش تكمل الكلام توا، ولا ارجع بكرة للرسائل المجانية.';
+
+  @override
+  String get subscribeHowTo =>
+      'اشري كرت شحن للباقة اللي تبيها، وبعدين دخّل رقمه تحت.';
+
+  @override
+  String planPriceLyd(String price) {
+    return '$price د.ل';
+  }
+
+  @override
+  String planAllowance(int messages, int minutes, int days) {
+    return '$messages رسالة · $minutes دقيقة صوت · $days يوم';
+  }
+
+  @override
+  String get plansLoadError => 'ما قدرناش نجيبو الباقات. جرّب مرة ثانية.';
 }

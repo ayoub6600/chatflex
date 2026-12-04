@@ -2535,6 +2535,42 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'See plans'**
   String get voiceSeePlans;
+
+  /// No description provided for @subscribeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve used today\'s free messages'**
+  String get subscribeTitle;
+
+  /// No description provided for @subscribeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to a plan to keep chatting now, or come back tomorrow for your free messages.'**
+  String get subscribeBody;
+
+  /// No description provided for @subscribeHowTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy a recharge card for the plan you want, then enter its number below.'**
+  String get subscribeHowTo;
+
+  /// No description provided for @planPriceLyd.
+  ///
+  /// In en, this message translates to:
+  /// **'{price} LYD'**
+  String planPriceLyd(String price);
+
+  /// No description provided for @planAllowance.
+  ///
+  /// In en, this message translates to:
+  /// **'{messages} messages · {minutes} voice min · {days} days'**
+  String planAllowance(int messages, int minutes, int days);
+
+  /// No description provided for @plansLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the plans. Try again.'**
+  String get plansLoadError;
 }
 
 class _ChatFlexLocalizationsDelegate
