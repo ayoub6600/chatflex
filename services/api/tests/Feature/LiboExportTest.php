@@ -38,6 +38,10 @@ class LiboExportTest extends TestCase
             ['phrase' => 'أنا سالم نبي حويجة', 'guidance' => 'يعني يبي حاجة صغيرة', 'active' => true, 'source' => 'escalation', 'created_at' => $now, 'updated_at' => $now],
         ]);
         DB::table('owner_style_samples')->insert(['user_id' => $owner->id, 'text' => 'شن الجو اليوم يا راجل', 'mood' => 'neutral', 'active' => true, 'created_at' => $now, 'updated_at' => $now]);
+        $live = fn ($userId, $turns) => DB::table('live_sessions')->insert(['user_id' => $userId, 'model' => 'gemini-live', 'voice' => 'Kore', 'status' => 'ended',
+            'max_seconds' => 600, 'seconds' => 60, 'transcript' => json_encode($turns, JSON_UNESCAPED_UNICODE), 'created_at' => $now, 'updated_at' => $now]);
+        $live($owner->id, [['role' => 'user', 'text' => 'شنو أحوالك اليوم يا ليبو'], ['role' => 'model', 'text' => 'GEMINI_REPLY']]);
+        $live($customer->id, [['role' => 'user', 'text' => 'CUSTOMER_LIVE']]);
         DB::table('speech_pronunciations')->insert(['phrase' => 'توا', 'spoken' => 'تَوّا', 'active' => true, 'created_at' => $now, 'updated_at' => $now]);
 
         $conversation = DB::table('conversations')->insertGetId(['user_id' => $customer->id, 'title' => 't', 'created_at' => $now, 'updated_at' => $now]);
@@ -70,7 +74,9 @@ class LiboExportTest extends TestCase
 
         $this->assertSame([['phrase' => 'برشا', 'meaning' => 'يعني واجد، كثير', 'source' => 'lesson:owner']], $this->read('lexicon'));
         $this->assertSame([['rule' => 'ما تتكلمش في السياسة']], $this->read('rules'));
-        $this->assertSame([['text' => 'شن الجو اليوم يا راجل', 'mood' => 'neutral']], $this->read('style'));
+        $this->assertSame([['text' => 'شن الجو اليوم يا راجل', 'mood' => 'neutral'], ['text' => 'شنو أحوالك اليوم يا ليبو', 'mood' => 'spoken']], $this->read('style'));
+        $this->assertStringNotContainsString('GEMINI_REPLY', File::get($this->out.'/style.jsonl'));
+        $this->assertStringNotContainsString('CUSTOMER_LIVE', File::get($this->out.'/style.jsonl'));
         $this->assertSame([['phrase' => 'توا', 'spoken' => 'تَوّا']], $this->read('pronunciations'));
         $sft = $this->read('sft');
         $this->assertCount(1, $sft);

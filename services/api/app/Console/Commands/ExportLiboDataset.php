@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Schema;
  *   sft.jsonl         {"messages":[system,user,assistant], "source": ...}
  *   preference.jsonl  {"prompt", "chosen", "rejected", "source"}   (needs --with-customer-text)
  *   lexicon.jsonl     {"phrase", "meaning", "source"}
- *   style.jsonl       {"text", "mood"}  the owner's own sentences, for dialect style
+ *   style.jsonl       {"text", "mood"}  the owner's own sentences (typed, or spoken in Gemini Live), for dialect style
  *   rules.jsonl       {"rule"}
  *   pronunciations.jsonl {"phrase", "spoken"}
  *   stats.json        counts per file
@@ -44,6 +44,7 @@ class ExportLiboDataset extends Command
 
         $this->lessons($scrubber, $withCustomer);
         $this->styleSamples($scrubber);
+        $this->ownerLiveSpeech($scrubber);
         $this->pronunciations();
         if ($withCustomer) {
             $this->escalations($scrubber);
@@ -110,6 +111,30 @@ class ExportLiboDataset extends Command
             $text = $scrubber->scrub((string) $sample->text);
             if (! $scrubber->isUseless($text)) {
                 $this->add('style', ['text' => $text, 'mood' => (string) $sample->mood]);
+            }
+        }
+    }
+
+    /**
+     * What the owner said out loud in Gemini Live calls (their own words only).
+     * Gemini's replies are never exported: Google's terms forbid using them to build a competing model.
+     */
+    private function ownerLiveSpeech(PiiScrubber $scrubber): void
+    {
+        if (! Schema::hasTable('live_sessions')) {
+            return;
+        }
+        $rows = DB::table('live_sessions as l')->join('users as u', 'u.id', '=', 'l.user_id')
+            ->where('u.is_admin', true)->whereNotNull('l.transcript')->orderBy('l.id')->select(['l.transcript'])->cursor();
+        foreach ($rows as $row) {
+            foreach ((array) json_decode((string) $row->transcript, true) as $turn) {
+                if (! is_array($turn) || ($turn['role'] ?? null) !== 'user') {
+                    continue;
+                }
+                $text = $scrubber->scrub((string) ($turn['text'] ?? ''));
+                if (! $scrubber->isUseless($text)) {
+                    $this->add('style', ['text' => $text, 'mood' => 'spoken']);
+                }
             }
         }
     }
