@@ -63,17 +63,26 @@ final class SampleHandler: RPBroadcastSampleHandler {
 
   /// A 16×16 grey thumbnail.
   private func fingerprint(_ image: CIImage) -> [UInt8] {
-    let scaled = image.transformed(
-      by: CGAffineTransform(
-        scaleX: 16 / max(image.extent.width, 1), y: 16 / max(image.extent.height, 1)))
+    let width: CGFloat = max(image.extent.width, 1)
+    let height: CGFloat = max(image.extent.height, 1)
+    let scale = CGAffineTransform(scaleX: 16 / width, y: 16 / height)
+    let scaled = image.transformed(by: scale)
     var bytes = [UInt8](repeating: 0, count: 16 * 16 * 4)
+    let bounds = CGRect(x: scaled.extent.minX, y: scaled.extent.minY, width: 16, height: 16)
     context.render(
-      scaled, toBitmap: &bytes, rowBytes: 16 * 4,
-      bounds: CGRect(x: scaled.extent.minX, y: scaled.extent.minY, width: 16, height: 16),
+      scaled, toBitmap: &bytes, rowBytes: 16 * 4, bounds: bounds,
       format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
-    return stride(from: 0, to: bytes.count, by: 4).map {
-      UInt8((Int(bytes[$0]) * 3 + Int(bytes[$0 + 1]) * 6 + Int(bytes[$0 + 2])) / 10)
+    var grey = [UInt8]()
+    grey.reserveCapacity(16 * 16)
+    var i = 0
+    while i + 2 < bytes.count {
+      let r = Int(bytes[i]) * 3
+      let g = Int(bytes[i + 1]) * 6
+      let b = Int(bytes[i + 2])
+      grey.append(UInt8((r + g + b) / 10))
+      i += 4
     }
+    return grey
   }
 
   private func difference(_ a: [UInt8], _ b: [UInt8]) -> Double {
