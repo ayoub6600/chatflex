@@ -3915,6 +3915,24 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'This offer expired or the app refused it. Ask again.'**
   String get offerFailed;
+
+  /// No description provided for @liveScreenOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Share screen'**
+  String get liveScreenOn;
+
+  /// No description provided for @liveScreenOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing the screen'**
+  String get liveScreenOff;
+
+  /// No description provided for @liveScreenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick ChatFlex and tap \"Start Broadcast\". The octopus sees your screen and keeps talking with you even outside the app.'**
+  String get liveScreenHint;
 }
 
 class _ChatFlexLocalizationsDelegate

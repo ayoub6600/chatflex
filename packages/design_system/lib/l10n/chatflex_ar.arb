@@ -1002,5 +1002,8 @@
   "offerConfirm": "تأكيد",
   "offerTotal": "المجموع",
   "offerOrdered": "تم الطلب ✅",
-  "offerFailed": "العرض انتهى ولا التطبيق رفضه. اطلب من جديد."
+  "offerFailed": "العرض انتهى ولا التطبيق رفضه. اطلب من جديد.",
+  "liveScreenOn": "شارك الشاشة",
+  "liveScreenOff": "وقّف مشاركة الشاشة",
+  "liveScreenHint": "اختار ChatFlex واضغط «Start Broadcast». الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق."
 }

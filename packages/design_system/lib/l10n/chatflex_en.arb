@@ -1002,5 +1002,8 @@
   "offerConfirm": "Confirm",
   "offerTotal": "Total",
   "offerOrdered": "Ordered ✅",
-  "offerFailed": "This offer expired or the app refused it. Ask again."
+  "offerFailed": "This offer expired or the app refused it. Ask again.",
+  "liveScreenOn": "Share screen",
+  "liveScreenOff": "Stop sharing the screen",
+  "liveScreenHint": "Pick ChatFlex and tap \"Start Broadcast\". The octopus sees your screen and keeps talking with you even outside the app."
 }
