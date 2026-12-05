@@ -994,5 +994,13 @@
   "pluginGoalMaster": "جول ماستر",
   "pluginGoalMasterDetail": "احجز ملعبك من الشات.",
   "pluginFaceCar": "فيس كار",
-  "pluginFaceCarDetail": "دوّر على سيارة ولا اعرض سيارتك من الشات."
+  "pluginFaceCarDetail": "دوّر على سيارة ولا اعرض سيارتك من الشات.",
+  "pluginLink": "اربط",
+  "pluginUnlink": "فك الربط",
+  "pluginLinked": "مربوط",
+  "pluginLinkHint": "وافق في الصفحة اللي حتفتح، وبعدها ارجع لشات فلكس.",
+  "offerConfirm": "تأكيد",
+  "offerTotal": "المجموع",
+  "offerOrdered": "تم الطلب ✅",
+  "offerFailed": "العرض انتهى ولا التطبيق رفضه. اطلب من جديد."
 }

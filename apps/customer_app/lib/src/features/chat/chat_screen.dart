@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../links/offer_card.dart';
 import '../plugins/plugins_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
@@ -73,8 +74,12 @@ class _PendingText {
 
 /// Keep server content verbatim while interface notices follow language changes.
 class _Reply {
-  _Reply.server(this.content, {this.id, this.rating}) : notice = null;
-  _Reply.notice(this.notice) : content = null, id = null;
+  _Reply.server(this.content, {this.id, this.rating, this.quote})
+    : notice = null;
+  _Reply.notice(this.notice) : content = null, id = null, quote = null;
+
+  /// An order a linked app prepared, shown as a card with «تأكيد».
+  final Map<String, dynamic>? quote;
   final String? content;
   final String Function(ChatFlexLocalizations)? notice;
 
@@ -1018,9 +1023,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final messageId = result.last['id'];
       if (messageId is int) onDelivered?.call(id, messageId);
       setState(() {
+        final quote = result.last['quote'];
         _answers[pending.position] = _Reply.server(
           result.last['content'] as String,
           id: messageId is int ? messageId : null,
+          quote: quote is Map<String, dynamic> ? quote : null,
         );
         _pendingText = null;
         _awaitingReply = false;
@@ -1657,7 +1664,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> _openPlugins() async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => const PluginsPage()),
+      MaterialPageRoute<void>(builder: (_) => PluginsPage(api: _api)),
     );
     final on = await libyaToolsOn();
     if (mounted) setState(() => _libyaTools = on);
@@ -2300,6 +2307,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         : null,
                                                   ),
                                             extras: [
+                                              if (reply.quote != null)
+                                                OfferCard(
+                                                  api: _api,
+                                                  quote: reply.quote!,
+                                                ),
                                               if (_pendingText?.position ==
                                                       turn &&
                                                   _pendingText!.canRetry)

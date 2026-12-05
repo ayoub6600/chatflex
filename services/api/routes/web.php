@@ -24,6 +24,10 @@ Route::get('/', function () {
     return is_file(public_path('app/index.html')) ? redirect('/app/') : view('welcome');
 });
 
+// Public pages Google and Apple ask for (sign-in consent, App Store).
+Route::view('/privacy', 'legal.privacy')->name('privacy');
+Route::view('/terms', 'legal.terms')->name('terms');
+
 Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () {
     Route::get('/auth/csrf', [AdminSessionController::class, 'csrf'])->middleware('throttle:60,1');
     Route::post('/auth/login', [AdminSessionController::class, 'login'])->middleware('throttle:5,1');

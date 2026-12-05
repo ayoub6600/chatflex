@@ -20,6 +20,23 @@ class FakeChatApi extends ChatFlexApiClient {
   final levels = <String?>[];
   final searches = <bool>[];
   final tools = <bool>[];
+  Map<String, dynamic>? nextQuote;
+  final confirmed = <int>[];
+  final linking = <String>[];
+
+  @override
+  Future<List<Map<String, dynamic>>> linkedApps() async => [
+    {'app': 'otlop', 'name': 'أطلب', 'status': 'linked', 'account': 'سالم'},
+    {'app': 'taxista', 'name': 'تاكسيستا', 'status': 'available'},
+    {'app': 'goalmaster', 'name': 'جول ماستر', 'status': 'soon'},
+    {'app': 'facecar', 'name': 'فيس كار', 'status': 'soon'},
+  ];
+
+  @override
+  Future<Map<String, dynamic>> confirmQuote(int quote) async {
+    confirmed.add(quote);
+    return {'order_id': 'o9', 'status': 'placed', 'summary': 'في الطريق'};
+  }
   final photos = <Uint8List?>[];
   Completer<List<Map<String, dynamic>>>? delayedRefresh;
   final requests = <int, Completer<List<Map<String, dynamic>>>>{};
@@ -103,7 +120,11 @@ class FakeChatApi extends ChatFlexApiClient {
     }
     return [
       {'role': 'user', 'content': content},
-      {'role': 'assistant', 'content': 'وصل الرد التجريبي'},
+      {
+        'role': 'assistant',
+        'content': 'وصل الرد التجريبي',
+        'quote': ?nextQuote,
+      },
     ];
   }
 

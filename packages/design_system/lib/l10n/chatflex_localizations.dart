@@ -3867,6 +3867,54 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Find a car or list yours from the chat.'**
   String get pluginFaceCarDetail;
+
+  /// No description provided for @pluginLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Link'**
+  String get pluginLink;
+
+  /// No description provided for @pluginUnlink.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get pluginUnlink;
+
+  /// No description provided for @pluginLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked'**
+  String get pluginLinked;
+
+  /// No description provided for @pluginLinkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Agree on the page that opens, then come back to ChatFlex.'**
+  String get pluginLinkHint;
+
+  /// No description provided for @offerConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get offerConfirm;
+
+  /// No description provided for @offerTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get offerTotal;
+
+  /// No description provided for @offerOrdered.
+  ///
+  /// In en, this message translates to:
+  /// **'Ordered ✅'**
+  String get offerOrdered;
+
+  /// No description provided for @offerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer expired or the app refused it. Ask again.'**
+  String get offerFailed;
 }
 
 class _ChatFlexLocalizationsDelegate

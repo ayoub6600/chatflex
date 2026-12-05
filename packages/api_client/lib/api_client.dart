@@ -483,8 +483,47 @@ class ChatFlexApiClient {
                 ),
             }),
     );
+    final messages = (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>()
+        .toList();
+    // An order a linked app prepared, waiting for the person's «تأكيد».
+    final meta = response.data!['meta'];
+    final quote = meta is Map ? meta['quote'] : null;
+    if (quote is Map && messages.isNotEmpty) {
+      messages.last = {
+        ...messages.last,
+        'quote': quote.cast<String, dynamic>(),
+      };
+    }
+    return messages;
+  }
+
+  /// Our own apps (Otlop, Taxista, GoalMaster, FaceCar) and whether each is
+  /// linked, available to link, or coming soon.
+  Future<List<Map<String, dynamic>>> linkedApps() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/links');
     return (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
+  }
+
+  /// The page in the other app where the person agrees to link it.
+  Future<String> startLink(String app) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/links/$app',
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['url'] as String;
+  }
+
+  Future<void> unlink(String app) async {
+    await _dio.delete<void>('/api/v1/links/$app');
+  }
+
+  /// The person tapped «تأكيد» on an offer: only now is the order placed.
+  Future<Map<String, dynamic>> confirmQuote(int quote) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/links/quotes/$quote/confirm',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
   }
 
   /// Natural (server) voice settings, or null when the phone's own voice

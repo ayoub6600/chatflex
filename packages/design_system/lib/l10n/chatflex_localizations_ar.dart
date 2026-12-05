@@ -2075,4 +2075,29 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get pluginFaceCarDetail => 'دوّر على سيارة ولا اعرض سيارتك من الشات.';
+
+  @override
+  String get pluginLink => 'اربط';
+
+  @override
+  String get pluginUnlink => 'فك الربط';
+
+  @override
+  String get pluginLinked => 'مربوط';
+
+  @override
+  String get pluginLinkHint =>
+      'وافق في الصفحة اللي حتفتح، وبعدها ارجع لشات فلكس.';
+
+  @override
+  String get offerConfirm => 'تأكيد';
+
+  @override
+  String get offerTotal => 'المجموع';
+
+  @override
+  String get offerOrdered => 'تم الطلب ✅';
+
+  @override
+  String get offerFailed => 'العرض انتهى ولا التطبيق رفضه. اطلب من جديد.';
 }
