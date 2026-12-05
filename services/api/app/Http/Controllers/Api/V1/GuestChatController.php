@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domains\Ai\AiRuntime;
+use App\Domains\Ai\Data\AiRequest;
+use App\Domains\Ai\ProviderFactory;
+use App\Domains\Teaching\DialectTeacher;
+use App\Domains\Teaching\EmotionReader;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Throwable;
+
+/**
+ * A visitor chats before signing up: free models only (zero cost), nothing saved, the
+ * phone sends the last few lines for context. It still answers with everything the owner
+ * taught (dialect lessons, rules, knowledge). Limited per phone and per day for everyone.
+ */
+class GuestChatController extends Controller
+{
+    private const GUEST_NOTE = "\nالشخص هذا زائر ما سجّلش حساب. جاوبه عادي وبدفا. لو طلب صور أو ملفات أو صوت أو حاجة متقدمة، "
+        ."قوله بلطف إنه يقدر يسجّل دخول من فوق باش يجربها. ما تطلبش منه بيانات شخصية.\n";
+
+    public function __invoke(Request $request, AiRuntime $runtime, ProviderFactory $factory, DialectTeacher $teacher, EmotionReader $emotions): JsonResponse
+    {
+        $data = $request->validate([
+            'content' => ['required', 'string', 'max:1000'],
+            'history' => ['sometimes', 'array', 'max:10'],
+            'history.*.role' => ['required', 'string', 'in:user,assistant'],
+            'history.*.content' => ['required', 'string', 'max:2000'],
+        ]);
+        if (! config('chatflex.guest.enabled') || ! $factory->configured('openrouter_free')) {
+            return response()->json(['code' => 'guest_unavailable', 'message' => 'Sign in to chat.'], 503);
+        }
+        $today = 'guest-chat:'.now('UTC')->toDateString();
+        Cache::add($today, 0, now()->addDays(2));
+        if (Cache::increment($today) > (int) config('chatflex.guest.daily_limit')) {
+            return response()->json(['code' => 'guest_busy', 'message' => 'Sign in to keep chatting.'], 429);
+        }
+        $mood = $emotions->read($data['content']);
+        $lessons = $teacher->relevantLessons($data['content']);
+        try {
+            $result = $factory->single('openrouter_free', $runtime->snapshot())->respond(new AiRequest(message: $data['content'], context: [
+                'messages' => array_map(fn ($line) => ['role' => $line['role'], 'content' => $line['content']], $data['history'] ?? []),
+                'lessons' => $lessons, 'mood' => $mood,
+                'system' => $teacher->instructions($lessons, [], $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge()).self::GUEST_NOTE,
+            ]));
+        } catch (Throwable) {
+            return response()->json(['code' => 'guest_failed', 'message' => 'Try again in a moment.'], 503);
+        }
+        $reply = $teacher->interpret($result->text);
+        // Nothing is saved for a visitor, so a question for the owner could never be answered: ask them instead.
+        $text = $reply['escalate'] ? 'ما فهمتكش مزبوط 😅 تقدر توضحلي شوية شن تقصد؟' : $reply['text'];
+
+        return response()->json(['data' => ['reply' => $text, 'mood' => $mood]])->header('Cache-Control', 'no-store');
+    }
+}

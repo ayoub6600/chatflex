@@ -162,6 +162,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _awaitingReply = false;
   bool _loadingConversation = false;
   bool _openingVoice = false;
+
+  /// Replies a visitor got without an account; the sign-up sheet shows at 4.
+  int _guestReplies = 0;
   bool _voiceLimitHit = false;
   _PendingText? _pendingText;
   final ChatPersona _persona = ChatPersona.chat;
@@ -316,7 +319,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _dispatchText(pending, _generation);
   }
 
-  Future<void> _openAccount() async {
+  Future<void> _openAccount({bool register = false}) async {
     if (kIsWeb) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l10n.webLoginPlanned)));
@@ -410,7 +413,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     final result = await Navigator.of(context).push<Map<String, dynamic>>(
-      MaterialPageRoute(builder: (_) => AuthScreen(api: _api)),
+      MaterialPageRoute(
+        builder: (_) => AuthScreen(api: _api, register: register),
+      ),
     );
     if (result == null) return;
     final token = result['token'] as String;
@@ -699,6 +704,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       await _dispatchText(pending, generation);
       return;
     }
+    if (image == null && guest) {
+      await _guestReply(value, _answers.length - 1, generation);
+      return;
+    }
     if (image == null || filename == null) return;
     final position = _answers.length - 1;
     try {
@@ -727,6 +736,133 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } finally {
       if (mounted && generation == _generation) setState(() => _busy = false);
     }
+  }
+
+  /// A visitor (no account) chats with the free models; nothing is saved.
+  Future<void> _guestReply(String text, int position, int generation) async {
+    final history = <Map<String, String>>[];
+    for (var i = max(0, position - 5); i < position; i++) {
+      history.add({'role': 'user', 'content': _clip(_messages[i])});
+      final answer = _answers[i].content;
+      if (answer != null) {
+        history.add({'role': 'assistant', 'content': _clip(answer)});
+      }
+    }
+    setState(() {
+      _busy = true;
+      _awaitingReply = true;
+      _answers[position] = _Reply.notice((l10n) => l10n.preparingReply);
+    });
+    try {
+      final reply = await _api.guestMessage(text, history: history);
+      if (!mounted ||
+          generation != _generation ||
+          position >= _answers.length) {
+        return;
+      }
+      setState(() => _answers[position] = _Reply.server(reply));
+      if (++_guestReplies == 4) unawaited(_offerAccount(advanced: false));
+    } catch (_) {
+      if (mounted && generation == _generation && position < _answers.length) {
+        setState(
+          () =>
+              _answers[position] = _Reply.notice((l10n) => l10n.guestTryLater),
+        );
+      }
+    } finally {
+      if (mounted && generation == _generation) {
+        setState(() {
+          _busy = false;
+          _awaitingReply = false;
+        });
+      }
+    }
+  }
+
+  static String _clip(String text) =>
+      text.length > 1900 ? text.substring(0, 1900) : text;
+
+  /// «Sign in for more»: after a few visitor replies, or when a visitor
+  /// taps something that needs an account (+, camera, files, voice).
+  /// They can always keep chatting without one.
+  Future<void> _offerAccount({required bool advanced}) {
+    final l10n = context.l10n;
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (sheetContext) => GlassSheet(
+        child: SafeArea(
+          child: SingleChildScrollView(
+            key: const ValueKey('guest-offer'),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const OctopusCharacter(mood: OctopusMood.idle, size: 84),
+                const SizedBox(height: 10),
+                Text(
+                  advanced ? l10n.guestAdvancedTitle : l10n.guestMoreTitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l10n.guestMoreBody,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    key: const ValueKey('guest-signup'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ChatFlexColors.orange,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      _openAccount(register: true);
+                    },
+                    child: Text(l10n.guestSignUp),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    key: const ValueKey('guest-login'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: const StadiumBorder(),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(sheetContext);
+                      _openAccount();
+                    },
+                    child: Text(l10n.guestLogIn),
+                  ),
+                ),
+                TextButton(
+                  key: const ValueKey('guest-continue'),
+                  onPressed: () => Navigator.pop(sheetContext),
+                  child: Text(l10n.guestContinue),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   Future<String?> _dispatchText(
@@ -1379,65 +1515,141 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// The «+» menu, like ChatGPT's: a rounded glass card with camera,
+  /// photos and files on top and the extras below.
   void _attachments() {
+    if (_user == null) {
+      _offerAccount(advanced: true);
+      return;
+    }
+    final l10n = context.l10n;
+    void soon() =>
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
     showModalBottomSheet<void>(
       context: context,
-      showDragHandle: true,
       backgroundColor: Colors.transparent,
-      builder: (sheetContext) => ClipRRect(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Material(
-            color: Theme.of(sheetContext).colorScheme.surface
-                .withValues(alpha: .88),
-            child: SafeArea(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(16, 0, 16, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    ListTile(
-                      key: const ValueKey('attach-camera'),
-                      leading: Icon(Icons.photo_camera_outlined),
-                      title: Text(context.l10n.takePhoto),
-                      subtitle: Text(context.l10n.photoForOctopus),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _choosePhoto(camera: true);
-                      },
+      barrierColor: Colors.black.withValues(alpha: .25),
+      builder: (sheetContext) {
+        final scheme = Theme.of(sheetContext).colorScheme;
+        void run(VoidCallback action) {
+          Navigator.pop(sheetContext);
+          action();
+        }
+
+        Widget tile(Key key, IconData icon, String label, VoidCallback onTap) =>
+            Expanded(
+              child: Material(
+                color: scheme.onSurface.withValues(alpha: .06),
+                borderRadius: BorderRadius.circular(20),
+                child: InkWell(
+                  key: key,
+                  borderRadius: BorderRadius.circular(20),
+                  onTap: onTap,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Column(
+                      children: [
+                        Icon(icon, size: 26),
+                        const SizedBox(height: 6),
+                        Text(
+                          label,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
                     ),
-                    ListTile(
-                      key: const ValueKey('attach-gallery'),
-                      leading: Icon(Icons.photo_library_outlined),
-                      title: Text(context.l10n.choosePhoto),
-                      subtitle: Text(context.l10n.photoForOctopus),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _choosePhoto(camera: false);
-                      },
+                  ),
+                ),
+              ),
+            );
+
+        Widget row(
+          Key key,
+          IconData icon,
+          String title,
+          String subtitle,
+          VoidCallback onTap,
+        ) => ListTile(
+          key: key,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+          leading: Icon(icon),
+          title: Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          subtitle: Text(subtitle),
+          onTap: onTap,
+        );
+
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(30),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+                child: Material(
+                  key: const ValueKey('plus-menu'),
+                  color: scheme.surface.withValues(alpha: .82),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(30),
+                    side: BorderSide(
+                      color: scheme.onSurface.withValues(alpha: .08),
                     ),
-                    ListTile(
-                      leading: Icon(Icons.receipt_long_outlined),
-                      title: Text(context.l10n.addImage),
-                      subtitle: Text(context.l10n.imageDemoHint),
-                      onTap: () {
-                        Navigator.pop(sheetContext);
-                        _pickImage();
-                      },
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            tile(
+                              const ValueKey('attach-camera'),
+                              Icons.photo_camera_outlined,
+                              l10n.plusCamera,
+                              () => run(() => _choosePhoto(camera: true)),
+                            ),
+                            const SizedBox(width: 10),
+                            tile(
+                              const ValueKey('attach-gallery'),
+                              Icons.photo_outlined,
+                              l10n.plusPhotos,
+                              () => run(() => _choosePhoto(camera: false)),
+                            ),
+                            const SizedBox(width: 10),
+                            tile(
+                              const ValueKey('attach-file'),
+                              Icons.attach_file_rounded,
+                              l10n.plusFiles,
+                              () => run(soon),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        row(
+                          const ValueKey('attach-invoice'),
+                          Icons.receipt_long_outlined,
+                          l10n.addImage,
+                          l10n.imageDemoHint,
+                          () => run(_pickImage),
+                        ),
+                        row(
+                          const ValueKey('attach-plugins'),
+                          Icons.extension_outlined,
+                          l10n.plusPlugins,
+                          l10n.comingSoon,
+                          () => run(soon),
+                        ),
+                      ],
                     ),
-                    ListTile(
-                      leading: Icon(Icons.attach_file),
-                      title: Text(context.l10n.file),
-                      subtitle: Text(context.l10n.comingSoon),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

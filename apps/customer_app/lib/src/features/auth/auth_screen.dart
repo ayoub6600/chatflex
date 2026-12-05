@@ -10,8 +10,16 @@ import 'google_web_button.dart';
 import 'social_sign_in.dart';
 
 class AuthScreen extends StatefulWidget {
-  const AuthScreen({super.key, required this.api, this.socialSignIn});
+  const AuthScreen({
+    super.key,
+    required this.api,
+    this.socialSignIn,
+    this.register = false,
+  });
   final ChatFlexApiClient api;
+
+  /// Opens on «create account» instead of «sign in».
+  final bool register;
 
   /// Replaced in tests; defaults to the real Google/Apple flows.
   final SocialSignIn? socialSignIn;
@@ -25,7 +33,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _register = false;
+  late bool _register = widget.register;
   bool _busy = false;
   bool _showPassword = false;
   bool _submitted = false;

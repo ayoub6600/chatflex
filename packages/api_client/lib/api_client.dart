@@ -432,6 +432,19 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
+  /// A visitor's message (no account): free models, nothing saved.
+  /// [history] is the last lines of this chat, oldest first.
+  Future<String> guestMessage(
+    String content, {
+    List<Map<String, String>> history = const [],
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/guest/messages',
+      data: {'content': content, 'history': history},
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['reply'] as String;
+  }
+
   Future<List<Map<String, dynamic>>> sendMessage(
     int id,
     String content, {

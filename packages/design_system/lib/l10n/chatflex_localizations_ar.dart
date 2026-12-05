@@ -1896,4 +1896,38 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get levelSmartNeedsPlan =>
       '«ذكي» للمشتركين. لين تشترك، يجاوبك تلقائي.';
+
+  @override
+  String get plusCamera => 'الكاميرا';
+
+  @override
+  String get plusPhotos => 'الصور';
+
+  @override
+  String get plusFiles => 'الملفات';
+
+  @override
+  String get plusPlugins => 'الإضافات';
+
+  @override
+  String get guestAdvancedTitle => 'سجّل دخولك باش تجرب الميزات المتقدمة';
+
+  @override
+  String get guestMoreTitle => 'تبي أكثر من الأخطبوط؟ 🐙';
+
+  @override
+  String get guestMoreBody => 'ردود أذكى، ارفع ملفات وصور، وأكثر.';
+
+  @override
+  String get guestSignUp => 'اعمل حساب مجاني';
+
+  @override
+  String get guestLogIn => 'سجّل دخول';
+
+  @override
+  String get guestContinue => 'كمّل بدون حساب';
+
+  @override
+  String get guestTryLater =>
+      'الأخطبوط مشغول شوية، جرّب بعد لحظة أو سجّل دخولك.';
 }

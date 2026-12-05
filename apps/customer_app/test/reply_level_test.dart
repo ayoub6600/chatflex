@@ -31,9 +31,7 @@ void main() {
     expect(api.levels, [null]);
   });
 
-  testWidgets('picking fast from the model menu is sent along', (
-    tester,
-  ) async {
+  testWidgets('picking fast from the model menu is sent along', (tester) async {
     final api = await open(tester);
     await tester.tap(find.byKey(const ValueKey('level-button')));
     await tester.pumpAndSettle();

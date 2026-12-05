@@ -33,7 +33,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('My company · شركتي'), findsWidgets);
-      expect(find.textContaining('This is a local preview.'), findsOneWidget);
+      expect(find.textContaining('The octopus is busy'), findsOneWidget);
       expect(find.text('Search conversations'), findsOneWidget);
       expect(
         Directionality.of(tester.element(find.text('Search conversations'))),

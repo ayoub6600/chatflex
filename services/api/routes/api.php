@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CardPaymentController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
+use App\Http\Controllers\Api\V1\GuestChatController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LiveCallController;
 use App\Http\Controllers\Api\V1\LypayController;
@@ -34,6 +35,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/health', HealthController::class);
     Route::get('/models', ModelCatalogController::class);
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
+    // A visitor chats before signing up (free models, nothing saved).
+    Route::post('/guest/messages', GuestChatController::class)->middleware('throttle:30,60');
     Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
         Route::post('/auth/social', [SocialAuthController::class, 'authenticate'])->middleware('throttle:10,1');
