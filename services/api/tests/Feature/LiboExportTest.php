@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Tests\TestCase;
+
+class LiboExportTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    private string $out;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->out = storage_path('framework/testing/libo-'.uniqid());
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->out);
+        parent::tearDown();
+    }
+
+    private function seedTeachingData(): void
+    {
+        $owner = User::factory()->create(['name' => 'Owner', 'is_admin' => true]);
+        $customer = User::factory()->create(['name' => 'سالم']);
+        $now = now();
+        DB::table('dialect_lessons')->insert([
+            ['phrase' => 'برشا', 'guidance' => 'يعني واجد، كثير', 'active' => true, 'source' => 'owner', 'created_at' => $now, 'updated_at' => $now],
+            ['phrase' => 'x', 'guidance' => 'ما تتكلمش في السياسة', 'active' => true, 'source' => 'rule', 'created_at' => $now, 'updated_at' => $now],
+            ['phrase' => 'قديم', 'guidance' => 'محذوف', 'active' => false, 'source' => 'owner', 'created_at' => $now, 'updated_at' => $now],
+            ['phrase' => 'أنا سالم نبي حويجة', 'guidance' => 'يعني يبي حاجة صغيرة', 'active' => true, 'source' => 'escalation', 'created_at' => $now, 'updated_at' => $now],
+        ]);
+        DB::table('owner_style_samples')->insert(['user_id' => $owner->id, 'text' => 'شن الجو اليوم يا راجل', 'mood' => 'neutral', 'active' => true, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('speech_pronunciations')->insert(['phrase' => 'توا', 'spoken' => 'تَوّا', 'active' => true, 'created_at' => $now, 'updated_at' => $now]);
+
+        $conversation = DB::table('conversations')->insertGetId(['user_id' => $customer->id, 'title' => 't', 'created_at' => $now, 'updated_at' => $now]);
+        $msg = fn ($role, $content) => DB::table('messages')->insertGetId(['conversation_id' => $conversation, 'role' => $role, 'content' => $content, 'created_at' => $now, 'updated_at' => $now]);
+        $q1 = $msg('user', 'نبي تاكسي لسوق الجمعة، رقمي 0912345678');
+        $a1 = $msg('assistant', 'باهي، توا نشوفلك');
+        $q2 = $msg('user', 'شن معنى زردة؟');
+        $a2 = $msg('assistant', 'ما فهمتش');
+        $fix = $msg('assistant', 'الزردة هي طلعة ولمة أكل مع الجماعة');
+        $escalation = DB::table('ai_escalations')->insertGetId(['conversation_id' => $conversation, 'user_message_id' => $q2, 'assistant_message_id' => $a2,
+            'question' => 'شن معنى زردة؟', 'status' => 'answered', 'owner_answer' => 'طلعة', 'reply_message_id' => $fix, 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('message_feedback')->insert([
+            ['message_id' => $a1, 'user_id' => $customer->id, 'rating' => 1, 'escalation_id' => null, 'created_at' => $now, 'updated_at' => $now],
+            ['message_id' => $a2, 'user_id' => $customer->id, 'rating' => -1, 'escalation_id' => $escalation, 'created_at' => $now, 'updated_at' => $now],
+        ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function read(string $file): array
+    {
+        $text = trim(File::get($this->out.'/'.$file.'.jsonl'));
+
+        return $text === '' ? [] : array_map(fn ($line) => json_decode($line, true), explode("\n", $text));
+    }
+
+    public function test_default_export_holds_owner_data_only(): void
+    {
+        $this->seedTeachingData();
+        $this->artisan('libo:export', ['--out' => $this->out])->assertSuccessful();
+
+        $this->assertSame([['phrase' => 'برشا', 'meaning' => 'يعني واجد، كثير', 'source' => 'lesson:owner']], $this->read('lexicon'));
+        $this->assertSame([['rule' => 'ما تتكلمش في السياسة']], $this->read('rules'));
+        $this->assertSame([['text' => 'شن الجو اليوم يا راجل', 'mood' => 'neutral']], $this->read('style'));
+        $this->assertSame([['phrase' => 'توا', 'spoken' => 'تَوّا']], $this->read('pronunciations'));
+        $sft = $this->read('sft');
+        $this->assertCount(1, $sft);
+        $this->assertSame('يعني واجد، كثير', $sft[0]['messages'][2]['content']);
+        $this->assertSame([], $this->read('preference'));
+        $this->assertStringNotContainsString('0912345678', File::get($this->out.'/sft.jsonl'));
+        $this->assertFalse(json_decode(File::get($this->out.'/stats.json'), true)['with_customer_text']);
+    }
+
+    public function test_customer_text_is_opt_in_and_scrubbed(): void
+    {
+        $this->seedTeachingData();
+        $this->artisan('libo:export', ['--out' => $this->out, '--with-customer-text' => true])->assertSuccessful();
+
+        $all = implode('', array_map(fn ($f) => File::get($this->out.'/'.$f.'.jsonl'), ['sft', 'preference', 'lexicon']));
+        $this->assertStringNotContainsString('0912345678', $all);
+        $this->assertStringNotContainsString('سالم', $all);
+
+        $sources = array_column($this->read('sft'), 'source');
+        sort($sources);
+        $this->assertSame(['escalation', 'lesson:escalation', 'lesson:owner', 'thumbs_up'], $sources);
+        $up = collect($this->read('sft'))->firstWhere('source', 'thumbs_up');
+        $this->assertSame('نبي تاكسي لسوق الجمعة، رقمي [رقم_هاتف]', $up['messages'][1]['content']);
+        $this->assertSame([['prompt' => 'شن معنى زردة؟', 'chosen' => 'الزردة هي طلعة ولمة أكل مع الجماعة', 'rejected' => 'ما فهمتش', 'source' => 'thumbs_down_fixed']], $this->read('preference'));
+        $this->assertSame('أنا [اسم] نبي حويجة', collect($this->read('lexicon'))->firstWhere('source', 'lesson:escalation')['phrase']);
+    }
+
+    public function test_it_never_writes_to_the_database(): void
+    {
+        $this->seedTeachingData();
+        $before = DB::table('dialect_lessons')->count() + DB::table('messages')->count();
+        $this->artisan('libo:export', ['--out' => $this->out, '--with-customer-text' => true])->assertSuccessful();
+        $this->assertSame($before, DB::table('dialect_lessons')->count() + DB::table('messages')->count());
+    }
+}
