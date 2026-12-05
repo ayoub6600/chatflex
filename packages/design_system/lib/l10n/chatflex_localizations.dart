@@ -3351,6 +3351,66 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Photos aren\'t available right now. Try later.'**
   String get photoUnavailable;
+
+  /// No description provided for @liveCallMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Live call · Talk and interrupt any time'**
+  String get liveCallMode;
+
+  /// No description provided for @liveConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Calling ChatFlex…'**
+  String get liveConnecting;
+
+  /// No description provided for @liveListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening…'**
+  String get liveListening;
+
+  /// No description provided for @liveSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatFlex is talking'**
+  String get liveSpeaking;
+
+  /// No description provided for @liveMuted.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re muted'**
+  String get liveMuted;
+
+  /// No description provided for @liveEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Call ended'**
+  String get liveEnded;
+
+  /// No description provided for @liveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The call couldn\'t connect. Try again in a moment.'**
+  String get liveFailed;
+
+  /// No description provided for @liveLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Your voice minutes are used up.'**
+  String get liveLimit;
+
+  /// No description provided for @liveHangUp.
+  ///
+  /// In en, this message translates to:
+  /// **'End call'**
+  String get liveHangUp;
+
+  /// No description provided for @liveSpeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get liveSpeaker;
 }
 
 class _ChatFlexLocalizationsDelegate

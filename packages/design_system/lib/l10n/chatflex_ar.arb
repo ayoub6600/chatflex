@@ -871,5 +871,15 @@
   "photoDefaultQuestion": "شن تشوف في الصورة هذي؟",
   "photoSignIn": "سجّل دخول باش تبعت صور",
   "photoFailed": "ما قدرناش ناخذوا الصورة. جرّب صورة ثانية (أقل من 6 ميغا).",
-  "photoUnavailable": "الصور مش متاحة توا. جرّب بعد شوية."
+  "photoUnavailable": "الصور مش متاحة توا. جرّب بعد شوية.",
+  "liveCallMode": "مكالمة مباشرة · احكي وقاطع وقت ما تبي",
+  "liveConnecting": "نتصلوا بشات فليكس…",
+  "liveListening": "نسمع فيك…",
+  "liveSpeaking": "شات فليكس يحكي",
+  "liveMuted": "المايك مسكّر",
+  "liveEnded": "المكالمة سكّرت",
+  "liveFailed": "المكالمة ما اتصلتش. جرّب بعد شوية.",
+  "liveLimit": "دقايق الصوت متاعك كملت.",
+  "liveHangUp": "سكّر المكالمة",
+  "liveSpeaker": "السبيكر"
 }

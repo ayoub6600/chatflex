@@ -1,0 +1,216 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:api_client/api_client.dart';
+import 'package:async/async.dart';
+import 'package:chatflex_customer/src/features/voice/live/call_audio.dart';
+import 'package:chatflex_customer/src/features/voice/live/live_call.dart';
+import 'package:chatflex_customer/src/features/voice/live/live_protocol.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stream_channel/stream_channel.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+class _Api extends ChatFlexApiClient {
+  _Api() : super(baseUrl: 'https://example.test');
+
+  int? endedId;
+  int? endedSeconds;
+  List<Map<String, String>> transcript = const [];
+
+  @override
+  Future<Map<String, dynamic>> startLiveCall() async => {
+    'session_id': 7,
+    'token': 'auth_tokens/one',
+    'ws_url': 'wss://live.example/ws',
+    'setup': {
+      'model': 'models/gemini-3.8-live',
+      'outputAudioTranscription': <String, dynamic>{},
+    },
+    'max_seconds': 600,
+  };
+
+  @override
+  Future<void> endLiveCall(
+    int sessionId, {
+    required int seconds,
+    List<Map<String, String>> transcript = const [],
+  }) async {
+    endedId = sessionId;
+    endedSeconds = seconds;
+    this.transcript = transcript;
+  }
+}
+
+class _Audio implements CallAudioPort {
+  final mic = StreamController<Object?>.broadcast();
+  final played = <Uint8List>[];
+  int flushes = 0;
+  bool stopped = false;
+
+  @override
+  Stream<Object?> get events => mic.stream;
+  @override
+  Future<void> start({required bool speaker}) async {}
+  @override
+  Future<void> play(Uint8List pcm24k) async => played.add(pcm24k);
+  @override
+  Future<void> flush() async => flushes++;
+  @override
+  Future<void> setSpeaker(bool on) async {}
+  @override
+  Future<void> stop() async => stopped = true;
+}
+
+class _Socket extends StreamChannelMixin<dynamic> implements WebSocketChannel {
+  _Socket(this._local);
+  final StreamChannel<dynamic> _local;
+  @override
+  Stream<dynamic> get stream => _local.stream;
+  @override
+  WebSocketSink get sink => _Sink(_local.sink);
+  @override
+  Future<void> get ready async {}
+  @override
+  String? get protocol => null;
+  @override
+  int? get closeCode => null;
+  @override
+  String? get closeReason => null;
+}
+
+class _Sink extends DelegatingStreamSink<dynamic> implements WebSocketSink {
+  _Sink(super.sink);
+  @override
+  Future<void> close([int? closeCode, String? closeReason]) => super.close();
+}
+
+void main() {
+  test('frames parse audio, transcripts and interruptions', () {
+    final audio = base64Encode([1, 0, 2, 0]);
+    final event = parseLiveFrame(
+      utf8.encode(
+        jsonEncode({
+          'serverContent': {
+            'interrupted': true,
+            'inputTranscription': {'text': 'سلام'},
+            'modelTurn': {
+              'parts': [
+                {
+                  'inlineData': {'data': audio},
+                },
+              ],
+            },
+          },
+        }),
+      ),
+    )!;
+    expect(event.interrupted, isTrue);
+    expect(event.inputText, 'سلام');
+    expect(event.audio.single, [1, 0, 2, 0]);
+    expect(parseLiveFrame('not json'), isNull);
+    expect(
+      liveSocketUri('wss://x.test/ws', 'auth_tokens/a b').toString(),
+      'wss://x.test/ws?access_token=auth_tokens%2Fa+b',
+    );
+    final lines = <LiveLine>[];
+    addTranscript(lines, 'model', 'أهلا ');
+    addTranscript(lines, 'model', 'كيف حالك؟');
+    addTranscript(lines, 'user', ' باهي');
+    expect(lines.map((line) => line.text), ['أهلا كيف حالك؟', 'باهي']);
+  });
+
+  test(
+    'a call sends the locked setup, greets first, streams and reports',
+    () async {
+      final api = _Api();
+      final audio = _Audio();
+      final controller = StreamChannelController<dynamic>();
+      final sent = <Map<String, dynamic>>[];
+      controller.foreign.stream.listen(
+        (message) =>
+            sent.add(jsonDecode(message as String) as Map<String, dynamic>),
+      );
+      Uri? opened;
+      final call = LiveCall(
+        api: api,
+        audio: audio,
+        connect: (uri) {
+          opened = uri;
+          return _Socket(controller.local);
+        },
+      );
+
+      await call.start();
+      expect(opened!.queryParameters['access_token'], 'auth_tokens/one');
+      await pumpEventQueue();
+      expect(sent.first['setup']['model'], 'models/gemini-3.8-live');
+
+      // Mic frames wait until Google says the setup is done.
+      audio.mic.add(Uint8List.fromList([9, 9]));
+      await pumpEventQueue();
+      expect(sent, hasLength(1));
+
+      controller.foreign.sink.add(jsonEncode({'setupComplete': {}}));
+      await pumpEventQueue();
+      expect(call.state, LiveCallState.talking);
+      expect(
+        sent[1]['clientContent']['turns'][0]['parts'][0]['text'],
+        LiveCall.opening,
+      );
+
+      audio.mic.add(Uint8List.fromList([1, 2]));
+      await pumpEventQueue();
+      expect(
+        sent[2]['realtimeInput']['audio']['mimeType'],
+        'audio/pcm;rate=16000',
+      );
+
+      controller.foreign.sink.add(
+        jsonEncode({
+          'serverContent': {
+            'outputTranscription': {'text': 'أهلا يا أيوب'},
+            'modelTurn': {
+              'parts': [
+                {
+                  'inlineData': {
+                    'data': base64Encode([5, 0]),
+                  },
+                },
+              ],
+            },
+          },
+        }),
+      );
+      await pumpEventQueue();
+      expect(audio.played, hasLength(1));
+      expect(call.speaking, isTrue);
+
+      controller.foreign.sink.add(
+        jsonEncode({
+          'serverContent': {
+            'interrupted': true,
+            'inputTranscription': {'text': 'استنى'},
+          },
+        }),
+      );
+      await pumpEventQueue();
+      expect(audio.flushes, 1);
+
+      call.toggleMute();
+      audio.mic.add(Uint8List.fromList([3, 4]));
+      await pumpEventQueue();
+      expect(sent.last['realtimeInput']['audioStreamEnd'], isTrue);
+
+      await call.hangUp();
+      expect(call.state, LiveCallState.ended);
+      expect(audio.stopped, isTrue);
+      expect(api.endedId, 7);
+      expect(api.transcript, [
+        {'role': 'model', 'text': 'أهلا يا أيوب'},
+        {'role': 'user', 'text': 'استنى'},
+      ]);
+      call.dispose();
+    },
+  );
+}

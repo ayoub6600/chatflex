@@ -1,3 +1,4 @@
+import AVFoundation
 import Flutter
 import UIKit
 import UserNotifications
@@ -31,6 +32,9 @@ import UserNotifications
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatFlexPush") {
       PushBridge.shared.attach(to: registrar)
+    }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatFlexCallAudio") {
+      CallAudio.shared.attach(to: registrar)
     }
   }
 }
@@ -105,5 +109,317 @@ final class PushBridge: NSObject, UNUserNotificationCenterDelegate {
     tappedBeforeDart = data
     channel?.invokeMethod("tapped", arguments: data)
     completionHandler()
+  }
+}
+
+/// The Gemini Live call's audio (ported from the owner's Otlop app). ONE
+/// voice-processing unit records the mic (16 kHz mono PCM16, with Apple's echo
+/// cancellation and noise suppression) and plays the octopus (24 kHz mono
+/// PCM16), so the echo canceller hears exactly what is played and the customer
+/// can interrupt by speaking, even on the loudspeaker.
+final class CallAudio: NSObject, FlutterStreamHandler {
+  static let shared = CallAudio()
+
+  private var sink: FlutterEventSink?
+  private var engine: AVAudioEngine?
+  private var player: AVAudioPlayerNode?
+  private var converter: AVAudioConverter?
+  private var tapFormat: AVAudioFormat?
+  private var speaker = true
+  private var observers: [NSObjectProtocol] = []
+  private let micFormat = AVAudioFormat(
+    commonFormat: .pcmFormatInt16, sampleRate: 16000, channels: 1, interleaved: true)!
+  private let playFormat = AVAudioFormat(
+    commonFormat: .pcmFormatFloat32, sampleRate: 24000, channels: 1, interleaved: false)!
+
+  func attach(to registrar: FlutterPluginRegistrar) {
+    let methods = FlutterMethodChannel(
+      name: "chatflex/call_audio", binaryMessenger: registrar.messenger())
+    let events = FlutterEventChannel(
+      name: "chatflex/call_audio/events", binaryMessenger: registrar.messenger())
+    events.setStreamHandler(self)
+    methods.setMethodCallHandler { [weak self] call, result in
+      self?.handle(call, result) ?? result(nil)
+    }
+  }
+
+  func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink)
+    -> FlutterError?
+  {
+    sink = events
+    return nil
+  }
+
+  func onCancel(withArguments arguments: Any?) -> FlutterError? {
+    sink = nil
+    return nil
+  }
+
+  private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
+    let args = call.arguments as? [String: Any] ?? [:]
+    switch call.method {
+    case "start":
+      do {
+        try start(speaker: args["speaker"] as? Bool ?? true)
+        result(nil)
+      } catch {
+        stop()
+        result(FlutterError(code: "audio_start", message: "\(error)", details: nil))
+      }
+    case "play":
+      if let data = (args["bytes"] as? FlutterStandardTypedData)?.data { play(data) }
+      result(nil)
+    case "flush":
+      flush()
+      result(nil)
+    case "setSpeaker":
+      speaker = args["on"] as? Bool ?? true
+      applyRoute(force: true)
+      emitRoute()
+      result(nil)
+    case "stop":
+      stop()
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func configureSession() throws {
+    let session = AVAudioSession.sharedInstance()
+    try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.allowBluetooth])
+    try? session.setPreferredIOBufferDuration(0.02)
+    try session.setActive(true)
+  }
+
+  private func start(speaker: Bool) throws {
+    stop()
+    self.speaker = speaker
+    try configureSession()
+    // Route before the engine exists: the route change it causes can't stop a running engine.
+    applyRoute(force: false)
+
+    let engine = AVAudioEngine()
+    let input = engine.inputNode
+    // Before the graph is built and the engine starts: enabling it later leaves the mic without echo cancellation.
+    try input.setVoiceProcessingEnabled(true)
+    configureVoiceProcessing(input)
+    let player = AVAudioPlayerNode()
+    engine.attach(player)
+    engine.connect(player, to: engine.mainMixerNode, format: playFormat)
+
+    let inFormat = input.outputFormat(forBus: 0)
+    guard inFormat.sampleRate > 0, inFormat.channelCount > 0,
+      let converter = AVAudioConverter(from: inFormat, to: micFormat)
+    else {
+      throw NSError(
+        domain: "CallAudio", code: 1,
+        userInfo: [NSLocalizedDescriptionKey: "No usable microphone format"])
+    }
+    converter.downmix = true
+    self.converter = converter
+    input.installTap(onBus: 0, bufferSize: 2048, format: inFormat) { [weak self] buffer, _ in
+      self?.send(buffer)
+    }
+    tapFormat = inFormat
+    self.engine = engine
+    self.player = player
+    observe(session: AVAudioSession.sharedInstance(), engine: engine)
+    engine.prepare()
+    try engine.start()
+    player.play()
+    emitRoute()
+  }
+
+  /// Echo cancellation on and never bypassed, with Apple's voice gain control.
+  private func configureVoiceProcessing(_ input: AVAudioInputNode) {
+    input.isVoiceProcessingBypassed = false
+    input.isVoiceProcessingAGCEnabled = true
+  }
+
+  private func emitRoute() {
+    let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+    let loud = outputs.contains { $0.portType == .builtInSpeaker }
+    let ear = outputs.contains { $0.portType == .builtInReceiver }
+    let on = engine != nil
+    DispatchQueue.main.async {
+      UIDevice.current.isProximityMonitoringEnabled = ear && on
+    }
+    emit(["type": "route", "speaker": loud])
+  }
+
+  private func observe(session: AVAudioSession, engine: AVAudioEngine) {
+    let center = NotificationCenter.default
+    observers.append(
+      center.addObserver(
+        forName: AVAudioSession.interruptionNotification, object: session, queue: .main
+      ) { [weak self] note in
+        guard let self = self,
+          let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+          let type = AVAudioSession.InterruptionType(rawValue: raw)
+        else { return }
+        if type == .began {
+          self.emit(["type": "interrupted"])
+        } else {
+          self.restart()
+          self.emit(["type": "resumed"])
+        }
+      })
+    // A route change (headset, Bluetooth) or another player switching the shared session stops the engine.
+    observers.append(
+      center.addObserver(
+        forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+      ) { [weak self] _ in
+        self?.restart()
+        self?.emitRoute()
+      })
+    observers.append(
+      center.addObserver(
+        forName: AVAudioSession.routeChangeNotification, object: session, queue: .main
+      ) { [weak self] _ in
+        self?.emitRoute()
+      })
+    observers.append(
+      center.addObserver(
+        forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main
+      ) { [weak self] _ in
+        guard let self = self, let engine = self.engine, !engine.isRunning else { return }
+        if self.restart() { self.emit(["type": "resumed"]) }
+      })
+  }
+
+  @discardableResult
+  private func restart() -> Bool {
+    guard let engine = engine, let player = player else { return false }
+    let session = AVAudioSession.sharedInstance()
+    if session.category != .playAndRecord || session.mode != .voiceChat {
+      try? configureSession()
+    } else {
+      try? session.setActive(true)
+    }
+    if !engine.isRunning {
+      let input = engine.inputNode
+      if !input.isVoiceProcessingEnabled {
+        try? input.setVoiceProcessingEnabled(true)
+      }
+      configureVoiceProcessing(input)
+      // A new route may bring a new mic format (Bluetooth is 16 kHz): the tap and converter follow it.
+      let inFormat = input.outputFormat(forBus: 0)
+      if inFormat.sampleRate > 0, inFormat.channelCount > 0,
+        tapFormat.map({ $0 != inFormat }) ?? true,
+        let converter = AVAudioConverter(from: inFormat, to: micFormat)
+      {
+        converter.downmix = true
+        input.removeTap(onBus: 0)
+        self.converter = converter
+        input.installTap(onBus: 0, bufferSize: 2048, format: inFormat) { [weak self] buffer, _ in
+          self?.send(buffer)
+        }
+        tapFormat = inFormat
+      }
+      engine.prepare()
+      try? engine.start()
+    }
+    guard engine.isRunning else { return false }
+    if !player.isPlaying { player.play() }
+    applyRoute(force: false)
+    return true
+  }
+
+  /// 24 kHz mono PCM16 little-endian to a float buffer in the playback format.
+  private func floatBuffer(_ data: Data) -> AVAudioPCMBuffer? {
+    let n = data.count / 2
+    guard n > 0,
+      let buffer = AVAudioPCMBuffer(pcmFormat: playFormat, frameCapacity: AVAudioFrameCount(n)),
+      let dst = buffer.floatChannelData?[0]
+    else { return nil }
+    buffer.frameLength = AVAudioFrameCount(n)
+    data.withUnsafeBytes { raw in
+      for i in 0..<n {
+        dst[i] =
+          Float(Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self)))
+          / 32768
+      }
+    }
+    return buffer
+  }
+
+  private func applyRoute(force: Bool) {
+    let session = AVAudioSession.sharedInstance()
+    if speaker && !force {
+      // A headset or Bluetooth device in use wins over the default loudspeaker.
+      let external: [AVAudioSession.Port] = [
+        .headphones, .bluetoothHFP, .bluetoothA2DP, .bluetoothLE, .usbAudio, .carAudio,
+      ]
+      if session.currentRoute.outputs.contains(where: { external.contains($0.portType) }) {
+        return
+      }
+    }
+    let onSpeaker = session.currentRoute.outputs.contains(where: { $0.portType == .builtInSpeaker })
+    // Re-applying the same override still posts a route change (and stops the engine).
+    if !force && (speaker == onSpeaker) { return }
+    try? session.overrideOutputAudioPort(speaker ? .speaker : .none)
+  }
+
+  private func send(_ buffer: AVAudioPCMBuffer) {
+    guard let converter = converter, buffer.frameLength > 0 else { return }
+    let ratio = micFormat.sampleRate / buffer.format.sampleRate
+    let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio + 32)
+    guard let out = AVAudioPCMBuffer(pcmFormat: micFormat, frameCapacity: capacity) else { return }
+    var fed = false
+    var error: NSError?
+    let status = converter.convert(to: out, error: &error) { _, inputStatus in
+      if fed {
+        inputStatus.pointee = .noDataNow
+        return nil
+      }
+      fed = true
+      inputStatus.pointee = .haveData
+      return buffer
+    }
+    guard status != .error, out.frameLength > 0, let channel = out.int16ChannelData else { return }
+    let data = Data(bytes: channel[0], count: Int(out.frameLength) * 2)
+    DispatchQueue.main.async { [weak self] in
+      self?.sink?(FlutterStandardTypedData(bytes: data))
+    }
+  }
+
+  private func play(_ data: Data) {
+    guard let player = player, let buffer = floatBuffer(data) else { return }
+    if engine?.isRunning != true && !restart() {
+      emit(["type": "error", "message": "play dropped: engine not running"])
+      return
+    }
+    player.scheduleBuffer(buffer, completionHandler: nil)
+    if !player.isPlaying { player.play() }
+  }
+
+  /// The customer interrupted: drop everything queued at once.
+  private func flush() {
+    guard let player = player else { return }
+    player.stop()
+    if engine?.isRunning == true { player.play() }
+  }
+
+  private func emit(_ event: [String: Any]) {
+    DispatchQueue.main.async { [weak self] in
+      self?.sink?(event)
+    }
+  }
+
+  private func stop() {
+    observers.forEach { NotificationCenter.default.removeObserver($0) }
+    observers.removeAll()
+    guard let engine = engine else { return }
+    engine.inputNode.removeTap(onBus: 0)
+    player?.stop()
+    engine.stop()
+    try? engine.inputNode.setVoiceProcessingEnabled(false)
+    self.engine = nil
+    player = nil
+    converter = nil
+    tapFormat = nil
+    DispatchQueue.main.async { UIDevice.current.isProximityMonitoringEnabled = false }
+    try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
   }
 }

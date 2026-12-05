@@ -80,8 +80,13 @@ final class VoiceAllowance
         if (! $this->limited($user)) {
             return;
         }
-        $seconds = (int) ceil((mb_strlen(trim($heard)) + mb_strlen(trim($spoken))) / self::CHARACTERS_PER_SECOND);
-        if ($seconds <= 0) {
+        $this->recordSeconds($user, (int) ceil((mb_strlen(trim($heard)) + mb_strlen(trim($spoken))) / self::CHARACTERS_PER_SECOND));
+    }
+
+    /** Talk time measured directly (a live call): free minutes first, then plan minutes. */
+    public function recordSeconds(User $user, int $seconds): void
+    {
+        if (! $this->limited($user) || $seconds <= 0) {
             return;
         }
         DB::transaction(function () use ($user, $seconds) {

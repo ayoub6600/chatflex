@@ -1,0 +1,213 @@
+import 'dart:async';
+
+import 'package:api_client/api_client.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
+
+import 'call_audio.dart';
+import 'live_protocol.dart';
+
+enum LiveCallState { connecting, talking, ended, failed }
+
+typedef LiveSocketConnector = WebSocketChannel Function(Uri uri);
+
+/// One Gemini Live call. The server gives a single-use token with the prompt,
+/// voice and voice detection locked in; the phone then talks to Google
+/// directly: mic audio up, the octopus's voice down, and the customer can
+/// interrupt any time (Google's voice detection + the phone's echo canceller).
+class LiveCall extends ChangeNotifier {
+  LiveCall({
+    required this.api,
+    CallAudioPort? audio,
+    LiveSocketConnector? connect,
+  }) : _audio = audio ?? NativeCallAudio(),
+       _connect = connect ?? WebSocketChannel.connect;
+
+  /// The hidden note that makes the octopus greet first.
+  static const opening =
+      '(المكالمة بدأت توا. سلّم على الشخص بتحية ليبية قصيرة ودافية.)';
+
+  final ChatFlexApiClient api;
+  final CallAudioPort _audio;
+  final LiveSocketConnector _connect;
+
+  LiveCallState state = LiveCallState.connecting;
+
+  /// Why it failed: a server code such as `voice_limit`, or null.
+  String? errorCode;
+  bool speakerOn = true;
+  bool muted = false;
+
+  /// True while the octopus's voice is coming in.
+  bool speaking = false;
+  final List<LiveLine> lines = [];
+  int seconds = 0;
+
+  int? _sessionId;
+  int _maxSeconds = 600;
+  WebSocketChannel? _socket;
+  StreamSubscription<Object?>? _frames;
+  StreamSubscription<Object?>? _mic;
+  Timer? _clock;
+  Timer? _quiet;
+  bool _ready = false;
+  bool _closing = false;
+
+  Future<void> start() async {
+    try {
+      final call = await api.startLiveCall();
+      _sessionId = call['session_id'] as int?;
+      _maxSeconds = (call['max_seconds'] as int?) ?? _maxSeconds;
+      await _audio.start(speaker: speakerOn);
+      _mic = _audio.events.listen(_onAudioEvent);
+      final socket = _connect(
+        liveSocketUri(call['ws_url'] as String, call['token'] as String),
+      );
+      _socket = socket;
+      await socket.ready;
+      _frames = socket.stream.listen(
+        _onFrame,
+        onDone: () => unawaited(_finish(failed: !_ready)),
+        onError: (_) => unawaited(_finish(failed: true)),
+      );
+      socket.sink.add(
+        liveSetupMessage(Map<String, dynamic>.from(call['setup'] as Map)),
+      );
+    } on DioException catch (error) {
+      final data = error.response?.data;
+      errorCode = data is Map && data['code'] is String
+          ? data['code'] as String
+          : null;
+      await _finish(failed: true);
+    } catch (_) {
+      await _finish(failed: true);
+    }
+  }
+
+  void _onFrame(Object? frame) {
+    final event = parseLiveFrame(frame);
+    if (event == null || _closing) return;
+    if (event.error != null) {
+      unawaited(_finish(failed: true));
+      return;
+    }
+    if (event.setupComplete && !_ready) {
+      _ready = true;
+      state = LiveCallState.talking;
+      _socket?.sink.add(liveClientText(opening));
+      _clock = Timer.periodic(const Duration(seconds: 1), (_) {
+        seconds++;
+        if (seconds >= _maxSeconds) unawaited(hangUp());
+        notifyListeners();
+      });
+    }
+    if (event.interrupted) {
+      unawaited(_audio.flush());
+      _setSpeaking(false);
+    }
+    for (final chunk in event.audio) {
+      unawaited(_audio.play(chunk));
+      _setSpeaking(true);
+    }
+    if (event.inputText != null) addTranscript(lines, 'user', event.inputText!);
+    if (event.outputText != null) {
+      addTranscript(lines, 'model', event.outputText!);
+    }
+    if (event.turnComplete) _setSpeaking(false, after: true);
+    // Google closes a connection after ~10 minutes; the call ends politely.
+    if (event.goAway) unawaited(hangUp());
+    notifyListeners();
+  }
+
+  void _setSpeaking(bool value, {bool after = false}) {
+    _quiet?.cancel();
+    if (value || !after) {
+      speaking = value;
+      return;
+    }
+    // The last audio is still playing for a moment after the turn ends.
+    _quiet = Timer(const Duration(milliseconds: 900), () {
+      speaking = false;
+      notifyListeners();
+    });
+  }
+
+  void _onAudioEvent(Object? event) {
+    if (event is Uint8List) {
+      if (_ready && !muted && !_closing) {
+        _socket?.sink.add(liveAudioMessage(event));
+      }
+      return;
+    }
+    if (event is Map && event['type'] == 'route') {
+      speakerOn = event['speaker'] == true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> toggleSpeaker() async {
+    speakerOn = !speakerOn;
+    notifyListeners();
+    try {
+      await _audio.setSpeaker(speakerOn);
+    } catch (_) {}
+  }
+
+  void toggleMute() {
+    muted = !muted;
+    if (muted && _ready) _socket?.sink.add(liveAudioStreamEnd());
+    notifyListeners();
+  }
+
+  Future<void> hangUp() => _finish(failed: false);
+
+  Future<void> _finish({required bool failed}) async {
+    if (_closing) return;
+    _closing = true;
+    _clock?.cancel();
+    _quiet?.cancel();
+    speaking = false;
+    state = failed && !_ready ? LiveCallState.failed : LiveCallState.ended;
+    notifyListeners();
+    await _mic?.cancel();
+    await _frames?.cancel();
+    try {
+      await _socket?.sink.close();
+    } catch (_) {}
+    await _audio.stop();
+    final id = _sessionId;
+    if (id != null) {
+      try {
+        await api.endLiveCall(
+          id,
+          seconds: seconds,
+          transcript: [
+            for (final line in lines.skip(
+              lines.length > 400 ? lines.length - 400 : 0,
+            ))
+              if (line.text.trim().isNotEmpty)
+                {'role': line.role, 'text': _clip(line.text.trim())},
+          ],
+        );
+      } catch (_) {}
+    }
+  }
+
+  static String _clip(String text) =>
+      text.length > 2000 ? text.substring(0, 2000) : text;
+
+  bool _disposed = false;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    unawaited(_finish(failed: false));
+    super.dispose();
+  }
+}

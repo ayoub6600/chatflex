@@ -1802,4 +1802,34 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get photoUnavailable => 'الصور مش متاحة توا. جرّب بعد شوية.';
+
+  @override
+  String get liveCallMode => 'مكالمة مباشرة · احكي وقاطع وقت ما تبي';
+
+  @override
+  String get liveConnecting => 'نتصلوا بشات فليكس…';
+
+  @override
+  String get liveListening => 'نسمع فيك…';
+
+  @override
+  String get liveSpeaking => 'شات فليكس يحكي';
+
+  @override
+  String get liveMuted => 'المايك مسكّر';
+
+  @override
+  String get liveEnded => 'المكالمة سكّرت';
+
+  @override
+  String get liveFailed => 'المكالمة ما اتصلتش. جرّب بعد شوية.';
+
+  @override
+  String get liveLimit => 'دقايق الصوت متاعك كملت.';
+
+  @override
+  String get liveHangUp => 'سكّر المكالمة';
+
+  @override
+  String get liveSpeaker => 'السبيكر';
 }

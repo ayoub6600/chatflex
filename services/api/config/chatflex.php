@@ -42,6 +42,23 @@ return [
         'platform_daily_limit' => (int) env('CHATFLEX_SPEECH_PLATFORM_DAILY_LIMIT', 400),
         'account_daily_limit' => (int) env('CHATFLEX_SPEECH_ACCOUNT_DAILY_LIMIT', 60),
     ],
+    // Gemini Live voice calls: the phone talks to Google directly with a single-use token
+    // whose setup (prompt, voice, voice detection) is locked by the server. Uses the same
+    // AI Studio key as the Gemini voice (chatflex.speech.gemini.key).
+    'live' => [
+        'enabled' => (bool) env('CHATFLEX_LIVE_ENABLED', false),
+        'model' => env('CHATFLEX_LIVE_MODEL', 'gemini-3.8-live'),
+        'voice' => env('CHATFLEX_LIVE_VOICE', 'Sulafat'),
+        // false = free AI Studio tier: Google may use the content, so only the owner and the
+        // listed testers may call. true = billing is on: every customer within their minutes.
+        'paid_key' => (bool) env('CHATFLEX_LIVE_PAID_KEY', false),
+        'allow_emails' => env('CHATFLEX_LIVE_ALLOW_EMAILS', ''),
+        'max_seconds' => (int) env('CHATFLEX_LIVE_MAX_SECONDS', 600),
+        'user_daily_sessions' => (int) env('CHATFLEX_LIVE_USER_DAILY_SESSIONS', 20),
+        'global_daily_sessions' => (int) env('CHATFLEX_LIVE_GLOBAL_DAILY_SESSIONS', 300),
+        'base_url' => 'https://generativelanguage.googleapis.com',
+        'ws_url' => 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
+    ],
     'account_mail' => [
         'enabled' => env('CHATFLEX_ACCOUNT_MAIL_ENABLED', false),
         'app_url' => env('CHATFLEX_PUBLIC_APP_URL'),
