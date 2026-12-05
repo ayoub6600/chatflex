@@ -919,5 +919,55 @@
   "searchChip": "Search",
   "liveCameraOn": "Open camera",
   "liveCameraOff": "Close camera",
-  "liveCameraFailed": "The camera couldn't open. Check the permission in Settings."
+  "liveCameraFailed": "The camera couldn't open. Check the permission in Settings.",
+  "appLockSignOut": "Face ID not working? Sign out and sign in again",
+  "inviteEarnIntro": "Send your code to friends. Each time one of them subscribes, you get {percent}% of it back in money, for {months} months.",
+  "inviteEarned": "Earned from invites",
+  "inviteEarnedPending": "Paid out to you soon",
+  "inviteEarningLine": "{payments} payments · until {until}",
+  "inviteNoEarnings": "No earnings yet. They show here as soon as a friend subscribes.",
+  "inviteStatsPaid": "Friends joined: {invited} · Subscribed: {paid}",
+  "inviteShareEarn": "Try ChatFlex, the AI that speaks Libyan 🐙 Enter invite code {code} when you sign up.",
+  "@inviteEarnIntro": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "@inviteEarningLine": {
+    "placeholders": {
+      "payments": {
+        "type": "int"
+      },
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "@inviteStatsPaid": {
+    "placeholders": {
+      "invited": {
+        "type": "int"
+      },
+      "paid": {
+        "type": "int"
+      }
+    }
+  },
+  "@inviteShareEarn": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "documentDefaultQuestion": "Summarize this file and explain the key points.",
+  "documentInvalid": "The file must be a PDF, Word or text file under 10 MB.",
+  "documentReadyHint": "The octopus reads the file and answers about it",
+  "removeFile": "Remove file",
+  "documentNoText": "I couldn't read text from this file. If it's a scan, send it as a photo."
 }

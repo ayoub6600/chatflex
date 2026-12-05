@@ -73,6 +73,8 @@ class FakeChatApi extends ChatFlexApiClient {
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
+    Uint8List? document,
+    String? documentName,
   }) async {
     sentKeys.add(requestKey);
     personas.add(persona);

@@ -23,6 +23,8 @@ class RatingApi extends FakeChatApi {
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
+    Uint8List? document,
+    String? documentName,
   }) async {
     final result = await super.sendMessage(
       id,

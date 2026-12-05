@@ -1948,4 +1948,54 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get liveCameraFailed => 'الكاميرا ما اتفتحتش. شوف الإذن في الإعدادات.';
+
+  @override
+  String get appLockSignOut => 'Face ID ما خدمش؟ سجّل خروج وادخل من جديد';
+
+  @override
+  String inviteEarnIntro(String percent, int months) {
+    return 'ابعت كودك لصحابك. كل ما واحد منهم يشترك، ترجعلك $percent% من اشتراكه فلوس، لمدة $months شهور.';
+  }
+
+  @override
+  String get inviteEarned => 'ربحت من دعواتك';
+
+  @override
+  String get inviteEarnedPending => 'يتحوّلولك قريب';
+
+  @override
+  String inviteEarningLine(int payments, String until) {
+    return '$payments اشتراك · ينتهي $until';
+  }
+
+  @override
+  String get inviteNoEarnings =>
+      'لين توا ما فيش أرباح. أول ما صاحب يشترك تبان هني.';
+
+  @override
+  String inviteStatsPaid(int invited, int paid) {
+    return 'صحابك اللي دخلوا: $invited · اللي اشتركوا: $paid';
+  }
+
+  @override
+  String inviteShareEarn(String code) {
+    return 'جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 حط كود الدعوة $code لما تسجّل.';
+  }
+
+  @override
+  String get documentDefaultQuestion => 'لخصلي الملف هذا واشرحلي أهم شي فيه.';
+
+  @override
+  String get documentInvalid =>
+      'الملف لازم يكون PDF ولا Word ولا نص، وأقل من 10 ميغا.';
+
+  @override
+  String get documentReadyHint => 'الأخطبوط يقرا الملف ويجاوبك عليه';
+
+  @override
+  String get removeFile => 'شيل الملف';
+
+  @override
+  String get documentNoText =>
+      'ما قدرتش نقرا نص من الملف. لو هو صورة مسحوبة، ابعته كصورة.';
 }

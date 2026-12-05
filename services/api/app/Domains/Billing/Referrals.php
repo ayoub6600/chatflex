@@ -2,15 +2,18 @@
 
 namespace App\Domains\Billing;
 
+use App\Domains\Notifications\PushNotifier;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
  * "Invite a friend": every customer has a short code. A new customer can enter a
- * friend's code in their first days; when they make their first real payment, both
- * of them get the gift plan. Rewarding on payment (not on sign-up) keeps fake
- * accounts from farming free messages.
+ * friend's code in their first days. From then on, for a few months, the inviter earns
+ * a small share (1% by default) of every real payment that friend makes, credited as
+ * dinars with a line per friend. Earning only on real payments (not on sign-up) keeps
+ * fake accounts from farming anything, and the owner never pays more than a slice of
+ * money that actually came in.
  */
 final class Referrals
 {
@@ -20,11 +23,6 @@ final class Referrals
     public const PAID_SOURCES = ['card', 'moamalat', 'lypay'];
 
     public const JOIN_WINDOW_DAYS = 14;
-
-    /** The gift plan's first values; the owner can change them in the console once it exists. */
-    public const GIFT_MESSAGES = 50;
-
-    public const GIFT_DAYS = 30;
 
     private const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
@@ -50,22 +48,61 @@ final class Referrals
         throw new \RuntimeException('Could not create a referral code.');
     }
 
+    public static function percentBasisPoints(): int
+    {
+        return max(0, min(5000, (int) round((float) config('chatflex.referral.percent', 1) * 100)));
+    }
+
+    public static function months(): int
+    {
+        return max(1, (int) config('chatflex.referral.months', 3));
+    }
+
     /** @return array<string, mixed> */
     public function summary(int $userId): array
     {
-        $bonus = DB::table('plans')->where('code', self::BONUS_PLAN)->first(['message_units', 'period_days'])
-            ?? (object) ['message_units' => self::GIFT_MESSAGES, 'period_days' => self::GIFT_DAYS];
         $joined = DB::table('referrals')->where('referred_id', $userId)->first(['status']);
+        $earnings = DB::table('referral_earnings as e')->join('users as u', 'u.id', '=', 'e.referred_id')
+            ->where('e.referrer_id', $userId)
+            ->groupBy('e.referred_id', 'u.name')
+            ->orderByDesc(DB::raw('max(e.id)'))
+            ->limit(100)
+            ->get(['e.referred_id', 'u.name', DB::raw('count(*) as payments'), DB::raw('sum(e.amount_minor) as amount_minor')]);
+        $friends = DB::table('referrals')->where('referrer_id', $userId)->get(['referred_id', 'created_at'])->keyBy('referred_id');
 
         return [
             'code' => $this->codeFor($userId),
-            'invited' => DB::table('referrals')->where('referrer_id', $userId)->count(),
-            'rewarded' => DB::table('referrals')->where('referrer_id', $userId)->where('status', 'rewarded')->count(),
-            'gift_messages' => (int) ($bonus->message_units ?? 0),
-            'gift_days' => (int) ($bonus->period_days ?? 0),
+            'invited' => $friends->count(),
+            'rewarded' => $earnings->count(),
+            'percent' => self::percentBasisPoints() / 100,
+            'months' => self::months(),
+            'currency' => 'LYD',
+            'earned_minor' => (int) DB::table('referral_earnings')->where('referrer_id', $userId)->sum('amount_minor'),
+            'pending_minor' => (int) DB::table('referral_earnings')->where('referrer_id', $userId)->where('status', 'pending')->sum('amount_minor'),
+            // One line per friend: who brought it, how many payments, how much.
+            'earnings' => $earnings->map(fn ($row) => [
+                'friend' => $this->shortName((string) $row->name),
+                'payments' => (int) $row->payments,
+                'amount_minor' => (int) $row->amount_minor,
+                'until' => isset($friends[$row->referred_id])
+                    ? Carbon::parse($friends[$row->referred_id]->created_at)->addMonths(self::months())->toDateString() : null,
+            ])->all(),
             'joined_with_code' => $joined !== null,
             'can_enter_code' => $joined === null && $this->canJoin($userId),
         ];
+    }
+
+    /** «أيوب ب.»: enough for the inviter to know who it was, without the full name. */
+    private function shortName(string $name): string
+    {
+        $parts = preg_split('/\s+/u', trim($name)) ?: [];
+        $first = $parts[0] ?? '';
+        if ($first === '') {
+            return 'صاحبك';
+        }
+        $last = count($parts) > 1 ? ' '.mb_substr((string) end($parts), 0, 1).'.' : '';
+
+        return mb_substr($first, 0, 24).$last;
     }
 
     /** Links a new customer to the friend who invited them. Returns an error code or null. */
@@ -94,32 +131,38 @@ final class Referrals
         return null;
     }
 
-    /** Grants both gifts on the friend's first payment. Must run inside the grant transaction. */
-    public function rewardIfDue(Wallet $wallet, int $userId, string $source): void
+    /**
+     * The inviter's share of a friend's real payment, during the friend's first months.
+     * Must run inside the grant transaction.
+     */
+    public function rewardIfDue(Wallet $wallet, int $userId, string $source, ?int $subscriptionId = null, int $paidMinor = 0): void
     {
-        if (! in_array($source, self::PAID_SOURCES, true)) {
+        if (! in_array($source, self::PAID_SOURCES, true) || $subscriptionId === null || $paidMinor <= 0) {
             return;
         }
-        $referral = DB::table('referrals')->where('referred_id', $userId)->where('status', 'pending')->lockForUpdate()->first();
-        if (! $referral) {
+        $referral = DB::table('referrals')->where('referred_id', $userId)->lockForUpdate()->first();
+        if (! $referral || Carbon::parse($referral->created_at)->addMonths(self::months())->isPast()) {
             return;
         }
-        $plan = $this->giftPlan();
-        DB::table('referrals')->where('id', $referral->id)->update(['status' => 'rewarded', 'rewarded_at' => now(), 'updated_at' => now()]);
-        $wallet->grant((int) $referral->referrer_id, $plan, 'referral', 'referral:'.$referral->id, null);
-        $wallet->grant($userId, $plan, 'referral', 'referral:'.$referral->id, null);
-    }
-
-    /** The never-sold gift plan, created the first time a gift is given. */
-    private function giftPlan(): object
-    {
-        DB::table('plans')->insertOrIgnore([
-            'code' => self::BONUS_PLAN, 'name_ar' => 'هدية دعوة صاحب', 'name_en' => 'Invite a friend gift',
-            'price_minor' => 0, 'currency' => 'LYD', 'period_days' => self::GIFT_DAYS, 'message_units' => self::GIFT_MESSAGES,
-            'active' => false, 'created_at' => now(), 'updated_at' => now(),
+        $percent = self::percentBasisPoints();
+        $amount = intdiv($paidMinor * $percent, 10000);
+        if ($amount <= 0) {
+            return;
+        }
+        DB::table('referral_earnings')->insertOrIgnore([
+            'referral_id' => $referral->id, 'referrer_id' => $referral->referrer_id, 'referred_id' => $userId,
+            'subscription_id' => $subscriptionId, 'payment_minor' => $paidMinor, 'amount_minor' => $amount,
+            'percent_bp' => $percent, 'currency' => 'LYD', 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
         ]);
-
-        return DB::table('plans')->where('code', self::BONUS_PLAN)->first();
+        if ($referral->status !== 'rewarded') {
+            DB::table('referrals')->where('id', $referral->id)->update(['status' => 'rewarded', 'rewarded_at' => now(), 'updated_at' => now()]);
+        }
+        $friend = $this->shortName((string) DB::table('users')->where('id', $userId)->value('name'));
+        $dinars = number_format($amount / Wallet::LYD_MINOR_UNIT, 3);
+        app(PushNotifier::class)->notify((int) $referral->referrer_id, [
+            'ar' => ['ربحت من دعوتك 💸', "{$friend} اشترك، وتسجّلك {$dinars} دينار."],
+            'en' => ['You earned from an invite 💸', "{$friend} subscribed: {$dinars} LYD is yours."],
+        ], ['screen' => 'invite']);
     }
 
     private function canJoin(int $userId): bool

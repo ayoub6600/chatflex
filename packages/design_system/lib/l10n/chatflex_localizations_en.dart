@@ -1996,4 +1996,57 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get liveCameraFailed =>
       'The camera couldn\'t open. Check the permission in Settings.';
+
+  @override
+  String get appLockSignOut =>
+      'Face ID not working? Sign out and sign in again';
+
+  @override
+  String inviteEarnIntro(String percent, int months) {
+    return 'Send your code to friends. Each time one of them subscribes, you get $percent% of it back in money, for $months months.';
+  }
+
+  @override
+  String get inviteEarned => 'Earned from invites';
+
+  @override
+  String get inviteEarnedPending => 'Paid out to you soon';
+
+  @override
+  String inviteEarningLine(int payments, String until) {
+    return '$payments payments · until $until';
+  }
+
+  @override
+  String get inviteNoEarnings =>
+      'No earnings yet. They show here as soon as a friend subscribes.';
+
+  @override
+  String inviteStatsPaid(int invited, int paid) {
+    return 'Friends joined: $invited · Subscribed: $paid';
+  }
+
+  @override
+  String inviteShareEarn(String code) {
+    return 'Try ChatFlex, the AI that speaks Libyan 🐙 Enter invite code $code when you sign up.';
+  }
+
+  @override
+  String get documentDefaultQuestion =>
+      'Summarize this file and explain the key points.';
+
+  @override
+  String get documentInvalid =>
+      'The file must be a PDF, Word or text file under 10 MB.';
+
+  @override
+  String get documentReadyHint =>
+      'The octopus reads the file and answers about it';
+
+  @override
+  String get removeFile => 'Remove file';
+
+  @override
+  String get documentNoText =>
+      'I couldn\'t read text from this file. If it\'s a scan, send it as a photo.';
 }

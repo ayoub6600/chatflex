@@ -39,6 +39,7 @@ void main() {
         return answer;
       },
       supported: () async => true,
+      signedIn: () async => true,
     );
     await lock.load();
     await tester.pumpWidget(
@@ -57,6 +58,48 @@ void main() {
     expect(asked, 2);
     expect(find.text('المحادثات'), findsOneWidget);
     expect(find.byKey(const ValueKey('app-lock')), findsNothing);
+  });
+
+  testWidgets(
+    'cancelling Face ID is never a dead end: sign out opens the app',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'chatflex_app_lock': true});
+      FlutterSecureStorage.setMockInitialValues({'chatflex_session': 't'});
+      addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+      final lock = AppLockSettings(
+        authenticate: (_) async => false,
+        supported: () async => true,
+        signedIn: () async => true,
+      );
+      await lock.load();
+      await tester.pumpWidget(
+        _app(const Scaffold(body: Text('المحادثات')), lock: lock),
+      );
+      await tester.tap(find.byKey(const ValueKey('app-unlock')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('app-lock')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('app-lock-sign-out')));
+      await tester.pumpAndSettle();
+      expect(find.text('المحادثات'), findsOneWidget);
+      expect(lock.enabled, isFalse);
+      expect(lock.signOuts, 1);
+      expect(
+        await const FlutterSecureStorage().read(key: 'chatflex_session'),
+        isNull,
+      );
+    },
+  );
+
+  test('without an account the old lock setting is ignored', () async {
+    SharedPreferences.setMockInitialValues({'chatflex_app_lock': true});
+    final lock = AppLockSettings(
+      authenticate: (_) async => false,
+      supported: () async => true,
+      signedIn: () async => false,
+    );
+    await lock.load();
+    expect(lock.locked, isFalse);
+    expect(lock.enabled, isFalse);
   });
 
   test('turning the lock on needs Face ID first', () async {

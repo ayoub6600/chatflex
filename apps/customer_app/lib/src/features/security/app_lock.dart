@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,9 +12,11 @@ class AppLockSettings extends ChangeNotifier {
     Future<bool> Function(String reason)? authenticate,
     Future<bool> Function()? supported,
     Future<SharedPreferences> Function()? preferences,
+    Future<bool> Function()? signedIn,
   }) : _authenticate = authenticate ?? _deviceAuthenticate,
        _supported = supported ?? _deviceSupported,
-       _preferences = preferences ?? SharedPreferences.getInstance;
+       _preferences = preferences ?? SharedPreferences.getInstance,
+       _signedIn = signedIn ?? _hasSession;
 
   static const _key = 'chatflex_app_lock';
 
@@ -23,6 +26,20 @@ class AppLockSettings extends ChangeNotifier {
   final Future<bool> Function(String reason) _authenticate;
   final Future<bool> Function() _supported;
   final Future<SharedPreferences> Function() _preferences;
+  final Future<bool> Function() _signedIn;
+
+  static Future<bool> _hasSession() async {
+    try {
+      return await const FlutterSecureStorage().read(key: 'chatflex_session') !=
+          null;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Goes up each time someone signs out from the lock screen, so the chat
+  /// drops the account and shows the sign-in / visitor screen.
+  int signOuts = 0;
 
   bool _enabled = false;
   bool get enabled => _enabled;
@@ -46,6 +63,12 @@ class AppLockSettings extends ChangeNotifier {
     try {
       final prefs = await _preferences();
       _enabled = prefs.getBool(_key) ?? false;
+      // Nothing to protect without an account (signed out, or a fresh
+      // install that still had an old setting): never lock then.
+      if (_enabled && !await _signedIn()) {
+        _enabled = false;
+        await prefs.setBool(_key, false);
+      }
       _locked = _enabled;
       notifyListeners();
     } catch (_) {}
@@ -64,6 +87,27 @@ class AppLockSettings extends ChangeNotifier {
       await prefs.setBool(_key, value);
     } catch (_) {}
     return true;
+  }
+
+  /// Signing out turns the lock off: the next person starts fresh.
+  Future<void> turnOff() async {
+    _enabled = false;
+    _locked = false;
+    notifyListeners();
+    try {
+      final prefs = await _preferences();
+      await prefs.setBool(_key, false);
+    } catch (_) {}
+  }
+
+  /// «Sign out» on the lock screen, for when Face ID won't work: forgets the
+  /// account on this phone (chats stay safe on the server) and opens the app.
+  Future<void> signOutFromLock() async {
+    try {
+      await const FlutterSecureStorage().delete(key: 'chatflex_session');
+    } catch (_) {}
+    signOuts++;
+    await turnOff();
   }
 
   void lock() {
@@ -181,6 +225,13 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                           onPressed: _unlock,
                           icon: const Icon(Icons.face_retouching_natural),
                           label: Text(l10n.appUnlock),
+                        ),
+                        const SizedBox(height: 8),
+                        // Face ID cancelled or not working: never a dead end.
+                        TextButton(
+                          key: const ValueKey('app-lock-sign-out'),
+                          onPressed: widget.settings.signOutFromLock,
+                          child: Text(l10n.appLockSignOut),
                         ),
                       ],
                     ),

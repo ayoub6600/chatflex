@@ -28,14 +28,13 @@ class ReferralTest extends TestCase
         return $this->withToken($user->createToken('test')->plainTextToken);
     }
 
-    public function test_both_friends_get_the_gift_on_the_first_real_payment_only(): void
+    public function test_the_inviter_earns_one_percent_of_each_real_payment_for_three_months(): void
     {
         $inviter = User::factory()->create();
-        $friend = User::factory()->create();
+        $friend = User::factory()->create(['name' => 'سالم علي المصراتي']);
         $code = $this->signedIn($inviter)->getJson('/api/v1/referral')->assertOk()->assertJsonPath('data.invited', 0)
-            ->assertJsonPath('data.gift_messages', 50)->json('data.code');
+            ->assertJsonPath('data.percent', 1)->assertJsonPath('data.months', 3)->json('data.code');
         $this->assertMatchesRegularExpression('/^CF[A-Z2-9]{6}$/', $code);
-        $this->signedIn($inviter)->getJson('/api/v1/referral')->assertJsonPath('data.code', $code);
 
         $this->signedIn($friend)->postJson('/api/v1/referral', ['code' => strtolower($code)])->assertCreated()
             ->assertJsonPath('data.joined_with_code', true)->assertJsonPath('data.can_enter_code', false);
@@ -43,15 +42,21 @@ class ReferralTest extends TestCase
 
         // An owner grant is not a payment.
         $this->pay($friend, 'admin');
-        $this->assertDatabaseHas('referrals', ['referred_id' => $friend->id, 'status' => 'pending']);
+        $this->assertSame(0, DB::table('referral_earnings')->count());
 
+        // Every real payment earns 1% (55 dirham of 5.500 dinars), no free messages.
         $this->pay($friend, 'lypay');
         $this->pay($friend, 'moamalat');
-        $this->assertDatabaseHas('referrals', ['referred_id' => $friend->id, 'status' => 'rewarded']);
-        $this->assertSame(1, DB::table('subscriptions')->where('user_id', $inviter->id)->where('source', 'referral')->count());
-        $this->assertSame(1, DB::table('subscriptions')->where('user_id', $friend->id)->where('source', 'referral')->count());
-        $this->signedIn($inviter)->getJson('/api/v1/referral')->assertJsonPath('data.invited', 1)->assertJsonPath('data.rewarded', 1);
-        $this->signedIn($inviter)->getJson('/api/v1/billing/wallet')->assertJsonPath('data.units_remaining', 50);
+        $this->assertSame(0, DB::table('subscriptions')->where('user_id', $inviter->id)->count());
+        $this->signedIn($inviter)->getJson('/api/v1/referral')->assertJsonPath('data.invited', 1)->assertJsonPath('data.rewarded', 1)
+            ->assertJsonPath('data.earned_minor', 110)->assertJsonPath('data.pending_minor', 110)
+            ->assertJsonPath('data.earnings.0.friend', 'سالم م.')->assertJsonPath('data.earnings.0.payments', 2)
+            ->assertJsonPath('data.earnings.0.amount_minor', 110);
+
+        // After three months nothing more is earned.
+        $this->travel(4)->months();
+        $this->pay($friend, 'card');
+        $this->assertSame(2, DB::table('referral_earnings')->count());
     }
 
     public function test_codes_cannot_be_abused(): void
@@ -68,12 +73,8 @@ class ReferralTest extends TestCase
         $this->pay($payer, 'card');
         $this->signedIn($payer)->postJson('/api/v1/referral', ['code' => $code])->assertJsonPath('code', 'referral_closed');
 
-        // The gift plan is never sold or listed.
-        $friend = User::factory()->create();
-        $this->signedIn($friend)->postJson('/api/v1/referral', ['code' => $code])->assertCreated();
-        $this->pay($friend, 'lypay');
-        DB::table('plans')->where('code', Referrals::BONUS_PLAN)->update(['active' => true]);
-        $this->getJson('/api/v1/billing/plans')->assertJsonMissing(['code' => Referrals::BONUS_PLAN]);
+        // A friend's earnings never come from the inviter's own payments.
+        $this->assertSame(0, DB::table('referral_earnings')->count());
     }
 
     public function test_history_lists_plans_and_unfinished_payments(): void
