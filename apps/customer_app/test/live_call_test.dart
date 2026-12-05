@@ -211,6 +211,35 @@ void main() {
       expect(audio.played, hasLength(1));
       expect(call.speaking, isTrue);
 
+      // Echo guard: while the octopus is heard, faint sound goes up as
+      // silence and only a clearly louder voice cuts in.
+      Uint8List tone(int amplitude) {
+        final data = ByteData(640);
+        for (var i = 0; i < 320; i++) {
+          data.setInt16(
+            i * 2,
+            i.isEven ? amplitude : -amplitude,
+            Endian.little,
+          );
+        }
+        return data.buffer.asUint8List();
+      }
+
+      audio.mic.add(tone(600));
+      await pumpEventQueue();
+      expect(
+        base64Decode(sent.last['realtimeInput']['audio']['data'] as String),
+        everyElement(0),
+      );
+      for (var i = 0; i < 2; i++) {
+        audio.mic.add(tone(9000));
+      }
+      await pumpEventQueue();
+      expect(
+        base64Decode(sent.last['realtimeInput']['audio']['data'] as String),
+        tone(9000),
+      );
+
       controller.foreign.sink.add(
         jsonEncode({
           'serverContent': {
@@ -254,6 +283,11 @@ void main() {
         sent.last['realtimeInput']['video']['data'],
         base64Encode([0xFF, 0xD8, 1]),
       );
+      // The same scene again, with nobody talking: nothing more is sent.
+      final before = sent.length;
+      call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 2]), changed: false);
+      await pumpEventQueue();
+      expect(sent, hasLength(before));
 
       call.toggleMute();
       audio.mic.add(Uint8List.fromList([3, 4]));

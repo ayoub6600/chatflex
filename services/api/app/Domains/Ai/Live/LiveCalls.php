@@ -87,11 +87,16 @@ final class LiveCalls
         }
         if ($withInputConfig) {
             $setup['realtimeInputConfig'] = ['automaticActivityDetection' => [
-                'startOfSpeechSensitivity' => 'START_SENSITIVITY_HIGH',
+                // Low: a bit of the octopus's own voice left by the phone's echo canceller doesn't count as the person talking.
+                'startOfSpeechSensitivity' => 'START_SENSITIVITY_LOW',
                 'endOfSpeechSensitivity' => 'END_SENSITIVITY_LOW',
                 'silenceDurationMs' => 800,
             ]];
             $setup['inputAudioTranscription'] = ['languageCodes' => ['ar', 'en']];
+            // Camera frames at low detail (about 66 tokens each instead of 258), and old turns and
+            // frames dropped as the call grows, like the big assistants do for long video calls.
+            $setup['generationConfig']['mediaResolution'] = 'MEDIA_RESOLUTION_LOW';
+            $setup['contextWindowCompression'] = ['slidingWindow' => new stdClass];
         } else {
             $setup['inputAudioTranscription'] = new stdClass;
         }

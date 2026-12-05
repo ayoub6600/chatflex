@@ -203,3 +203,26 @@ List<double> pcmLevels(Uint8List pcm, {int sampleRate = 24000}) {
   }
   return levels;
 }
+
+/// Loudness (RMS, 0–1) of 16 kHz PCM16 mic audio.
+double micLevel(Uint8List pcm) {
+  final samples = pcm.length ~/ 2;
+  if (samples == 0) return 0;
+  final data = ByteData.sublistView(pcm);
+  var sum = 0.0;
+  for (var i = 0; i < samples; i++) {
+    final value = data.getInt16(i * 2, Endian.little) / 32768;
+    sum += value * value;
+  }
+  return math.sqrt(sum / samples);
+}
+
+/// The person is talking above this level (about -36 dBFS).
+const liveSpeechLevel = .016;
+
+/// While the octopus is heard, only this much louder (about -22 dBFS) counts
+/// as the person cutting in; leftover echo stays under it.
+const liveBargeInLevel = .08;
+
+/// The room still rings a moment after the octopus's last word.
+const liveEchoTail = Duration(milliseconds: 350);
