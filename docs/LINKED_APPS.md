@@ -53,3 +53,18 @@ App ids: `otlop`, `taxista`, `goalmaster`, `facecar`.
   `GET orders/{id}`.
 - Config per app: `CHATFLEX_LINK_<APP>_BASE_URL`, `CHATFLEX_LINK_<APP>_SECRET`; an app with no
   base URL stays "soon" on the plugins page.
+
+## Per-app differences (as built)
+
+- **Taxista** (feature/chatflex-link in the Taxista repo): consent page signs in with phone +
+  password (no SMS login there). `search` needs `lat` & `lng` and returns ride types without
+  price, so ChatFlex skips search and goes straight to `quote`. Quote body
+  `{pickup:{lat,lng,text}, dropoff:{lat,lng,text}, ride_type?}`; ChatFlex fills missing
+  `lat/lng` from the typed place (OpenStreetMap Nominatim, Libya only, cached a week,
+  `CHATFLEX_LINK_GEOCODE`). The answer adds `minor_unit` (1000), `ride_type` and
+  `options:[{ride_type,title,price_minor,bidding}]`. Quote lives 10 minutes. `orders` answers
+  201 with `{order_id, number, status, status_ar, summary_ar, can_cancel, driver?}`; statuses
+  searching, driver_coming, driver_arrived, on_trip, completed, cancelled. Cancel only while
+  searching/driver_coming (else 409 `cancel_in_app`). Errors are `{error, message_ar}`
+  (401/404/409/410/422, e.g. 409 `rider_busy`); ChatFlex shows `message_ar` to the person.
+  Payment is cash to the captain.

@@ -60,7 +60,7 @@ class LinkController extends Controller
     {
         $order = $links->confirm($request->user(), $quote);
         if ($order === null) {
-            return response()->json(['code' => 'quote_unavailable', 'message' => 'This offer expired or the app refused it.'], 422);
+            return response()->json(['code' => 'quote_unavailable', 'message' => 'This offer expired or the app refused it.', 'message_ar' => $links->lastError], 422);
         }
 
         return response()->json(['data' => $order]);

@@ -1,14 +1,15 @@
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 /// Dinar thousandths as "25 د.ل" / "12.5 د.ل".
 String dinars(int minor) {
   final whole = minor ~/ 1000;
-  final rest = (minor % 1000).toString().padLeft(3, '0').replaceAll(
-    RegExp(r'0+$'),
-    '',
-  );
+  final rest = (minor % 1000)
+      .toString()
+      .padLeft(3, '0')
+      .replaceAll(RegExp(r'0+$'), '');
   return rest.isEmpty ? '$whole د.ل' : '$whole.$rest د.ل';
 }
 
@@ -29,6 +30,9 @@ class _OfferCardState extends State<OfferCard> {
   String? _ordered;
   bool _failed = false;
 
+  /// The app's own reason, such as «عندك رحلة مفتوحة».
+  String? _reason;
+
   Future<void> _confirm() async {
     final id = widget.quote['id'];
     if (id is! int || _busy) return;
@@ -37,8 +41,15 @@ class _OfferCardState extends State<OfferCard> {
       final order = await widget.api.confirmQuote(id);
       if (!mounted) return;
       setState(() => _ordered = '${order['summary'] ?? ''}'.trim());
-    } catch (_) {
-      if (mounted) setState(() => _failed = true);
+    } catch (error) {
+      final data = error is DioException ? error.response?.data : null;
+      final reason = data is Map ? data['message_ar'] : null;
+      if (mounted) {
+        setState(() {
+          _failed = true;
+          _reason = reason is String && reason.isNotEmpty ? reason : null;
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -108,7 +119,10 @@ class _OfferCardState extends State<OfferCard> {
               key: const ValueKey('offer-ordered'),
             )
           else if (_failed)
-            Text(l10n.offerFailed, key: const ValueKey('offer-failed'))
+            Text(
+              _reason ?? l10n.offerFailed,
+              key: const ValueKey('offer-failed'),
+            )
           else
             FilledButton(
               key: const ValueKey('offer-confirm'),
