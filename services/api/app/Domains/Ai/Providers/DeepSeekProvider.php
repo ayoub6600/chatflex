@@ -43,7 +43,9 @@ final class DeepSeekProvider implements AiProvider
         if (! is_string($key) || trim($key) === '') {
             throw new RuntimeException('DeepSeek is not configured.');
         }
-        $model = $this->model();
+        // «ذكي» in the app: the stronger model, thinking first, room for a fuller answer.
+        $smart = ($request->context['level'] ?? null) === 'smart';
+        $model = $smart ? 'deepseek-v4-pro' : $this->model();
         $messages = array_map(fn ($message) => [
             'role' => $message['role'], 'content' => $message['content'],
         ], $request->context['messages'] ?? []);
@@ -51,11 +53,11 @@ final class DeepSeekProvider implements AiProvider
         if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
             array_unshift($messages, ['role' => 'system', 'content' => $request->context['system']]);
         }
-        $response = Http::withToken($key)->acceptJson()->timeout(45)->post(self::ENDPOINT, [
+        $response = Http::withToken($key)->acceptJson()->timeout($smart ? 90 : 45)->post(self::ENDPOINT, [
             'model' => $model,
             'messages' => $messages,
-            'max_tokens' => max(1, min(2048, $this->configuredOutputTokens ?? 512)),
-            'thinking' => ['type' => 'disabled'],
+            'max_tokens' => $smart ? 4096 : max(1, min(2048, $this->configuredOutputTokens ?? 512)),
+            'thinking' => ['type' => $smart ? 'enabled' : 'disabled'],
             'stream' => false,
         ]);
         $content = $response->json('choices.0.message.content');

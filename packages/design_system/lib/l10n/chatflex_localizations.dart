@@ -3483,6 +3483,60 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Change voice'**
   String get voiceChange;
+
+  /// No description provided for @levelTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Model'**
+  String get levelTitle;
+
+  /// No description provided for @levelSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick how the octopus answers'**
+  String get levelSubtitle;
+
+  /// No description provided for @levelAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get levelAuto;
+
+  /// No description provided for @levelAutoDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Decides based on your question'**
+  String get levelAutoDetail;
+
+  /// No description provided for @levelFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get levelFast;
+
+  /// No description provided for @levelFastDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Short, instant answers'**
+  String get levelFastDetail;
+
+  /// No description provided for @levelSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart'**
+  String get levelSmart;
+
+  /// No description provided for @levelSmartDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinks deeper, structured answers · subscribers'**
+  String get levelSmartDetail;
+
+  /// No description provided for @levelSmartNeedsPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'\"Smart\" is for subscribers. Until then you get Auto.'**
+  String get levelSmartNeedsPlan;
 }
 
 class _ChatFlexLocalizationsDelegate

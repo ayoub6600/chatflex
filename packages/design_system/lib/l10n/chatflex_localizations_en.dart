@@ -1912,4 +1912,33 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get voiceChange => 'Change voice';
+
+  @override
+  String get levelTitle => 'Model';
+
+  @override
+  String get levelSubtitle => 'Pick how the octopus answers';
+
+  @override
+  String get levelAuto => 'Auto';
+
+  @override
+  String get levelAutoDetail => 'Decides based on your question';
+
+  @override
+  String get levelFast => 'Fast';
+
+  @override
+  String get levelFastDetail => 'Short, instant answers';
+
+  @override
+  String get levelSmart => 'Smart';
+
+  @override
+  String get levelSmartDetail =>
+      'Thinks deeper, structured answers · subscribers';
+
+  @override
+  String get levelSmartNeedsPlan =>
+      '\"Smart\" is for subscribers. Until then you get Auto.';
 }

@@ -893,5 +893,14 @@
   "voiceFriendlyMale": "Friendly",
   "voiceSteadyMale": "Steady",
   "voiceCalmMale": "Calm",
-  "voiceChange": "Change voice"
+  "voiceChange": "Change voice",
+  "levelTitle": "Model",
+  "levelSubtitle": "Pick how the octopus answers",
+  "levelAuto": "Auto",
+  "levelAutoDetail": "Decides based on your question",
+  "levelFast": "Fast",
+  "levelFastDetail": "Short, instant answers",
+  "levelSmart": "Smart",
+  "levelSmartDetail": "Thinks deeper, structured answers · subscribers",
+  "levelSmartNeedsPlan": "\"Smart\" is for subscribers. Until then you get Auto."
 }

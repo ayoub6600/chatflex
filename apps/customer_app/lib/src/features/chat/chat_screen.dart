@@ -36,6 +36,7 @@ import 'chat_cache.dart';
 import 'conversation_search.dart';
 import 'message_bubble.dart';
 import 'share_reply.dart';
+import 'reply_level.dart';
 import 'starters.dart';
 
 class _PendingText {
@@ -47,10 +48,12 @@ class _PendingText {
     this.conversationId, {
     this.voice = false,
     this.persona,
+    this.level,
     this.photo,
   });
   final String content;
   final String? persona;
+  final String? level;
   final Uint8List? photo;
   final bool voice;
   final int position;
@@ -161,7 +164,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _openingVoice = false;
   bool _voiceLimitHit = false;
   _PendingText? _pendingText;
-  ChatPersona _persona = ChatPersona.chat;
+  final ChatPersona _persona = ChatPersona.chat;
+  ReplyLevel _level = ReplyLevel.auto;
   Map<String, dynamic>? _balance;
   bool _lowBalanceDismissed = false;
   int _generation = 0;
@@ -688,6 +692,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _newKey(),
         _conversationId,
         persona: _personaName,
+        level: _levelName,
         photo: photo?.bytes,
       );
       _pendingText = pending;
@@ -760,6 +765,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         requestKey: pending.messageKey,
         voice: pending.voice,
         persona: pending.persona,
+        level: pending.level,
         photo: pending.photo,
       );
       if (!mounted || generation != _generation) return null;
@@ -873,6 +879,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _conversationId,
       voice: true,
       persona: _personaName,
+      level: _levelName,
     );
     final generation = _generation;
     setState(() {
@@ -1253,28 +1260,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   String? get _personaName =>
       _persona == ChatPersona.chat ? null : _persona.apiName;
 
-  void _openPersonas() {
+  String? get _levelName => _level == ReplyLevel.auto ? null : _level.apiName;
+
+  /// ChatGPT-style model menu: auto, fast, smart.
+  void _openLevels() {
+    final locked = _unitsLeft == null;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      isScrollControlled: true,
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .85,
-      ),
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => GlassSheet(
-        child: PersonaSheet(
-          selected: _persona,
-          onPersona: (persona) {
-            setState(() => _persona = persona);
+        child: ReplyLevelSheet(
+          selected: _level,
+          locked: locked,
+          onLevel: (level) {
             Navigator.of(sheetContext).pop();
-          },
-          onTemplate: (text) {
-            Navigator.of(sheetContext).pop();
-            _input.value = TextEditingValue(
-              text: text,
-              selection: TextSelection.collapsed(offset: text.length),
-            );
+            setState(() => _level = level);
+            if (level.needsPlan && locked) {
+              // The server answers like «تلقائي» until there is a plan.
+              ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+                SnackBar(
+                  content: Text(context.l10n.levelSmartNeedsPlan),
+                  action: SnackBarAction(
+                    label: context.l10n.plansPayments,
+                    onPressed: _subscribe,
+                  ),
+                ),
+              );
+            }
           },
         ),
       ),
@@ -1809,44 +1822,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               SizedBox(height: 18),
                                               Wrap(
                                                 alignment: WrapAlignment.center,
-                                                spacing: 6,
-                                                runSpacing: 6,
-                                                children: [
-                                                  for (final persona
-                                                      in ChatPersona.values)
-                                                    ChoiceChip(
-                                                      key: ValueKey(
-                                                        'persona-chip-${persona.apiName}',
-                                                      ),
-                                                      avatar: Icon(
-                                                        persona.icon,
-                                                        size: 16,
-                                                      ),
-                                                      label: Text(
-                                                        persona.label(
-                                                          context.l10n,
-                                                        ),
-                                                      ),
-                                                      selected:
-                                                          _persona == persona,
-                                                      selectedColor:
-                                                          ChatFlexColors.orange
-                                                              .withValues(
-                                                                alpha: .22,
-                                                              ),
-                                                      showCheckmark: false,
-                                                      shape: StadiumBorder(),
-                                                      onSelected: (_) =>
-                                                          setState(
-                                                            () => _persona =
-                                                                persona,
-                                                          ),
-                                                    ),
-                                                ],
-                                              ),
-                                              SizedBox(height: 14),
-                                              Wrap(
-                                                alignment: WrapAlignment.center,
                                                 spacing: 8,
                                                 runSpacing: 8,
                                                 children: [
@@ -2194,22 +2169,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                       Alignment.centerLeft,
                                                   child: TextButton.icon(
                                                     key: const ValueKey(
-                                                      'persona-button',
+                                                      'level-button',
                                                     ),
-                                                    onPressed: _openPersonas,
+                                                    onPressed: _openLevels,
                                                     icon: Icon(
-                                                      _persona.icon,
+                                                      _level.icon,
                                                       size: 16,
                                                     ),
                                                     label: Text(
-                                                      _persona ==
-                                                              ChatPersona.chat
-                                                          ? context
-                                                                .l10n
-                                                                .personaAndTemplates
-                                                          : _persona.label(
-                                                              context.l10n,
-                                                            ),
+                                                      _level.label(
+                                                        context.l10n,
+                                                      ),
                                                       maxLines: 1,
                                                       overflow:
                                                           TextOverflow.ellipsis,
