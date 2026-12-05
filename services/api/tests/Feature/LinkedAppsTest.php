@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domains\Links\LinkedApps;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class LinkedAppsTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['chatflex.links.apps.otlop' => ['base_url' => 'https://otlop.test', 'secret' => 'otlop-secret'],
+            'chatflex.ai_provider' => 'openrouter_free', 'chatflex.openrouter_free.api_key' => 'or-key', 'chatflex.openrouter_free.model' => 'openrouter/free']);
+        DB::table('ai_runtime_settings')->where('id', 1)->update(['provider_override' => 'openrouter_free']);
+    }
+
+    private function link(User $user): void
+    {
+        DB::table('linked_accounts')->insert(['user_id' => $user->id, 'app' => 'otlop', 'name' => 'سالم', 'token' => Crypt::encryptString('partner-token'),
+            'linked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_apps_without_a_base_url_stay_soon_and_linking_swaps_the_code_for_a_token(): void
+    {
+        Http::fake(['otlop.test/api/chatflex/token' => Http::response(['access_token' => 'partner-token', 'user' => ['id' => 77, 'name' => 'سالم']])]);
+        $user = User::factory()->create();
+        $token = $user->createToken('mobile')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/links')->assertOk()
+            ->assertJsonPath('data.0.app', 'otlop')->assertJsonPath('data.0.status', 'available')
+            ->assertJsonPath('data.1.app', 'taxista')->assertJsonPath('data.1.status', 'soon');
+        $this->withToken($token)->postJson('/api/v1/links/taxista')->assertNotFound();
+
+        $url = $this->withToken($token)->postJson('/api/v1/links/otlop')->assertOk()->json('data.url');
+        $this->assertStringStartsWith('https://otlop.test/chatflex/authorize?', $url);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+        $this->assertStringEndsWith('/api/v1/links/otlop/callback', $query['redirect_uri']);
+
+        $this->get('/api/v1/links/otlop/callback?code=abc&state=tampered')->assertStatus(400);
+        $this->get('/api/v1/links/otlop/callback?'.http_build_query(['code' => 'abc', 'state' => $query['state']]))->assertOk()->assertSee('تم الربط');
+        Http::assertSent(fn (ClientRequest $r) => $r->url() === 'https://otlop.test/api/chatflex/token' && $r['code'] === 'abc' && $r['client_secret'] === 'otlop-secret');
+        $this->assertSame('partner-token', Crypt::decryptString(DB::table('linked_accounts')->where('user_id', $user->id)->value('token')));
+        $this->withToken($token)->getJson('/api/v1/links')->assertJsonPath('data.0.status', 'linked')->assertJsonPath('data.0.account', 'سالم');
+    }
+
+    public function test_the_assistant_searches_then_prepares_an_order_that_needs_a_confirm_tap(): void
+    {
+        Http::fake([
+            'otlop.test/api/chatflex/v1/search*' => Http::response(['results' => [['id' => 'p553', 'title' => 'بيتزا مارغريتا', 'subtitle' => 'مطعم الريف', 'price_minor' => 25000]]]),
+            'otlop.test/api/chatflex/v1/quote' => Http::response(['quote_id' => 'q1', 'summary_ar' => 'بيتزا مارغريتا من مطعم الريف', 'lines' => [['title' => 'بيتزا مارغريتا', 'qty' => 1, 'price_minor' => 25000]],
+                'total_minor' => 30000, 'currency' => 'LYD', 'payment_ar' => 'كاش عند الاستلام', 'expires_at' => now()->addMinutes(10)->toIso8601String()]),
+            'otlop.test/api/chatflex/v1/orders' => Http::response(['order_id' => 'o9', 'status' => 'placed', 'summary_ar' => 'طلبك في الطريق']),
+            'openrouter.ai/*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => "تمام، شوف هذول:\n[[FIND otlop]] بيتزا"]]]])
+                ->push(['choices' => [['message' => ['content' => "باهي، جهزتلك الطلب.\n[[ORDER otlop]] {\"store_id\":\"s1\",\"items\":[{\"product_id\":\"p553\",\"qty\":1}],\"address\":{\"text\":\"حي الأندلس\"}}"]]]]),
+        ]);
+        $user = User::factory()->create();
+        $this->link($user);
+        $token = $user->createToken('mobile')->plainTextToken;
+        $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'طلب', 'request_key' => '4b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a21'])->json('data.id');
+
+        $found = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'نبي بيتزا', 'request_key' => '5b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a21'])->assertCreated();
+        $this->assertStringContainsString('بيتزا مارغريتا (مطعم الريف) — 25 د.ل [#p553]', $found->json('data.1.content'));
+        $this->assertStringNotContainsString('[[FIND', $found->json('data.1.content'));
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains($r['messages'][0]['content'], 'أطلب (otlop)'));
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/search') && $r->hasHeader('Authorization', 'Bearer partner-token'));
+
+        $ordered = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'الأولى', 'request_key' => '6b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a21'])
+            ->assertCreated()->assertJsonPath('meta.quote.total_minor', 30000)->assertJsonPath('meta.quote.payment', 'كاش عند الاستلام');
+        Http::assertNotSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/orders'));
+        $quote = $ordered->json('meta.quote.id');
+
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$quote}/confirm")->assertOk()->assertJsonPath('data.order_id', 'o9');
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$quote}/confirm")->assertOk()->assertJsonPath('data.order_id', 'o9');
+        Http::assertSentCount(5);
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/orders') && $r['quote_id'] === 'q1' && is_string($r['idempotency_key']));
+
+        $stranger = User::factory()->create()->createToken('mobile')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($stranger)->postJson("/api/v1/links/quotes/{$quote}/confirm")->assertStatus(422);
+    }
+
+    public function test_extract_ignores_unknown_apps_and_bad_json(): void
+    {
+        $this->assertSame(['text' => 'هلا', 'find' => null, 'order' => null], LinkedApps::extract("هلا\n[[FIND amazon]] x\n[[ORDER otlop]] {bad"));
+    }
+}

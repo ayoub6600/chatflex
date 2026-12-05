@@ -1,6 +1,8 @@
+import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const _libyaToolsKey = 'chatflex.plugin_libya_tools';
 
@@ -25,21 +27,118 @@ Future<void> saveLibyaTools(bool on) async {
 /// The extensions: the ones that work now with a switch, the rest marked
 /// "soon", and our own apps in their own group.
 class PluginsPage extends StatefulWidget {
-  const PluginsPage({super.key});
+  const PluginsPage({super.key, this.api});
+
+  /// For linking our own apps; without it they all show "soon".
+  final ChatFlexApiClient? api;
 
   @override
   State<PluginsPage> createState() => _PluginsPageState();
 }
 
-class _PluginsPageState extends State<PluginsPage> {
+class _PluginsPageState extends State<PluginsPage>
+    with WidgetsBindingObserver {
   bool _libya = true;
+
+  /// Our own apps by id: status (linked / available / soon) and account name.
+  Map<String, Map<String, dynamic>> _apps = const {};
+  String? _busy;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     libyaToolsOn().then((on) {
       if (mounted) setState(() => _libya = on);
     });
+    _loadApps();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Back from the other app's consent page: show the new link.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _loadApps();
+  }
+
+  Future<void> _loadApps() async {
+    final api = widget.api;
+    if (api == null) return;
+    try {
+      final apps = await api.linkedApps();
+      if (!mounted) return;
+      setState(
+        () => _apps = {for (final app in apps) '${app['app']}': app},
+      );
+    } catch (_) {}
+  }
+
+  Future<void> _link(String app) async {
+    final api = widget.api;
+    if (api == null) return;
+    setState(() => _busy = app);
+    try {
+      final url = await api.startLink(app);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.pluginLinkHint)));
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  Future<void> _unlink(String app) async {
+    final api = widget.api;
+    if (api == null) return;
+    setState(() => _busy = app);
+    try {
+      await api.unlink(app);
+      await _loadApps();
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  /// One of our own apps: «اربط», «فك الربط», or "soon".
+  Widget _ourApp(String app, IconData icon, String title, String detail) {
+    final l10n = context.l10n;
+    final info = _apps[app];
+    final status = info?['status'];
+    final account = info?['account'];
+    final busy = _busy == app;
+    return _PluginTile(
+      key: ValueKey('plugin-$app'),
+      icon: icon,
+      title: title,
+      detail: status == 'linked'
+          ? '${l10n.pluginLinked}${account is String && account.isNotEmpty ? ': $account' : ''}'
+          : detail,
+      trailing: switch (status) {
+        'linked' => TextButton(
+          key: ValueKey('plugin-$app-unlink'),
+          onPressed: busy ? null : () => _unlink(app),
+          child: Text(l10n.pluginUnlink),
+        ),
+        'available' => FilledButton(
+          key: ValueKey('plugin-$app-link'),
+          onPressed: busy ? null : () => _link(app),
+          child: Text(l10n.pluginLink),
+        ),
+        _ => Chip(
+          label: Text(l10n.pluginsSoon),
+          visualDensity: VisualDensity.compact,
+        ),
+      },
+    );
   }
 
   @override
@@ -112,30 +211,10 @@ class _PluginsPageState extends State<PluginsPage> {
           const SizedBox(height: 20),
           Text(l10n.pluginMyAppsTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          soon(
-            const ValueKey('plugin-otlop'),
-            Icons.delivery_dining_outlined,
-            l10n.pluginOtlop,
-            l10n.pluginOtlopDetail,
-          ),
-          soon(
-            const ValueKey('plugin-taxista'),
-            Icons.local_taxi_outlined,
-            l10n.pluginTaxista,
-            l10n.pluginTaxistaDetail,
-          ),
-          soon(
-            const ValueKey('plugin-goalmaster'),
-            Icons.sports_soccer_outlined,
-            l10n.pluginGoalMaster,
-            l10n.pluginGoalMasterDetail,
-          ),
-          soon(
-            const ValueKey('plugin-facecar'),
-            Icons.directions_car_outlined,
-            l10n.pluginFaceCar,
-            l10n.pluginFaceCarDetail,
-          ),
+          _ourApp('otlop', Icons.delivery_dining_outlined, l10n.pluginOtlop, l10n.pluginOtlopDetail),
+          _ourApp('taxista', Icons.local_taxi_outlined, l10n.pluginTaxista, l10n.pluginTaxistaDetail),
+          _ourApp('goalmaster', Icons.sports_soccer_outlined, l10n.pluginGoalMaster, l10n.pluginGoalMasterDetail),
+          _ourApp('facecar', Icons.directions_car_outlined, l10n.pluginFaceCar, l10n.pluginFaceCarDetail),
         ],
       ),
     );

@@ -17,6 +17,7 @@ use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Tools\LibyanTools;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Wallet;
+use App\Domains\Links\LinkedApps;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
 use App\Domains\Teaching\LibyanDialect;
@@ -126,7 +127,7 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, LibyanTools $tools): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, LibyanTools $tools, LinkedApps $links): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
@@ -216,6 +217,9 @@ class ConversationController extends Controller
         }
         $wantsSearch = (bool) ($data['search'] ?? false) && ! $voiceMode && $image === null && $document === null && $web->allowed($request->user());
         $searched = null;
+        // Our own apps the customer linked (Otlop, Taxista…): the assistant may search them and prepare an order.
+        $linkedApps = $voiceMode || $lessonCommand !== null ? [] : $links->linkedApps($request->user());
+        $quote = null;
         try {
             $mood = $emotions->read($data['content']);
             if ($lessonCommand !== null) {
@@ -235,7 +239,7 @@ class ConversationController extends Controller
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
@@ -250,6 +254,21 @@ class ConversationController extends Controller
                 ['text' => $reply['text'], 'query' => $showQuery] = ImageFinder::extract($reply['text']);
                 $shown = $showQuery !== null && ! $voiceMode ? $images->find($showQuery) : null;
                 if ($reply['text'] === '') {
+                    $reply['text'] = '👇';
+                }
+            }
+            // «اطلبلي من أطلب»: search results under the reply, or an offer card the customer confirms.
+            if ($linkedApps !== []) {
+                ['text' => $reply['text'], 'find' => $find, 'order' => $order] = LinkedApps::extract($reply['text']);
+                if ($find !== null && in_array($find['app'], $linkedApps, true)) {
+                    $reply['text'] .= $links->find($request->user(), $find['app'], $find['query']) ?? "\n\n(".LinkedApps::NAMES[$find['app']].' ما ردش توا، جرّب بعد شوية.)';
+                }
+                if ($order !== null && in_array($order['app'], $linkedApps, true)) {
+                    $quote = $links->quote($request->user(), $order['app'], $order['request']);
+                    $reply['text'] .= $quote === null ? "\n\n(ما قدرتش نجهز الطلب في ".LinkedApps::NAMES[$order['app']].'، تأكد من التفاصيل.)'
+                        : "\n\n🧾 ".($quote['summary'] !== '' ? $quote['summary'] : LinkedApps::NAMES[$order['app']]).' — '.LinkedApps::money($quote['total_minor']).'. اضغط «تأكيد» باش يتطلب.';
+                }
+                if (trim($reply['text']) === '') {
                     $reply['text'] = '👇';
                 }
             }
@@ -314,7 +333,7 @@ class ConversationController extends Controller
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
             'replayed' => false, 'mood' => $mood, 'level' => $level,
-            'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== []]], 201);
+            'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== [], 'quote' => $quote]], 201);
     }
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "

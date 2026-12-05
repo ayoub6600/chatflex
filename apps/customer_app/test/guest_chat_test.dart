@@ -103,6 +103,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('plugins-page')), findsOneWidget);
     expect(find.text('تاكسيستا'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('مربوط: سالم'), findsOneWidget);
+    expect(find.byKey(const ValueKey('plugin-otlop-unlink')), findsOneWidget);
+    expect(find.byKey(const ValueKey('plugin-taxista-link')), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('plugin-libya-switch')));
     await tester.pumpAndSettle();
     await tester.pageBack();
@@ -112,5 +116,38 @@ void main() {
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(api.tools, [true, false]);
+  });
+
+  testWidgets('an order from a linked app waits for the confirm tap', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    tester.view.physicalSize = const Size(1200, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = FakeChatApi()
+      ..nextQuote = {
+        'id': 12,
+        'app_name': 'أطلب',
+        'summary': 'بيتزا من مطعم الريف',
+        'lines': [
+          {'title': 'بيتزا مارغريتا', 'qty': 1, 'price_minor': 25000},
+        ],
+        'total_minor': 30500,
+        'payment': 'كاش عند الاستلام',
+      };
+    await tester.pumpWidget(MaterialApp(home: ChatScreen(api: api)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'اطلبلي بيتزا');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('offer-card')), findsOneWidget);
+    expect(find.text('30.5 د.ل'), findsOneWidget);
+    expect(api.confirmed, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('offer-confirm')));
+    await tester.pumpAndSettle();
+    expect(api.confirmed, [12]);
+    expect(find.byKey(const ValueKey('offer-ordered')), findsOneWidget);
   });
 }

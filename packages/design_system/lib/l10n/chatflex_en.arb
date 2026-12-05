@@ -994,5 +994,13 @@
   "pluginGoalMaster": "GoalMaster",
   "pluginGoalMasterDetail": "Book a pitch from the chat.",
   "pluginFaceCar": "FaceCar",
-  "pluginFaceCarDetail": "Find a car or list yours from the chat."
+  "pluginFaceCarDetail": "Find a car or list yours from the chat.",
+  "pluginLink": "Link",
+  "pluginUnlink": "Unlink",
+  "pluginLinked": "Linked",
+  "pluginLinkHint": "Agree on the page that opens, then come back to ChatFlex.",
+  "offerConfirm": "Confirm",
+  "offerTotal": "Total",
+  "offerOrdered": "Ordered ✅",
+  "offerFailed": "This offer expired or the app refused it. Ask again."
 }

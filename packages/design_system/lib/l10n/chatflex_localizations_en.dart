@@ -2128,4 +2128,30 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get pluginFaceCarDetail => 'Find a car or list yours from the chat.';
+
+  @override
+  String get pluginLink => 'Link';
+
+  @override
+  String get pluginUnlink => 'Unlink';
+
+  @override
+  String get pluginLinked => 'Linked';
+
+  @override
+  String get pluginLinkHint =>
+      'Agree on the page that opens, then come back to ChatFlex.';
+
+  @override
+  String get offerConfirm => 'Confirm';
+
+  @override
+  String get offerTotal => 'Total';
+
+  @override
+  String get offerOrdered => 'Ordered ✅';
+
+  @override
+  String get offerFailed =>
+      'This offer expired or the app refused it. Ask again.';
 }

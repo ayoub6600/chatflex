@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\GuestChatController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\LinkController;
 use App\Http\Controllers\Api\V1\LiveCallController;
 use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
@@ -37,6 +38,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
     // A visitor chats before signing up (free models, nothing saved).
     Route::post('/guest/messages', GuestChatController::class)->middleware('throttle:30,60');
+    Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
     Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
         Route::post('/auth/social', [SocialAuthController::class, 'authenticate'])->middleware('throttle:10,1');
@@ -62,6 +64,10 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/billing/card/{payment}', [CardPaymentController::class, 'status'])->middleware('throttle:60,1');
         Route::get('/billing/lypay', [LypayController::class, 'show'])->middleware('throttle:60,1');
         Route::post('/billing/lypay', [LypayController::class, 'store'])->middleware('throttle:6,1,billing-lypay');
+        Route::get('/links', [LinkController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/links/{app}', [LinkController::class, 'start'])->where('app', '[a-z]+')->middleware('throttle:10,1');
+        Route::delete('/links/{app}', [LinkController::class, 'destroy'])->where('app', '[a-z]+')->middleware('throttle:10,1');
+        Route::post('/links/quotes/{quote}/confirm', [LinkController::class, 'confirm'])->whereNumber('quote')->middleware('throttle:10,1');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/conversations', [ConversationController::class, 'index']);

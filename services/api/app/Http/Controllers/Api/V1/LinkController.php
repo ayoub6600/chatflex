@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domains\Links\LinkedApps;
+use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use RuntimeException;
+
+/** ChatFlex Link: the customer's own apps (docs/LINKED_APPS.md). */
+class LinkController extends Controller
+{
+    public function index(Request $request, LinkedApps $links): JsonResponse
+    {
+        return response()->json(['data' => $links->overview($request->user())]);
+    }
+
+    public function start(Request $request, LinkedApps $links, string $app): JsonResponse
+    {
+        abort_unless($links->available($app), 404);
+
+        return response()->json(['data' => ['url' => $links->authorizeUrl($request->user(), $app)]]);
+    }
+
+    /** The partner app sends the browser back here with a one-time code. */
+    public function callback(Request $request, LinkedApps $links, string $app): Response
+    {
+        abort_unless($links->available($app), 404);
+        $code = $request->query('code');
+        $state = $request->query('state');
+        $ok = false;
+        if (is_string($code) && is_string($state) && $request->query('error') === null && strlen($code) <= 200 && strlen($state) <= 2000) {
+            try {
+                $links->complete($app, $code, $state);
+                $ok = true;
+            } catch (RuntimeException) {
+                $ok = false;
+            }
+        }
+        $title = $ok ? 'تم الربط ✅' : 'ما تمش الربط';
+        $body = $ok ? 'حسابك في '.LinkedApps::NAMES[$app].' مربوط بشات فلكس. ارجع لشات فلكس وكمّل.' : 'صار مشكل ولا رفضت الربط. ارجع لشات فلكس وجرّب مرة ثانية.';
+
+        return response('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            .'<title>'.e($title).'</title><style>body{font-family:system-ui,sans-serif;background:#16130f;color:#f6efe4;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px;text-align:center}h1{font-size:28px}p{font-size:18px;opacity:.85}</style></head>'
+            .'<body><main><h1>'.e($title).'</h1><p>'.e($body).'</p></main></body></html>', $ok ? 200 : 400, ['Content-Type' => 'text/html; charset=utf-8']);
+    }
+
+    public function destroy(Request $request, LinkedApps $links, string $app): JsonResponse
+    {
+        abort_unless(in_array($app, LinkedApps::APPS, true), 404);
+        $links->unlink($request->user(), $app);
+
+        return response()->json(['data' => ['app' => $app, 'status' => 'unlinked']]);
+    }
+
+    /** The customer tapped «تأكيد» on an offer card: only now is the order placed. */
+    public function confirm(Request $request, LinkedApps $links, int $quote): JsonResponse
+    {
+        $order = $links->confirm($request->user(), $quote);
+        if ($order === null) {
+            return response()->json(['code' => 'quote_unavailable', 'message' => 'This offer expired or the app refused it.'], 422);
+        }
+
+        return response()->json(['data' => $order]);
+    }
+}
