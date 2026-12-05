@@ -253,9 +253,10 @@ class ChatFlexApiClient {
 
   /// A locked single-use token for one live call: session_id, token, ws_url,
   /// setup (send it to Google exactly as is) and max_seconds.
-  Future<Map<String, dynamic>> startLiveCall() async {
+  Future<Map<String, dynamic>> startLiveCall({String? voice}) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
+      data: {'voice': ?voice},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }

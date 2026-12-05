@@ -4,12 +4,18 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'live_call.dart';
+import 'voice_choice.dart';
 
-/// The Gemini Live call: the octopus, live captions, mute, speaker, hang up.
+/// Voice chat (Gemini Live) like ChatGPT's: the octopus talking with its
+/// mouth following its voice, the conversation as bubbles, mute and close.
 class LiveCallScreen extends StatefulWidget {
-  const LiveCallScreen({super.key, required this.call});
+  const LiveCallScreen({super.key, required this.call, required this.voice});
 
   final LiveCall call;
+
+  /// The voice in use. Picking another closes this screen with it, and the
+  /// chat opens a fresh voice chat in that voice.
+  final LiveVoice voice;
 
   @override
   State<LiveCallScreen> createState() => _LiveCallScreenState();
@@ -45,6 +51,16 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     Navigator.of(context).maybePop();
   }
 
+  Future<void> _changeVoice() async {
+    final picked = await pickLiveVoice(context, widget.voice);
+    if (picked == null || picked.id == widget.voice.id || !mounted) return;
+    await saveLiveVoice(picked);
+    if (_left || !mounted) return;
+    _left = true;
+    await call.hangUp();
+    if (mounted) Navigator.of(context).pop(picked);
+  }
+
   Future<void> _hangUp() async {
     await call.hangUp();
     _leave();
@@ -63,14 +79,11 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
           : l10n.liveListening,
   };
 
-  static String _clock(int seconds) =>
-      '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final size = MediaQuery.sizeOf(context);
-    final character = math.min(size.width * .6, size.height * .32);
+    final character = math.min(size.width * .62, size.height * .3);
     const ivory = ChatFlexColors.warmIvory;
     final mood = switch (call.state) {
       LiveCallState.connecting => OctopusMood.thinking,
@@ -78,37 +91,49 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         call.speaking ? OctopusMood.speaking : OctopusMood.listening,
       _ => OctopusMood.resting,
     };
-    final caption = call.lines.isEmpty ? null : call.lines.last;
+    final lines = [
+      for (final line in call.lines)
+        if (line.text.trim().isNotEmpty) line,
+    ];
+    final recent = lines.skip(lines.length > 6 ? lines.length - 6 : 0).toList();
     return Material(
       key: const ValueKey('live-call'),
       color: ChatFlexColors.carbon,
       child: SafeArea(
         child: Column(
           children: [
-            const SizedBox(height: 16),
-            const Text(
-              'ChatFlex',
-              textDirection: TextDirection.ltr,
-              style: TextStyle(
-                color: ivory,
-                fontWeight: FontWeight.w800,
-                fontSize: 17,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+              child: Text(
+                l10n.liveCallMode,
+                key: const ValueKey('live-mode'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: ivory.withValues(alpha: .55)),
               ),
             ),
-            const SizedBox(height: 2),
-            Text(
-              call.state == LiveCallState.talking
-                  ? _clock(call.seconds)
-                  : l10n.liveCallMode,
-              key: const ValueKey('live-clock'),
-              textDirection: TextDirection.ltr,
-              style: TextStyle(color: ivory.withValues(alpha: .55)),
+            const SizedBox(height: 8),
+            ActionChip(
+              key: const ValueKey('live-voice'),
+              tooltip: l10n.voiceChange,
+              avatar: const Icon(
+                Icons.record_voice_over_rounded,
+                size: 18,
+                color: ivory,
+              ),
+              label: Text(widget.voice.label(l10n)),
+              labelStyle: const TextStyle(color: ivory),
+              backgroundColor: Colors.white.withValues(alpha: .1),
+              side: BorderSide.none,
+              shape: const StadiumBorder(),
+              onPressed: _changeVoice,
             ),
             Expanded(
+              flex: 5,
               child: Center(
                 child: OctopusCharacter(
                   mood: mood,
                   level: call.speaking ? .6 : .2,
+                  mouth: call.mouth,
                   size: character,
                 ),
               ),
@@ -123,40 +148,41 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              height: 72,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 28),
-                child: caption == null
-                    ? null
-                    : Text(
-                        caption.text,
-                        key: const ValueKey('live-caption'),
-                        textAlign: TextAlign.center,
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: ivory.withValues(
-                            alpha: caption.role == 'model' ? .85 : .6,
-                          ),
-                          height: 1.5,
-                        ),
-                      ),
+            const SizedBox(height: 8),
+            // The conversation so far, newest at the bottom, like a chat.
+            Expanded(
+              flex: 4,
+              child: ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Colors.black],
+                  stops: [0, .35],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: ListView(
+                  key: const ValueKey('live-transcript'),
+                  reverse: true,
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  children: [
+                    for (final line in recent.reversed)
+                      _Bubble(text: line.text, mine: line.role == 'user'),
+                  ],
+                ),
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 28),
+              padding: const EdgeInsets.fromLTRB(32, 8, 32, 24),
               child: Row(
                 textDirection: TextDirection.ltr,
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _Round(
                     key: const ValueKey('live-mute'),
                     tooltip: call.muted ? l10n.voiceUnmute : l10n.voiceMute,
                     icon: call.muted
                         ? Icons.mic_off_rounded
-                        : Icons.mic_rounded,
+                        : Icons.mic_none_rounded,
                     active: call.muted,
                     onPressed: call.state == LiveCallState.talking
                         ? call.toggleMute
@@ -165,25 +191,45 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                   _Round(
                     key: const ValueKey('live-hangup'),
                     tooltip: l10n.liveHangUp,
-                    icon: Icons.call_end_rounded,
-                    danger: true,
+                    icon: Icons.close_rounded,
                     onPressed: _hangUp,
-                  ),
-                  _Round(
-                    key: const ValueKey('live-speaker'),
-                    tooltip: l10n.liveSpeaker,
-                    icon: call.speakerOn
-                        ? Icons.volume_up_rounded
-                        : Icons.phone_in_talk_rounded,
-                    active: call.speakerOn,
-                    onPressed: call.state == LiveCallState.talking
-                        ? call.toggleSpeaker
-                        : null,
                   ),
                 ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One line of the voice chat: the octopus on the left, the person on the right.
+class _Bubble extends StatelessWidget {
+  const _Bubble({required this.text, required this.mine});
+
+  final String text;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * .78,
+        ),
+        decoration: BoxDecoration(
+          color: mine
+              ? ChatFlexColors.orange.withValues(alpha: .9)
+              : Colors.white.withValues(alpha: .1),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          text.trim(),
+          style: const TextStyle(color: ChatFlexColors.warmIvory, height: 1.45),
         ),
       ),
     );
@@ -197,25 +243,19 @@ class _Round extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.active = false,
-    this.danger = false,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
   final bool active;
-  final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    final background = danger
-        ? const Color(0xFFE5484D)
-        : active
+    final background = active
         ? ChatFlexColors.warmIvory
         : Colors.white.withValues(alpha: .12);
-    final foreground = danger
-        ? Colors.white
-        : active
+    final foreground = active
         ? ChatFlexColors.carbon
         : ChatFlexColors.warmIvory;
     return Tooltip(
@@ -227,9 +267,9 @@ class _Round extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: danger ? 72 : 60,
-            height: danger ? 72 : 60,
-            child: Icon(icon, color: foreground, size: danger ? 32 : 26),
+            width: 64,
+            height: 64,
+            child: Icon(icon, color: foreground, size: 28),
           ),
         ),
       ),

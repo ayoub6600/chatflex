@@ -21,6 +21,12 @@ final class LiveCalls
 {
     public const REMEMBER_TOOL = 'remember';
 
+    /** Gemini Live voices the person can pick in the app (female and male). */
+    public const VOICES = [
+        'Sulafat' => 'female', 'Aoede' => 'female', 'Leda' => 'female', 'Kore' => 'female',
+        'Puck' => 'male', 'Achird' => 'male', 'Orus' => 'male', 'Charon' => 'male',
+    ];
+
     public function __construct(private DialectTeacher $teacher) {}
 
     public function key(): string
@@ -47,19 +53,25 @@ final class LiveCalls
         return is_string($user->email) && in_array(mb_strtolower($user->email), $emails, true);
     }
 
+    /** The person's pick when it is one of ours, else the configured default. */
+    public function voice(?string $voice): string
+    {
+        return $voice !== null && array_key_exists($voice, self::VOICES) ? $voice : (string) config('chatflex.live.voice');
+    }
+
     /**
      * The setup locked into the token. Objects stay objects ({}), or Google refuses it.
      *
      * @return array<string, mixed>
      */
-    public function setup(User $user, bool $withInputConfig = true): array
+    public function setup(User $user, bool $withInputConfig = true, ?string $voice = null): array
     {
         $name = trim((string) $user->name);
         $setup = [
             'model' => 'models/'.config('chatflex.live.model'),
             'generationConfig' => [
                 'responseModalities' => ['AUDIO'],
-                'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => (string) config('chatflex.live.voice')]]],
+                'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => $this->voice($voice)]]],
             ],
             'systemInstruction' => ['parts' => [['text' => $this->instructions($name, (bool) $user->is_admin)]]],
             'outputAudioTranscription' => new stdClass,
@@ -94,12 +106,12 @@ final class LiveCalls
      *
      * @return array{token: ?string, setup: array<string, mixed>, status: int}
      */
-    public function token(User $user, int $seconds): array
+    public function token(User $user, int $seconds, ?string $voice = null): array
     {
-        $setup = $this->setup($user);
+        $setup = $this->setup($user, true, $voice);
         [$status, $token] = $this->request($setup, $seconds);
         if ($token === null && $status === 400) {
-            $setup = $this->setup($user, false);
+            $setup = $this->setup($user, false, $voice);
             [$status, $token] = $this->request($setup, $seconds);
         }
 

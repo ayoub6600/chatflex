@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 /// The Gemini Live wire protocol (as proven in the owner's Otlop app).
@@ -169,4 +170,29 @@ void addTranscript(List<LiveLine> lines, String role, String piece) {
   } else {
     lines.add(LiveLine(role, piece.trimLeft()));
   }
+}
+
+/// One mouth step of the octopus's voice, in milliseconds.
+const liveLevelFrameMs = 20;
+
+/// Loudness of 24 kHz PCM16 audio per [liveLevelFrameMs], as mouth openness
+/// from 0 (silent) to 1 (loud). A soft curve keeps quiet syllables visible.
+List<double> pcmLevels(Uint8List pcm, {int sampleRate = 24000}) {
+  final perFrame = sampleRate * liveLevelFrameMs ~/ 1000;
+  final samples = pcm.length ~/ 2;
+  if (samples == 0) return const [];
+  final data = ByteData.sublistView(pcm);
+  final levels = <double>[];
+  for (var start = 0; start < samples; start += perFrame) {
+    final end = math.min(start + perFrame, samples);
+    var sum = 0.0;
+    for (var i = start; i < end; i++) {
+      final value = data.getInt16(i * 2, Endian.little) / 32768;
+      sum += value * value;
+    }
+    final rms = math.sqrt(sum / (end - start));
+    final open = ((rms - .012) / .16).clamp(0.0, 1.0);
+    levels.add(math.pow(open, .7).toDouble());
+  }
+  return levels;
 }

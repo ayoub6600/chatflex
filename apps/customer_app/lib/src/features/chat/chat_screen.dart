@@ -31,6 +31,7 @@ import '../usage/wallet_sheet.dart';
 import '../../core/api_configuration.dart';
 import '../voice/live/live_call.dart';
 import '../voice/live/live_call_screen.dart';
+import '../voice/live/voice_choice.dart';
 import 'chat_cache.dart';
 import 'conversation_search.dart';
 import 'message_bubble.dart';
@@ -896,19 +897,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         !kIsWeb &&
         defaultTargetPlatform == TargetPlatform.iOS &&
         await _api.liveCallAvailable()) {
-      final call = LiveCall(api: _api);
       try {
-        unawaited(call.start());
-        if (!mounted) return;
-        await Navigator.of(context).push<void>(
-          MaterialPageRoute(
-            fullscreenDialog: true,
-            builder: (_) => LiveCallScreen(call: call),
-          ),
-        );
+        LiveVoice? voice = await savedLiveVoice();
+        // Picking another voice reopens the voice chat in that voice.
+        while (voice != null && mounted) {
+          final call = LiveCall(api: _api, voice: voice.id);
+          try {
+            unawaited(call.start());
+            final current = voice;
+            if (!mounted) return;
+            voice = await Navigator.of(context).push<LiveVoice>(
+              MaterialPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => LiveCallScreen(call: call, voice: current),
+              ),
+            );
+          } finally {
+            await call.hangUp();
+            call.dispose();
+          }
+        }
       } finally {
-        await call.hangUp();
-        call.dispose();
         if (mounted) setState(() => _openingVoice = false);
       }
       return;

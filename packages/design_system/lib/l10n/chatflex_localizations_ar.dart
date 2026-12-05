@@ -1804,10 +1804,10 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get photoUnavailable => 'الصور مش متاحة توا. جرّب بعد شوية.';
 
   @override
-  String get liveCallMode => 'مكالمة مباشرة · احكي وقاطع وقت ما تبي';
+  String get liveCallMode => 'محادثة صوتية · احكي وقاطع وقت ما تبي';
 
   @override
-  String get liveConnecting => 'نتصلوا بشات فليكس…';
+  String get liveConnecting => 'لحظة، الأخطبوط جاي…';
 
   @override
   String get liveListening => 'نسمع فيك…';
@@ -1819,17 +1819,53 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get liveMuted => 'المايك مسكّر';
 
   @override
-  String get liveEnded => 'المكالمة سكّرت';
+  String get liveEnded => 'المحادثة الصوتية سكّرت';
 
   @override
-  String get liveFailed => 'المكالمة ما اتصلتش. جرّب بعد شوية.';
+  String get liveFailed => 'المحادثة الصوتية ما اشتغلتش. جرّب بعد شوية.';
 
   @override
   String get liveLimit => 'دقايق الصوت متاعك كملت.';
 
   @override
-  String get liveHangUp => 'سكّر المكالمة';
+  String get liveHangUp => 'سكّر المحادثة الصوتية';
 
   @override
   String get liveSpeaker => 'السبيكر';
+
+  @override
+  String get voicePickTitle => 'اختار صوت الأخطبوط';
+
+  @override
+  String get voiceFemale => 'أصوات بنات';
+
+  @override
+  String get voiceMale => 'أصوات رجال';
+
+  @override
+  String get voiceWarmFemale => 'دافية';
+
+  @override
+  String get voiceLightFemale => 'خفيفة ومرحة';
+
+  @override
+  String get voiceYoungFemale => 'شبابية';
+
+  @override
+  String get voiceCalmFemale => 'هادية وواثقة';
+
+  @override
+  String get voiceCheerfulMale => 'مرح';
+
+  @override
+  String get voiceFriendlyMale => 'ودود';
+
+  @override
+  String get voiceSteadyMale => 'رزين';
+
+  @override
+  String get voiceCalmMale => 'هادي';
+
+  @override
+  String get voiceChange => 'غيّر الصوت';
 }

@@ -1848,10 +1848,10 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
       'Photos aren\'t available right now. Try later.';
 
   @override
-  String get liveCallMode => 'Live call · Talk and interrupt any time';
+  String get liveCallMode => 'Voice chat · Talk and interrupt any time';
 
   @override
-  String get liveConnecting => 'Calling ChatFlex…';
+  String get liveConnecting => 'Getting ready…';
 
   @override
   String get liveListening => 'Listening…';
@@ -1863,17 +1863,53 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get liveMuted => 'You\'re muted';
 
   @override
-  String get liveEnded => 'Call ended';
+  String get liveEnded => 'Voice chat ended';
 
   @override
-  String get liveFailed => 'The call couldn\'t connect. Try again in a moment.';
+  String get liveFailed => 'Voice chat couldn\'t start. Try again in a moment.';
 
   @override
   String get liveLimit => 'Your voice minutes are used up.';
 
   @override
-  String get liveHangUp => 'End call';
+  String get liveHangUp => 'End voice chat';
 
   @override
   String get liveSpeaker => 'Speaker';
+
+  @override
+  String get voicePickTitle => 'Pick the octopus\'s voice';
+
+  @override
+  String get voiceFemale => 'Female voices';
+
+  @override
+  String get voiceMale => 'Male voices';
+
+  @override
+  String get voiceWarmFemale => 'Warm';
+
+  @override
+  String get voiceLightFemale => 'Light and cheerful';
+
+  @override
+  String get voiceYoungFemale => 'Youthful';
+
+  @override
+  String get voiceCalmFemale => 'Calm and confident';
+
+  @override
+  String get voiceCheerfulMale => 'Cheerful';
+
+  @override
+  String get voiceFriendlyMale => 'Friendly';
+
+  @override
+  String get voiceSteadyMale => 'Steady';
+
+  @override
+  String get voiceCalmMale => 'Calm';
+
+  @override
+  String get voiceChange => 'Change voice';
 }
