@@ -89,6 +89,15 @@ return [
         'monthly_limit' => (int) env('CHATFLEX_SEARCH_MONTHLY_LIMIT', 4500),
     ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
+    // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.
+    'links' => [
+        'apps' => [
+            'otlop' => ['base_url' => env('CHATFLEX_LINK_OTLOP_BASE_URL'), 'secret' => env('CHATFLEX_LINK_OTLOP_SECRET')],
+            'taxista' => ['base_url' => env('CHATFLEX_LINK_TAXISTA_BASE_URL'), 'secret' => env('CHATFLEX_LINK_TAXISTA_SECRET')],
+            'goalmaster' => ['base_url' => env('CHATFLEX_LINK_GOALMASTER_BASE_URL'), 'secret' => env('CHATFLEX_LINK_GOALMASTER_SECRET')],
+            'facecar' => ['base_url' => env('CHATFLEX_LINK_FACECAR_BASE_URL'), 'secret' => env('CHATFLEX_LINK_FACECAR_SECRET')],
+        ],
+    ],
     'referral' => [
         'percent' => (float) env('CHATFLEX_REFERRAL_PERCENT', 1),
         'months' => (int) env('CHATFLEX_REFERRAL_MONTHS', 3),
