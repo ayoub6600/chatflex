@@ -9,6 +9,7 @@ use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Ai\ReplyLevels;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Wallet;
@@ -126,7 +127,8 @@ class ConversationController extends Controller
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
-            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)]]);
+            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)],
+            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
         $image = $this->photo($request);
         if ($image === false) {
@@ -193,6 +195,7 @@ class ConversationController extends Controller
 
         // Free customers only reach free models; each paid tier is answered by its own provider.
         $provider = $isOwner ? $provider : $factory->forCustomer($provider, $runtime->snapshot(), $plan);
+        $level = ReplyLevels::resolve($data['level'] ?? null, $isOwner || $plan !== null);
         if ($image !== null) {
             $seeing = $vision->for($provider);
             if ($seeing === null) {
@@ -212,11 +215,11 @@ class ConversationController extends Controller
                 $lessons = $teacher->relevantLessons($data['content']);
                 $samples = $learning->samples($data['content'], $mood);
                 $result = $provider->respond(new AiRequest(message: $data['content'], context: [
-                    'messages' => $history, 'lessons' => $lessons, 'mood' => $mood,
+                    'messages' => $history, 'lessons' => $lessons, 'mood' => $mood, 'level' => $level,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
@@ -278,7 +281,7 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
-            'replayed' => false, 'mood' => $mood, 'learned' => $lessonCommand !== null || $memories !== []]], 201);
+            'replayed' => false, 'mood' => $mood, 'level' => $level, 'learned' => $lessonCommand !== null || $memories !== []]], 201);
     }
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "

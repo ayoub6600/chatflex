@@ -51,6 +51,7 @@ class HistoryApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? level,
     Uint8List? photo,
     String photoName = 'photo.jpg',
   }) async {

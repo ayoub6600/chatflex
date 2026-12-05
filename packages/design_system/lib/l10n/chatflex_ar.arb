@@ -893,5 +893,14 @@
   "voiceFriendlyMale": "ودود",
   "voiceSteadyMale": "رزين",
   "voiceCalmMale": "هادي",
-  "voiceChange": "غيّر الصوت"
+  "voiceChange": "غيّر الصوت",
+  "levelTitle": "الموديل",
+  "levelSubtitle": "اختار كيف يجاوبك الأخطبوط",
+  "levelAuto": "تلقائي",
+  "levelAutoDetail": "يختار حسب سؤالك",
+  "levelFast": "سريع",
+  "levelFastDetail": "ردود قصيرة وعلى طول",
+  "levelSmart": "ذكي",
+  "levelSmartDetail": "يفكّر أعمق ويرتّب الجواب · للمشتركين",
+  "levelSmartNeedsPlan": "«ذكي» للمشتركين. لين تشترك، يجاوبك تلقائي."
 }

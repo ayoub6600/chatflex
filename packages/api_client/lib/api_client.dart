@@ -438,6 +438,7 @@ class ChatFlexApiClient {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? level,
     Uint8List? photo,
     String photoName = 'photo.jpg',
   }) async {
@@ -446,6 +447,7 @@ class ChatFlexApiClient {
       'request_key': requestKey,
       if (voice) 'mode': 'voice',
       'persona': ?persona,
+      'level': ?level,
     };
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$id/messages',

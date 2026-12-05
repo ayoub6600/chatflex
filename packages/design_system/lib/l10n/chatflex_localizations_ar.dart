@@ -1868,4 +1868,32 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get voiceChange => 'غيّر الصوت';
+
+  @override
+  String get levelTitle => 'الموديل';
+
+  @override
+  String get levelSubtitle => 'اختار كيف يجاوبك الأخطبوط';
+
+  @override
+  String get levelAuto => 'تلقائي';
+
+  @override
+  String get levelAutoDetail => 'يختار حسب سؤالك';
+
+  @override
+  String get levelFast => 'سريع';
+
+  @override
+  String get levelFastDetail => 'ردود قصيرة وعلى طول';
+
+  @override
+  String get levelSmart => 'ذكي';
+
+  @override
+  String get levelSmartDetail => 'يفكّر أعمق ويرتّب الجواب · للمشتركين';
+
+  @override
+  String get levelSmartNeedsPlan =>
+      '«ذكي» للمشتركين. لين تشترك، يجاوبك تلقائي.';
 }
