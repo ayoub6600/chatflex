@@ -10,6 +10,7 @@ use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\ReplyLevels;
+use App\Domains\Ai\Search\ImageFinder;
 use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Vision\VisionRouter;
@@ -123,7 +124,7 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
@@ -224,7 +225,7 @@ class ConversationController extends Controller
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
@@ -233,8 +234,20 @@ class ConversationController extends Controller
             if ($isOwner && $lessonCommand === null && ! $reply['escalate']) {
                 ['memories' => $memories, 'text' => $reply['text']] = $teacher->extractMemories($reply['text']);
             }
+            // «ورّيني»: a picture under the reply, with the octopus pointing at it in the app.
+            $shown = null;
+            if (! $reply['escalate']) {
+                ['text' => $reply['text'], 'query' => $showQuery] = ImageFinder::extract($reply['text']);
+                $shown = $showQuery !== null && ! $voiceMode ? $images->find($showQuery) : null;
+                if ($reply['text'] === '') {
+                    $reply['text'] = '👇';
+                }
+            }
             if ($searched !== null && ! $reply['escalate']) {
                 $reply['text'] .= WebSearch::footer($searched);
+            }
+            if ($shown !== null) {
+                $reply['text'] .= ImageFinder::markdown($shown);
             }
             $input = $result->usage['input_tokens'] ?? null;
             $output = $result->usage['output_tokens'] ?? null;

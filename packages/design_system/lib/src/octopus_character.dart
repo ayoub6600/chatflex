@@ -21,6 +21,7 @@ class OctopusCharacter extends StatefulWidget {
     this.level = 0,
     this.mouth,
     this.size = 240,
+    this.pointAt,
   });
 
   final OctopusMood mood;
@@ -29,6 +30,10 @@ class OctopusCharacter extends StatefulWidget {
   final double level;
   final double Function()? mouth;
   final double size;
+
+  /// «ورّيني»: the direction of something it shows (x and y from -1 to 1).
+  /// It rises a little, reaches an arm that way and looks at it.
+  final Offset? pointAt;
 
   /// Widget tests that wait for animations to settle turn this off (see
   /// `test/flutter_test_config.dart`); the octopus then holds still.
@@ -94,6 +99,10 @@ class _OctopusCharacterState extends State<OctopusCharacter>
       OctopusMood.idle => _glance,
     };
 
+    final point = widget.pointAt;
+    final looking = point == null
+        ? gaze
+        : Offset(point.dx.clamp(-1.0, 1.0), point.dy.clamp(-1.0, 1.0));
     final mouthTarget = mood == OctopusMood.speaking
         ? (widget.mouth?.call() ?? 0).clamp(0.0, 1.0)
         : 0.0;
@@ -118,9 +127,11 @@ class _OctopusCharacterState extends State<OctopusCharacter>
         ..time = reduced ? 0 : t
         ..blink = reduced ? 0 : blink
         ..gaze = Offset(
-          ease(_pose.gaze.dx, gaze.dx, 9),
-          ease(_pose.gaze.dy, gaze.dy, 9),
+          ease(_pose.gaze.dx, looking.dx, 9),
+          ease(_pose.gaze.dy, looking.dy, 9),
         )
+        ..point = ease(_pose.point, point == null ? 0 : 1, 5)
+        ..pointDir = point ?? _pose.pointDir
         // Lips open fast and close a little slower, like a real mouth.
         ..mouth = ease(
           _pose.mouth,
@@ -165,8 +176,12 @@ class _Pose {
   double level = 0;
   double energy = .5;
   double happy = 1;
+  double point = 0;
+  Offset pointDir = const Offset(1, -.3);
 
   _Pose copy() => _Pose()
+    ..point = point
+    ..pointDir = pointDir
     ..time = time
     ..blink = blink
     ..gaze = gaze
@@ -206,7 +221,8 @@ class _OctopusPainter extends CustomPainter {
 
     final t = p.time;
     final breathe = math.sin(t * 1.7);
-    final bob = breathe * 7 * (.6 + .4 * p.energy) - p.lean * 10;
+    // Rises a little while pointing at something it shows.
+    final bob = breathe * 7 * (.6 + .4 * p.energy) - p.lean * 10 - p.point * 26;
 
     // Soft shadow on the "floor".
     canvas.drawOval(
@@ -259,17 +275,27 @@ class _OctopusPainter extends CustomPainter {
       final side = i < 2 ? -1.0 : 1.0;
       final wave = math.sin(t * speed + i * 1.7);
       final wave2 = math.cos(t * speed * .8 + i * 2.3);
-      final end = Offset(a[6] + wave * amp * side, a[7] + wave2 * amp * .45);
+      var end = Offset(a[6] + wave * amp * side, a[7] + wave2 * amp * .45);
+      var c1 = Offset(a[2] + wave2 * amp * .35, a[3]);
+      var c2 = Offset(a[4] + wave * amp * .7, a[5] + wave2 * amp * .3);
+      // The outer arm on the side it points to reaches up and out.
+      final pointing = p.point > .01 && i == (p.pointDir.dx >= 0 ? 3 : 0);
+      if (pointing) {
+        final dir = p.pointDir;
+        final wiggle = math.sin(t * 3.1) * 6;
+        final reach = Offset(
+          512 + dir.dx * 360 + wiggle,
+          470 + dir.dy * 230 - wiggle,
+        );
+        final bend = Offset(a[0] + dir.dx * 150, a[1] + 40 + dir.dy * 60);
+        Offset mix(Offset from, Offset to) => Offset.lerp(from, to, p.point)!;
+        end = mix(end, reach);
+        c1 = mix(c1, Offset(a[0] + dir.dx * 60, a[1] + 70));
+        c2 = mix(c2, bend);
+      }
       final path = Path()
         ..moveTo(a[0], a[1])
-        ..cubicTo(
-          a[2] + wave2 * amp * .35,
-          a[3],
-          a[4] + wave * amp * .7,
-          a[5] + wave2 * amp * .3,
-          end.dx,
-          end.dy,
-        );
+        ..cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, end.dx, end.dy);
       canvas.drawPath(path, paint);
       canvas.drawCircle(end, 36, tip);
     }
