@@ -2,4 +2,4 @@
 // Google Cloud Console (a public identifier, not a secret). Fill it in before
 // CHATFLEX_GOOGLE_IOS_CLIENT_ID is set on the server, or the iOS Google button
 // will open without a way back into the app.
-GOOGLE_REVERSED_CLIENT_ID = com.chatflex.google-sign-in-not-configured
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.478612020623-loejrhtne6aq5seenqthjipf36sooai6
