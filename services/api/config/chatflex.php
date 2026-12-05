@@ -84,6 +84,11 @@ return [
         // Google gives 5,000 free searches a month; stay under it.
         'monthly_limit' => (int) env('CHATFLEX_SEARCH_MONTHLY_LIMIT', 4500),
     ],
+    // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
+    'referral' => [
+        'percent' => (float) env('CHATFLEX_REFERRAL_PERCENT', 1),
+        'months' => (int) env('CHATFLEX_REFERRAL_MONTHS', 3),
+    ],
     // Visitors chat without an account: free models only, capped per day for everyone.
     'guest' => [
         'enabled' => (bool) env('CHATFLEX_GUEST_ENABLED', true),

@@ -455,6 +455,8 @@ class ChatFlexApiClient {
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
+    Uint8List? document,
+    String? documentName,
   }) async {
     final fields = <String, dynamic>{
       if (search) 'search': true,
@@ -466,11 +468,17 @@ class ChatFlexApiClient {
     };
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$id/messages',
-      data: photo == null
+      data: photo == null && document == null
           ? fields
           : FormData.fromMap({
               ...fields,
-              'image': MultipartFile.fromBytes(photo, filename: photoName),
+              if (photo != null)
+                'image': MultipartFile.fromBytes(photo, filename: photoName),
+              if (document != null)
+                'document': MultipartFile.fromBytes(
+                  document,
+                  filename: documentName ?? 'file',
+                ),
             }),
     );
     return (response.data!['data'] as List<dynamic>)

@@ -52,7 +52,11 @@ class _PendingText {
     this.level,
     this.search = false,
     this.photo,
+    this.document,
+    this.documentName,
   });
+  final Uint8List? document;
+  final String? documentName;
   final String content;
   final String? persona;
   final String? level;
@@ -158,6 +162,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// A photo for the octopus to look at, waiting in the message box.
   PickedPhoto? _photo;
 
+  /// A PDF, Word or text file attached to the next message.
+  ({Uint8List bytes, String name})? _document;
+
   /// Photos shown in the chat, by turn.
   final _photos = <int, _Photo>{};
   final _photoBytes = <String, Future<Uint8List>>{};
@@ -192,6 +199,35 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// message waits and is sent again by itself.
   bool _offline = false;
   Timer? _retryTimer;
+
+  AppLockSettings? _lockSettings;
+  int _lockSignOuts = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lock = AppLockScope.maybeOf(context);
+    if (!identical(lock, _lockSettings)) {
+      _lockSettings?.removeListener(_lockChanged);
+      _lockSettings = lock?..addListener(_lockChanged);
+      _lockSignOuts = lock?.signOuts ?? 0;
+    }
+  }
+
+  /// Signed out from the lock screen: forget the account on this phone.
+  void _lockChanged() {
+    final lock = _lockSettings;
+    if (lock == null || lock.signOuts == _lockSignOuts || !mounted) return;
+    _lockSignOuts = lock.signOuts;
+    _api.setToken(null);
+    unawaited(_cache.clear());
+    _newChat();
+    setState(() {
+      _user = null;
+      _history = [];
+      _balance = null;
+    });
+  }
 
   @override
   void initState() {
@@ -419,6 +455,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                   onTap: () async {
                     Navigator.pop(sheetContext);
+                    final lock = AppLockScope.maybeOf(context);
                     var revoked = true;
                     await _push.forget(_api);
                     try {
@@ -430,6 +467,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       await _storage.delete(key: 'chatflex_session');
                       _api.setToken(null);
                       unawaited(_cache.clear());
+                      unawaited(lock?.turnOff());
                       if (mounted) {
                         _newChat();
                         setState(() {
@@ -565,6 +603,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _lockSettings?.removeListener(_lockChanged);
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
     unawaited(_shares?.dispose());
@@ -707,9 +746,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> _send() async {
     final photo = _photo;
+    final document = _document;
     var value = _input.text.trim();
     if (value.isEmpty && photo != null) {
       value = context.l10n.photoDefaultQuestion;
+    }
+    if (value.isEmpty && document != null) {
+      value = context.l10n.documentDefaultQuestion;
     }
     if (value.isEmpty || _busy || _loadingConversation) return;
     if (_pendingText != null) {
@@ -725,7 +768,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() {
       if (photo != null) _photos[_messages.length] = _Photo.local(photo.bytes);
       _photo = null;
-      _messages.add(value);
+      _document = null;
+      _messages.add(document == null ? value : '$value\n📎 ${document.name}');
       _answers.add(
         _Reply.notice(
           (l10n) => image == null
@@ -750,8 +794,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _conversationId,
         persona: _personaName,
         level: _levelName,
-        search: _webSearch && photo == null,
+        search: _webSearch && photo == null && document == null,
         photo: photo?.bytes,
+        document: document?.bytes,
+        documentName: document?.name,
       );
       _pendingText = pending;
       await _dispatchText(pending, generation);
@@ -957,6 +1003,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         level: pending.level,
         search: pending.search,
         photo: pending.photo,
+        document: pending.document,
+        documentName: pending.documentName,
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
@@ -1015,6 +1063,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               'plan_required' => l10n.planRequired,
               'image_unsupported' => l10n.photoUnavailable,
               'image_invalid' => l10n.photoFailed,
+              'document_invalid' => l10n.documentNoText,
               'voice_limit' => l10n.voiceLimitReached,
               _ =>
                 offline
@@ -1312,6 +1361,35 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
             ),
     );
+  }
+
+  /// «الملفات» in the + menu: a PDF, Word or text file the octopus reads.
+  Future<void> _pickDocument() async {
+    final generation = _generation;
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['pdf', 'docx', 'txt', 'csv', 'md'],
+      );
+      if (file == null) return;
+      final length = await file.length();
+      if (length == null || length > 10 * 1024 * 1024) {
+        throw StateError('size');
+      }
+      final bytes = await file.readAsBytes();
+      if (mounted && generation == _generation) {
+        setState(() {
+          _document = (bytes: bytes, name: file.name);
+          _photo = null;
+        });
+      }
+    } catch (_) {
+      if (mounted && generation == _generation) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.l10n.documentInvalid)));
+      }
+    }
   }
 
   Future<void> _pickImage() async {
@@ -1676,7 +1754,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               const ValueKey('attach-file'),
                               Icons.attach_file_rounded,
                               l10n.plusFiles,
-                              () => run(soon),
+                              () => run(_pickDocument),
                             ),
                           ],
                         ),
@@ -2378,6 +2456,33 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                     ),
                                                   ),
                                                 ],
+                                              ),
+                                            ),
+                                          if (_document != null)
+                                            ListTile(
+                                              key: const ValueKey(
+                                                'document-preview',
+                                              ),
+                                              dense: true,
+                                              leading: const Icon(
+                                                Icons.description_outlined,
+                                                color: ChatFlexColors.orange,
+                                              ),
+                                              title: Text(
+                                                _document!.name,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              subtitle: Text(
+                                                context.l10n.documentReadyHint,
+                                              ),
+                                              trailing: IconButton(
+                                                tooltip:
+                                                    context.l10n.removeFile,
+                                                icon: const Icon(Icons.close),
+                                                onPressed: () => setState(
+                                                  () => _document = null,
+                                                ),
                                               ),
                                             ),
                                           if (_filename != null)

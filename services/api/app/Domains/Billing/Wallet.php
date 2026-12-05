@@ -40,7 +40,7 @@ final class Wallet
             'units' => (int) $plan->message_units, 'reason' => mb_substr("plan:{$plan->code}:{$source}", 0, 120),
             'created_by' => $createdBy, 'created_at' => $now,
         ]);
-        (new Referrals)->rewardIfDue($this, $userId, $source);
+        (new Referrals)->rewardIfDue($this, $userId, $source, $subscriptionId, (int) $plan->price_minor);
         app(PushNotifier::class)->notify($userId, $source === 'referral' ? [
             'ar' => ['وصلتك هدية 🎁', "صاحبك اشترك، وتفعّلتلك {$plan->message_units} رسالة هدية."],
             'en' => ['You got a gift 🎁', "Your friend subscribed: {$plan->message_units} gift messages are yours."],

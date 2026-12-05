@@ -919,5 +919,55 @@
   "searchChip": "بحث",
   "liveCameraOn": "افتح الكاميرا",
   "liveCameraOff": "سكّر الكاميرا",
-  "liveCameraFailed": "الكاميرا ما اتفتحتش. شوف الإذن في الإعدادات."
+  "liveCameraFailed": "الكاميرا ما اتفتحتش. شوف الإذن في الإعدادات.",
+  "appLockSignOut": "Face ID ما خدمش؟ سجّل خروج وادخل من جديد",
+  "inviteEarnIntro": "ابعت كودك لصحابك. كل ما واحد منهم يشترك، ترجعلك {percent}% من اشتراكه فلوس، لمدة {months} شهور.",
+  "inviteEarned": "ربحت من دعواتك",
+  "inviteEarnedPending": "يتحوّلولك قريب",
+  "inviteEarningLine": "{payments} اشتراك · ينتهي {until}",
+  "inviteNoEarnings": "لين توا ما فيش أرباح. أول ما صاحب يشترك تبان هني.",
+  "inviteStatsPaid": "صحابك اللي دخلوا: {invited} · اللي اشتركوا: {paid}",
+  "inviteShareEarn": "جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 حط كود الدعوة {code} لما تسجّل.",
+  "@inviteEarnIntro": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      },
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "@inviteEarningLine": {
+    "placeholders": {
+      "payments": {
+        "type": "int"
+      },
+      "until": {
+        "type": "String"
+      }
+    }
+  },
+  "@inviteStatsPaid": {
+    "placeholders": {
+      "invited": {
+        "type": "int"
+      },
+      "paid": {
+        "type": "int"
+      }
+    }
+  },
+  "@inviteShareEarn": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "documentDefaultQuestion": "لخصلي الملف هذا واشرحلي أهم شي فيه.",
+  "documentInvalid": "الملف لازم يكون PDF ولا Word ولا نص، وأقل من 10 ميغا.",
+  "documentReadyHint": "الأخطبوط يقرا الملف ويجاوبك عليه",
+  "removeFile": "شيل الملف",
+  "documentNoText": "ما قدرتش نقرا نص من الملف. لو هو صورة مسحوبة، ابعته كصورة."
 }

@@ -3639,6 +3639,84 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'The camera couldn\'t open. Check the permission in Settings.'**
   String get liveCameraFailed;
+
+  /// No description provided for @appLockSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Face ID not working? Sign out and sign in again'**
+  String get appLockSignOut;
+
+  /// No description provided for @inviteEarnIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Send your code to friends. Each time one of them subscribes, you get {percent}% of it back in money, for {months} months.'**
+  String inviteEarnIntro(String percent, int months);
+
+  /// No description provided for @inviteEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Earned from invites'**
+  String get inviteEarned;
+
+  /// No description provided for @inviteEarnedPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid out to you soon'**
+  String get inviteEarnedPending;
+
+  /// No description provided for @inviteEarningLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{payments} payments · until {until}'**
+  String inviteEarningLine(int payments, String until);
+
+  /// No description provided for @inviteNoEarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'No earnings yet. They show here as soon as a friend subscribes.'**
+  String get inviteNoEarnings;
+
+  /// No description provided for @inviteStatsPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends joined: {invited} · Subscribed: {paid}'**
+  String inviteStatsPaid(int invited, int paid);
+
+  /// No description provided for @inviteShareEarn.
+  ///
+  /// In en, this message translates to:
+  /// **'Try ChatFlex, the AI that speaks Libyan 🐙 Enter invite code {code} when you sign up.'**
+  String inviteShareEarn(String code);
+
+  /// No description provided for @documentDefaultQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarize this file and explain the key points.'**
+  String get documentDefaultQuestion;
+
+  /// No description provided for @documentInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'The file must be a PDF, Word or text file under 10 MB.'**
+  String get documentInvalid;
+
+  /// No description provided for @documentReadyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The octopus reads the file and answers about it'**
+  String get documentReadyHint;
+
+  /// No description provided for @removeFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove file'**
+  String get removeFile;
+
+  /// No description provided for @documentNoText.
+  ///
+  /// In en, this message translates to:
+  /// **'I couldn\'t read text from this file. If it\'s a scan, send it as a photo.'**
+  String get documentNoText;
 }
 
 class _ChatFlexLocalizationsDelegate

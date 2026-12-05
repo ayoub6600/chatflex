@@ -76,6 +76,9 @@ void main() {
   });
 
   testWidgets('invite shows the code and enters a friend code', (tester) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final joined = <String>[];
     var canEnter = true;
     await tester.pumpWidget(
@@ -86,7 +89,18 @@ void main() {
               'code': 'CFAB23CD',
               'invited': 2,
               'rewarded': 1,
-              'gift_messages': 50,
+              'percent': 1,
+              'months': 3,
+              'earned_minor': 110,
+              'pending_minor': 110,
+              'earnings': [
+                {
+                  'friend': 'سالم م.',
+                  'payments': 2,
+                  'amount_minor': 110,
+                  'until': '2027-03-05',
+                },
+              ],
               'can_enter_code': canEnter,
               'joined_with_code': !canEnter,
             },
@@ -102,6 +116,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('CFAB23CD'), findsOneWidget);
+    expect(find.text('سالم م.'), findsOneWidget);
+    expect(find.text('0.110 د.ل'), findsWidgets);
     await tester.enterText(
       find.byKey(const ValueKey('invite-friend-code')),
       'CFWRONG2',
