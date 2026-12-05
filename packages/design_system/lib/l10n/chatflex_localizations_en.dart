@@ -1976,4 +1976,14 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get guestTryLater =>
       'The octopus is busy, try again in a moment or sign in.';
+
+  @override
+  String get plusWebSearch => 'Search the web';
+
+  @override
+  String get plusWebSearchDetail =>
+      'Fresh info from Google, in the octopus\'s style';
+
+  @override
+  String get searchChip => 'Search';
 }

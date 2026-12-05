@@ -49,7 +49,7 @@ class OwnerConsoleTest extends TestCase
         $this->conversation($ali, ['سلام']);
         $this->actingAs($this->owner(), 'web');
 
-        $this->getJson('/admin/api/console/users?search=ali')->assertOk()->assertJsonCount(1, 'data')
+        $this->getJson('/admin/api/console/users?search=ali@example')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.email', 'ali@example.test')->assertJsonPath('data.0.units_remaining', 50)
             ->assertJsonPath('data.0.conversations_count', 1);
         $this->getJson('/admin/api/console/users?filter=unverified')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.email', 'sara@example.test');

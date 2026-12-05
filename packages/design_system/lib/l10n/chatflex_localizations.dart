@@ -3603,6 +3603,24 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'The octopus is busy, try again in a moment or sign in.'**
   String get guestTryLater;
+
+  /// No description provided for @plusWebSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search the web'**
+  String get plusWebSearch;
+
+  /// No description provided for @plusWebSearchDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh info from Google, in the octopus\'s style'**
+  String get plusWebSearchDetail;
+
+  /// No description provided for @searchChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchChip;
 }
 
 class _ChatFlexLocalizationsDelegate

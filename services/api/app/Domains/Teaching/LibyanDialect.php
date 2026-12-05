@@ -27,7 +27,7 @@ final class LibyanDialect
 
     /** Spoken replies: numbers as Libyans say them, short, with a smile. */
     public const VOICE_GUIDE = 'اكتب الأرقام والفلوس بالكلام الليبي (اطناش ونص دينار، مش 12.5) عشان تنقرا صح. '
-        .'خلي صوتك فيه ابتسامة، وضحكة خفيفة من وقت لوقت لما يناسب. ';
+        .'خلي صوتك فيه ابتسامة، وضحكة خفيفة من وقت لوقت لما يناسب. ما تكتبش إيموجي في الرد المسموع. ';
 
     /**
      * Whole words only. Ambiguous words (like تحب or زين) stay with the prompt.

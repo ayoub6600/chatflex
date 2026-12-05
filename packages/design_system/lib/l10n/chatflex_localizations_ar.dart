@@ -1930,4 +1930,13 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get guestTryLater =>
       'الأخطبوط مشغول شوية، جرّب بعد لحظة أو سجّل دخولك.';
+
+  @override
+  String get plusWebSearch => 'ابحث في الويب';
+
+  @override
+  String get plusWebSearchDetail => 'معلومات حديثة من جوجل بأسلوب الأخطبوط';
+
+  @override
+  String get searchChip => 'بحث';
 }

@@ -1,5 +1,7 @@
 import 'package:design_system/design_system.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// One chat bubble. The octopus and its replies always sit on the LEFT and the
 /// customer's messages on the RIGHT, whatever the language direction, like
@@ -22,9 +24,20 @@ class MessageBubble extends StatelessWidget {
   /// A photo shown above the text (customer messages).
   final Widget? image;
 
+  /// `![title](https://…)` lines in a reply: pictures the octopus shows.
+  static final _picture = RegExp(
+    r'\n*!\[([^\]\n]{0,120})\]\((https://[^\s)]+)\)',
+  );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final pictures = fromUser
+        ? const <RegExpMatch>[]
+        : _picture.allMatches(text).toList();
+    final shown = pictures.isEmpty
+        ? text
+        : text.replaceAll(_picture, '').trimRight();
     final bubble = Container(
       constraints: const BoxConstraints(maxWidth: 560),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -50,7 +63,12 @@ class MessageBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ?image,
-          Text(text, style: const TextStyle(height: 1.55)),
+          LinkText(shown, style: const TextStyle(height: 1.55)),
+          for (final picture in pictures)
+            ShownPicture(
+              title: picture.group(1) ?? '',
+              url: Uri.parse(picture.group(2)!),
+            ),
           ...extras,
         ],
       ),
@@ -186,6 +204,193 @@ class ReplyActions extends StatelessWidget {
               l10n.askAgain,
               onAskAgain,
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Text whose links can be tapped: `[title](https://…)` shows only the title
+/// (web search sources), and bare https links show as they are.
+class LinkText extends StatefulWidget {
+  const LinkText(this.text, {super.key, this.style, this.open});
+
+  final String text;
+  final TextStyle? style;
+
+  /// Replaced in tests; opens the link in the in-app browser by default.
+  final void Function(Uri url)? open;
+
+  static final _pattern = RegExp(
+    r'\[([^\]\n]{1,120})\]\((https://[^\s)]+)\)|https://[^\s)\]]+',
+  );
+
+  @override
+  State<LinkText> createState() => _LinkTextState();
+}
+
+class _LinkTextState extends State<LinkText> {
+  final _taps = <TapGestureRecognizer>[];
+
+  @override
+  void dispose() {
+    for (final tap in _taps) {
+      tap.dispose();
+    }
+    super.dispose();
+  }
+
+  void _open(Uri url) {
+    final open = widget.open;
+    if (open != null) {
+      open(url);
+    } else {
+      launchUrl(url, mode: LaunchMode.inAppBrowserView);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = widget.text;
+    if (!text.contains('https://')) return Text(text, style: widget.style);
+    for (final tap in _taps) {
+      tap.dispose();
+    }
+    _taps.clear();
+    final spans = <InlineSpan>[];
+    var last = 0;
+    for (final match in LinkText._pattern.allMatches(text)) {
+      if (match.start > last) {
+        spans.add(TextSpan(text: text.substring(last, match.start)));
+      }
+      final link = match.group(2) ?? match.group(0)!;
+      final url = Uri.tryParse(link);
+      final label = match.group(1) ?? link;
+      if (url == null) {
+        spans.add(TextSpan(text: match.group(0)));
+      } else {
+        final tap = TapGestureRecognizer()..onTap = () => _open(url);
+        _taps.add(tap);
+        spans.add(
+          TextSpan(
+            text: label,
+            recognizer: tap,
+            style: const TextStyle(
+              color: ChatFlexColors.orange,
+              decoration: TextDecoration.underline,
+              decorationColor: ChatFlexColors.orange,
+            ),
+          ),
+        );
+      }
+      last = match.end;
+    }
+    if (last < text.length) spans.add(TextSpan(text: text.substring(last)));
+    return Text.rich(TextSpan(children: spans), style: widget.style);
+  }
+}
+
+/// «ورّيني»: a picture in a reply, with the octopus beside it reaching an arm
+/// toward it and looking at it. Tap to see it full screen.
+class ShownPicture extends StatelessWidget {
+  const ShownPicture({super.key, required this.title, required this.url});
+
+  final String title;
+  final Uri url;
+
+  void _open(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (context) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          body: Center(
+            child: InteractiveViewer(child: Image.network(url.toString())),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      key: const ValueKey('shown-picture'),
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        textDirection: TextDirection.ltr,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          const OctopusCharacter(
+            mood: OctopusMood.speaking,
+            size: 64,
+            pointAt: Offset(1, -.35),
+          ),
+          const SizedBox(width: 4),
+          Flexible(
+            child: GestureDetector(
+              onTap: () => _open(context),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 280),
+                  child: Stack(
+                    alignment: Alignment.bottomLeft,
+                    children: [
+                      Image.network(
+                        url.toString(),
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, progress) =>
+                            progress == null
+                            ? child
+                            : Container(
+                                height: 180,
+                                color: scheme.surfaceContainerHighest,
+                                alignment: Alignment.center,
+                                child: const CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                        errorBuilder: (context, error, stack) => Container(
+                          height: 120,
+                          color: scheme.surfaceContainerHighest,
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.image_not_supported_outlined),
+                        ),
+                      ),
+                      if (title.isNotEmpty)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(12, 18, 12, 8),
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Colors.transparent, Colors.black54],
+                            ),
+                          ),
+                          child: Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );

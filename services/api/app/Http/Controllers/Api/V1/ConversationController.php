@@ -10,6 +10,8 @@ use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\ReplyLevels;
+use App\Domains\Ai\Search\ImageFinder;
+use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Wallet;
@@ -122,13 +124,13 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)],
-            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)]]);
+            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean']]);
         $data['request_key'] = strtolower($data['request_key']);
         $image = $this->photo($request);
         if ($image === false) {
@@ -206,6 +208,8 @@ class ConversationController extends Controller
             }
             $provider = $seeing;
         }
+        $wantsSearch = (bool) ($data['search'] ?? false) && ! $voiceMode && $image === null && $web->allowed($request->user());
+        $searched = null;
         try {
             $mood = $emotions->read($data['content']);
             if ($lessonCommand !== null) {
@@ -214,12 +218,14 @@ class ConversationController extends Controller
                 $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
                 $lessons = $teacher->relevantLessons($data['content']);
                 $samples = $learning->samples($data['content'], $mood);
+                // «ابحث في الويب»: fresh facts from Google, answered in our own voice.
+                $searched = $wantsSearch ? $web->search($data['content']) : null;
                 $result = $provider->respond(new AiRequest(message: $data['content'], context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood, 'level' => $level,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
@@ -227,6 +233,21 @@ class ConversationController extends Controller
             $memories = [];
             if ($isOwner && $lessonCommand === null && ! $reply['escalate']) {
                 ['memories' => $memories, 'text' => $reply['text']] = $teacher->extractMemories($reply['text']);
+            }
+            // «ورّيني»: a picture under the reply, with the octopus pointing at it in the app.
+            $shown = null;
+            if (! $reply['escalate']) {
+                ['text' => $reply['text'], 'query' => $showQuery] = ImageFinder::extract($reply['text']);
+                $shown = $showQuery !== null && ! $voiceMode ? $images->find($showQuery) : null;
+                if ($reply['text'] === '') {
+                    $reply['text'] = '👇';
+                }
+            }
+            if ($searched !== null && ! $reply['escalate']) {
+                $reply['text'] .= WebSearch::footer($searched);
+            }
+            if ($shown !== null) {
+                $reply['text'] .= ImageFinder::markdown($shown);
             }
             $input = $result->usage['input_tokens'] ?? null;
             $output = $result->usage['output_tokens'] ?? null;
@@ -281,7 +302,8 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
-            'replayed' => false, 'mood' => $mood, 'level' => $level, 'learned' => $lessonCommand !== null || $memories !== []]], 201);
+            'replayed' => false, 'mood' => $mood, 'level' => $level,
+            'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== []]], 201);
     }
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "

@@ -77,6 +77,13 @@ return [
         'vision_model' => env('CHATFLEX_OPENROUTER_VISION_MODEL', 'openrouter/free'),
         'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
     ],
+    // «ابحث في الويب»: Gemini grounding with Google Search on the voice key (same free-tier rules as live).
+    'search' => [
+        'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
+        'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),
+        // Google gives 5,000 free searches a month; stay under it.
+        'monthly_limit' => (int) env('CHATFLEX_SEARCH_MONTHLY_LIMIT', 4500),
+    ],
     // Visitors chat without an account: free models only, capped per day for everyone.
     'guest' => [
         'enabled' => (bool) env('CHATFLEX_GUEST_ENABLED', true),

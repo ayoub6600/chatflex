@@ -49,11 +49,13 @@ class _PendingText {
     this.voice = false,
     this.persona,
     this.level,
+    this.search = false,
     this.photo,
   });
   final String content;
   final String? persona;
   final String? level;
+  final bool search;
   final Uint8List? photo;
   final bool voice;
   final int position;
@@ -169,6 +171,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   _PendingText? _pendingText;
   final ChatPersona _persona = ChatPersona.chat;
   ReplyLevel _level = ReplyLevel.auto;
+
+  /// «ابحث في الويب» is on for the next messages (from the + menu).
+  bool _webSearch = false;
   Map<String, dynamic>? _balance;
   bool _lowBalanceDismissed = false;
   int _generation = 0;
@@ -698,6 +703,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _conversationId,
         persona: _personaName,
         level: _levelName,
+        search: _webSearch && photo == null,
         photo: photo?.bytes,
       );
       _pendingText = pending;
@@ -902,6 +908,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         voice: pending.voice,
         persona: pending.persona,
         level: pending.level,
+        search: pending.search,
         photo: pending.photo,
       );
       if (!mounted || generation != _generation) return null;
@@ -1633,6 +1640,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           l10n.addImage,
                           l10n.imageDemoHint,
                           () => run(_pickImage),
+                        ),
+                        row(
+                          const ValueKey('attach-search'),
+                          Icons.travel_explore_rounded,
+                          l10n.plusWebSearch,
+                          l10n.plusWebSearchDetail,
+                          () => run(() => setState(() => _webSearch = true)),
                         ),
                         row(
                           const ValueKey('attach-plugins'),
@@ -2379,23 +2393,58 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 child: Align(
                                                   alignment:
                                                       Alignment.centerLeft,
-                                                  child: TextButton.icon(
-                                                    key: const ValueKey(
-                                                      'level-button',
-                                                    ),
-                                                    onPressed: _openLevels,
-                                                    icon: Icon(
-                                                      _level.icon,
-                                                      size: 16,
-                                                    ),
-                                                    label: Text(
-                                                      _level.label(
-                                                        context.l10n,
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Flexible(
+                                                        child: TextButton.icon(
+                                                          key: const ValueKey(
+                                                            'level-button',
+                                                          ),
+                                                          onPressed:
+                                                              _openLevels,
+                                                          icon: Icon(
+                                                            _level.icon,
+                                                            size: 16,
+                                                          ),
+                                                          label: Text(
+                                                            _level.label(
+                                                              context.l10n,
+                                                            ),
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis,
+                                                          ),
+                                                        ),
                                                       ),
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
+                                                      if (_webSearch)
+                                                        InputChip(
+                                                          key: const ValueKey(
+                                                            'search-chip',
+                                                          ),
+                                                          avatar: const Icon(
+                                                            Icons
+                                                                .travel_explore_rounded,
+                                                            size: 16,
+                                                          ),
+                                                          label: Text(
+                                                            context
+                                                                .l10n
+                                                                .searchChip,
+                                                          ),
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          onDeleted: () =>
+                                                              setState(
+                                                                () =>
+                                                                    _webSearch =
+                                                                        false,
+                                                              ),
+                                                        ),
+                                                    ],
                                                   ),
                                                 ),
                                               ),
