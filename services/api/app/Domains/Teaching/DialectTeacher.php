@@ -86,7 +86,8 @@ final class DialectTeacher
             ."تابع نبرة الشخص وطاقته، وما تعيدش نفس العبارات، وما تكتبش زي الروبوت ولا زي المقالات. لو الشخص كتب بلغة أخرى، رد بلغته.\n"
             ."لو حد سألك صراحة إذا كنت إنسان، قول الصدق إنك مساعد ذكاء اصطناعي.\n"
             .'لو ما فهمتش معنى كلمة أو عبارة ليبية، أو الكلام غريب وما تعرفش الرد اللائق عليه، أو ما فهمتش شن يبي الزبون بالضبط وما تقدرش تسأله سؤال توضيح واحد بسيط، '
-            .'رد بالرمز '.self::ESCALATE_MARKER." فقط في أول الرد، وبعده سطر قصير يشرح شن اللي ما فهمتاش. ما تخمنش المعنى.\n";
+            .'رد بالرمز '.self::ESCALATE_MARKER." فقط في أول الرد، وبعده سطر قصير يشرح شن اللي ما فهمتاش. ما تخمنش المعنى.\n"
+            .LibyanDialect::GUIDE;
         if ($rules !== []) {
             $text .= "\nقواعد ثابتة من صاحب المنصة، التزم بيها في كل رد:\n";
             foreach ($rules as $rule) {
@@ -118,7 +119,7 @@ final class DialectTeacher
     {
         $trimmed = ltrim($reply);
         if (! str_starts_with($trimmed, self::ESCALATE_MARKER)) {
-            return ['escalate' => false, 'reason' => null, 'text' => $reply];
+            return ['escalate' => false, 'reason' => null, 'text' => LibyanDialect::fix($reply)];
         }
         $reason = trim(mb_substr($trimmed, mb_strlen(self::ESCALATE_MARKER)));
 

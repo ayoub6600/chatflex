@@ -176,7 +176,7 @@ class VoiceServersTest extends TestCase
         // The limited model is skipped for a minute instead of asked every time.
         $this->assertSame(1, Http::recorded()->filter(fn ($pair) => $pair[0]->url() === GeminiSpeech::ENDPOINT)->count());
         $this->assertSame(2, Http::recorded()->filter(fn ($pair) => $pair[0]->url() === GeminiSpeech::FALLBACK_ENDPOINT)->count());
-        Http::assertSent(fn (ClientRequest $request) => str_contains($request['contents'][0]['parts'][0]['text'], 'Libyan'));
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request['contents'][0]['parts'][0]['text'], 'ليبية'));
     }
 
     public function test_when_both_gemini_models_are_limited_the_reply_fails_without_more_calls(): void
