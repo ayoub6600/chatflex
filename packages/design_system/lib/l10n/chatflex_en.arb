@@ -913,5 +913,8 @@
   "guestSignUp": "Sign up for free",
   "guestLogIn": "Log in",
   "guestContinue": "Keep chatting without an account",
-  "guestTryLater": "The octopus is busy, try again in a moment or sign in."
+  "guestTryLater": "The octopus is busy, try again in a moment or sign in.",
+  "plusWebSearch": "Search the web",
+  "plusWebSearchDetail": "Fresh info from Google, in the octopus's style",
+  "searchChip": "Search"
 }

@@ -913,5 +913,8 @@
   "guestSignUp": "اعمل حساب مجاني",
   "guestLogIn": "سجّل دخول",
   "guestContinue": "كمّل بدون حساب",
-  "guestTryLater": "الأخطبوط مشغول شوية، جرّب بعد لحظة أو سجّل دخولك."
+  "guestTryLater": "الأخطبوط مشغول شوية، جرّب بعد لحظة أو سجّل دخولك.",
+  "plusWebSearch": "ابحث في الويب",
+  "plusWebSearchDetail": "معلومات حديثة من جوجل بأسلوب الأخطبوط",
+  "searchChip": "بحث"
 }

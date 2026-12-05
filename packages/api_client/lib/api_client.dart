@@ -452,10 +452,12 @@ class ChatFlexApiClient {
     bool voice = false,
     String? persona,
     String? level,
+    bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
   }) async {
     final fields = <String, dynamic>{
+      if (search) 'search': true,
       'content': content,
       'request_key': requestKey,
       if (voice) 'mode': 'voice',

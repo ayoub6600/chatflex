@@ -59,7 +59,8 @@ void main() {
     tester.view.physicalSize = const Size(1200, 1600);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: ChatScreen(api: FakeChatApi())));
+    final api = FakeChatApi();
+    await tester.pumpWidget(MaterialApp(home: ChatScreen(api: api)));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('إضافة مرفق'));
     await tester.pumpAndSettle();
@@ -67,5 +68,14 @@ void main() {
     for (final label in ['الكاميرا', 'الصور', 'الملفات', 'الإضافات']) {
       expect(find.text(label), findsOneWidget);
     }
+
+    // «ابحث في الويب» stays on (a chip) until it is removed.
+    await tester.tap(find.byKey(const ValueKey('attach-search')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('search-chip')), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'قداش الدولار؟');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pumpAndSettle();
+    expect(api.searches, [true]);
   });
 }

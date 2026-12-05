@@ -20,6 +20,7 @@ class RatingApi extends FakeChatApi {
     bool voice = false,
     String? persona,
     String? level,
+    bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
   }) async {
