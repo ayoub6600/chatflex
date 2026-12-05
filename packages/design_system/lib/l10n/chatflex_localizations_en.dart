@@ -1986,4 +1986,14 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get searchChip => 'Search';
+
+  @override
+  String get liveCameraOn => 'Open camera';
+
+  @override
+  String get liveCameraOff => 'Close camera';
+
+  @override
+  String get liveCameraFailed =>
+      'The camera couldn\'t open. Check the permission in Settings.';
 }

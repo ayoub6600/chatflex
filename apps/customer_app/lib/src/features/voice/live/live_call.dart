@@ -218,6 +218,22 @@ class LiveCall extends ChangeNotifier {
     }
   }
 
+  /// Sends what the camera sees (about one frame a second) so the octopus
+  /// can explain what is in front of the person.
+  void sendFrame(Uint8List jpeg) {
+    if (_ready && !_closing && state == LiveCallState.talking) {
+      _socket?.sink.add(liveVideoMessage(jpeg));
+    }
+  }
+
+  /// Tells the octopus the camera just opened, so it says what it sees.
+  void cameraOpened() {
+    if (_ready && !_closing) _socket?.sink.add(liveClientText(cameraNote));
+  }
+
+  static const cameraNote =
+      '(الشخص فتح الكاميرا توا. قوله باختصار شن تشوف قدامك، واسأله شن يبي يعرف عليه.)';
+
   Future<void> toggleSpeaker() async {
     speakerOn = !speakerOn;
     notifyListeners();

@@ -916,5 +916,8 @@
   "guestTryLater": "The octopus is busy, try again in a moment or sign in.",
   "plusWebSearch": "Search the web",
   "plusWebSearchDetail": "Fresh info from Google, in the octopus's style",
-  "searchChip": "Search"
+  "searchChip": "Search",
+  "liveCameraOn": "Open camera",
+  "liveCameraOff": "Close camera",
+  "liveCameraFailed": "The camera couldn't open. Check the permission in Settings."
 }
