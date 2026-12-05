@@ -55,6 +55,21 @@ class SubscriptionTiersTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'deepseek'));
     }
 
+    public function test_when_the_free_models_fail_a_free_customer_is_answered_by_deepseek(): void
+    {
+        config(['chatflex.ai_provider' => 'deepseek', 'chatflex.deepseek.api_key' => 'ds-key', 'chatflex.openrouter_free.api_key' => 'or-key',
+            'chatflex.openrouter_free.model' => 'openrouter/free']);
+        Http::preventStrayRequests();
+        Http::fake(['openrouter.ai/*' => Http::response(['error' => 'busy'], 503),
+            'api.deepseek.com/*' => Http::response(['choices' => [['message' => ['content' => 'رد احتياطي']]]])]);
+        [, $token, $conversation] = $this->customer();
+
+        $this->send($token, $conversation)->assertCreated()->assertJsonPath('data.1.content', 'رد احتياطي');
+
+        config(['chatflex.free_tier_rescue' => '']);
+        $this->send($token, $conversation)->assertStatus(503);
+    }
+
     public function test_plus_subscribers_are_answered_by_amazon_without_the_free_daily_cap(): void
     {
         config(['chatflex.ai_provider' => 'openrouter_free', 'chatflex.openrouter_free.api_key' => 'or-key', 'chatflex.bedrock.api_key' => 'aws-key']);

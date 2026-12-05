@@ -3621,6 +3621,24 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Search'**
   String get searchChip;
+
+  /// No description provided for @liveCameraOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Open camera'**
+  String get liveCameraOn;
+
+  /// No description provided for @liveCameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Close camera'**
+  String get liveCameraOff;
+
+  /// No description provided for @liveCameraFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera couldn\'t open. Check the permission in Settings.'**
+  String get liveCameraFailed;
 }
 
 class _ChatFlexLocalizationsDelegate

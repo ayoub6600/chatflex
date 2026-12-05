@@ -103,6 +103,8 @@ return [
     'free_tier_free_models_only' => (bool) env('CHATFLEX_FREE_TIER_FREE_MODELS_ONLY', true),
     // Comma-separated providers tried in order when the active one fails, e.g. "openrouter_free".
     'ai_fallbacks' => env('CHATFLEX_AI_FALLBACKS', ''),
+    // When the free models fail for a free customer, this provider answers instead (empty = none).
+    'free_tier_rescue' => env('CHATFLEX_FREE_TIER_RESCUE', 'deepseek'),
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
         'model' => env('CHATFLEX_OPENAI_MODEL'),

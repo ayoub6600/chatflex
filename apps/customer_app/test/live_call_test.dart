@@ -241,6 +241,20 @@ void main() {
       expect(answer['id'], 'c1');
       expect(answer['response'], {'saved': true});
 
+      // The camera: a JPEG frame goes up as video, and the octopus is told.
+      call.cameraOpened();
+      call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 1]));
+      await pumpEventQueue();
+      expect(
+        sent[sent.length - 2]['clientContent']['turns'][0]['parts'][0]['text'],
+        LiveCall.cameraNote,
+      );
+      expect(sent.last['realtimeInput']['video']['mimeType'], 'image/jpeg');
+      expect(
+        sent.last['realtimeInput']['video']['data'],
+        base64Encode([0xFF, 0xD8, 1]),
+      );
+
       call.toggleMute();
       audio.mic.add(Uint8List.fromList([3, 4]));
       await pumpEventQueue();

@@ -1939,4 +1939,13 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get searchChip => 'بحث';
+
+  @override
+  String get liveCameraOn => 'افتح الكاميرا';
+
+  @override
+  String get liveCameraOff => 'سكّر الكاميرا';
+
+  @override
+  String get liveCameraFailed => 'الكاميرا ما اتفتحتش. شوف الإذن في الإعدادات.';
 }

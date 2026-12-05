@@ -60,8 +60,15 @@ final class ProviderFactory
         if ($plan === null) {
             $freeOnly = (bool) config('chatflex.free_tier_free_models_only', true);
 
-            return $freeOnly && $default->id() !== 'openrouter_free' && $this->configured('openrouter_free')
-                ? $this->single('openrouter_free', $profile) : $default;
+            if (! $freeOnly || ! $this->configured('openrouter_free')) {
+                return $default;
+            }
+            $free = $default->id() === 'openrouter_free' ? $default : $this->single('openrouter_free', $profile);
+            // The free models sometimes fail or time out: then cheap DeepSeek answers, so nobody is left without a reply.
+            $rescue = (string) config('chatflex.free_tier_rescue', 'deepseek');
+
+            return $rescue !== '' && $rescue !== 'openrouter_free' && $rescue !== 'mock' && $this->configured($rescue)
+                ? new FailoverProvider($free, [$this->single($rescue, $profile)]) : $free;
         }
         $tier = is_string($plan->provider ?? null) ? $plan->provider : '';
         if ($tier === '' || $tier === 'mock' || $tier === $default->id() || ! $this->configured($tier)) {

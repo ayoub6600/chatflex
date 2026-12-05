@@ -916,5 +916,8 @@
   "guestTryLater": "الأخطبوط مشغول شوية، جرّب بعد لحظة أو سجّل دخولك.",
   "plusWebSearch": "ابحث في الويب",
   "plusWebSearchDetail": "معلومات حديثة من جوجل بأسلوب الأخطبوط",
-  "searchChip": "بحث"
+  "searchChip": "بحث",
+  "liveCameraOn": "افتح الكاميرا",
+  "liveCameraOff": "سكّر الكاميرا",
+  "liveCameraFailed": "الكاميرا ما اتفتحتش. شوف الإذن في الإعدادات."
 }

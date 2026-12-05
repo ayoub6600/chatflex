@@ -116,6 +116,13 @@ String liveAudioMessage(Uint8List pcm16k) => jsonEncode({
   },
 });
 
+/// One camera frame (JPEG) while the camera is on: the model sees it.
+String liveVideoMessage(Uint8List jpeg) => jsonEncode({
+  'realtimeInput': {
+    'video': {'data': base64Encode(jpeg), 'mimeType': 'image/jpeg'},
+  },
+});
+
 /// Sent when the customer mutes: Google stops waiting for the end of speech.
 String liveAudioStreamEnd() => jsonEncode({
   'realtimeInput': {'audioStreamEnd': true},

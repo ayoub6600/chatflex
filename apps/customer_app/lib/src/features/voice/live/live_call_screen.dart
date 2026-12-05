@@ -4,6 +4,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'live_call.dart';
+import 'live_camera.dart';
 import 'voice_choice.dart';
 
 /// Voice chat (Gemini Live) like ChatGPT's: the octopus talking with its
@@ -59,6 +60,14 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     _left = true;
     await call.hangUp();
     if (mounted) Navigator.of(context).pop(picked);
+  }
+
+  /// The camera is open: the octopus sees what is in front of the person.
+  bool _camera = false;
+
+  void _toggleCamera() {
+    setState(() => _camera = !_camera);
+    if (_camera) call.cameraOpened();
   }
 
   Future<void> _hangUp() async {
@@ -129,14 +138,50 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
             ),
             Expanded(
               flex: 5,
-              child: Center(
-                child: OctopusCharacter(
-                  mood: mood,
-                  level: call.speaking ? .6 : .2,
-                  mouth: call.mouth,
-                  size: character,
-                ),
-              ),
+              child: _camera
+                  // The octopus beside the camera, reaching toward it and
+                  // looking at what it sees.
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 16, 0),
+                      child: Row(
+                        textDirection: TextDirection.ltr,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          OctopusCharacter(
+                            mood: mood,
+                            level: call.speaking ? .6 : .2,
+                            mouth: call.mouth,
+                            size: math.min(size.width * .26, 110),
+                            pointAt: const Offset(1, -.5),
+                          ),
+                          Expanded(
+                            child: Center(
+                              child: LiveCameraView(
+                                onFrame: call.sendFrame,
+                                onFailed: () {
+                                  if (!mounted) return;
+                                  setState(() => _camera = false);
+                                  ScaffoldMessenger.maybeOf(context)
+                                      ?.showSnackBar(
+                                        SnackBar(
+                                          content: Text(l10n.liveCameraFailed),
+                                        ),
+                                      );
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Center(
+                      child: OctopusCharacter(
+                        mood: mood,
+                        level: call.speaking ? .6 : .2,
+                        mouth: call.mouth,
+                        size: character,
+                      ),
+                    ),
             ),
             Text(
               _status(l10n),
@@ -175,7 +220,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
               padding: const EdgeInsets.fromLTRB(32, 8, 32, 24),
               child: Row(
                 textDirection: TextDirection.ltr,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
                   _Round(
                     key: const ValueKey('live-mute'),
@@ -186,6 +231,17 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                     active: call.muted,
                     onPressed: call.state == LiveCallState.talking
                         ? call.toggleMute
+                        : null,
+                  ),
+                  _Round(
+                    key: const ValueKey('live-camera-button'),
+                    tooltip: _camera ? l10n.liveCameraOff : l10n.liveCameraOn,
+                    icon: _camera
+                        ? Icons.videocam_off_rounded
+                        : Icons.videocam_rounded,
+                    active: _camera,
+                    onPressed: call.state == LiveCallState.talking
+                        ? _toggleCamera
                         : null,
                   ),
                   _Round(
