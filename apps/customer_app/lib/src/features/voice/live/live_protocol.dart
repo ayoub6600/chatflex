@@ -6,6 +6,14 @@ import 'dart:typed_data';
 
 const String kMicMime = 'audio/pcm;rate=16000';
 
+/// A function the model wants the app to run (e.g. `remember`).
+class LiveToolCall {
+  const LiveToolCall(this.id, this.name, this.args);
+  final String id;
+  final String name;
+  final Map<String, dynamic> args;
+}
+
 /// Everything one server frame can carry (several fields may be set at once).
 class LiveServerEvent {
   bool setupComplete = false;
@@ -15,6 +23,7 @@ class LiveServerEvent {
   String? inputText;
   String? outputText;
   final List<Uint8List> audio = [];
+  final List<LiveToolCall> toolCalls = [];
   String? error;
 }
 
@@ -67,6 +76,21 @@ LiveServerEvent? parseLiveFrame(Object? frame) {
       }
     }
   }
+  final toolCall = decoded['toolCall'];
+  if (toolCall is Map && toolCall['functionCalls'] is List) {
+    for (final call in toolCall['functionCalls'] as List) {
+      if (call is! Map) continue;
+      event.toolCalls.add(
+        LiveToolCall(
+          '${call['id'] ?? ''}',
+          '${call['name'] ?? ''}',
+          call['args'] is Map
+              ? Map<String, dynamic>.from(call['args'] as Map)
+              : <String, dynamic>{},
+        ),
+      );
+    }
+  }
   if (decoded.containsKey('goAway')) event.goAway = true;
   final error = decoded['error'];
   if (error is Map) {
@@ -95,6 +119,16 @@ String liveAudioMessage(Uint8List pcm16k) => jsonEncode({
 String liveAudioStreamEnd() => jsonEncode({
   'realtimeInput': {'audioStreamEnd': true},
 });
+
+/// The app's answer to the model's function calls.
+String liveToolResponse(LiveToolCall call, Map<String, dynamic> response) =>
+    jsonEncode({
+      'toolResponse': {
+        'functionResponses': [
+          {'id': call.id, 'name': call.name, 'response': response},
+        ],
+      },
+    });
 
 /// A hidden text turn (the note that makes the octopus greet first).
 String liveClientText(String text) => jsonEncode({

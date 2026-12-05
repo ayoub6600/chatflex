@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Live\LiveCalls;
 use App\Domains\Ai\Speech\VoiceAllowance;
+use App\Domains\Teaching\DialectTeacher;
+use App\Domains\Teaching\OwnerLearning;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -91,6 +93,19 @@ class LiveCallController extends Controller
         });
 
         return response()->json(['data' => ['seconds' => $seconds]]);
+    }
+
+    /** The owner said «remember this» during a live call (the phone relays Gemini's tool call). */
+    public function remember(Request $request, int $session, OwnerLearning $learning): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless((bool) $user->is_admin, 403);
+        $data = $request->validate(['text' => ['required', 'string', 'min:3', 'max:2000']]);
+        $owned = DB::table('live_sessions')->where('id', $session)->where('user_id', $user->id)->where('status', 'started')->exists();
+        abort_unless($owned, 404);
+        $learning->teach((int) $user->id, ['phrase' => DialectTeacher::KNOWLEDGE_PHRASE, 'guidance' => trim($data['text']), 'source' => DialectTeacher::KNOWLEDGE]);
+
+        return response()->json(['data' => ['saved' => true]]);
     }
 
     private function maxSeconds(User $user, VoiceAllowance $allowance): int

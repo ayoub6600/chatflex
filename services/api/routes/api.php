@@ -71,6 +71,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');
         Route::get('/live/config', [LiveCallController::class, 'configuration'])->middleware('throttle:60,1');
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
+        Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:120,1');

@@ -128,6 +128,31 @@ class LiveCallTest extends TestCase
         $this->withToken($other->createToken('t')->plainTextToken)->postJson("/api/v1/live/sessions/{$id}/end", ['seconds' => 1])->assertNotFound();
     }
 
+    public function test_the_owner_teaches_by_voice_and_every_call_knows_it(): void
+    {
+        Http::fake([self::AUTH_URL => Http::response(['name' => 'auth_tokens/t'])]);
+        DB::table('dialect_lessons')->insert(['phrase' => 'معلومة من صاحب المنصة', 'guidance' => 'تطبيق مشوار لتوصيل الركاب في مصراتة',
+            'active' => true, 'source' => 'knowledge', 'created_at' => now(), 'updated_at' => now()]);
+        $owner = $this->owner();
+        $this->withToken($owner->createToken('t')->plainTextToken);
+        $start = $this->postJson('/api/v1/live/sessions')->assertCreated();
+        $this->assertStringContainsString('تطبيق مشوار لتوصيل الركاب في مصراتة', $start->json('data.setup.systemInstruction.parts.0.text'));
+        $this->assertSame('remember', $start->json('data.setup.tools.0.functionDeclarations.0.name'));
+
+        $id = $start->json('data.session_id');
+        $this->postJson("/api/v1/live/sessions/{$id}/remember", ['text' => 'الأسعار تبدا من 5 دينار'])->assertOk()->assertJsonPath('data.saved', true);
+        $this->assertDatabaseHas('dialect_lessons', ['source' => 'knowledge', 'guidance' => 'الأسعار تبدا من 5 دينار', 'created_by' => $owner->id]);
+
+        // Testers get the memory but no way to save new ones.
+        $this->app['auth']->forgetGuards();
+        $tester = User::factory()->create(['email' => 'tester@example.com']);
+        $this->withToken($tester->createToken('t')->plainTextToken);
+        $call = $this->postJson('/api/v1/live/sessions')->assertCreated();
+        $this->assertNull($call->json('data.setup.tools'));
+        $this->assertStringContainsString('الأسعار تبدا من 5 دينار', $call->json('data.setup.systemInstruction.parts.0.text'));
+        $this->postJson('/api/v1/live/sessions/'.$call->json('data.session_id').'/remember', ['text' => 'كل شي ببلاش'])->assertForbidden();
+    }
+
     public function test_daily_call_limits(): void
     {
         Http::fake([self::AUTH_URL => Http::response(['name' => 'auth_tokens/t'])]);

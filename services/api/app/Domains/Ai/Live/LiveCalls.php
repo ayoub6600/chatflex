@@ -19,6 +19,8 @@ use Throwable;
  */
 final class LiveCalls
 {
+    public const REMEMBER_TOOL = 'remember';
+
     public function __construct(private DialectTeacher $teacher) {}
 
     public function key(): string
@@ -59,9 +61,18 @@ final class LiveCalls
                 'responseModalities' => ['AUDIO'],
                 'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => (string) config('chatflex.live.voice')]]],
             ],
-            'systemInstruction' => ['parts' => [['text' => $this->instructions($name)]]],
+            'systemInstruction' => ['parts' => [['text' => $this->instructions($name, (bool) $user->is_admin)]]],
             'outputAudioTranscription' => new stdClass,
         ];
+        if ($user->is_admin) {
+            // The owner teaches by voice too: what they ask it to remember is saved for everyone.
+            $setup['tools'] = [['functionDeclarations' => [[
+                'name' => self::REMEMBER_TOOL,
+                'description' => 'Save an instruction or fact the owner asked you to remember and apply in every chat and call from now on.',
+                'parameters' => ['type' => 'OBJECT', 'properties' => ['text' => ['type' => 'STRING',
+                    'description' => 'The full instruction or fact, clear and complete, in Arabic.']], 'required' => ['text']],
+            ]]]];
+        }
         if ($withInputConfig) {
             $setup['realtimeInputConfig'] = ['automaticActivityDetection' => [
                 'startOfSpeechSensitivity' => 'START_SENSITIVITY_HIGH',
@@ -116,15 +127,18 @@ final class LiveCalls
         return [$response->status(), $response->successful() && is_string($name) && $name !== '' ? $name : null];
     }
 
-    private function instructions(string $name): string
+    private function instructions(string $name, bool $owner): string
     {
-        return $this->teacher->instructions([], [], null, $this->teacher->rules(), liveCall: true)
-            ."\nهذي مكالمة صوتية مباشرة. أنت تسمع وتحكي بصوتك.\n"
-            .'- ابدأ أنت المكالمة بتحية قصيرة دافية'.($name !== '' ? ' وناده باسمه ('.mb_substr($name, 0, 40).')' : '')
+        return $this->teacher->instructions($this->teacher->recentLessons(), [], null, $this->teacher->rules(),
+            liveCall: true, knowledge: $this->teacher->knowledge())
+            ."\nهذي محادثة صوتية مباشرة. أنت تسمع وتحكي بصوتك.\n"
+            .'- ابدأ أنت بتحية قصيرة دافية'.($name !== '' ? ' وناده باسمه ('.mb_substr($name, 0, 40).')' : '')
             ."، وبعدها اسأله كيف تقدر تعاونه.\n"
-            ."- ردودك قصيرة: جملة أو جملتين، كأنك تحكي مع صاحبك في التلفون. لو يحتاج تفاصيل هلبة، قوله إنك تقدر تكتبهاله في الدردشة.\n"
+            ."- ردودك قصيرة: جملة أو جملتين، كأنك تحكي مع صاحبك. لو يحتاج تفاصيل هلبة، قوله إنك تقدر تكتبهاله في الدردشة.\n"
             .'- '.LibyanDialect::VOICE_GUIDE."\n"
             ."- لو قاطعك، وقف واسمعه. ولو ما سمعتش كويس، قوله «ما سمعتكش مزبوط، عاودها؟».\n"
-            ."- ما تقراش رموز ولا روابط ولا قوائم.\n";
+            ."- ما تقراش رموز ولا روابط ولا قوائم.\n"
+            .($owner ? '- اللي يحكي معاك هو صاحب المنصة. لو طلب منك تتذكر تعليمات أو معلومة، استعمل الأداة '.self::REMEMBER_TOOL
+                ." وحط فيها التعليمات كاملة، وبعدها أكدله إنك حفظتها.\n" : '');
     }
 }
