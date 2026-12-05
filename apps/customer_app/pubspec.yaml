@@ -63,6 +63,9 @@ dependencies:
   image_picker: ^1.2.4
   web_socket_channel: ^3.0.3
   camera: ^0.12.2
+  # «شارك لـ ChatFlex». Pinned to 1.8.1: 1.9 ships only as a Swift package and this app uses CocoaPods.
+  # ios/ShareExtension compiles copies of its RSIShareViewController and keys; update them together.
+  receive_sharing_intent: 1.8.1
 
 dev_dependencies:
   flutter_test:
