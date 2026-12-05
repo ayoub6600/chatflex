@@ -100,7 +100,9 @@ final class Referrals
         if ($first === '') {
             return 'صاحبك';
         }
-        $last = count($parts) > 1 ? ' '.mb_substr((string) end($parts), 0, 1).'.' : '';
+        // A family name's article is skipped: «المصراتي» shows as «م.».
+        $family = preg_replace('/^ال(?=\X{2})/u', '', (string) end($parts)) ?? '';
+        $last = count($parts) > 1 ? ' '.mb_substr($family, 0, 1).'.' : '';
 
         return mb_substr($first, 0, 24).$last;
     }
