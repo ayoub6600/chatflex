@@ -85,6 +85,7 @@ class LinkedAppsTest extends TestCase
         Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/orders') && $r['quote_id'] === 'q1' && is_string($r['idempotency_key']));
 
         $stranger = User::factory()->create()->createToken('mobile')->plainTextToken;
+        $this->app['auth']->forgetGuards();
         $this->withToken($stranger)->postJson("/api/v1/links/quotes/{$quote}/confirm")->assertStatus(422);
     }
 
