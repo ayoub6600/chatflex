@@ -1,0 +1,6 @@
+6:    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+7:    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+10:    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+11:    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+77:        <!-- Keeps a support-team call running in the background (ongoing notification). See CallService.kt. -->
+79:            android:name=".CallService"

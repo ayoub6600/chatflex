@@ -1,0 +1,9 @@
+9:import io.flutter.plugin.common.EventChannel
+10:import io.flutter.plugin.common.MethodChannel
+13:    private var launchChannel: MethodChannel? = null
+77:        if (CallAudio.isActive) {
+88:        // «فريق دعم أطلب» live call audio + its foreground service. See CallAudio.kt.
+89:        CallAudio.register(flutterEngine.dartExecutor.binaryMessenger, applicationContext)
+95:        EventChannel(flutterEngine.dartExecutor.binaryMessenger, "otlop/team_ring/events").setStreamHandler(TeamRing)
+96:        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "otlop/team_ring").setMethodCallHandler { call, result ->
+131:        launchChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "otlop/launch_intents").apply {

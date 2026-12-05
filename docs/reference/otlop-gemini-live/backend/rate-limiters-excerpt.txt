@@ -1,0 +1,16 @@
+99-        // «فريق دعم أطلب» (customer / Store app), per account and per action. Named limiters for the same reason as above: an
+100-        // admin token reaching these routes got a 500 from throttle:N,1 instead of the controller's 403.
+101:        foreach (['assistant' => 120, 'assistant-start' => 10, 'assistant-message' => 30, 'assistant-session-end' => 30,
+102:            'assistant-call-state' => 20, 'assistant-call-tool' => 60, 'assistant-call-recording' => 6,
+103-            // v2: the owner's live call cards (Admin polls the calls he ordered every 2–3 s while his voice call runs)
+104:            'assistant-call-poll' => 90,
+105-            // v3: live captions every 1.5 s while the owner listens, the callee app's heartbeat every 10 s, VoIP token saves
+106:            'assistant-call-live' => 60, 'assistant-call-heartbeat' => 30, 'assistant-voip-token' => 20, 'assistant-ringtone-file' => 120,
+107-            // Admin: «علّم الفريق», «كلّم سارة» and «اتصل توّا» each ask Google (or ring a phone)
+108:            'assistant-admin-ai' => 30,
+109-            // «وضع الكفيف» on/off from the customer app (read at start, set rarely)
+110-            'accessibility' => 30,
+111-            // «ريلز أطلب»: scrolling reads (guests per IP), actions, comments, a store's uploads
+112-            'reels' => 240, 'reels-write' => 120, 'reels-comment' => 15, 'reels-upload' => 10] as $name => $perMinute) {
+113-            RateLimiter::for($name, function (Request $request) use ($name, $perMinute) {
+114-                // routes outside auth:sanctum (reels for guests) still key a signed-in phone by its account

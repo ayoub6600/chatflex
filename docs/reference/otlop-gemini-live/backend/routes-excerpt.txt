@@ -1,0 +1,42 @@
+204:// «فريق أطلب يتصل»: Admin's audio player; the 30-minute signed link from GET admin/assistant/calls/{id} is the permission
+205:Route::get('assistant/calls/{id}/recording', [\App\Http\Controllers\Api\TeamCallController::class, 'playRecording'])
+206:    ->middleware(['signed', 'throttle:60,1'])->name('assistant.calls.recording');
+209:Route::get('assistant/ringtones/{id}/file', [\App\Http\Controllers\Api\RingtoneAdminController::class, 'file'])
+210:    ->where('id', 'ring\d{1,6}')->middleware(['signed', 'throttle:assistant-ringtone-file'])->name('assistant.ringtones.file');
+211:Route::get('assistant/recordings/{kind}/{id}', [\App\Http\Controllers\Api\TeamCallController::class, 'playAnyRecording'])
+212:    ->where(['kind' => 'session|teach', 'id' => '[0-9a-fA-F-]{36}'])->middleware(['signed', 'throttle:60,1'])->name('assistant.recordings.play');
+1636:    | «فريق دعم أطلب» — the support-team assistant (text, voice notes, live calls)
+1638:    | Customer: OFF unless Admin switched it on for an allowlisted account and the server has GEMINI_ASSISTANT_KEY. The agent
+1640:    | Admin: admin.ability:assistant (switch, allowlist, limits, team + photos, sessions, today's numbers).
+1689:    Route::prefix('assistant')->middleware('throttle:assistant')->group(function () {
+1690:        $c = \App\Http\Controllers\Api\SupportAssistantController::class;
+1692:        Route::post('sessions', [$c, 'start'])->middleware('throttle:assistant-start');
+1694:        Route::post('sessions/{id}/message', [$c, 'message'])->middleware('throttle:assistant-message');
+1695:        Route::post('sessions/{id}/end', [$c, 'end'])->middleware('throttle:assistant-session-end');
+1696:        Route::post('sessions/{id}/recording', [$c, 'recording'])->middleware('throttle:assistant-call-recording');
+1705:        Route::post('calls/{id}/answer', [$t, 'answer'])->middleware('throttle:assistant-start');
+1706:        Route::post('calls/{id}/decline', [$t, 'decline'])->middleware('throttle:assistant-call-state');
+1707:        Route::post('calls/{id}/tool', [$t, 'tool'])->middleware('throttle:assistant-call-tool');
+1708:        Route::post('calls/{id}/end', [$t, 'end'])->middleware('throttle:assistant-call-state');
+1709:        Route::post('calls/{id}/recording', [$t, 'recording'])->middleware('throttle:assistant-call-recording');
+1710:        Route::post('calls/{id}/live', [$t, 'live'])->middleware('throttle:assistant-call-live');
+1711:        Route::post('calls/{id}/callback', [$t, 'callback'])->middleware('throttle:assistant-start');
+1713:        Route::post('calls/{id}/heartbeat', [$t, 'heartbeat'])->middleware('throttle:assistant-call-heartbeat');
+1714:        Route::post('devices/voip', [$t, 'saveVoipToken'])->middleware('throttle:assistant-voip-token');
+1715:        Route::delete('devices/voip', [$t, 'deleteVoipToken'])->middleware('throttle:assistant-voip-token');
+1726:        Route::post('links', [$ra, 'addLink'])->middleware('throttle:assistant-admin-ai');
+1780:    Route::middleware(['admin.only', 'admin.ability:assistant'])->prefix('admin/assistant')->group(function () {
+1781:        $c = \App\Http\Controllers\Api\SupportAssistantAdminController::class;
+1786:        Route::post('teach', [$c, 'teach'])->middleware('throttle:assistant-admin-ai');
+1787:        Route::post('team-chat', [$c, 'teamChat'])->middleware('throttle:assistant-admin-ai');
+1796:        Route::post('calls', [$t, 'place'])->middleware('throttle:assistant-admin-ai');
+1801:        Route::get('places', [$t, 'places'])->middleware('throttle:assistant-admin-ai');
+1809:        Route::post('teach-calls', [$tc, 'start'])->middleware('throttle:assistant-admin-ai');
+1811:        Route::post('teach-calls/{id}/tool', [$tc, 'tool'])->middleware('throttle:assistant-call-tool');
+1813:        Route::get('teach-calls/{id}/calls', [$tc, 'calls'])->middleware('throttle:assistant-call-poll');
+1814:        Route::post('teach-calls/{id}/recording', [$tc, 'recording'])->middleware('throttle:assistant-call-recording');
+1818:        Route::post('ringtones', [$rt, 'store'])->middleware('throttle:assistant-admin-ai');
+1819:        Route::put('ringtones/{id}', [$rt, 'rename'])->where('id', 'ring\d{1,6}')->middleware('throttle:assistant-admin-ai');
+1820:        Route::delete('ringtones/{id}', [$rt, 'destroy'])->where('id', 'ring\d{1,6}')->middleware('throttle:assistant-admin-ai');
+1821:        Route::post('ringtones/{id}/default', [$rt, 'makeDefault'])->where('id', 'ring\d{1,6}')->middleware('throttle:assistant-admin-ai');
+1825:        Route::post('blind-customers/{userId}', [$b, 'toggle'])->whereNumber('userId')->middleware('throttle:assistant-admin-ai');

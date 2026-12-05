@@ -1,0 +1,17 @@
+87-	<string>We use your location to show nearby stores and delivery areas. If you prefer not to share your location, you can manually select your zone to continue using the app.</string>
+88:	<key>NSMicrophoneUsageDescription</key>
+89-	<string>Otlop uses the microphone when you talk with the Otlop support team (calls and voice messages), and when you record a video.</string>
+90-	<key>NSMotionUsageDescription</key>
+--
+93-	<string>We use your photo library so you can upload images such as your profile picture or store-required documents, and choose a video for your reels.</string>
+94:	<key>NSSpeechRecognitionUsageDescription</key>
+95-	<string>When you turn on «Say Ya Otlop» in Account, Otlop listens for «يا أطلب» while the app is open, to call the Otlop team for you. Speech is recognised on your phone when possible and nothing is kept.</string>
+96-	<key>UIApplicationSupportsIndirectInputEvents</key>
+97-	<true/>
+98:	<key>UIBackgroundModes</key>
+99-	<array>
+100-		<string>fetch</string>
+101-		<string>remote-notification</string>
+102:		<string>voip</string>
+103-	</array>
+104-	<key>UILaunchStoryboardName</key>
