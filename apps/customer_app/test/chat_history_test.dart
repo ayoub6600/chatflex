@@ -57,6 +57,7 @@ class HistoryApi extends FakeChatApi {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    bool tools = true,
   }) async {
     sentKeys.add(requestKey);
     if (offline) throw _offline();

@@ -19,6 +19,7 @@ class FakeChatApi extends ChatFlexApiClient {
   final personas = <String?>[];
   final levels = <String?>[];
   final searches = <bool>[];
+  final tools = <bool>[];
   final photos = <Uint8List?>[];
   Completer<List<Map<String, dynamic>>>? delayedRefresh;
   final requests = <int, Completer<List<Map<String, dynamic>>>>{};
@@ -75,11 +76,13 @@ class FakeChatApi extends ChatFlexApiClient {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    bool tools = true,
   }) async {
     sentKeys.add(requestKey);
     personas.add(persona);
     levels.add(level);
     searches.add(search);
+    this.tools.add(tools);
     photos.add(photo);
     if (voice && voiceLimit) {
       final options = RequestOptions(path: '/messages');

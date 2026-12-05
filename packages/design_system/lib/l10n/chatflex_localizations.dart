@@ -3717,6 +3717,156 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'I couldn\'t read text from this file. If it\'s a scan, send it as a photo.'**
   String get documentNoText;
+
+  /// No description provided for @pluginsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get pluginsTitle;
+
+  /// No description provided for @pluginsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect ChatFlex to your tools and apps and use them from the chat.'**
+  String get pluginsIntro;
+
+  /// No description provided for @pluginsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get pluginsOn;
+
+  /// No description provided for @pluginsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get pluginsSoon;
+
+  /// No description provided for @pluginLibyaTools.
+  ///
+  /// In en, this message translates to:
+  /// **'Libyan tools'**
+  String get pluginLibyaTools;
+
+  /// No description provided for @pluginLibyaToolsDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Market dollar rate, prayer times and the weather in your city. Just ask: \"How much is the dollar?\"'**
+  String get pluginLibyaToolsDetail;
+
+  /// No description provided for @pluginGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive, Gmail and Calendar'**
+  String get pluginGoogle;
+
+  /// No description provided for @pluginGoogleDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Reads your files, writes emails and books appointments.'**
+  String get pluginGoogleDetail;
+
+  /// No description provided for @pluginCanva.
+  ///
+  /// In en, this message translates to:
+  /// **'Canva'**
+  String get pluginCanva;
+
+  /// No description provided for @pluginCanvaDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Designs a post or an ad from the chat.'**
+  String get pluginCanvaDetail;
+
+  /// No description provided for @pluginMeta.
+  ///
+  /// In en, this message translates to:
+  /// **'Facebook and Instagram'**
+  String get pluginMeta;
+
+  /// No description provided for @pluginMetaDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Writes posts and publishes them to your page.'**
+  String get pluginMetaDetail;
+
+  /// No description provided for @pluginWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp Business'**
+  String get pluginWhatsapp;
+
+  /// No description provided for @pluginWhatsappDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers your customers on WhatsApp.'**
+  String get pluginWhatsappDetail;
+
+  /// No description provided for @pluginDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'ChatFlex for computers'**
+  String get pluginDesktop;
+
+  /// No description provided for @pluginDesktopDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Windows and Mac app.'**
+  String get pluginDesktopDetail;
+
+  /// No description provided for @pluginMyAppsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Our apps'**
+  String get pluginMyAppsTitle;
+
+  /// No description provided for @pluginOtlop.
+  ///
+  /// In en, this message translates to:
+  /// **'Otlop'**
+  String get pluginOtlop;
+
+  /// No description provided for @pluginOtlopDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Order food or a delivery from the chat.'**
+  String get pluginOtlopDetail;
+
+  /// No description provided for @pluginTaxista.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxista'**
+  String get pluginTaxista;
+
+  /// No description provided for @pluginTaxistaDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Order a taxi from the chat.'**
+  String get pluginTaxistaDetail;
+
+  /// No description provided for @pluginGoalMaster.
+  ///
+  /// In en, this message translates to:
+  /// **'GoalMaster'**
+  String get pluginGoalMaster;
+
+  /// No description provided for @pluginGoalMasterDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a pitch from the chat.'**
+  String get pluginGoalMasterDetail;
+
+  /// No description provided for @pluginFaceCar.
+  ///
+  /// In en, this message translates to:
+  /// **'FaceCar'**
+  String get pluginFaceCar;
+
+  /// No description provided for @pluginFaceCarDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a car or list yours from the chat.'**
+  String get pluginFaceCarDetail;
 }
 
 class _ChatFlexLocalizationsDelegate

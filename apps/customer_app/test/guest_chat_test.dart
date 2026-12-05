@@ -2,6 +2,7 @@ import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'chat_reliability_test.dart' show FakeChatApi;
 
@@ -77,5 +78,39 @@ void main() {
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(api.searches, [true]);
+  });
+
+  testWidgets('the Libyan tools can be turned off on the plugins page', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    tester.view.physicalSize = const Size(1200, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = FakeChatApi();
+    await tester.pumpWidget(MaterialApp(home: ChatScreen(api: api)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'قداش الدولار؟');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pumpAndSettle();
+    expect(api.tools, [true]);
+
+    await tester.tap(find.byTooltip('إضافة مرفق'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('attach-plugins')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('plugins-page')), findsOneWidget);
+    expect(find.text('تاكسيستا'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('plugin-libya-switch')));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'وكيف الطقس؟');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pumpAndSettle();
+    expect(api.tools, [true, false]);
   });
 }
