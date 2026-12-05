@@ -23,7 +23,7 @@ final class GeminiSpeech implements SpeechSynthesizer
 
     public const FALLBACK_MODEL = 'gemini-3.8-flash-lite-tts';
 
-    public const PROFILE = 'gemini-fola-v2';
+    public const PROFILE = 'gemini-fola-v3';
 
     public const LIMITED_SECONDS = 60;
 
@@ -35,16 +35,15 @@ final class GeminiSpeech implements SpeechSynthesizer
 
     public const FALLBACK_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/'.self::FALLBACK_MODEL.':generateContent';
 
-    /** Who is speaking: a real Libyan on the phone, not a newsreader. */
-    private const PERSONA = 'You are a young Libyan from Tripoli talking to a friend on the phone. '
-        .'Use a natural Libyan (Tripolitanian) Arabic accent and rhythm, never formal Modern Standard Arabic or a newsreader voice. '
-        .'Sound like a real person: relaxed pace, natural pauses and breaths, light emphasis on the important words.';
+    /** Short and in Arabic, the way it reads best: a Libyan voice note, not a newsreader. */
+    private const PERSONA = 'اقرأ هذا الكلام بلهجة ليبية عامة، طبيعي ودافي، كأنه فويس واتساب من صاحبك. '
+        .'مش فصحى ومش مذيع أخبار: نَفَس طبيعي، وقفات خفيفة، وضغط خفيف على الكلمات المهمة.';
 
     private const STYLES = [
-        'warm' => 'Speak warmly and naturally, like a friendly Libyan person chatting',
-        'happy' => 'Speak cheerfully with a smile, genuinely happy for the listener, like a friendly Libyan person',
-        'sad' => 'Speak softly and gently with real empathy, a little slower, like a caring Libyan friend',
-        'calm' => 'Speak calmly and reassuringly, slowly and gently, like a patient Libyan friend',
+        'warm' => 'بنبرة دافية وودودة',
+        'happy' => 'بفرحة وابتسامة، فرحان من قلبك للي تحكي معاه',
+        'sad' => 'بهدوء وحنية، شوية أبطأ، زي صاحب يواسي صاحبه',
+        'calm' => 'بهدوء وطمأنينة، على مهلك',
     ];
 
     public function profile(): string
@@ -146,7 +145,7 @@ final class GeminiSpeech implements SpeechSynthesizer
                 },
             ])->post($endpoint, [
                 'contents' => [['role' => 'user', 'parts' => [['text' => self::PERSONA.' '
-                    .(self::STYLES[$tone] ?? self::STYLES['warm']).", in Libyan Arabic dialect:\n## Transcript:\n".$text]]]],
+                    .(self::STYLES[$tone] ?? self::STYLES['warm']).":\n## Transcript:\n".$text]]]],
                 'generationConfig' => ['temperature' => 1, 'maxOutputTokens' => 2048,
                     'responseModalities' => ['AUDIO'],
                     'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => self::VOICE]]],

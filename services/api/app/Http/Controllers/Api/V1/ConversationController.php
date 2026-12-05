@@ -14,6 +14,7 @@ use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Wallet;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
+use App\Domains\Teaching\LibyanDialect;
 use App\Domains\Teaching\OwnerLearning;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
@@ -214,7 +215,7 @@ class ConversationController extends Controller
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules())
-                        .Personas::instruction($data['persona'] ?? null).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE : ''),
+                        .Personas::instruction($data['persona'] ?? null).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
