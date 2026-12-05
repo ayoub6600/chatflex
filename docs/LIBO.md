@@ -19,9 +19,15 @@ Every text passes `App\Domains\Libo\PiiScrubber` (phones, emails, links, long nu
 in anonymized form. The export files contain user-derived text: never commit them, keep them off the public web root,
 and delete them after training.
 
-## Other apps (not built yet)
+## Other apps (Taxista, Otlop, FaceCar)
 
-Customer text lives in: Taxista `chats`, `chat_messages`, `complaints`, `reviews`, `request_ratings`;
-Otlop `chat_threads`, `chat_messages`, `reviews`; FaceCar (k2l-backend) customer chats, purchase-offer messages, reviews.
-Each needs the same read-only scrubbed export, run against a copy of the database, never production, and only after
-the owner approves and that app's privacy policy allows it.
+The owner approved (Dec 5 2026) using all text from these apps: rider/driver chats, support chats, complaints,
+reviews, ratings, quick replies, store chats, FaceCar customer and purchase-offer chats.
+
+`tools/libo/export_app_text.py --app taxista|otlop|facecar --out DIR` reads one app's MySQL database with SELECTs only,
+inside a READ ONLY transaction, scrubs personal data with the same rules as PiiScrubber (plus every user/driver/company
+name in that database), and writes `dialogs.jsonl`, `texts.jsonl`, `replies.jsonl`, `stats.json`. No images, audio or
+video. Credentials come from DB_* environment variables. Run it on the server against a read-only user or a backup
+copy, then copy only the output; never commit the output. Tests: `cd tools/libo && python3 -m unittest`.
+
+GoalMaster (github.com/ayoub6600/goal_master) has no chat tables in the code we can see; its backend is not in the repo.
