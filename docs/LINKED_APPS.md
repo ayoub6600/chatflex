@@ -68,3 +68,9 @@ App ids: `otlop`, `taxista`, `goalmaster`, `facecar`.
   searching/driver_coming (else 409 `cancel_in_app`). Errors are `{error, message_ar}`
   (401/404/409/410/422, e.g. 409 `rider_busy`); ChatFlex shows `message_ar` to the person.
   Payment is cash to the captain.
+- **FaceCar** (feat/chatflex-link in k2l-backend, base URL = the FaceCar API host): consent
+  page signs in with phone + password. Search results have `kind: "car_sale"`, `id` = the post
+  id (use it as `car_id`) and a public `url`. Quote `action` is `contact` or `offer` (offer needs
+  `amount_minor`), optional `note` (500 chars); `rent` → 422 (FaceCar only sells). Quote lives
+  15 minutes; `idempotency_key` 8–64 chars; new order 201, repeat 200. Statuses: new,
+  contacted, sold, closed, cancelled (`status_ar` in Arabic).

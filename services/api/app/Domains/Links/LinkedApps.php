@@ -224,7 +224,7 @@ final class LinkedApps
             .'للتاكسي (taxista) ما تدوّرش: لو عندك مكان الركوب والوصول جهّز الطلب طول، ولو ناقص واحد اسأله عليه. '
             .'لو اختار حاجة واضحة وتبي تجهزله الطلب، كمّل بسطر: [[ORDER app]] ومعاه JSON الطلب حسب التطبيق '
             .'(otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}} ، taxista: {"pickup":{"text"},"dropoff":{"text"}} (اكتب المكان بالمدينة، مثلاً «حي الأندلس، طرابلس») ، '
-            .'goalmaster: {"pitch_id","date","start","hours"} ، facecar: {"car_id","action"}). '
+            .'goalmaster: {"pitch_id","date","start","hours"} ، facecar: {"car_id","action":"contact" ولا "offer","amount_minor" للعرض بالدرهم,"note"} — فيس كار بيع بس، ما فيهاش كراء). '
             .'الطلب ما يتنفذش إلا لما الشخص يضغط «تأكيد» على البطاقة، فما تقولش إنه تطلب.';
     }
 
