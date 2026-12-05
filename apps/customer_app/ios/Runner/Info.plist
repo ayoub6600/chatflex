@@ -2,22 +2,33 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>UIBackgroundModes</key>
+	<key>AppGroupId</key>
+	<string>$(CUSTOM_GROUP_ID)</string>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>ChatFlex</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
 	<array>
-		<string>audio</string>
+		<string>ar</string>
+		<string>en</string>
 	</array>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Lock your ChatFlex chats with Face ID. قفل محادثاتك في شات فليكس بـ Face ID.</string>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save a shared ChatFlex reply as a picture. حفظ رد شات فليكس كصورة.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Take a photo to ask ChatFlex about it. صوّر حاجة واسأل عليها شات فليكس.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a photo to ask ChatFlex about it. اختار صورة واسأل عليها شات فليكس.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>ChatFlex listens to you only while voice conversation is open. شات فليكس يسمعك بس وانت في المحادثة الصوتية.</string>
-	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Convert your speech to text for your ChatFlex conversation. تحويل كلامك إلى نص داخل محادثتك في ChatFlex.</string>
+	<key>CFBundleName</key>
+	<string>ChatFlex</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(FLUTTER_BUILD_NAME)</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -28,38 +39,33 @@
 				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>ShareMedia-$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			</array>
+		</dict>
 	</array>
-	<key>CADisableMinimumFrameDurationOnPhone</key>
-	<true/>
-	<key>CFBundleDevelopmentRegion</key>
-	<string>$(DEVELOPMENT_LANGUAGE)</string>
-	<key>CFBundleLocalizations</key>
-	<array>
-		<string>ar</string>
-		<string>en</string>
-	</array>
-	<key>CFBundleDisplayName</key>
-	<string>ChatFlex</string>
-	<key>CFBundleExecutable</key>
-	<string>$(EXECUTABLE_NAME)</string>
-	<key>CFBundleIdentifier</key>
-	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
-	<key>CFBundleInfoDictionaryVersion</key>
-	<string>6.0</string>
-	<key>CFBundleName</key>
-	<string>ChatFlex</string>
-	<key>CFBundlePackageType</key>
-	<string>APPL</string>
-	<key>CFBundleShortVersionString</key>
-	<string>$(FLUTTER_BUILD_NAME)</string>
-	<key>CFBundleSignature</key>
-	<string>????</string>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to ask ChatFlex about it. صوّر حاجة واسأل عليها شات فليكس.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Lock your ChatFlex chats with Face ID. قفل محادثاتك في شات فليكس بـ Face ID.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ChatFlex listens to you only while voice conversation is open. شات فليكس يسمعك بس وانت في المحادثة الصوتية.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save a shared ChatFlex reply as a picture. حفظ رد شات فليكس كصورة.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo to ask ChatFlex about it. اختار صورة واسأل عليها شات فليكس.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Convert your speech to text for your ChatFlex conversation. تحويل كلامك إلى نص داخل محادثتك في ChatFlex.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -83,6 +89,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

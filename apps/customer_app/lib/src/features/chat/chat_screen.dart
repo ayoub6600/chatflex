@@ -20,6 +20,7 @@ import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
 import '../voice/natural_voice.dart';
 import '../notifications/push_registration.dart';
+import '../share/shared_inbox.dart';
 import '../security/app_lock.dart';
 import '../settings/theme_settings.dart';
 import '../usage/card_payment.dart';
@@ -119,7 +120,12 @@ class ChatScreen extends StatefulWidget {
     this.share,
     this.pickPhoto,
     this.push,
+    this.shares,
   });
+
+  /// «شارك لـ ChatFlex»: what other apps share. Null = the iOS Share Extension.
+  @visibleForTesting
+  final SharedInbox? shares;
 
   @visibleForTesting
   final PushRegistration? push;
@@ -187,6 +193,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   late final ChatFlexApiClient _api;
   late final ChatCache _cache = widget.cache ?? ChatCache();
   late final PushRegistration _push = widget.push ?? PushRegistration();
+  SharedInbox? _shares;
 
   /// No internet right now: saved chats can still be read, and an unsent
   /// message waits and is sent again by itself.
@@ -227,8 +234,47 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
-    _restoreSession();
+    unawaited(_restoreSession().whenComplete(_listenForShares));
     _push.listen(_openFromNotification);
+  }
+
+  /// Shares are read after the session is restored, so a signed-in person is
+  /// not taken for a visitor.
+  void _listenForShares() {
+    if (!mounted) return;
+    final shares =
+        widget.shares ?? (SharedInbox.supported ? SharedInbox() : null);
+    if (shares == null) return;
+    _shares = shares;
+    unawaited(shares.listen(_openShared, onError: _sharedPhotoFailed));
+  }
+
+  /// Something shared from another app opens a new chat: text or a link waits
+  /// in the message box (not sent) so a question can be added; a photo waits
+  /// as the picture to ask about.
+  void _openShared(SharedItem item) {
+    if (!mounted) return;
+    if (_user == null) {
+      unawaited(_offerAccount(advanced: true));
+      return;
+    }
+    _newChat();
+    final text = item.text;
+    final photo = item.photo;
+    setState(() {
+      if (photo != null) _photo = (bytes: photo, name: item.photoName);
+      final words = text ?? '';
+      _input.value = TextEditingValue(
+        text: words,
+        selection: TextSelection.collapsed(offset: words.length),
+      );
+    });
+  }
+
+  void _sharedPhotoFailed() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(context.l10n.photoFailed)));
   }
 
   /// A tapped notification opens what it is about.
@@ -560,6 +606,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _lockSettings?.removeListener(_lockChanged);
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
+    unawaited(_shares?.dispose());
     if (_dictating) unawaited(_dictationDevice.cancelListening());
     if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
     _input.dispose();
