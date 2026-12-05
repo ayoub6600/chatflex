@@ -26,7 +26,7 @@ class LiboExportTest extends TestCase
         parent::tearDown();
     }
 
-    private function seed(): void
+    private function seedTeachingData(): void
     {
         $owner = User::factory()->create(['name' => 'Owner', 'is_admin' => true]);
         $customer = User::factory()->create(['name' => 'سالم']);
@@ -65,7 +65,7 @@ class LiboExportTest extends TestCase
 
     public function test_default_export_holds_owner_data_only(): void
     {
-        $this->seed();
+        $this->seedTeachingData();
         $this->artisan('libo:export', ['--out' => $this->out])->assertSuccessful();
 
         $this->assertSame([['phrase' => 'برشا', 'meaning' => 'يعني واجد، كثير', 'source' => 'lesson:owner']], $this->read('lexicon'));
@@ -82,7 +82,7 @@ class LiboExportTest extends TestCase
 
     public function test_customer_text_is_opt_in_and_scrubbed(): void
     {
-        $this->seed();
+        $this->seedTeachingData();
         $this->artisan('libo:export', ['--out' => $this->out, '--with-customer-text' => true])->assertSuccessful();
 
         $all = implode('', array_map(fn ($f) => File::get($this->out.'/'.$f.'.jsonl'), ['sft', 'preference', 'lexicon']));
@@ -100,7 +100,7 @@ class LiboExportTest extends TestCase
 
     public function test_it_never_writes_to_the_database(): void
     {
-        $this->seed();
+        $this->seedTeachingData();
         $before = DB::table('dialect_lessons')->count() + DB::table('messages')->count();
         $this->artisan('libo:export', ['--out' => $this->out, '--with-customer-text' => true])->assertSuccessful();
         $this->assertSame($before, DB::table('dialect_lessons')->count() + DB::table('messages')->count());
