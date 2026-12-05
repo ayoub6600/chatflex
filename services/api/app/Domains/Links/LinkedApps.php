@@ -28,6 +28,11 @@ final class LinkedApps
 
     public const ORDER = '[[ORDER';
 
+    /** The partner app's own Arabic reason for the last refusal («عندك رحلة مفتوحة»…). */
+    public ?string $lastError = null;
+
+    public function __construct(private readonly PlaceFinder $places) {}
+
     public function available(string $app): bool
     {
         return in_array($app, self::APPS, true) && $this->base($app) !== '' && $this->secret($app) !== '';
@@ -129,6 +134,8 @@ final class LinkedApps
             return null;
         }
 
+        $this->lastError = $response->successful() ? null : (is_string($response->json('message_ar')) ? mb_substr($response->json('message_ar'), 0, 200) : null);
+
         return $response->successful() && is_array($response->json()) ? $response->json() : null;
     }
 
@@ -163,7 +170,7 @@ final class LinkedApps
      */
     public function quote(User $user, string $app, array $request): ?array
     {
-        $quote = $this->call($user, $app, 'POST', 'quote', $request);
+        $quote = $this->call($user, $app, 'POST', 'quote', $this->places->fill($request));
         if (! is_string($quote['quote_id'] ?? null) || ! is_numeric($quote['total_minor'] ?? null)) {
             return null;
         }
@@ -171,7 +178,7 @@ final class LinkedApps
             'app' => $app, 'app_name' => self::NAMES[$app],
             'summary' => mb_substr((string) ($quote['summary_ar'] ?? ''), 0, 400),
             'lines' => array_map(fn ($l) => ['title' => mb_substr((string) ($l['title'] ?? ''), 0, 80), 'qty' => (int) ($l['qty'] ?? 1), 'price_minor' => (int) ($l['price_minor'] ?? 0)],
-                array_slice(is_array($quote['lines'] ?? null) ? $quote['lines'] : [], 0, 20)),
+                array_slice(is_array($quote['lines'] ?? null) ? array_filter($quote['lines'], 'is_array') : [], 0, 20)),
             'total_minor' => (int) $quote['total_minor'], 'currency' => 'LYD',
             'payment' => mb_substr((string) ($quote['payment_ar'] ?? ''), 0, 80),
         ];
@@ -214,8 +221,9 @@ final class LinkedApps
 
         return "\n\nالشخص رابط حسابه في تطبيقاتنا: {$names}. لو طلب يدوّر على حاجة فيهم، كمّل ردك بسطر لحاله في الآخر: "
             .'[[FIND app]] كلمات البحث (مثلاً: [[FIND otlop]] بيتزا). النتائج تطلعله تحت ردك وفيها أرقام [#…]. '
+            .'للتاكسي (taxista) ما تدوّرش: لو عندك مكان الركوب والوصول جهّز الطلب طول، ولو ناقص واحد اسأله عليه. '
             .'لو اختار حاجة واضحة وتبي تجهزله الطلب، كمّل بسطر: [[ORDER app]] ومعاه JSON الطلب حسب التطبيق '
-            .'(otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}} ، taxista: {"pickup":{"text"},"dropoff":{"text"}} ، '
+            .'(otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}} ، taxista: {"pickup":{"text"},"dropoff":{"text"}} (اكتب المكان بالمدينة، مثلاً «حي الأندلس، طرابلس») ، '
             .'goalmaster: {"pitch_id","date","start","hours"} ، facecar: {"car_id","action"}). '
             .'الطلب ما يتنفذش إلا لما الشخص يضغط «تأكيد» على البطاقة، فما تقولش إنه تطلب.';
     }

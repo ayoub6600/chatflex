@@ -18,7 +18,7 @@ class LinkedAppsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['chatflex.links.apps.otlop' => ['base_url' => 'https://otlop.test', 'secret' => 'otlop-secret'],
+        config(['chatflex.links.geocode' => false, 'chatflex.links.apps.otlop' => ['base_url' => 'https://otlop.test', 'secret' => 'otlop-secret'],
             'chatflex.ai_provider' => 'openrouter_free', 'chatflex.openrouter_free.api_key' => 'or-key', 'chatflex.openrouter_free.model' => 'openrouter/free']);
         DB::table('ai_runtime_settings')->where('id', 1)->update(['provider_override' => 'openrouter_free']);
     }
@@ -92,5 +92,24 @@ class LinkedAppsTest extends TestCase
     public function test_extract_ignores_unknown_apps_and_bad_json(): void
     {
         $this->assertSame(['text' => 'هلا', 'find' => null, 'order' => null], LinkedApps::extract("هلا\n[[FIND amazon]] x\n[[ORDER otlop]] {bad"));
+    }
+
+    public function test_a_taxi_order_gets_coordinates_for_typed_places(): void
+    {
+        config(['chatflex.links.geocode' => true, 'chatflex.links.apps.taxista' => ['base_url' => 'https://taxista.test', 'secret' => 's']]);
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::response([['lat' => '32.8872', 'lon' => '13.1913']]),
+            'taxista.test/api/chatflex/v1/quote' => Http::response(['quote_id' => 'q7', 'summary_ar' => 'تاكسي للمطار', 'total_minor' => 35000, 'payment_ar' => 'كاش للكابتن',
+                'options' => [['ride_type' => 'economy', 'title' => 'اقتصادي', 'price_minor' => 35000, 'bidding' => false]]]),
+        ]);
+        $user = User::factory()->create();
+        DB::table('linked_accounts')->insert(['user_id' => $user->id, 'app' => 'taxista', 'token' => Crypt::encryptString('t'), 'linked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+
+        $quote = app(LinkedApps::class)->quote($user, 'taxista', ['pickup' => ['text' => 'حي الأندلس، طرابلس'], 'dropoff' => ['text' => 'مطار معيتيقة', 'lat' => 32.89, 'lng' => 13.27]]);
+
+        $this->assertSame(35000, $quote['total_minor']);
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'nominatim') && $r['countrycodes'] === 'ly');
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && $r['pickup']['lat'] === 32.8872 && $r['dropoff']['lat'] === 32.89);
+        Http::assertSentCount(2);
     }
 }

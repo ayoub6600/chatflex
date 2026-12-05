@@ -265,7 +265,7 @@ class ConversationController extends Controller
                 }
                 if ($order !== null && in_array($order['app'], $linkedApps, true)) {
                     $quote = $links->quote($request->user(), $order['app'], $order['request']);
-                    $reply['text'] .= $quote === null ? "\n\n(ما قدرتش نجهز الطلب في ".LinkedApps::NAMES[$order['app']].'، تأكد من التفاصيل.)'
+                    $reply['text'] .= $quote === null ? "\n\n(ما قدرتش نجهز الطلب في ".LinkedApps::NAMES[$order['app']].'، '.($links->lastError ?? 'تأكد من التفاصيل.').')'
                         : "\n\n🧾 ".($quote['summary'] !== '' ? $quote['summary'] : LinkedApps::NAMES[$order['app']]).' — '.LinkedApps::money($quote['total_minor']).'. اضغط «تأكيد» باش يتطلب.';
                 }
                 if (trim($reply['text']) === '') {

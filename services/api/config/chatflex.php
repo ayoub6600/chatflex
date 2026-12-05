@@ -91,6 +91,8 @@ return [
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.
     'links' => [
+        // Typed places → coordinates (OpenStreetMap) for apps that need a pickup point.
+        'geocode' => (bool) env('CHATFLEX_LINK_GEOCODE', true),
         'apps' => [
             'otlop' => ['base_url' => env('CHATFLEX_LINK_OTLOP_BASE_URL'), 'secret' => env('CHATFLEX_LINK_OTLOP_SECRET')],
             'taxista' => ['base_url' => env('CHATFLEX_LINK_TAXISTA_BASE_URL'), 'secret' => env('CHATFLEX_LINK_TAXISTA_SECRET')],
