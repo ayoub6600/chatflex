@@ -157,7 +157,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                           Expanded(
                             child: Center(
                               child: LiveCameraView(
-                                onFrame: call.sendFrame,
+                                onFrame: (jpeg, {required changed}) =>
+                                    call.sendFrame(jpeg, changed: changed),
                                 onFailed: () {
                                   if (!mounted) return;
                                   setState(() => _camera = false);

@@ -4,12 +4,17 @@ import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// The camera during a voice chat: a small live preview, and about one
-/// JPEG frame a second handed to [onFrame] for the octopus to look at.
+import 'live_frames.dart';
+
+/// The camera during a voice chat, done the way the big assistants do it:
+/// the preview keeps running and small frames are read straight from the
+/// video stream (no photos, so no flash, refocus or shutter sound), about
+/// one a second, and only frames where the scene changed are handed on.
 class LiveCameraView extends StatefulWidget {
   const LiveCameraView({super.key, required this.onFrame, this.onFailed});
 
-  final void Function(Uint8List jpeg) onFrame;
+  /// A small JPEG, and whether the scene changed since the last one.
+  final void Function(Uint8List jpeg, {required bool changed}) onFrame;
   final VoidCallback? onFailed;
 
   @override
@@ -18,10 +23,14 @@ class LiveCameraView extends StatefulWidget {
 
 class _LiveCameraViewState extends State<LiveCameraView> {
   CameraController? _controller;
-  Timer? _timer;
   bool _busy = false;
+  DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
+  Uint8List? _lastPrint;
   List<CameraDescription> _cameras = const [];
   int _index = 0;
+
+  /// About one frame a second, like ChatGPT and Gemini Live.
+  static const _every = Duration(milliseconds: 1000);
 
   @override
   void initState() {
@@ -41,10 +50,11 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       if (_cameras.isEmpty) throw StateError('no camera');
       final controller = CameraController(
         _cameras[_index],
-        // Small frames: enough to see, light on data and tokens.
         ResolutionPreset.medium,
         enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.jpeg,
+        imageFormatGroup: defaultTargetPlatform == TargetPlatform.iOS
+            ? ImageFormatGroup.bgra8888
+            : ImageFormatGroup.yuv420,
       );
       await controller.initialize();
       if (!mounted) {
@@ -52,23 +62,40 @@ class _LiveCameraViewState extends State<LiveCameraView> {
         return;
       }
       setState(() => _controller = controller);
-      _timer?.cancel();
-      _timer = Timer.periodic(const Duration(milliseconds: 1200), (_) {
-        unawaited(_capture());
-      });
+      _lastPrint = null;
+      await controller.startImageStream(_onImage);
     } catch (_) {
       widget.onFailed?.call();
     }
   }
 
-  Future<void> _capture() async {
-    final controller = _controller;
-    if (_busy || controller == null || !controller.value.isInitialized) return;
+  void _onImage(CameraImage image) {
+    final now = DateTime.now();
+    if (_busy || now.difference(_last) < _every) return;
     _busy = true;
+    _last = now;
+    // The camera reuses its buffers: copy now, shrink off the UI thread.
+    final bgra = image.format.group == ImageFormatGroup.bgra8888;
+    final frame = RawFrame(
+      width: image.width,
+      height: image.height,
+      planes: [for (final p in image.planes) Uint8List.fromList(p.bytes)],
+      rowStrides: [for (final p in image.planes) p.bytesPerRow],
+      pixelStrides: [for (final p in image.planes) p.bytesPerPixel ?? 1],
+      bgra: bgra,
+      rotation: _cameras[_index].sensorOrientation,
+    );
+    unawaited(_shrink(frame));
+  }
+
+  Future<void> _shrink(RawFrame frame) async {
     try {
-      final shot = await controller.takePicture();
-      final bytes = await shot.readAsBytes();
-      if (mounted) widget.onFrame(bytes);
+      final shrunk = await compute(shrinkFrame, frame);
+      if (!mounted) return;
+      final changed =
+          frameChange(_lastPrint, shrunk.print) >= liveFrameChangeThreshold;
+      if (changed) _lastPrint = shrunk.print;
+      widget.onFrame(shrunk.jpeg, changed: changed);
     } catch (_) {
     } finally {
       _busy = false;
@@ -77,9 +104,11 @@ class _LiveCameraViewState extends State<LiveCameraView> {
 
   Future<void> _flip() async {
     if (_cameras.length < 2) return;
-    _timer?.cancel();
     final old = _controller;
     setState(() => _controller = null);
+    try {
+      await old?.stopImageStream();
+    } catch (_) {}
     await old?.dispose();
     _index = (_index + 1) % _cameras.length;
     await _open();
@@ -87,8 +116,14 @@ class _LiveCameraViewState extends State<LiveCameraView> {
 
   @override
   void dispose() {
-    _timer?.cancel();
-    unawaited(_controller?.dispose());
+    final controller = _controller;
+    _controller = null;
+    unawaited(() async {
+      try {
+        await controller?.stopImageStream();
+      } catch (_) {}
+      await controller?.dispose();
+    }());
     super.dispose();
   }
 

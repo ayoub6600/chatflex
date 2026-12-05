@@ -48,6 +48,8 @@ class LiveCallTest extends TestCase
             ->assertJsonPath('data.setup.model', 'models/gemini-3.8-live')
             ->assertJsonPath('data.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName', 'Sulafat')
             ->assertJsonPath('data.setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs', 800)
+            ->assertJsonPath('data.setup.realtimeInputConfig.automaticActivityDetection.startOfSpeechSensitivity', 'START_SENSITIVITY_LOW')
+            ->assertJsonPath('data.setup.generationConfig.mediaResolution', 'MEDIA_RESOLUTION_LOW')
             ->assertDontSee('server-live-secret');
         // Empty objects stay objects: Google refuses [] there.
         $this->assertStringContainsString('"outputAudioTranscription":{}', $response->getContent());

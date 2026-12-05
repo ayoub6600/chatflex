@@ -205,10 +205,14 @@ class LiveCall extends ChangeNotifier {
     );
   }
 
+  /// When the person last spoke clearly (for sending a camera frame then).
+  DateTime _heard = DateTime.fromMillisecondsSinceEpoch(0);
+  int _loudRun = 0;
+
   void _onAudioEvent(Object? event) {
     if (event is Uint8List) {
       if (_ready && !muted && !_closing) {
-        _socket?.sink.add(liveAudioMessage(event));
+        _socket?.sink.add(liveAudioMessage(_gate(event)));
       }
       return;
     }
@@ -218,10 +222,40 @@ class LiveCall extends ChangeNotifier {
     }
   }
 
-  /// Sends what the camera sees (about one frame a second) so the octopus
-  /// can explain what is in front of the person.
-  void sendFrame(Uint8List jpeg) {
-    if (_ready && !_closing && state == LiveCallState.talking) {
+  /// Echo guard, like the big voice assistants: the phone's echo canceller
+  /// leaves a little of the octopus's own voice on a loud speaker, and Google
+  /// would take it for the person talking. While the octopus is heard, only
+  /// clearly louder sound (the person cutting in) goes through; the rest is
+  /// sent as silence so the stream keeps its timing.
+  Uint8List _gate(Uint8List pcm) {
+    final level = micLevel(pcm);
+    final now = DateTime.now();
+    final echoing = _playEnd.add(liveEchoTail).isAfter(now);
+    if (!echoing) {
+      _loudRun = 0;
+      if (level >= liveSpeechLevel) _heard = now;
+      return pcm;
+    }
+    _loudRun = level >= liveBargeInLevel ? _loudRun + 1 : 0;
+    if (_loudRun >= 2) {
+      _heard = now;
+      return pcm;
+    }
+    return Uint8List(pcm.length);
+  }
+
+  DateTime _lastFrame = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Sends what the camera sees so the octopus can explain what is in front
+  /// of the person: a frame when the scene changed, or while they are
+  /// talking (every couple of seconds), never a stream of the same picture.
+  void sendFrame(Uint8List jpeg, {bool changed = true}) {
+    if (!_ready || _closing || state != LiveCallState.talking) return;
+    final now = DateTime.now();
+    final talking = now.difference(_heard) < const Duration(seconds: 2);
+    final due = now.difference(_lastFrame) >= const Duration(seconds: 2);
+    if (changed || (talking && due)) {
+      _lastFrame = now;
       _socket?.sink.add(liveVideoMessage(jpeg));
     }
   }
