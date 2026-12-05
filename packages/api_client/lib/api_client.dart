@@ -260,6 +260,14 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// The owner asked the octopus to remember something during a live call.
+  Future<void> rememberInLiveCall(int sessionId, String text) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/remember',
+      data: {'text': text},
+    );
+  }
+
   /// The call ended: talk time and what both sides said.
   Future<void> endLiveCall(
     int sessionId, {

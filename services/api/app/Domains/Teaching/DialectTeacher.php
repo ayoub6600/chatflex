@@ -23,7 +23,7 @@ final class DialectTeacher
 
     private const SCAN_LIMIT = 500;
 
-    private const MAX_RULES = 20;
+    private const MAX_RULES = 40;
 
     /** @return array<int, array{id: int, phrase: string, guidance: string}> */
     public function relevantLessons(string $message): array
@@ -60,6 +60,77 @@ final class DialectTeacher
             array_slice($scored, 0, self::MAX_LESSONS));
     }
 
+    /** What a lasting owner memory is saved as, in dialect_lessons. */
+    public const KNOWLEDGE = 'knowledge';
+
+    public const KNOWLEDGE_PHRASE = 'معلومة من صاحب المنصة';
+
+    private const MAX_KNOWLEDGE = 40;
+
+    public const REMEMBER_MARKER = '[[REMEMBER]]';
+
+    /** What the owner asked the assistant to keep (facts, products, how to present them), oldest first. */
+    public function knowledge(): array
+    {
+        if (! Schema::hasTable('dialect_lessons')) {
+            return [];
+        }
+
+        return DB::table('dialect_lessons')->where('active', true)->where('source', self::KNOWLEDGE)->orderByDesc('id')
+            ->limit(self::MAX_KNOWLEDGE)->pluck('guidance')->reverse()->values()->map(fn ($text) => (string) $text)->all();
+    }
+
+    /**
+     * The latest phrase lessons, for a live call where there is no single message to match.
+     *
+     * @return array<int, array{id: int, phrase: string, guidance: string}>
+     */
+    public function recentLessons(int $limit = 30): array
+    {
+        if (! Schema::hasTable('dialect_lessons')) {
+            return [];
+        }
+
+        return DB::table('dialect_lessons')->where('active', true)->whereNotIn('source', ['rule', self::KNOWLEDGE])->orderByDesc('id')
+            ->limit($limit)->get(['id', 'phrase', 'guidance'])
+            ->map(fn ($row) => ['id' => (int) $row->id, 'phrase' => (string) $row->phrase, 'guidance' => (string) $row->guidance])->all();
+    }
+
+    /** Only in the owner's own chats: how to save something the owner asks it to remember. */
+    public static function ownerMemoryInstruction(): string
+    {
+        return "\nأنت تحكي توا مع صاحب المنصة. لو عطاك تعليمات أو معلومة يبيك تتذكرها وتطبقها ديما مع كل الناس "
+            .'(مثلاً تطبيق، منتج، مميزات، طريقة رد، سعر)، اكتب في أول ردك سطر يبدأ بـ '.self::REMEMBER_MARKER
+            .' وبعده التعليمات كاملة وواضحة بجملة وحدة أو أكثر، وبعدها رد عليه عادي وأكد إنك حفظتها. '
+            ."ما تكتبش السطر هذا لو ما طلبش تتذكر حاجة.\n";
+    }
+
+    /**
+     * Pulls the memories out of an owner reply.
+     *
+     * @return array{memories: list<string>, text: string}
+     */
+    public function extractMemories(string $reply): array
+    {
+        $memories = [];
+        $kept = [];
+        foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
+            $trimmed = ltrim($line);
+            if (str_starts_with($trimmed, self::REMEMBER_MARKER)) {
+                $memory = $this->oneLine(trim(mb_substr($trimmed, mb_strlen(self::REMEMBER_MARKER)), " :：-\t"), 2000);
+                if (mb_strlen($memory) >= 3) {
+                    $memories[] = $memory;
+                }
+
+                continue;
+            }
+            $kept[] = $line;
+        }
+        $text = trim(implode("\n", $kept));
+
+        return ['memories' => $memories, 'text' => $text === '' ? 'تمام، حفظتها ✅' : $text];
+    }
+
     /**
      * The owner's standing rules (tone, forbidden topics, how to handle rudeness), applied to every reply.
      *
@@ -80,8 +151,9 @@ final class DialectTeacher
      * @param  list<string>  $rules
      * @param  list<string>  $samples  The owner's own messages, used as style examples.
      * @param  bool  $liveCall  A Gemini Live voice call: no hand-off marker, it asks instead.
+     * @param  list<string>  $knowledge  What the owner asked it to remember.
      */
-    public function instructions(array $lessons, array $samples = [], ?string $moodGuidance = null, array $rules = [], bool $liveCall = false): string
+    public function instructions(array $lessons, array $samples = [], ?string $moodGuidance = null, array $rules = [], bool $liveCall = false, array $knowledge = []): string
     {
         $text = "أنت ChatFlex، رفيق ليبي ذكي ودافي. احكي زي إنسان ليبي طبيعي: جمل قصيرة، كلمات يومية ليبية، وحس فكاهة خفيف لما يناسب.\n"
             ."تابع نبرة الشخص وطاقته، وما تعيدش نفس العبارات، وما تكتبش زي الروبوت ولا زي المقالات. لو الشخص كتب بلغة أخرى، رد بلغته.\n"
@@ -96,6 +168,12 @@ final class DialectTeacher
             $text .= "\nقواعد ثابتة من صاحب المنصة، التزم بيها في كل رد:\n";
             foreach ($rules as $rule) {
                 $text .= '- '.$this->oneLine($rule, 600)."\n";
+            }
+        }
+        if ($knowledge !== []) {
+            $text .= "\nمعلومات وتعليمات طلب صاحب المنصة تتذكرها ديما. اعتمد عليها في ردودك مع الكل، واحكي عليها لما تناسب:\n";
+            foreach ($knowledge as $fact) {
+                $text .= '- '.$this->oneLine($fact, 2000)."\n";
             }
         }
         if ($moodGuidance !== null) {

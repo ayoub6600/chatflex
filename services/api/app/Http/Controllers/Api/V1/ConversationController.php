@@ -214,16 +214,22 @@ class ConversationController extends Controller
                 $result = $provider->respond(new AiRequest(message: $data['content'], context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
-                    'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules())
+                    'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
+                        .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
                         .Personas::instruction($data['persona'] ?? null).(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
+            // The owner asked it to remember something: saved for every chat and call from now on.
+            $memories = [];
+            if ($isOwner && $lessonCommand === null && ! $reply['escalate']) {
+                ['memories' => $memories, 'text' => $reply['text']] = $teacher->extractMemories($reply['text']);
+            }
             $input = $result->usage['input_tokens'] ?? null;
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
                 if ($image !== null) {
                     $path = 'chat-images/'.$conversation->id.'/'.$userMessage->id.'-'.substr($image['hash'], 0, 16).'.'.$image['extension'];
@@ -234,6 +240,9 @@ class ConversationController extends Controller
                     $learning->teach($ownerId, $lessonCommand);
                 } elseif ($ownerId !== null) {
                     $learning->capture($ownerId, $userMessage->id, $data['content'], $mood);
+                }
+                foreach ($memories as $memory) {
+                    $learning->teach($ownerId, ['phrase' => DialectTeacher::KNOWLEDGE_PHRASE, 'guidance' => $memory, 'source' => DialectTeacher::KNOWLEDGE]);
                 }
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
                 // Rude messages from customers also reach the owner, so their answer becomes the rule for next time.
@@ -269,7 +278,7 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
-            'replayed' => false, 'mood' => $mood, 'learned' => $lessonCommand !== null]], 201);
+            'replayed' => false, 'mood' => $mood, 'learned' => $lessonCommand !== null || $memories !== []]], 201);
     }
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "

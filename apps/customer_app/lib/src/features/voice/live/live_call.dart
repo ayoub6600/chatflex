@@ -114,10 +114,35 @@ class LiveCall extends ChangeNotifier {
     if (event.outputText != null) {
       addTranscript(lines, 'model', event.outputText!);
     }
+    for (final call in event.toolCalls) {
+      unawaited(_runTool(call));
+    }
     if (event.turnComplete) _setSpeaking(false, after: true);
     // Google closes a connection after ~10 minutes; the call ends politely.
     if (event.goAway) unawaited(hangUp());
     notifyListeners();
+  }
+
+  /// The owner said «remember this»: saved on the server for every chat
+  /// and call, then the model is told so it can confirm out loud.
+  Future<void> _runTool(LiveToolCall call) async {
+    Map<String, dynamic> response;
+    final id = _sessionId;
+    final text = call.args['text'];
+    if (call.name == 'remember' && id != null && text is String) {
+      try {
+        await api.rememberInLiveCall(id, text);
+        response = {'saved': true};
+      } catch (_) {
+        response = {
+          'saved': false,
+          'error': 'not saved, ask them to try again',
+        };
+      }
+    } else {
+      response = {'error': 'unknown tool'};
+    }
+    if (!_closing) _socket?.sink.add(liveToolResponse(call, response));
   }
 
   void _setSpeaking(bool value, {bool after = false}) {

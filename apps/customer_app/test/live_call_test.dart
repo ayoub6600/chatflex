@@ -15,6 +15,12 @@ class _Api extends ChatFlexApiClient {
   _Api() : super(baseUrl: 'https://example.test');
 
   int? endedId;
+  final remembered = <String>[];
+
+  @override
+  Future<void> rememberInLiveCall(int sessionId, String text) async =>
+      remembered.add(text);
+
   int? endedSeconds;
   List<Map<String, String>> transcript = const [];
 
@@ -196,6 +202,25 @@ void main() {
       );
       await pumpEventQueue();
       expect(audio.flushes, 1);
+
+      controller.foreign.sink.add(
+        jsonEncode({
+          'toolCall': {
+            'functionCalls': [
+              {
+                'id': 'c1',
+                'name': 'remember',
+                'args': {'text': 'تطبيق مشوار في مصراتة'},
+              },
+            ],
+          },
+        }),
+      );
+      await pumpEventQueue();
+      expect(api.remembered, ['تطبيق مشوار في مصراتة']);
+      final answer = sent.last['toolResponse']['functionResponses'][0];
+      expect(answer['id'], 'c1');
+      expect(answer['response'], {'saved': true});
 
       call.toggleMute();
       audio.mic.add(Uint8List.fromList([3, 4]));
