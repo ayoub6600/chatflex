@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\LiveCallController;
 use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
@@ -68,6 +69,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/conversations/{id}/messages', [ConversationController::class, 'message'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/voice/config', [SpeechController::class, 'configuration'])->middleware('throttle:60,1');
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');
+        Route::get('/live/config', [LiveCallController::class, 'configuration'])->middleware('throttle:60,1');
+        Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
+        Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:120,1');
         Route::post('/conversations/{conversation}/messages/{message}/feedback', [MessageFeedbackController::class, 'store'])

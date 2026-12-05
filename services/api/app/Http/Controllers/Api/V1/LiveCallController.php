@@ -1,0 +1,114 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Domains\Ai\Live\LiveCalls;
+use App\Domains\Ai\Speech\VoiceAllowance;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/** Gemini Live voice calls: the app asks here for a locked single-use token, then talks to Google directly. */
+class LiveCallController extends Controller
+{
+    /** Whether this account gets the live call (otherwise the app keeps the classic voice mode). */
+    public function configuration(Request $request, LiveCalls $live, VoiceAllowance $allowance): JsonResponse
+    {
+        $user = $request->user();
+
+        return response()->json(['data' => [
+            'available' => $live->allowed($user) && ! $allowance->blocked($user),
+            'max_seconds' => $this->maxSeconds($user, $allowance),
+        ]])->header('Cache-Control', 'no-store');
+    }
+
+    public function start(Request $request, LiveCalls $live, VoiceAllowance $allowance): JsonResponse
+    {
+        $user = $request->user();
+        if (! $live->configured()) {
+            return $this->error('live_unavailable', 503);
+        }
+        if (! $live->allowed($user)) {
+            return $this->error('live_not_allowed', 403);
+        }
+        if ($allowance->blocked($user)) {
+            return $this->error('voice_limit', 402);
+        }
+        $today = now('UTC')->startOfDay();
+        $mine = DB::table('live_sessions')->where('user_id', $user->id)->where('created_at', '>=', $today)->count();
+        $everyone = DB::table('live_sessions')->where('created_at', '>=', $today)->count();
+        if ((! $user->is_admin && $mine >= (int) config('chatflex.live.user_daily_sessions'))
+            || $everyone >= (int) config('chatflex.live.global_daily_sessions')) {
+            return $this->error('live_daily_limit', 429);
+        }
+        $seconds = $this->maxSeconds($user, $allowance);
+        $minted = $live->token($user, $seconds);
+        if ($minted['token'] === null) {
+            return $this->error('live_token_failed', 502);
+        }
+        $id = DB::table('live_sessions')->insertGetId([
+            'user_id' => $user->id, 'model' => (string) config('chatflex.live.model'), 'voice' => (string) config('chatflex.live.voice'),
+            'status' => 'started', 'max_seconds' => $seconds, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return response()->json(['data' => [
+            'session_id' => $id, 'token' => $minted['token'], 'ws_url' => config('chatflex.live.ws_url'),
+            'setup' => $minted['setup'], 'max_seconds' => $seconds,
+        ]], 201)->header('Cache-Control', 'no-store');
+    }
+
+    /** The call ended: talk time (never more than the server measured) and what both sides said. */
+    public function end(Request $request, int $session, VoiceAllowance $allowance): JsonResponse
+    {
+        $data = $request->validate([
+            'seconds' => ['required', 'integer', 'min:0', 'max:86400'],
+            'transcript' => ['sometimes', 'array', 'max:400'],
+            'transcript.*.role' => ['required_with:transcript', 'in:user,model'],
+            'transcript.*.text' => ['required_with:transcript', 'string', 'max:2000'],
+            'usage' => ['sometimes', 'array', 'max:20'],
+        ]);
+        $user = $request->user();
+        $seconds = DB::transaction(function () use ($user, $session, $data, $allowance) {
+            $row = DB::table('live_sessions')->where('id', $session)->where('user_id', $user->id)->lockForUpdate()->first();
+            abort_if($row === null, 404);
+            if ($row->status !== 'started') {
+                return (int) $row->seconds;
+            }
+            $elapsed = max(0, now()->getTimestamp() - Carbon::parse($row->created_at)->getTimestamp());
+            $seconds = min((int) $data['seconds'], $elapsed, (int) $row->max_seconds);
+            DB::table('live_sessions')->where('id', $row->id)->update([
+                'status' => 'ended', 'seconds' => $seconds, 'ended_at' => now(), 'updated_at' => now(),
+                'transcript' => isset($data['transcript']) ? json_encode(array_map(
+                    fn ($line) => ['role' => $line['role'], 'text' => trim($line['text'])], $data['transcript']), JSON_UNESCAPED_UNICODE) : null,
+                'usage' => isset($data['usage']) ? json_encode($data['usage']) : null,
+            ]);
+            $allowance->recordSeconds($user, $seconds);
+
+            return $seconds;
+        });
+
+        return response()->json(['data' => ['seconds' => $seconds]]);
+    }
+
+    private function maxSeconds(User $user, VoiceAllowance $allowance): int
+    {
+        $max = (int) config('chatflex.live.max_seconds', 600);
+        $left = $allowance->secondsLeft($user);
+
+        return $left === null ? $max : max(0, min($max, $left));
+    }
+
+    private function error(string $code, int $status): JsonResponse
+    {
+        return response()->json(['code' => $code, 'message' => match ($code) {
+            'live_unavailable' => 'Live calls are not available yet.',
+            'live_not_allowed' => 'Live calls are in testing.',
+            'voice_limit' => 'Your voice minutes are used up.',
+            'live_daily_limit' => 'Too many calls today.',
+            default => 'The call could not start. Try again.',
+        }], $status);
+    }
+}

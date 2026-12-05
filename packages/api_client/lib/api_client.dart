@@ -238,6 +238,43 @@ class ChatFlexApiClient {
     );
   }
 
+  /// Whether this account gets the Gemini Live call. Null on any error, so
+  /// the app keeps the classic voice mode.
+  Future<bool> liveCallAvailable() async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/api/v1/live/config',
+      );
+      return response.data?['data']?['available'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// A locked single-use token for one live call: session_id, token, ws_url,
+  /// setup (send it to Google exactly as is) and max_seconds.
+  Future<Map<String, dynamic>> startLiveCall() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The call ended: talk time and what both sides said.
+  Future<void> endLiveCall(
+    int sessionId, {
+    required int seconds,
+    List<Map<String, String>> transcript = const [],
+  }) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/end',
+      data: {
+        'seconds': seconds,
+        if (transcript.isNotEmpty) 'transcript': transcript,
+      },
+    );
+  }
+
   /// Stops notifications to this phone (on sign-out).
   Future<void> forgetPushDevice(String token) async {
     await _dio.delete<void>('/api/v1/devices', data: {'token': token});

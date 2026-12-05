@@ -1846,4 +1846,34 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get photoUnavailable =>
       'Photos aren\'t available right now. Try later.';
+
+  @override
+  String get liveCallMode => 'Live call · Talk and interrupt any time';
+
+  @override
+  String get liveConnecting => 'Calling ChatFlex…';
+
+  @override
+  String get liveListening => 'Listening…';
+
+  @override
+  String get liveSpeaking => 'ChatFlex is talking';
+
+  @override
+  String get liveMuted => 'You\'re muted';
+
+  @override
+  String get liveEnded => 'Call ended';
+
+  @override
+  String get liveFailed => 'The call couldn\'t connect. Try again in a moment.';
+
+  @override
+  String get liveLimit => 'Your voice minutes are used up.';
+
+  @override
+  String get liveHangUp => 'End call';
+
+  @override
+  String get liveSpeaker => 'Speaker';
 }

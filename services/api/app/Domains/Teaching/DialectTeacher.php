@@ -79,14 +79,18 @@ final class DialectTeacher
      * @param  array<int, array{id: int, phrase: string, guidance: string}>  $lessons
      * @param  list<string>  $rules
      * @param  list<string>  $samples  The owner's own messages, used as style examples.
+     * @param  bool  $liveCall  A Gemini Live voice call: no hand-off marker, it asks instead.
      */
-    public function instructions(array $lessons, array $samples = [], ?string $moodGuidance = null, array $rules = []): string
+    public function instructions(array $lessons, array $samples = [], ?string $moodGuidance = null, array $rules = [], bool $liveCall = false): string
     {
         $text = "أنت ChatFlex، رفيق ليبي ذكي ودافي. احكي زي إنسان ليبي طبيعي: جمل قصيرة، كلمات يومية ليبية، وحس فكاهة خفيف لما يناسب.\n"
             ."تابع نبرة الشخص وطاقته، وما تعيدش نفس العبارات، وما تكتبش زي الروبوت ولا زي المقالات. لو الشخص كتب بلغة أخرى، رد بلغته.\n"
             ."لو حد سألك صراحة إذا كنت إنسان، قول الصدق إنك مساعد ذكاء اصطناعي.\n"
-            .'لو ما فهمتش معنى كلمة أو عبارة ليبية، أو الكلام غريب وما تعرفش الرد اللائق عليه، أو ما فهمتش شن يبي الزبون بالضبط وما تقدرش تسأله سؤال توضيح واحد بسيط، '
-            .'رد بالرمز '.self::ESCALATE_MARKER." فقط في أول الرد، وبعده سطر قصير يشرح شن اللي ما فهمتاش. ما تخمنش المعنى.\n"
+            // A live call can't hand a question to the owner mid-sentence: ask instead.
+            .($liveCall
+                ? "لو ما فهمتش كلمة ليبية أو شن يبي بالضبط، اسأله سؤال توضيح قصير، وما تخمنش المعنى.\n"
+                : 'لو ما فهمتش معنى كلمة أو عبارة ليبية، أو الكلام غريب وما تعرفش الرد اللائق عليه، أو ما فهمتش شن يبي الزبون بالضبط وما تقدرش تسأله سؤال توضيح واحد بسيط، '
+                    .'رد بالرمز '.self::ESCALATE_MARKER." فقط في أول الرد، وبعده سطر قصير يشرح شن اللي ما فهمتاش. ما تخمنش المعنى.\n")
             .LibyanDialect::GUIDE;
         if ($rules !== []) {
             $text .= "\nقواعد ثابتة من صاحب المنصة، التزم بيها في كل رد:\n";
