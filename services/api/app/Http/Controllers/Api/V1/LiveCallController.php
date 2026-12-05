@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /** Gemini Live voice calls: the app asks here for a locked single-use token, then talks to Google directly. */
 class LiveCallController extends Controller
@@ -46,13 +47,14 @@ class LiveCallController extends Controller
             || $everyone >= (int) config('chatflex.live.global_daily_sessions')) {
             return $this->error('live_daily_limit', 429);
         }
+        $voice = $request->validate(['voice' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::VOICES))]])['voice'] ?? null;
         $seconds = $this->maxSeconds($user, $allowance);
-        $minted = $live->token($user, $seconds);
+        $minted = $live->token($user, $seconds, $voice);
         if ($minted['token'] === null) {
             return $this->error('live_token_failed', 502);
         }
         $id = DB::table('live_sessions')->insertGetId([
-            'user_id' => $user->id, 'model' => (string) config('chatflex.live.model'), 'voice' => (string) config('chatflex.live.voice'),
+            'user_id' => $user->id, 'model' => (string) config('chatflex.live.model'), 'voice' => $live->voice($voice),
             'status' => 'started', 'max_seconds' => $seconds, 'created_at' => now(), 'updated_at' => now(),
         ]);
 

@@ -63,6 +63,18 @@ class LiveCallTest extends TestCase
         $this->assertDatabaseHas('live_sessions', ['user_id' => $owner->id, 'status' => 'started', 'max_seconds' => 600]);
     }
 
+    public function test_the_person_picks_a_male_or_female_voice_and_unknown_ones_are_refused(): void
+    {
+        Http::fake([self::AUTH_URL => Http::response(['name' => 'auth_tokens/voice'])]);
+        $owner = $this->owner();
+        $this->withToken($owner->createToken('t')->plainTextToken);
+
+        $this->postJson('/api/v1/live/sessions', ['voice' => 'Puck'])->assertCreated()
+            ->assertJsonPath('data.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName', 'Puck');
+        $this->assertDatabaseHas('live_sessions', ['user_id' => $owner->id, 'voice' => 'Puck']);
+        $this->postJson('/api/v1/live/sessions', ['voice' => 'SomeoneElse'])->assertUnprocessable();
+    }
+
     public function test_google_refusing_voice_detection_gets_a_second_token_without_it(): void
     {
         Http::fake([self::AUTH_URL => Http::sequence()->push(['error' => ['message' => 'bad field']], 400)->push(['name' => 'auth_tokens/two'])]);

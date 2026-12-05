@@ -19,6 +19,7 @@ typedef LiveSocketConnector = WebSocketChannel Function(Uri uri);
 class LiveCall extends ChangeNotifier {
   LiveCall({
     required this.api,
+    this.voice,
     CallAudioPort? audio,
     LiveSocketConnector? connect,
   }) : _audio = audio ?? NativeCallAudio(),
@@ -29,6 +30,9 @@ class LiveCall extends ChangeNotifier {
       '(المكالمة بدأت توا. سلّم على الشخص بتحية ليبية قصيرة ودافية.)';
 
   final ChatFlexApiClient api;
+
+  /// The Gemini voice the person picked (null = the server's default).
+  final String? voice;
   final CallAudioPort _audio;
   final LiveSocketConnector _connect;
 
@@ -44,6 +48,12 @@ class LiveCall extends ChangeNotifier {
   final List<LiveLine> lines = [];
   int seconds = 0;
 
+  /// Mouth openness per 20 ms of the octopus's voice, on the playback clock,
+  /// so the lips move with what is heard (not with when it arrived).
+  final List<double> _levels = [];
+  DateTime? _levelsStart;
+  DateTime _playEnd = DateTime.fromMillisecondsSinceEpoch(0);
+
   int? _sessionId;
   int _maxSeconds = 600;
   WebSocketChannel? _socket;
@@ -56,7 +66,7 @@ class LiveCall extends ChangeNotifier {
 
   Future<void> start() async {
     try {
-      final call = await api.startLiveCall();
+      final call = await api.startLiveCall(voice: voice);
       _sessionId = call['session_id'] as int?;
       _maxSeconds = (call['max_seconds'] as int?) ?? _maxSeconds;
       await _audio.start(speaker: speakerOn);
@@ -104,10 +114,12 @@ class LiveCall extends ChangeNotifier {
     }
     if (event.interrupted) {
       unawaited(_audio.flush());
+      _resetMouth();
       _setSpeaking(false);
     }
     for (final chunk in event.audio) {
       unawaited(_audio.play(chunk));
+      _queueMouth(chunk);
       _setSpeaking(true);
     }
     if (event.inputText != null) addTranscript(lines, 'user', event.inputText!);
@@ -145,6 +157,35 @@ class LiveCall extends ChangeNotifier {
     if (!_closing) _socket?.sink.add(liveToolResponse(call, response));
   }
 
+  /// How open the mouth is right now (0 closed, 1 wide), read every frame.
+  double mouth() {
+    final start = _levelsStart;
+    if (start == null) return 0;
+    final index =
+        DateTime.now().difference(start).inMilliseconds ~/ liveLevelFrameMs;
+    return index >= 0 && index < _levels.length ? _levels[index] : 0;
+  }
+
+  void _queueMouth(Uint8List pcm) {
+    final now = DateTime.now();
+    if (_levelsStart == null || !_playEnd.isAfter(now)) {
+      _levels.clear();
+      _levelsStart = now;
+      _playEnd = now;
+    }
+    final levels = pcmLevels(pcm);
+    _levels.addAll(levels);
+    _playEnd = _playEnd.add(
+      Duration(milliseconds: levels.length * liveLevelFrameMs),
+    );
+  }
+
+  void _resetMouth() {
+    _levels.clear();
+    _levelsStart = null;
+    _playEnd = DateTime.fromMillisecondsSinceEpoch(0);
+  }
+
   void _setSpeaking(bool value, {bool after = false}) {
     _quiet?.cancel();
     if (value || !after) {
@@ -152,10 +193,16 @@ class LiveCall extends ChangeNotifier {
       return;
     }
     // The last audio is still playing for a moment after the turn ends.
-    _quiet = Timer(const Duration(milliseconds: 900), () {
-      speaking = false;
-      notifyListeners();
-    });
+    final left = _playEnd.difference(DateTime.now());
+    _quiet = Timer(
+      left.isNegative
+          ? Duration.zero
+          : left + const Duration(milliseconds: 150),
+      () {
+        speaking = false;
+        notifyListeners();
+      },
+    );
   }
 
   void _onAudioEvent(Object? event) {
@@ -193,6 +240,7 @@ class LiveCall extends ChangeNotifier {
     _clock?.cancel();
     _quiet?.cancel();
     speaking = false;
+    _resetMouth();
     state = failed && !_ready ? LiveCallState.failed : LiveCallState.ended;
     notifyListeners();
     await _mic?.cancel();

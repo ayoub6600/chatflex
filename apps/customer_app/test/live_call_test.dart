@@ -25,7 +25,7 @@ class _Api extends ChatFlexApiClient {
   List<Map<String, String>> transcript = const [];
 
   @override
-  Future<Map<String, dynamic>> startLiveCall() async => {
+  Future<Map<String, dynamic>> startLiveCall({String? voice}) async => {
     'session_id': 7,
     'token': 'auth_tokens/one',
     'ws_url': 'wss://live.example/ws',
@@ -124,6 +124,25 @@ void main() {
     addTranscript(lines, 'model', 'كيف حالك؟');
     addTranscript(lines, 'user', ' باهي');
     expect(lines.map((line) => line.text), ['أهلا كيف حالك؟', 'باهي']);
+  });
+
+  test('the mouth follows the loudness of the voice', () {
+    Uint8List tone(int amplitude, int samples) {
+      final data = ByteData(samples * 2);
+      for (var i = 0; i < samples; i++) {
+        data.setInt16(i * 2, i.isEven ? amplitude : -amplitude, Endian.little);
+      }
+      return data.buffer.asUint8List();
+    }
+
+    // 20 ms of silence, then 20 ms loud, at 24 kHz.
+    final pcm = Uint8List.fromList([...tone(0, 480), ...tone(16000, 480)]);
+    final levels = pcmLevels(pcm);
+    expect(levels, hasLength(2));
+    expect(levels[0], 0);
+    expect(levels[1], 1);
+    expect(pcmLevels(tone(2000, 480)).single, inExclusiveRange(0, 1));
+    expect(pcmLevels(Uint8List(0)), isEmpty);
   });
 
   test(

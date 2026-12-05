@@ -3355,13 +3355,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @liveCallMode.
   ///
   /// In en, this message translates to:
-  /// **'Live call · Talk and interrupt any time'**
+  /// **'Voice chat · Talk and interrupt any time'**
   String get liveCallMode;
 
   /// No description provided for @liveConnecting.
   ///
   /// In en, this message translates to:
-  /// **'Calling ChatFlex…'**
+  /// **'Getting ready…'**
   String get liveConnecting;
 
   /// No description provided for @liveListening.
@@ -3385,13 +3385,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @liveEnded.
   ///
   /// In en, this message translates to:
-  /// **'Call ended'**
+  /// **'Voice chat ended'**
   String get liveEnded;
 
   /// No description provided for @liveFailed.
   ///
   /// In en, this message translates to:
-  /// **'The call couldn\'t connect. Try again in a moment.'**
+  /// **'Voice chat couldn\'t start. Try again in a moment.'**
   String get liveFailed;
 
   /// No description provided for @liveLimit.
@@ -3403,7 +3403,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @liveHangUp.
   ///
   /// In en, this message translates to:
-  /// **'End call'**
+  /// **'End voice chat'**
   String get liveHangUp;
 
   /// No description provided for @liveSpeaker.
@@ -3411,6 +3411,78 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Speaker'**
   String get liveSpeaker;
+
+  /// No description provided for @voicePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the octopus\'s voice'**
+  String get voicePickTitle;
+
+  /// No description provided for @voiceFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female voices'**
+  String get voiceFemale;
+
+  /// No description provided for @voiceMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male voices'**
+  String get voiceMale;
+
+  /// No description provided for @voiceWarmFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm'**
+  String get voiceWarmFemale;
+
+  /// No description provided for @voiceLightFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Light and cheerful'**
+  String get voiceLightFemale;
+
+  /// No description provided for @voiceYoungFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Youthful'**
+  String get voiceYoungFemale;
+
+  /// No description provided for @voiceCalmFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm and confident'**
+  String get voiceCalmFemale;
+
+  /// No description provided for @voiceCheerfulMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheerful'**
+  String get voiceCheerfulMale;
+
+  /// No description provided for @voiceFriendlyMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Friendly'**
+  String get voiceFriendlyMale;
+
+  /// No description provided for @voiceSteadyMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get voiceSteadyMale;
+
+  /// No description provided for @voiceCalmMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Calm'**
+  String get voiceCalmMale;
+
+  /// No description provided for @voiceChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change voice'**
+  String get voiceChange;
 }
 
 class _ChatFlexLocalizationsDelegate
