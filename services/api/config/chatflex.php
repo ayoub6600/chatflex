@@ -78,6 +78,10 @@ return [
         'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
     ],
     // «ابحث في الويب»: Gemini grounding with Google Search on the voice key (same free-tier rules as live).
+    // Extensions: the Libyan tools (dollar, prayer times, weather) need no key.
+    'tools' => [
+        'enabled' => (bool) env('CHATFLEX_TOOLS_ENABLED', true),
+    ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),

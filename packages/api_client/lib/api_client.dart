@@ -457,9 +457,11 @@ class ChatFlexApiClient {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    bool tools = true,
   }) async {
     final fields = <String, dynamic>{
       if (search) 'search': true,
+      if (!tools) 'tools': false,
       'content': content,
       'request_key': requestKey,
       if (voice) 'mode': 'voice',

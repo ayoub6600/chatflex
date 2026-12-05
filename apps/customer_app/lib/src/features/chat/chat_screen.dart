@@ -13,6 +13,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../plugins/plugins_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
 import '../voice/voice_call_screen.dart';
@@ -187,6 +188,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// «ابحث في الويب» is on for the next messages (from the + menu).
   bool _webSearch = false;
+
+  /// The Libyan tools extension (dollar, prayer times, weather), on by default.
+  bool _libyaTools = true;
   Map<String, dynamic>? _balance;
   bool _lowBalanceDismissed = false;
   int _generation = 0;
@@ -232,6 +236,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    libyaToolsOn().then((on) {
+      if (mounted) _libyaTools = on;
+    });
     WidgetsBinding.instance.addObserver(this);
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
     unawaited(_restoreSession().whenComplete(_listenForShares));
@@ -1005,6 +1012,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         photo: pending.photo,
         document: pending.document,
         documentName: pending.documentName,
+        tools: _libyaTools,
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
@@ -1647,6 +1655,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _openPlugins() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const PluginsPage()),
+    );
+    final on = await libyaToolsOn();
+    if (mounted) setState(() => _libyaTools = on);
+  }
+
   /// The «+» menu, like ChatGPT's: a rounded glass card with camera,
   /// photos and files on top and the extras below.
   void _attachments() {
@@ -1655,9 +1671,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       return;
     }
     final l10n = context.l10n;
-    void soon() =>
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(l10n.comingSoon)));
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1777,8 +1790,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           const ValueKey('attach-plugins'),
                           Icons.extension_outlined,
                           l10n.plusPlugins,
-                          l10n.comingSoon,
-                          () => run(soon),
+                          l10n.pluginsIntro,
+                          () => run(_openPlugins),
                         ),
                       ],
                     ),

@@ -1998,4 +1998,81 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get documentNoText =>
       'ما قدرتش نقرا نص من الملف. لو هو صورة مسحوبة، ابعته كصورة.';
+
+  @override
+  String get pluginsTitle => 'الإضافات';
+
+  @override
+  String get pluginsIntro =>
+      'وصّل شات فلكس بأدواتك وتطبيقاتك، وهو يخدم عليها من الشات.';
+
+  @override
+  String get pluginsOn => 'شغّالة';
+
+  @override
+  String get pluginsSoon => 'قريبًا';
+
+  @override
+  String get pluginLibyaTools => 'أدوات ليبية';
+
+  @override
+  String get pluginLibyaToolsDetail =>
+      'سعر الدولار في السوق، مواقيت الصلاة، والطقس في مدينتك. اسأل عادي: «قداش الدولار؟»';
+
+  @override
+  String get pluginGoogle => 'Google Drive و Gmail والتقويم';
+
+  @override
+  String get pluginGoogleDetail => 'يقرا ملفاتك، يكتب إيميلات، ويحجز مواعيد.';
+
+  @override
+  String get pluginCanva => 'Canva';
+
+  @override
+  String get pluginCanvaDetail => 'يصمملك بوست ولا إعلان من الشات.';
+
+  @override
+  String get pluginMeta => 'فيسبوك وإنستغرام';
+
+  @override
+  String get pluginMetaDetail => 'يكتب البوستات وينشرها لصفحتك.';
+
+  @override
+  String get pluginWhatsapp => 'واتساب بزنس';
+
+  @override
+  String get pluginWhatsappDetail => 'يرد على زباينك في واتساب.';
+
+  @override
+  String get pluginDesktop => 'شات فلكس للكمبيوتر';
+
+  @override
+  String get pluginDesktopDetail => 'تطبيق ويندوز وماك.';
+
+  @override
+  String get pluginMyAppsTitle => 'تطبيقاتنا';
+
+  @override
+  String get pluginOtlop => 'أطلب';
+
+  @override
+  String get pluginOtlopDetail => 'اطلب أكلك ولا طلبيتك من الشات.';
+
+  @override
+  String get pluginTaxista => 'تاكسيستا';
+
+  @override
+  String get pluginTaxistaDetail => 'اطلب تاكسي من الشات.';
+
+  @override
+  String get pluginGoalMaster => 'جول ماستر';
+
+  @override
+  String get pluginGoalMasterDetail => 'احجز ملعبك من الشات.';
+
+  @override
+  String get pluginFaceCar => 'فيس كار';
+
+  @override
+  String get pluginFaceCarDetail => 'دوّر على سيارة ولا اعرض سيارتك من الشات.';
 }

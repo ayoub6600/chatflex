@@ -1,0 +1,55 @@
+# ChatFlex Link v1: linking Otlop, Taxista, GoalMaster and FaceCar
+
+Goal: a person links their account in one of our apps to ChatFlex once, then asks in chat
+(«اطلبلي بيتزا من …», «جيبلي تاكسي للمطار», «احجزلي ملعب الساعة 9», «دورلي على هيونداي 2018»)
+and ChatFlex does it through that app's API. **Nothing is ordered without the person tapping
+"confirm" on a card in ChatFlex.** Owner approved working on all four apps (Dec 5 2026).
+
+App ids: `otlop`, `taxista`, `goalmaster`, `facecar`.
+
+## What each partner app adds (its own repo, its own server)
+
+1. **Secret**: `CHATFLEX_LINK_CLIENT_SECRET` (40+ random chars, one per app), in the server env
+   outside Git. ChatFlex keeps the same value as `CHATFLEX_LINK_<APP>_SECRET`. Plus
+   `CHATFLEX_LINK_REDIRECT=https://chatflex.aljidartech.com/api/v1/links/<app>/callback`
+   (only this exact redirect is accepted).
+2. **Consent page** `GET /chatflex/authorize?state=…&redirect_uri=…` (web page, Arabic, RTL):
+   the person signs in the usual way for that app (phone + code), sees
+   «شات فلكس يبي: يشوف اسمك، يدوّر في التطبيق، ويدير طلبات انت تأكدها في شات فلكس» with
+   «اسمح» / «لا». Allow → one-time code (random, stored hashed, 5 minutes, single use) →
+   redirect to `redirect_uri?code=…&state=…`. Deny → `redirect_uri?error=denied&state=…`.
+3. **Token** `POST /api/chatflex/token` JSON `{code, client_secret}` →
+   `{access_token, user: {id, name}}`. Token: random 64 chars, stored hashed, no expiry,
+   revocable. Wrong secret or used/expired code → 401.
+4. **API** under `/api/chatflex/v1`, `Authorization: Bearer <token>`, JSON, Arabic text fields,
+   money in minor units (dirham) with `currency: "LYD"`, rate limit ~60/min per token:
+   - `GET me` → `{id, name, phone_masked}`
+   - `GET search?q=&lat=&lng=` → `{results: [{id, kind, title, subtitle, price_minor?, image_url?}]}`
+     (Otlop: stores/products; Taxista: ride types + ETA for a pickup; GoalMaster: pitches with
+     free slots; FaceCar: cars for sale/rent)
+   - `POST quote` → `{quote_id, summary_ar, lines: [{title, qty, price_minor}], total_minor,
+     currency, payment_ar, expires_at}`. Body per app:
+     Otlop `{store_id, items: [{product_id, qty, note?}], address: {lat, lng, text}}`;
+     Taxista `{pickup: {lat, lng, text}, dropoff: {lat, lng, text}, ride_type?}`;
+     GoalMaster `{pitch_id, date, start, hours}`; FaceCar `{car_id, action: "contact"|"offer"|"rent", amount_minor?, days?}`.
+   - `POST orders` `{quote_id, idempotency_key}` → `{order_id, status, summary_ar}`.
+     Same idempotency key twice → same order. Payment stays what the app already uses
+     (cash/wallet); **no card data ever passes through ChatFlex.**
+   - `GET orders/{id}` → `{order_id, status, status_ar, summary_ar, updated_at}`;
+     `POST orders/{id}/cancel` where the app allows cancelling.
+   - `DELETE token` → unlink.
+5. **In-app**: settings → «التطبيقات المربوطة» shows ChatFlex with «فك الربط».
+6. Tests for: code single use + expiry, wrong secret, token revocation, order needs a live
+   quote, idempotency. Deploy to staging first; production only with the owner's typed
+   go for that app (Otlop and Taxista have real customers).
+
+## What ChatFlex adds (this repo)
+
+- `linked_accounts` (user_id, app, partner_user_id, name, token encrypted, linked_at, revoked_at).
+- Plugins page: «اربط» opens `<app base>/chatflex/authorize` in the browser with a signed
+  `state`; `GET /api/v1/links/{app}/callback` swaps the code for a token and returns to the app.
+- In chat the assistant calls search/quote for linked apps; the app shows a confirm card with
+  the quote (lines, total, payment); only the tap calls `POST orders`. Status questions call
+  `GET orders/{id}`.
+- Config per app: `CHATFLEX_LINK_<APP>_BASE_URL`, `CHATFLEX_LINK_<APP>_SECRET`; an app with no
+  base URL stays "soon" on the plugins page.

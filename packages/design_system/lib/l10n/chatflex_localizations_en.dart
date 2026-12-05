@@ -2049,4 +2049,83 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get documentNoText =>
       'I couldn\'t read text from this file. If it\'s a scan, send it as a photo.';
+
+  @override
+  String get pluginsTitle => 'Plugins';
+
+  @override
+  String get pluginsIntro =>
+      'Connect ChatFlex to your tools and apps and use them from the chat.';
+
+  @override
+  String get pluginsOn => 'On';
+
+  @override
+  String get pluginsSoon => 'Soon';
+
+  @override
+  String get pluginLibyaTools => 'Libyan tools';
+
+  @override
+  String get pluginLibyaToolsDetail =>
+      'Market dollar rate, prayer times and the weather in your city. Just ask: \"How much is the dollar?\"';
+
+  @override
+  String get pluginGoogle => 'Google Drive, Gmail and Calendar';
+
+  @override
+  String get pluginGoogleDetail =>
+      'Reads your files, writes emails and books appointments.';
+
+  @override
+  String get pluginCanva => 'Canva';
+
+  @override
+  String get pluginCanvaDetail => 'Designs a post or an ad from the chat.';
+
+  @override
+  String get pluginMeta => 'Facebook and Instagram';
+
+  @override
+  String get pluginMetaDetail =>
+      'Writes posts and publishes them to your page.';
+
+  @override
+  String get pluginWhatsapp => 'WhatsApp Business';
+
+  @override
+  String get pluginWhatsappDetail => 'Answers your customers on WhatsApp.';
+
+  @override
+  String get pluginDesktop => 'ChatFlex for computers';
+
+  @override
+  String get pluginDesktopDetail => 'Windows and Mac app.';
+
+  @override
+  String get pluginMyAppsTitle => 'Our apps';
+
+  @override
+  String get pluginOtlop => 'Otlop';
+
+  @override
+  String get pluginOtlopDetail => 'Order food or a delivery from the chat.';
+
+  @override
+  String get pluginTaxista => 'Taxista';
+
+  @override
+  String get pluginTaxistaDetail => 'Order a taxi from the chat.';
+
+  @override
+  String get pluginGoalMaster => 'GoalMaster';
+
+  @override
+  String get pluginGoalMasterDetail => 'Book a pitch from the chat.';
+
+  @override
+  String get pluginFaceCar => 'FaceCar';
+
+  @override
+  String get pluginFaceCarDetail => 'Find a car or list yours from the chat.';
 }
