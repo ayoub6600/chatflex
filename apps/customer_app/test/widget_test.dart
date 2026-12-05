@@ -61,7 +61,7 @@ void main() {
   });
 
   testWidgets(
-    'shows usage as unavailable and opens attachments on long press',
+    'shows usage as unavailable and asks a visitor to sign in for attachments',
     (tester) async {
       await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
       await tester.pumpAndSettle();
@@ -77,7 +77,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.longPress(find.byTooltip('إضافة مرفق'));
       await tester.pumpAndSettle();
-      expect(find.text('إضافة صورة'), findsOneWidget);
+      // A visitor is asked to sign in for the advanced features.
+      expect(find.text('سجّل دخولك باش تجرب الميزات المتقدمة'), findsOneWidget);
     },
   );
 

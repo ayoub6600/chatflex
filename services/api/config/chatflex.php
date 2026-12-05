@@ -77,6 +77,11 @@ return [
         'vision_model' => env('CHATFLEX_OPENROUTER_VISION_MODEL', 'openrouter/free'),
         'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
     ],
+    // Visitors chat without an account: free models only, capped per day for everyone.
+    'guest' => [
+        'enabled' => (bool) env('CHATFLEX_GUEST_ENABLED', true),
+        'daily_limit' => (int) env('CHATFLEX_GUEST_DAILY_LIMIT', 500),
+    ],
     'deepseek' => [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),

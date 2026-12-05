@@ -902,5 +902,16 @@
   "levelFastDetail": "ردود قصيرة وعلى طول",
   "levelSmart": "ذكي",
   "levelSmartDetail": "يفكّر أعمق ويرتّب الجواب · للمشتركين",
-  "levelSmartNeedsPlan": "«ذكي» للمشتركين. لين تشترك، يجاوبك تلقائي."
+  "levelSmartNeedsPlan": "«ذكي» للمشتركين. لين تشترك، يجاوبك تلقائي.",
+  "plusCamera": "الكاميرا",
+  "plusPhotos": "الصور",
+  "plusFiles": "الملفات",
+  "plusPlugins": "الإضافات",
+  "guestAdvancedTitle": "سجّل دخولك باش تجرب الميزات المتقدمة",
+  "guestMoreTitle": "تبي أكثر من الأخطبوط؟ 🐙",
+  "guestMoreBody": "ردود أذكى، ارفع ملفات وصور، وأكثر.",
+  "guestSignUp": "اعمل حساب مجاني",
+  "guestLogIn": "سجّل دخول",
+  "guestContinue": "كمّل بدون حساب",
+  "guestTryLater": "الأخطبوط مشغول شوية، جرّب بعد لحظة أو سجّل دخولك."
 }

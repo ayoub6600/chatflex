@@ -3537,6 +3537,72 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'\"Smart\" is for subscribers. Until then you get Auto.'**
   String get levelSmartNeedsPlan;
+
+  /// No description provided for @plusCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get plusCamera;
+
+  /// No description provided for @plusPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get plusPhotos;
+
+  /// No description provided for @plusFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get plusFiles;
+
+  /// No description provided for @plusPlugins.
+  ///
+  /// In en, this message translates to:
+  /// **'Plugins'**
+  String get plusPlugins;
+
+  /// No description provided for @guestAdvancedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to try the advanced features'**
+  String get guestAdvancedTitle;
+
+  /// No description provided for @guestMoreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Want more from the octopus? 🐙'**
+  String get guestMoreTitle;
+
+  /// No description provided for @guestMoreBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Smarter answers, upload files and photos, and more.'**
+  String get guestMoreBody;
+
+  /// No description provided for @guestSignUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up for free'**
+  String get guestSignUp;
+
+  /// No description provided for @guestLogIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get guestLogIn;
+
+  /// No description provided for @guestContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep chatting without an account'**
+  String get guestContinue;
+
+  /// No description provided for @guestTryLater.
+  ///
+  /// In en, this message translates to:
+  /// **'The octopus is busy, try again in a moment or sign in.'**
+  String get guestTryLater;
 }
 
 class _ChatFlexLocalizationsDelegate

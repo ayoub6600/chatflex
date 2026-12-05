@@ -1941,4 +1941,39 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get levelSmartNeedsPlan =>
       '\"Smart\" is for subscribers. Until then you get Auto.';
+
+  @override
+  String get plusCamera => 'Camera';
+
+  @override
+  String get plusPhotos => 'Photos';
+
+  @override
+  String get plusFiles => 'Files';
+
+  @override
+  String get plusPlugins => 'Plugins';
+
+  @override
+  String get guestAdvancedTitle => 'Sign in to try the advanced features';
+
+  @override
+  String get guestMoreTitle => 'Want more from the octopus? 🐙';
+
+  @override
+  String get guestMoreBody =>
+      'Smarter answers, upload files and photos, and more.';
+
+  @override
+  String get guestSignUp => 'Sign up for free';
+
+  @override
+  String get guestLogIn => 'Log in';
+
+  @override
+  String get guestContinue => 'Keep chatting without an account';
+
+  @override
+  String get guestTryLater =>
+      'The octopus is busy, try again in a moment or sign in.';
 }

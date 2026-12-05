@@ -50,6 +50,17 @@ class FakeChatApi extends ChatFlexApiClient {
     required String requestKey,
   }) async => 3;
 
+  final guestHistories = <int>[];
+
+  @override
+  Future<String> guestMessage(
+    String content, {
+    List<Map<String, String>> history = const [],
+  }) async {
+    guestHistories.add(history.length);
+    return 'هلا بيك 🐙';
+  }
+
   @override
   Future<List<Map<String, dynamic>>> sendMessage(
     int id,

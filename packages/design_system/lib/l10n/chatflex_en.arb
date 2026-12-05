@@ -902,5 +902,16 @@
   "levelFastDetail": "Short, instant answers",
   "levelSmart": "Smart",
   "levelSmartDetail": "Thinks deeper, structured answers · subscribers",
-  "levelSmartNeedsPlan": "\"Smart\" is for subscribers. Until then you get Auto."
+  "levelSmartNeedsPlan": "\"Smart\" is for subscribers. Until then you get Auto.",
+  "plusCamera": "Camera",
+  "plusPhotos": "Photos",
+  "plusFiles": "Files",
+  "plusPlugins": "Plugins",
+  "guestAdvancedTitle": "Sign in to try the advanced features",
+  "guestMoreTitle": "Want more from the octopus? 🐙",
+  "guestMoreBody": "Smarter answers, upload files and photos, and more.",
+  "guestSignUp": "Sign up for free",
+  "guestLogIn": "Log in",
+  "guestContinue": "Keep chatting without an account",
+  "guestTryLater": "The octopus is busy, try again in a moment or sign in."
 }
