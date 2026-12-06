@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_models/shared_models.dart';
 
+import 'src/tls_stub.dart' if (dart.library.io) 'src/tls_io.dart';
+
 class ChatFlexApiClient {
   ChatFlexApiClient({required String baseUrl, Dio? dio})
     : _dio =
@@ -14,7 +16,9 @@ class ChatFlexApiClient {
               connectTimeout: const Duration(seconds: 10),
               receiveTimeout: const Duration(seconds: 60),
             ),
-          );
+          ) {
+    if (dio == null) trustServerRoots(_dio);
+  }
 
   final Dio _dio;
 
