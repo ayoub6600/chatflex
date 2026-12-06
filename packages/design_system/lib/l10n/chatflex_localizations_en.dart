@@ -2088,7 +2088,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get pluginMetaDetail =>
-      'Writes posts and publishes them to your page.';
+      'Messenger and Instagram messages from your page, in one place.';
 
   @override
   String get pluginWhatsapp => 'WhatsApp Business';
@@ -2298,4 +2298,10 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get waError => 'Something went wrong. Try again.';
+
+  @override
+  String get metaMessenger => 'Messenger';
+
+  @override
+  String get metaInstagram => 'Instagram';
 }

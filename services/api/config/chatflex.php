@@ -98,6 +98,12 @@ return [
     ],
     // «أرقام مستضافة»: a merchant's number is added to ChatFlex's own WhatsApp Business account
     // (verified «الجدار التقني» portfolio, our Meta billing). Shows "soon" until these are set.
+    'meta' => [
+        'app_id' => env('CHATFLEX_META_APP_ID'),
+        'app_secret' => env('CHATFLEX_META_APP_SECRET'),
+        'verify_token' => env('CHATFLEX_META_WEBHOOK_VERIFY_TOKEN'),
+        'graph_version' => env('CHATFLEX_META_GRAPH_VERSION', 'v21.0'),
+    ],
     'whatsapp' => [
         'waba_id' => env('CHATFLEX_WHATSAPP_WABA_ID'),
         'token' => env('CHATFLEX_WHATSAPP_TOKEN'),

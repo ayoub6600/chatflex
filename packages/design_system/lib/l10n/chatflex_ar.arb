@@ -981,7 +981,7 @@
   "pluginCanva": "Canva",
   "pluginCanvaDetail": "يصمملك بوست ولا إعلان من الشات.",
   "pluginMeta": "فيسبوك وإنستغرام",
-  "pluginMetaDetail": "يكتب البوستات وينشرها لصفحتك.",
+  "pluginMetaDetail": "رسائل ماسنجر وإنستغرام متاع صفحتك في مكان واحد.",
   "pluginWhatsapp": "واتساب بزنس",
   "pluginWhatsappDetail": "اربط رقم محلك، وكلّم زباينك من هنا.",
   "pluginDesktop": "شات فلكس للكمبيوتر",
@@ -1070,5 +1070,7 @@
   "waTemplateName": "اسم القالب",
   "waTemplateParams": "القيم، كل وحدة في سطر",
   "waSend": "ابعت",
-  "waError": "صار مشكل. جرّب مرة ثانية."
+  "waError": "صار مشكل. جرّب مرة ثانية.",
+  "metaMessenger": "ماسنجر",
+  "metaInstagram": "إنستغرام"
 }

@@ -3787,7 +3787,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @pluginMetaDetail.
   ///
   /// In en, this message translates to:
-  /// **'Writes posts and publishes them to your page.'**
+  /// **'Messenger and Instagram messages from your page, in one place.'**
   String get pluginMetaDetail;
 
   /// No description provided for @pluginWhatsapp.
@@ -4179,6 +4179,18 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Try again.'**
   String get waError;
+
+  /// No description provided for @metaMessenger.
+  ///
+  /// In en, this message translates to:
+  /// **'Messenger'**
+  String get metaMessenger;
+
+  /// No description provided for @metaInstagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Instagram'**
+  String get metaInstagram;
 }
 
 class _ChatFlexLocalizationsDelegate

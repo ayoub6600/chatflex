@@ -51,7 +51,13 @@ class _InboxPageState extends State<InboxPage> {
     final chats = _chats;
     return Scaffold(
       key: const ValueKey('inbox-page'),
-      appBar: AppBar(title: Text(l10n.waInboxTitle)),
+      appBar: AppBar(
+        title: Text(switch (widget.channel) {
+          'messenger' => l10n.metaMessenger,
+          'instagram' => l10n.metaInstagram,
+          _ => l10n.waInboxTitle,
+        }),
+      ),
       body: chats == null
           ? const Center(child: CircularProgressIndicator())
           : chats.isEmpty
@@ -71,7 +77,7 @@ class _InboxPageState extends State<InboxPage> {
                   final customer = '${chat['wa_id']}';
                   final name = chat['name'] is String
                       ? chat['name'] as String
-                      : '+$customer';
+                      : (widget.channel == 'whatsapp' ? '+$customer' : '…');
                   return ListTile(
                     key: ValueKey('inbox-chat-$customer'),
                     leading: CircleAvatar(child: Text(name.characters.first)),
@@ -371,14 +377,17 @@ class _InboxChatPageState extends State<InboxChatPage> {
                                 ),
                               ),
                             ),
-                            IconButton(
-                              key: const ValueKey('inbox-voice'),
-                              onPressed: _busy ? null : _toggleVoice,
-                              icon: Icon(
-                                _recording ? Icons.stop_circle : Icons.mic_none,
+                            if (widget.channel == 'whatsapp')
+                              IconButton(
+                                key: const ValueKey('inbox-voice'),
+                                onPressed: _busy ? null : _toggleVoice,
+                                icon: Icon(
+                                  _recording
+                                      ? Icons.stop_circle
+                                      : Icons.mic_none,
+                                ),
+                                color: _recording ? scheme.error : null,
                               ),
-                              color: _recording ? scheme.error : null,
-                            ),
                             IconButton.filled(
                               key: const ValueKey('inbox-send'),
                               onPressed: _busy || _recording ? null : _sendText,
