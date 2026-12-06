@@ -287,17 +287,6 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    Widget soon(Key key, IconData icon, String title, String detail) =>
-        _PluginTile(
-          key: key,
-          icon: icon,
-          title: title,
-          detail: detail,
-          trailing: Chip(
-            label: Text(l10n.pluginsSoon),
-            visualDensity: VisualDensity.compact,
-          ),
-        );
     return Scaffold(
       key: const ValueKey('plugins-page'),
       appBar: AppBar(title: Text(l10n.pluginsTitle)),
