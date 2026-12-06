@@ -99,6 +99,9 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   void _leave() {
     if (_left || !mounted) return;
     _left = true;
+    // Only Apple's own sheet can stop a screen broadcast: show it with
+    // «Stop Broadcast» so sharing ends with the call.
+    if (_sharing) unawaited(_screen?.pick());
     Navigator.of(context).maybePop();
   }
 

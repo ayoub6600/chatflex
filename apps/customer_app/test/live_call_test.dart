@@ -192,7 +192,7 @@ void main() {
       // iOS dropped the loudspeaker by itself: it goes back on.
       audio.mic.add({'type': 'route', 'speaker': false});
       await pumpEventQueue();
-      expect(audio.speakerCalls, [true]);
+      expect(audio.speakerCalls, [true, true]);
 
       audio.mic.add(Uint8List.fromList([1, 2]));
       await pumpEventQueue();

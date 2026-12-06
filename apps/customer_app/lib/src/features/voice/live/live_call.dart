@@ -71,6 +71,13 @@ class LiveCall extends ChangeNotifier {
       _callStart = DateTime.now();
       _maxSeconds = (call['max_seconds'] as int?) ?? _maxSeconds;
       await _audio.start(speaker: speakerOn);
+      // The first call after opening the app was silent until a restart of
+      // the app: starting the audio a second time, once iOS has settled the
+      // session, then forcing the loudspeaker does the same thing at once.
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      await _audio.stop();
+      await _audio.start(speaker: speakerOn);
+      if (speakerOn) await _audio.setSpeaker(true);
       _mic = _audio.events.listen(_onAudioEvent);
       final socket = _connect(
         liveSocketUri(call['ws_url'] as String, call['token'] as String),
