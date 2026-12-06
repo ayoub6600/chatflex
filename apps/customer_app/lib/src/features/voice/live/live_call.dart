@@ -77,7 +77,6 @@ class LiveCall extends ChangeNotifier {
       await Future<void>.delayed(const Duration(milliseconds: 300));
       await _audio.stop();
       await _audio.start(speaker: speakerOn);
-      if (speakerOn) await _audio.setSpeaker(true);
       _mic = _audio.events.listen(_onAudioEvent);
       final socket = _connect(
         liveSocketUri(call['ws_url'] as String, call['token'] as String),
@@ -127,6 +126,10 @@ class LiveCall extends ChangeNotifier {
       _setSpeaking(false);
     }
     for (final chunk in event.audio) {
+      // Calls showed Gemini's voice reaching the phone in 2-3 s, scheduled
+      // with no error, yet unheard until the first interruption reset the
+      // player. Reset it the same way before the first words.
+      if (_audioChunks == 0) unawaited(_audio.flush());
       _audioChunks++;
       _audioBytes += chunk.length;
       _firstAudioMs ??= _callStart == null
