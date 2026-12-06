@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:api_client/api_client.dart';
+import 'package:dio/dio.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -133,9 +134,14 @@ class _AuthScreenState extends State<AuthScreen> {
         name: _register ? _name.text.trim() : null,
       );
       if (mounted) Navigator.of(context).pop(result);
-    } catch (_) {
+    } catch (e) {
+      // On the computer, say why (no network, certificate…) so it can be fixed.
+      final why = defaultTargetPlatform == TargetPlatform.windows &&
+              !(e is DioException && e.response != null)
+          ? '\n(${e is DioException ? (e.error ?? e.type) : e})'
+          : '';
       if (mounted) {
-        setState(() => _error = (l10n) => l10n.loginError);
+        setState(() => _error = (l10n) => '${l10n.loginError}$why');
       }
     } finally {
       if (mounted) setState(() => _busy = false);

@@ -63,6 +63,19 @@ class _DesktopPageState extends State<DesktopPage> {
                       'يفتح أبو غريس، يضغط ويكتب، ويبعتلك النتيجة.',
                     ),
                   ),
+                  if (_agent.allowed)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: FilledButton.icon(
+                        key: const ValueKey('desktop-stop'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.colorScheme.error,
+                        ),
+                        onPressed: _agent.stop,
+                        icon: const Icon(Icons.stop_circle_outlined),
+                        label: const Text('وقّف الشغل'),
+                      ),
+                    ),
                   if (_agent.status.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.all(12),

@@ -4,6 +4,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_models/shared_models.dart';
 
+import 'src/tls_stub.dart' if (dart.library.io) 'src/tls_io.dart';
+
 class ChatFlexApiClient {
   ChatFlexApiClient({required String baseUrl, Dio? dio})
     : _dio =
@@ -14,7 +16,9 @@ class ChatFlexApiClient {
               connectTimeout: const Duration(seconds: 10),
               receiveTimeout: const Duration(seconds: 60),
             ),
-          );
+          ) {
+    if (dio == null) trustServerRoots(_dio);
+  }
 
   final Dio _dio;
 
@@ -564,6 +568,11 @@ class ChatFlexApiClient {
     );
     final jobs = response.data!['data']['jobs'] as List<dynamic>;
     return jobs.cast<Map<String, dynamic>>();
+  }
+
+  /// Stops what the computer is doing for this account.
+  Future<void> desktopCancel() async {
+    await _dio.post<Map<String, dynamic>>('/api/v1/desktop/jobs/cancel');
   }
 
   /// One look at the screen; the next actions back.

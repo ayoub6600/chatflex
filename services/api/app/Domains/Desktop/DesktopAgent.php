@@ -59,13 +59,20 @@ final class DesktopAgent
             .'لو طلب حاجة تنعمل في برامج الكمبيوتر (مثلا منظومة أبو غريس: فاتورة مبدئية، فاتورة بيع، رصيد صنف، كشف زبون، سعر…)، ما تسألهش يأكد: '
             .'رد بجملة قصيرة إنك بديت، وكمّل بسطر لوحده: [[PC المطلوب بالتفصيل | وين تبعت النتيجة]]. '
             .'وين تبعت: chat (هنا في الشات، الافتراضي) أو whatsapp:me أو whatsapp:رقم أو whatsapp:اسم الشخص أو gmail:me أو gmail:الإيميل. '
+            .'لو قال وقّف أو بطّل الشغل اللي على الكمبيوتر، اكتب سطر لوحده: [[PC_STOP]]. '
             .'مثال: [[PC افتح أبو غريس واعمل فاتورة مبدئية للزبون محمد: 3 كراتين حليب نيدو | whatsapp:me]]';
     }
 
-    /** @return array{text: string, job: ?array{goal: string, deliver: string}} */
+    /** @return array{text: string, job: ?array{goal: string, deliver: string}, stop: bool} */
     public static function extract(string $text): array
     {
         $job = null;
+        $stop = false;
+        $text = preg_replace_callback('/^\s*\[\[PC_STOP\]\]\s*$/mu', function () use (&$stop) {
+            $stop = true;
+
+            return '';
+        }, $text) ?? $text;
         $text = preg_replace_callback('/^\s*\[\[PC\s+([^\]\n]{2,600})\]\]\s*$/mu', function ($m) use (&$job) {
             if ($job === null) {
                 $parts = array_map('trim', explode('|', $m[1], 2));
@@ -76,7 +83,13 @@ final class DesktopAgent
             return '';
         }, $text) ?? $text;
 
-        return ['text' => trim($text), 'job' => $job];
+        return ['text' => trim($text), 'job' => $job, 'stop' => $stop];
+    }
+
+    public function cancel(User $user): int
+    {
+        return DB::table('desktop_jobs')->where('user_id', $user->id)->whereIn('status', ['queued', 'running'])
+            ->update(['status' => 'failed', 'result' => 'وقّفتها أنت.', 'updated_at' => now()]);
     }
 
     public function queue(User $user, ?int $conversationId, array $job): int
@@ -169,7 +182,7 @@ final class DesktopAgent
 الأفعال (لحد 8 في الدورة، ونفذهم بالترتيب):
 {"do":"click","el":12} أو {"do":"click","x":400,"y":300} (إحداثيات الصورة) · {"do":"double_click","el":5} · {"do":"right_click","el":5}
 {"do":"type","text":"نص"} يكتب في الخانة اللي فيها المؤشر (اضغط عليها قبل) · {"do":"key","keys":"ENTER"} أو "TAB" أو "CTRL+S" أو "F2" أو "ESC" أو "ALT+F4"
-{"do":"sql","query":"SELECT TOP 20 ..."} يقرا من قاعدة بيانات المنظومة (SELECT بس، والنتيجة توصلك الدورة الجاية). للبحث عن زبون أو صنف أو سعر أو رصيد أو كشف حساب، القراية من القاعدة أسرع وأضمن من الشاشة؛ الإنشاء (فاتورة…) يصير من الشاشة.
+{"do":"sql","query":"SELECT TOP 20 ..."} يقرا من قاعدة بيانات المنظومة (SELECT بس، والنتيجة توصلك الدورة الجاية). للبحث عن زبون أو صنف أو سعر أو رصيد أو كشف حساب، القراية من القاعدة أسرع وأضمن من الشاشة؛ الإنشاء (فاتورة…) يصير من الشاشة. لو القاعدة رجعت خطأ اتصال، ما تعاودش sql في المهمة هذي وكمّل من الشاشة (استفسارات وتقارير، الأصناف…) وما توقفش.
 {"do":"focus","app":"أبو غريس"} يجيب نافذة البرنامج لقدام · {"do":"open","app":"أبو غريس"} يفتحه لو مسكر · {"do":"scroll","el":3,"dir":"down"} · {"do":"wait","ms":800}
 قواعد: امشي خطوة خطوة وشوف الشاشة الجديدة قبل ما تكمل لو مش متأكد. ما تمسحش ولا تلغيش حاجة ما طلبهاش. لو فيه رسالة خطأ أو حاجة ناقصة (زبون مش موجود، صنف مش موجود) وقف واشرح في summary.
 لما تكمل: "done":true و"summary" فيها النتيجة بالليبي باختصار (رقم الفاتورة، الأصناف، الإجمالي، أو البيانات المطلوبة)، و"capture":true لو لازم تنبعت صورة الفاتورة/التقرير اللي على الشاشة (خليها مفتوحة قدامك).
