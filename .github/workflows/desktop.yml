@@ -1,0 +1,59 @@
+name: Desktop apps
+
+# ChatFlex for the computer: the same customer app built for Windows and macOS.
+# Runs by hand or on a v*-desktop tag; the installers come out as workflow artifacts.
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*-desktop']
+  pull_request:
+    paths: ['.github/workflows/desktop.yml', 'apps/customer_app/windows/**', 'apps/customer_app/macos/**']
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: apps/customer_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter config --enable-windows-desktop
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - name: Zip the app
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ChatFlex-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChatFlex-Windows
+          path: apps/customer_app/ChatFlex-Windows.zip
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: apps/customer_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter config --enable-macos-desktop
+      - run: flutter pub get
+      - run: flutter build macos --release
+      - name: Zip the app
+        run: |
+          cd build/macos/Build/Products/Release
+          app=$(ls -d *.app | head -n 1)
+          ditto -c -k --keepParent "$app" "$GITHUB_WORKSPACE/apps/customer_app/ChatFlex-macOS.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ChatFlex-macOS
+          path: apps/customer_app/ChatFlex-macOS.zip
