@@ -26,6 +26,7 @@ class WhatsAppController extends Controller
         'window_closed' => ['ما تقدرش تبعث للزبون هذا توا: الرد المجاني مسموح بس خلال 24 ساعة من آخر رسالة منه. لما يبعتلك من جديد تقدر ترد.', 422],
         'no_messages' => ['ما فيش رسائل من الزبون هذا باش نقترح رد.', 422],
         'upload_failed' => ['ما قدرناش نرفع التسجيل الصوتي. جرّب مرة ثانية.', 502],
+        'no_balance' => ['رصيدك ما يكفيش لرسالة قالب. اشحن من المحفظة في شات فليكس وارجع ابعث.', 402],
         'send_failed' => ['واتساب ما قبلش الرسالة. جرّب بعد شوية.', 502],
     ];
 
@@ -99,6 +100,18 @@ class WhatsAppController extends Controller
         } catch (Throwable) {
             return response()->json(['code' => 'suggest_failed', 'message' => 'ما قدرناش نقترح رد توا. جرّب بعد شوية.'], 503);
         }
+    }
+
+    public function template(Request $request, WhatsAppBusiness $whatsapp, string $waId): JsonResponse
+    {
+        $data = $request->validate([
+            'template' => ['required', 'string', 'max:512', 'regex:/^[a-z0-9_]+$/'],
+            'language' => ['sometimes', 'string', 'max:15', 'regex:/^[a-z]{2,3}(_[A-Z]{2})?$/'],
+            'params' => ['sometimes', 'array', 'max:10'],
+            'params.*' => ['string', 'max:1024'],
+        ]);
+
+        return $this->guard(fn () => $whatsapp->sendTemplate($request->user(), $waId, $data['template'], $data['language'] ?? 'ar', array_values($data['params'] ?? [])), 201);
     }
 
     private function guard(callable $work, int $status = 200): JsonResponse

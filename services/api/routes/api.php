@@ -74,6 +74,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/whatsapp/conversations', [WhatsAppController::class, 'conversations'])->middleware('throttle:120,1');
         Route::get('/whatsapp/conversations/{waId}', [WhatsAppController::class, 'messages'])->where('waId', '\d{6,20}')->middleware('throttle:120,1');
         Route::post('/whatsapp/conversations/{waId}/text', [WhatsAppController::class, 'text'])->where('waId', '\d{6,20}')->middleware('throttle:60,1');
+        Route::post('/whatsapp/conversations/{waId}/template', [WhatsAppController::class, 'template'])->where('waId', '\d{6,20}')->middleware('throttle:30,1');
         Route::post('/whatsapp/conversations/{waId}/voice', [WhatsAppController::class, 'voice'])->where('waId', '\d{6,20}')->middleware('throttle:30,1');
         Route::post('/whatsapp/conversations/{waId}/suggest', [WhatsAppController::class, 'suggest'])->where('waId', '\d{6,20}')->middleware('throttle:30,1');
         Route::post('/links/{app}', [LinkController::class, 'start'])->where('app', '[a-z]+')->middleware('throttle:10,1');

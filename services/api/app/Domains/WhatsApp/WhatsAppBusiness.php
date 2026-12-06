@@ -241,6 +241,63 @@ final class WhatsAppBusiness
         return trim($result->text);
     }
 
+    /**
+     * Sends an approved template (needed outside the free 24h window). Meta bills the platform,
+     * so the merchant pays first in ChatFlex message units; units come back if Meta refuses.
+     *
+     * @param  list<string>  $params
+     * @return array<string, mixed>
+     */
+    public function sendTemplate(User $user, string $waId, string $template, string $language, array $params): array
+    {
+        $account = $this->requireAccount($user);
+        $cost = max(1, (int) config('chatflex.whatsapp.template_units', 10));
+        $taken = DB::transaction(fn () => $this->charge($user->id, $cost));
+        $components = $params === [] ? [] : [['type' => 'body', 'parameters' => array_map(fn ($p) => ['type' => 'text', 'text' => $p], $params)]];
+        try {
+            return $this->send($account, $waId, 'template',
+                ['template' => ['name' => $template, 'language' => ['code' => $language]] + ($components ? ['components' => $components] : [])],
+                $template.($params ? ': '.implode(' | ', $params) : '')) + ['units' => $cost];
+        } catch (RuntimeException $e) {
+            DB::transaction(function () use ($user, $taken) {
+                foreach ($taken as $subscriptionId => $units) {
+                    DB::table('subscriptions')->where('id', $subscriptionId)->increment('units_remaining', $units, ['updated_at' => now()]);
+                    DB::table('ledger_entries')->insert(['user_id' => $user->id, 'subscription_id' => $subscriptionId, 'kind' => 'refund',
+                        'units' => $units, 'reason' => 'whatsapp_template_failed', 'created_at' => now()]);
+                }
+            });
+            throw $e;
+        }
+    }
+
+    /**
+     * Takes units from the subscriptions ending soonest. Must run inside a transaction.
+     *
+     * @return array<int, int> units taken per subscription id
+     */
+    private function charge(int $userId, int $units): array
+    {
+        $subscriptions = DB::table('subscriptions')->where('user_id', $userId)->where('ends_at', '>', now())
+            ->where('units_remaining', '>', 0)->orderBy('ends_at')->orderBy('id')->lockForUpdate()->get(['id', 'units_remaining']);
+        if ((int) $subscriptions->sum('units_remaining') < $units) {
+            throw new RuntimeException('no_balance');
+        }
+        $taken = [];
+        foreach ($subscriptions as $subscription) {
+            if ($units === 0) {
+                break;
+            }
+            $take = min($units, (int) $subscription->units_remaining);
+            DB::table('subscriptions')->where('id', $subscription->id)->decrement('units_remaining', $take, ['updated_at' => now()]);
+            DB::table('ledger_entries')->insert(['user_id' => $userId, 'subscription_id' => $subscription->id, 'kind' => 'consume',
+                'units' => -$take, 'reason' => 'whatsapp_template', 'created_at' => now()]);
+            $taken[$subscription->id] = $take;
+            $units -= $take;
+        }
+
+        return $taken;
+    }
+
     private function send(object $account, string $waId, string $type, array $content, ?string $body, ?string $mediaId = null): array
     {
         $res = $this->api()->post($this->graph("{$account->phone_number_id}/messages"),

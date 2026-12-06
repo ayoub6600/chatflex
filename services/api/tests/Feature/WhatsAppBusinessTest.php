@@ -120,6 +120,28 @@ class WhatsAppBusinessTest extends TestCase
         $this->assertSame(1, DB::table('whatsapp_messages')->count());
     }
 
+    public function test_a_template_is_paid_from_chatflex_units_and_refused_without_balance(): void
+    {
+        config(['chatflex.whatsapp.template_units' => 3]);
+        Http::fake(['graph.facebook.com/v21.0/555/messages' => Http::sequence()
+            ->push(['messages' => [['id' => 'wamid.T1']]])->push(['error' => ['code' => 131026]], 400)]);
+        [$user, $token] = $this->linkedMerchant();
+        $planId = DB::table('plans')->insertGetId(['code' => 'wa', 'name_ar' => 'شهري', 'name_en' => 'Monthly', 'price_minor' => 1000,
+            'currency' => 'LYD', 'period_days' => 30, 'message_units' => 5, 'voice_minutes' => 0, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('subscriptions')->insert(['user_id' => $user->id, 'plan_id' => $planId, 'starts_at' => now(), 'ends_at' => now()->addDays(30),
+            'units_granted' => 5, 'units_remaining' => 5, 'price_minor' => 0, 'currency' => 'LYD', 'source' => 'test', 'created_at' => now(), 'updated_at' => now()]);
+        $send = fn () => $this->withToken($token)->postJson('/api/v1/whatsapp/conversations/218911111111/template', ['template' => 'offer', 'params' => ['سالم']]);
+
+        $send()->assertCreated()->assertJsonPath('data.units', 3);
+        Http::assertSent(fn (ClientRequest $r) => $r['type'] === 'template' && $r['template']['name'] === 'offer' && $r['template']['language']['code'] === 'ar');
+        $this->assertSame(2, (int) DB::table('subscriptions')->where('user_id', $user->id)->value('units_remaining'));
+
+        $send()->assertStatus(402)->assertJsonPath('code', 'no_balance');
+        DB::table('subscriptions')->where('user_id', $user->id)->update(['units_remaining' => 4]);
+        $send()->assertStatus(502)->assertJsonPath('code', 'send_failed');
+        $this->assertSame(4, (int) DB::table('subscriptions')->where('user_id', $user->id)->value('units_remaining'));
+    }
+
     public function test_it_stays_soon_until_the_platform_number_account_is_configured(): void
     {
         config(['chatflex.whatsapp.token' => null]);
