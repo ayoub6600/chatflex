@@ -93,7 +93,22 @@ class AiTrialLimitsTest extends TestCase
         $this->withToken($token)->postJson($url, $payload)->assertConflict()->assertJsonPath('status', 'failed');
 
         $this->assertSame(1, DB::table('ai_daily_attempts')->where('scope', 'account')->value('attempts'));
-        Http::assertSentCount(1);
+        // Three tries inside the first request (the free router picks another model each time), none after.
+        Http::assertSentCount(3);
+    }
+
+    public function test_a_failing_free_model_is_tried_again_before_the_person_sees_an_error(): void
+    {
+        config(['chatflex.ai_provider' => 'openrouter_free', 'chatflex.openrouter_free.api_key' => 'test']);
+        Http::fake(['openrouter.ai/*' => Http::sequence()->push(['error' => ['message' => 'Provider returned error']], 502)
+            ->push(['choices' => [['message' => ['content' => 'أهلا بيك']]]])]);
+        $user = User::factory()->create();
+        $conversation = Conversation::factory()->create(['user_id' => $user->id]);
+
+        $this->withToken($user->createToken('test')->plainTextToken)
+            ->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'هلا', 'request_key' => (string) Str::uuid()])
+            ->assertCreated()->assertJsonPath('data.1.content', 'أهلا بيك');
+        Http::assertSentCount(2);
     }
 
     public function test_mock_requests_do_not_consume_live_attempts(): void
