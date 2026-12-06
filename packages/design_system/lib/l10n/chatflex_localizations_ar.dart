@@ -2036,7 +2036,8 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get pluginMeta => 'فيسبوك وإنستغرام';
 
   @override
-  String get pluginMetaDetail => 'يكتب البوستات وينشرها لصفحتك.';
+  String get pluginMetaDetail =>
+      'رسائل ماسنجر وإنستغرام متاع صفحتك في مكان واحد.';
 
   @override
   String get pluginWhatsapp => 'واتساب بزنس';
@@ -2243,4 +2244,10 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get waError => 'صار مشكل. جرّب مرة ثانية.';
+
+  @override
+  String get metaMessenger => 'ماسنجر';
+
+  @override
+  String get metaInstagram => 'إنستغرام';
 }

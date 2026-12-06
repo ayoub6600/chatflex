@@ -2,9 +2,7 @@
 
 namespace App\Domains\WhatsApp;
 
-use App\Domains\Ai\AiRuntime;
-use App\Domains\Ai\Data\AiRequest;
-use App\Domains\Ai\ProviderFactory;
+use App\Domains\Inbox\ReplyDrafter;
 use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\UploadedFile;
@@ -21,8 +19,7 @@ use Throwable;
  * the merchant a code by SMS or voice call, and the merchant types it in the app. The assistant only
  * *suggests* replies; the merchant reads each one and taps send (Meta does not allow a general-purpose
  * AI assistant on WhatsApp, only a business serving its own customers). Text and voice go out only
- * inside the free 24-hour customer-service window; paid sends (templates, business-initiated, calls)
- * are not offered yet.
+ * inside the free 24-hour customer-service window; templates outside it are paid from ChatFlex units.
  */
 final class WhatsAppBusiness
 {
@@ -233,22 +230,9 @@ final class WhatsAppBusiness
         $account = $this->requireAccount($user);
         $history = DB::table('whatsapp_messages')->where('whatsapp_account_id', $account->id)->where('wa_id', $waId)
             ->orderByDesc('id')->limit(12)->get()->reverse()
-            ->map(fn ($m) => ['role' => $m->direction === 'in' ? 'user' : 'assistant', 'content' => $m->body ?? '['.$m->type.']'])->values()->all();
-        if ($history === []) {
-            throw new RuntimeException('no_messages');
-        }
-        $last = array_pop($history);
-        // Counts against the merchant's own ChatFlex daily allowance, like a chat message.
-        $runtime = app(AiRuntime::class);
-        DB::transaction(fn () => $runtime->admit($user->id, (string) $runtime->snapshot()['provider']));
-        $system = 'أنت تكتب مسودة رد واحدة لصاحب نشاط تجاري ('.($account->name ?: 'النشاط').') على زبونه في واتساب. '
-            .'اكتب بلهجة ليبية مهذبة وقصيرة، عن خدمات هذا النشاط فقط. لا تخترع أسعار أو مواعيد أو معلومات غير موجودة في المحادثة؛ '
-            .'إذا ناقصك معلومة اترك مكانها بين قوسين [هكذا]. اكتب نص الرد فقط بدون شرح.'
-            .($hint ? ' ملاحظة صاحب النشاط: '.mb_substr($hint, 0, 300) : '');
-        $result = app(ProviderFactory::class)->single('openrouter_free', app(AiRuntime::class)->snapshot())
-            ->respond(new AiRequest(message: $last['content'], context: ['messages' => $history, 'system' => $system]));
+            ->map(fn ($m) => ['in' => $m->direction === 'in', 'text' => $m->body ?? '['.$m->type.']'])->values()->all();
 
-        return trim($result->text);
+        return app(ReplyDrafter::class)->draft($user, (string) $account->name, 'واتساب', $history, $hint);
     }
 
     /**

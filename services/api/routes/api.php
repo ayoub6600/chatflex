@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\LinkController;
 use App\Http\Controllers\Api\V1\LiveCallController;
 use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
+use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
@@ -42,6 +43,8 @@ Route::prefix('v1')->group(function (): void {
     // Meta's webhook for merchants' hosted WhatsApp numbers (signed with the app secret).
     Route::get('/whatsapp/webhook', [WhatsAppController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/whatsapp/webhook', [WhatsAppController::class, 'receive'])->middleware('throttle:600,1');
+    Route::get('/meta/webhook', [MetaInboxController::class, 'verify'])->middleware('throttle:30,1');
+    Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
     Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
@@ -76,6 +79,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/whatsapp/conversations/{waId}/text', [WhatsAppController::class, 'text'])->where('waId', '\d{6,20}')->middleware('throttle:60,1');
         Route::post('/whatsapp/conversations/{waId}/template', [WhatsAppController::class, 'template'])->where('waId', '\d{6,20}')->middleware('throttle:30,1');
         Route::post('/whatsapp/conversations/{waId}/voice', [WhatsAppController::class, 'voice'])->where('waId', '\d{6,20}')->middleware('throttle:30,1');
+        Route::get('/{channel}/conversations', [MetaInboxController::class, 'conversations'])->whereIn('channel', ['messenger', 'instagram'])->middleware('throttle:120,1');
+        Route::get('/{channel}/conversations/{customer}', [MetaInboxController::class, 'messages'])->whereIn('channel', ['messenger', 'instagram'])->where('customer', '\d{3,40}')->middleware('throttle:120,1');
+        Route::post('/{channel}/conversations/{customer}/text', [MetaInboxController::class, 'text'])->whereIn('channel', ['messenger', 'instagram'])->where('customer', '\d{3,40}')->middleware('throttle:60,1');
+        Route::post('/{channel}/conversations/{customer}/suggest', [MetaInboxController::class, 'suggest'])->whereIn('channel', ['messenger', 'instagram'])->where('customer', '\d{3,40}')->middleware('throttle:30,1');
         Route::post('/whatsapp/conversations/{waId}/suggest', [WhatsAppController::class, 'suggest'])->where('waId', '\d{6,20}')->middleware('throttle:30,1');
         Route::post('/links/{app}', [LinkController::class, 'start'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::delete('/links/{app}', [LinkController::class, 'destroy'])->where('app', '[a-z]+')->middleware('throttle:10,1');

@@ -158,6 +158,62 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
     );
   }
 
+  /// The shop's Facebook Page and its Instagram: link with Facebook, then
+  /// open Messenger or Instagram chats in the same inbox as WhatsApp.
+  Widget _meta() {
+    final l10n = context.l10n;
+    final api = widget.api;
+    final info = _apps['meta'];
+    if (api == null || info?['status'] != 'linked') {
+      return _ourApp(
+        'meta',
+        Icons.campaign_outlined,
+        l10n.pluginMeta,
+        l10n.pluginMetaDetail,
+      );
+    }
+    final account = info?['account'];
+    final channels = info?['channels'] is List
+        ? (info!['channels'] as List).cast<String>()
+        : const ['messenger'];
+    void open(String channel) => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InboxPage(api: api, channel: channel),
+      ),
+    );
+    return _PluginTile(
+      key: const ValueKey('plugin-meta'),
+      icon: Icons.campaign_outlined,
+      title: l10n.pluginMeta,
+      detail:
+          '${l10n.pluginLinked}${account is String && account.isNotEmpty ? ': $account' : ''}',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final channel in channels)
+            IconButton(
+              key: ValueKey('plugin-meta-$channel'),
+              tooltip: channel == 'instagram'
+                  ? l10n.metaInstagram
+                  : l10n.metaMessenger,
+              onPressed: () => open(channel),
+              icon: Icon(
+                channel == 'instagram'
+                    ? Icons.camera_alt_outlined
+                    : Icons.chat_bubble_outline,
+              ),
+            ),
+          IconButton(
+            key: const ValueKey('plugin-meta-unlink'),
+            tooltip: l10n.pluginUnlink,
+            onPressed: _busy == 'meta' ? null : () => _unlink('meta'),
+            icon: const Icon(Icons.link_off),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// The shop's own WhatsApp number: link it here, then open its chats.
   Widget _whatsapp() {
     final l10n = context.l10n;
@@ -275,12 +331,7 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
             l10n.pluginCanva,
             l10n.pluginCanvaDetail,
           ),
-          soon(
-            const ValueKey('plugin-meta'),
-            Icons.campaign_outlined,
-            l10n.pluginMeta,
-            l10n.pluginMetaDetail,
-          ),
+          _meta(),
           _whatsapp(),
           soon(
             const ValueKey('plugin-desktop'),

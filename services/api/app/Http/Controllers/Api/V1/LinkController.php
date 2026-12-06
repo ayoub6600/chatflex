@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Inbox\MetaPages;
 use App\Domains\Links\LinkedApps;
 use App\Domains\Plugins\Plugins;
 use App\Domains\WhatsApp\WhatsAppBusiness;
@@ -16,11 +17,16 @@ class LinkController extends Controller
 {
     public function index(Request $request, LinkedApps $links): JsonResponse
     {
-        return response()->json(['data' => array_merge($links->overview($request->user()), app(Plugins::class)->overview($request->user()), [app(WhatsAppBusiness::class)->overview($request->user())])]);
+        return response()->json(['data' => array_merge($links->overview($request->user()), app(Plugins::class)->overview($request->user()), [app(WhatsAppBusiness::class)->overview($request->user()), app(MetaPages::class)->overview($request->user())])]);
     }
 
     public function start(Request $request, LinkedApps $links, string $app): JsonResponse
     {
+        if ($app === MetaPages::APP) {
+            abort_unless(app(MetaPages::class)->available(), 404);
+
+            return response()->json(['data' => app(MetaPages::class)->authorizeLinks($request->user())]);
+        }
         if (in_array($app, Plugins::PLUGINS, true)) {
             $plugins = app(Plugins::class);
             abort_unless($plugins->available($app), 404);
@@ -36,20 +42,25 @@ class LinkController extends Controller
     public function callback(Request $request, LinkedApps $links, string $app): Response
     {
         $plugin = in_array($app, Plugins::PLUGINS, true);
-        abort_unless($plugin ? app(Plugins::class)->available($app) : $links->available($app), 404);
+        $meta = $app === MetaPages::APP;
+        abort_unless($meta ? app(MetaPages::class)->available() : ($plugin ? app(Plugins::class)->available($app) : $links->available($app)), 404);
         $code = $request->query('code');
         $state = $request->query('state');
         $ok = false;
         if (is_string($code) && is_string($state) && $request->query('error') === null && strlen($code) <= 200 && strlen($state) <= 2000) {
             try {
-                $plugin ? app(Plugins::class)->complete($app, $code, $state) : $links->complete($app, $code, $state);
+                match (true) {
+                    $meta => app(MetaPages::class)->complete($code, $state),
+                    $plugin => app(Plugins::class)->complete($app, $code, $state),
+                    default => $links->complete($app, $code, $state),
+                };
                 $ok = true;
             } catch (RuntimeException) {
                 $ok = false;
             }
         }
         $title = $ok ? 'تم الربط ✅' : 'ما تمش الربط';
-        $body = $ok ? 'حسابك في '.($plugin ? Plugins::NAMES[$app] : LinkedApps::NAMES[$app]).' مربوط بشات فلكس. ارجع لشات فلكس وكمّل.' : 'صار مشكل ولا رفضت الربط. ارجع لشات فلكس وجرّب مرة ثانية.';
+        $body = $ok ? 'حسابك في '.($meta ? MetaPages::NAME : ($plugin ? Plugins::NAMES[$app] : LinkedApps::NAMES[$app])).' مربوط بشات فلكس. ارجع لشات فلكس وكمّل.' : 'صار مشكل ولا رفضت الربط. ارجع لشات فلكس وجرّب مرة ثانية.';
 
         return response('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
             .'<title>'.e($title).'</title><style>body{font-family:system-ui,sans-serif;background:#16130f;color:#f6efe4;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0;padding:24px;text-align:center}h1{font-size:28px}p{font-size:18px;opacity:.85}</style></head>'
@@ -58,6 +69,11 @@ class LinkController extends Controller
 
     public function destroy(Request $request, LinkedApps $links, string $app): JsonResponse
     {
+        if ($app === MetaPages::APP) {
+            app(MetaPages::class)->unlink($request->user());
+
+            return response()->json(['data' => ['app' => $app, 'status' => 'unlinked']]);
+        }
         if ($app === 'whatsapp') {
             app(WhatsAppBusiness::class)->unlink($request->user());
 

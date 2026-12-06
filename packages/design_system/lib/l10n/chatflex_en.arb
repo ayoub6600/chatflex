@@ -981,7 +981,7 @@
   "pluginCanva": "Canva",
   "pluginCanvaDetail": "Designs a post or an ad from the chat.",
   "pluginMeta": "Facebook and Instagram",
-  "pluginMetaDetail": "Writes posts and publishes them to your page.",
+  "pluginMetaDetail": "Messenger and Instagram messages from your page, in one place.",
   "pluginWhatsapp": "WhatsApp Business",
   "pluginWhatsappDetail": "Link your shop's number and talk to your customers from here.",
   "pluginDesktop": "ChatFlex for computers",
@@ -1070,5 +1070,7 @@
   "waTemplateName": "Template name",
   "waTemplateParams": "Values, one per line",
   "waSend": "Send",
-  "waError": "Something went wrong. Try again."
+  "waError": "Something went wrong. Try again.",
+  "metaMessenger": "Messenger",
+  "metaInstagram": "Instagram"
 }
