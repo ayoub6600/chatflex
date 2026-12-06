@@ -85,7 +85,7 @@ class BillingTest extends TestCase
         $this->assertDatabaseCount('conversation_requests', 0);
 
         $this->grant($user, units: 1, days: 30, code: 'one');
-        config(['chatflex.ai_provider' => 'openrouter_free', 'chatflex.openrouter_free.api_key' => 'test-key']);
+        config(['chatflex.ai_provider' => 'openrouter_free', 'chatflex.openrouter_free.api_key' => 'test-key', 'chatflex.openrouter_free.attempts' => 1]);
         Http::fake(['openrouter.ai/*' => Http::sequence()->push(['error' => 'down'], 500)
             ->push(['choices' => [['message' => ['content' => 'أهلا']]]])]);
         $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'هلا', 'request_key' => (string) Str::uuid()])

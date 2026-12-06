@@ -76,6 +76,8 @@ return [
         // Used for messages with a photo; the free router picks a free model that can see images.
         'vision_model' => env('CHATFLEX_OPENROUTER_VISION_MODEL', 'openrouter/free'),
         'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
+        // Tries per message; the free router picks another model each time.
+        'attempts' => (int) env('CHATFLEX_OPENROUTER_ATTEMPTS', 3),
     ],
     // «ابحث في الويب»: Gemini grounding with Google Search on the voice key (same free-tier rules as live).
     // Extensions: the Libyan tools (dollar, prayer times, weather) need no key.
