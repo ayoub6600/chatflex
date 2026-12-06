@@ -36,6 +36,9 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatFlexCallAudio") {
       CallAudio.shared.attach(to: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatFlexScreenShare") {
+      ScreenShare.shared.attach(to: registrar)
+    }
   }
 }
 

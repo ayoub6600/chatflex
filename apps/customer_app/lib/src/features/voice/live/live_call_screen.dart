@@ -1,18 +1,29 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'live_call.dart';
 import 'live_camera.dart';
+import 'screen_share.dart';
 import 'voice_choice.dart';
 
 /// Voice chat (Gemini Live) like ChatGPT's: the octopus talking with its
 /// mouth following its voice, the conversation as bubbles, mute and close.
 class LiveCallScreen extends StatefulWidget {
-  const LiveCallScreen({super.key, required this.call, required this.voice});
+  const LiveCallScreen({
+    super.key,
+    required this.call,
+    required this.voice,
+    this.screen,
+  });
 
   final LiveCall call;
+
+  /// Screen sharing (iPhone); none on other platforms or in tests.
+  final ScreenShare? screen;
 
   /// The voice in use. Picking another closes this screen with it, and the
   /// chat opens a fresh voice chat in that voice.
@@ -25,16 +36,55 @@ class LiveCallScreen extends StatefulWidget {
 class _LiveCallScreenState extends State<LiveCallScreen> {
   LiveCall get call => widget.call;
 
+  ScreenShare? _screen;
+  StreamSubscription<Map<Object?, Object?>>? _screenEvents;
+
+  /// The person is sharing their screen with the octopus.
+  bool _sharing = false;
+
   @override
   void initState() {
     super.initState();
     call.addListener(_changed);
+    _screen = widget.screen ?? (ScreenShare.available ? ScreenShare() : null);
+    _screenEvents = _screen?.events.listen(_onScreen, onError: (_) {});
   }
 
   @override
   void dispose() {
     call.removeListener(_changed);
+    unawaited(_screenEvents?.cancel());
     super.dispose();
+  }
+
+  void _onScreen(Map<Object?, Object?> event) {
+    if (event['type'] == 'frame') {
+      final jpeg = event['jpeg'];
+      if (jpeg is Uint8List) {
+        call.sendFrame(jpeg, changed: event['changed'] != false);
+      }
+      return;
+    }
+    if (event['type'] == 'state' && mounted) {
+      final on = event['sharing'] == true;
+      if (on && !_sharing) {
+        // One picture source at a time: the screen replaces the camera.
+        setState(() => _camera = false);
+        call.screenOpened();
+      }
+      setState(() => _sharing = on);
+    }
+  }
+
+  Future<void> _shareScreen() async {
+    final screen = _screen;
+    if (screen == null) return;
+    if (!_sharing) {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(context.l10n.liveScreenHint)));
+    }
+    // Apple's own sheet starts or stops the broadcast.
+    await screen.pick();
   }
 
   void _changed() {
@@ -245,6 +295,20 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                         ? _toggleCamera
                         : null,
                   ),
+                  if (_screen != null)
+                    _Round(
+                      key: const ValueKey('live-screen-button'),
+                      tooltip: _sharing
+                          ? l10n.liveScreenOff
+                          : l10n.liveScreenOn,
+                      icon: _sharing
+                          ? Icons.stop_screen_share_rounded
+                          : Icons.screen_share_rounded,
+                      active: _sharing,
+                      onPressed: call.state == LiveCallState.talking
+                          ? _shareScreen
+                          : null,
+                    ),
                   _Round(
                     key: const ValueKey('live-hangup'),
                     tooltip: l10n.liveHangUp,
