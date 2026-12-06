@@ -778,6 +778,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _send() async {
+    // Sending ends dictation, so late words can't refill the cleared box.
+    if (_dictating) {
+      _dictating = false;
+      unawaited(_dictationDevice.cancelListening());
+    }
     final photo = _photo;
     final document = _document;
     var value = _input.text.trim();
@@ -2661,36 +2666,44 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   ),
                                                 ),
                                               ),
-                                              IconButton(
-                                                key: const ValueKey(
-                                                  'dictation-button',
-                                                ),
-                                                tooltip: _dictating
-                                                    ? context.l10n.stopDictation
-                                                    : context.l10n.dictate,
-                                                onPressed:
-                                                    _busy ||
-                                                        _loadingConversation
-                                                    ? null
-                                                    : _toggleDictation,
-                                                style: _dictating
-                                                    ? IconButton.styleFrom(
-                                                        backgroundColor: Colors
-                                                            .red
-                                                            .withValues(
-                                                              alpha:
-                                                                  .12 +
-                                                                  _dictationLevel *
-                                                                      .25,
-                                                            ),
-                                                        foregroundColor:
-                                                            Colors.red.shade600,
-                                                      )
-                                                    : null,
-                                                icon: Icon(
-                                                  _dictating
-                                                      ? Icons.stop_rounded
-                                                      : Icons.mic_none_rounded,
+                                              ListeningPulse(
+                                                on: _dictating,
+                                                child: IconButton(
+                                                  key: const ValueKey(
+                                                    'dictation-button',
+                                                  ),
+                                                  tooltip: _dictating
+                                                      ? context
+                                                            .l10n
+                                                            .stopDictation
+                                                      : context.l10n.dictate,
+                                                  onPressed:
+                                                      _busy ||
+                                                          _loadingConversation
+                                                      ? null
+                                                      : _toggleDictation,
+                                                  style: _dictating
+                                                      ? IconButton.styleFrom(
+                                                          backgroundColor: Colors
+                                                              .red
+                                                              .withValues(
+                                                                alpha:
+                                                                    .12 +
+                                                                    _dictationLevel *
+                                                                        .25,
+                                                              ),
+                                                          foregroundColor:
+                                                              Colors
+                                                                  .red
+                                                                  .shade600,
+                                                        )
+                                                      : null,
+                                                  icon: Icon(
+                                                    _dictating
+                                                        ? Icons.stop_rounded
+                                                        : Icons
+                                                              .mic_none_rounded,
+                                                  ),
                                                 ),
                                               ),
                                               IconButton(
@@ -2814,4 +2827,75 @@ class _RenameDialogState extends State<_RenameDialog> {
       ),
     ],
   );
+}
+
+/// Red rings that grow and fade around the mic while it is listening.
+class ListeningPulse extends StatefulWidget {
+  const ListeningPulse({super.key, required this.on, required this.child});
+
+  final bool on;
+  final Widget child;
+
+  @override
+  State<ListeningPulse> createState() => _ListeningPulseState();
+}
+
+class _ListeningPulseState extends State<ListeningPulse>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on) _clock.repeat();
+  }
+
+  @override
+  void didUpdateWidget(ListeningPulse old) {
+    super.didUpdateWidget(old);
+    if (widget.on && !_clock.isAnimating) _clock.repeat();
+    if (!widget.on && _clock.isAnimating) _clock.reset();
+  }
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.on) return widget.child;
+    return AnimatedBuilder(
+      animation: _clock,
+      child: widget.child,
+      builder: (context, child) => Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          for (final shift in const [0.0, .5])
+            IgnorePointer(
+              child: Builder(
+                builder: (_) {
+                  final t = (_clock.value + shift) % 1.0;
+                  return Container(
+                    key: ValueKey('listening-pulse-$shift'),
+                    width: 40 + 22 * t,
+                    height: 40 + 22 * t,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.red.withValues(alpha: .28 * (1 - t)),
+                    ),
+                  );
+                },
+              ),
+            ),
+          child!,
+        ],
+      ),
+    );
+  }
 }
