@@ -265,6 +265,14 @@ class LiveCall extends ChangeNotifier {
     if (_ready && !_closing) _socket?.sink.add(liveClientText(cameraNote));
   }
 
+  /// Tells the octopus the person started sharing their screen.
+  void screenOpened() {
+    if (_ready && !_closing) _socket?.sink.add(liveClientText(screenNote));
+  }
+
+  static const screenNote =
+      '(الشخص شارك شاشة موبايله معاك توا، وممكن يطلع لتطبيقات ثانية. شن تشوف في الشاشة؟ وجّهه خطوة بخطوة: قوله وين يضغط بالضبط.)';
+
   static const cameraNote =
       '(الشخص فتح الكاميرا توا. قوله باختصار شن تشوف قدامك، واسأله شن يبي يعرف عليه.)';
 

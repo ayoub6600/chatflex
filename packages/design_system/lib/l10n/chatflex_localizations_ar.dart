@@ -2102,6 +2102,16 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get offerFailed => 'العرض انتهى ولا التطبيق رفضه. اطلب من جديد.';
 
   @override
+  String get liveScreenOn => 'شارك الشاشة';
+
+  @override
+  String get liveScreenOff => 'وقّف مشاركة الشاشة';
+
+  @override
+  String get liveScreenHint =>
+      'اختار ChatFlex واضغط «Start Broadcast». الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.';
+
+  @override
   String offerFrom(String place) {
     return 'من: $place';
   }

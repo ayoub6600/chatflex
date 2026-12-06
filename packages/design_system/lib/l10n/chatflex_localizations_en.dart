@@ -2156,6 +2156,16 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
       'This offer expired or the app refused it. Ask again.';
 
   @override
+  String get liveScreenOn => 'Share screen';
+
+  @override
+  String get liveScreenOff => 'Stop sharing the screen';
+
+  @override
+  String get liveScreenHint =>
+      'Pick ChatFlex and tap \"Start Broadcast\". The octopus sees your screen and keeps talking with you even outside the app.';
+
+  @override
   String offerFrom(String place) {
     return 'From: $place';
   }
