@@ -196,6 +196,14 @@ final class WhatsAppBusiness
             ->all();
     }
 
+    /** Whether a free reply to this customer is still allowed. */
+    public function canReplyFree(User $user, string $waId): bool
+    {
+        $account = $this->account($user);
+
+        return $account !== null && $this->windowOpen($account->id, $waId);
+    }
+
     public function sendText(User $user, string $waId, string $text): array
     {
         $account = $this->requireOpen($user, $waId);
@@ -207,14 +215,16 @@ final class WhatsAppBusiness
     public function sendVoice(User $user, string $waId, UploadedFile $file): array
     {
         $account = $this->requireOpen($user, $waId);
-        $up = $this->api()->attach('file', fopen($file->getRealPath(), 'r'), 'voice.ogg', ['Content-Type' => 'audio/ogg'])
-            ->post($this->graph("{$account->phone_number_id}/media"), ['messaging_product' => 'whatsapp', 'type' => 'audio/ogg']);
+        $ogg = str_contains((string) $file->getMimeType(), 'ogg') || str_contains((string) $file->getMimeType(), 'opus');
+        $mime = $ogg ? 'audio/ogg' : 'audio/mp4';
+        $up = $this->api()->attach('file', fopen($file->getRealPath(), 'r'), $ogg ? 'voice.ogg' : 'voice.m4a', ['Content-Type' => $mime])
+            ->post($this->graph("{$account->phone_number_id}/media"), ['messaging_product' => 'whatsapp', 'type' => $mime]);
         $mediaId = $up->json('id');
         if ($up->failed() || ! is_string($mediaId)) {
             throw new RuntimeException('upload_failed');
         }
 
-        return $this->send($account, $waId, 'audio', ['audio' => ['id' => $mediaId, 'voice' => true]], null, $mediaId);
+        return $this->send($account, $waId, 'audio', ['audio' => ['id' => $mediaId] + ($ogg ? ['voice' => true] : [])], null, $mediaId);
     }
 
     /** The assistant drafts a reply for the merchant to read; it is never sent on its own. */

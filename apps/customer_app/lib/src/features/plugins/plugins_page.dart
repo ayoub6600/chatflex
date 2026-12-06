@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../inbox/inbox_pages.dart';
+import '../inbox/whatsapp_link_page.dart';
+
 const _libyaToolsKey = 'chatflex.plugin_libya_tools';
 
 /// Whether the Libyan tools (dollar, prayer times, weather) answer in chat.
@@ -155,6 +158,74 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
     );
   }
 
+  /// The shop's own WhatsApp number: link it here, then open its chats.
+  Widget _whatsapp() {
+    final l10n = context.l10n;
+    final api = widget.api;
+    final info = _apps['whatsapp'];
+    final status = info?['status'];
+    final account = info?['account'];
+    final busy = _busy == 'whatsapp';
+    Future<void> openLink(bool pending) async {
+      await Navigator.of(context).push(
+        MaterialPageRoute<bool>(
+          builder: (_) => WhatsAppLinkPage(api: api!, pending: pending),
+        ),
+      );
+      await _loadApps();
+    }
+
+    return _PluginTile(
+      key: const ValueKey('plugin-whatsapp'),
+      icon: Icons.forum_outlined,
+      title: l10n.pluginWhatsapp,
+      detail: status == 'linked'
+          ? '${l10n.pluginLinked}${account is String && account.isNotEmpty ? ': $account' : ''}'
+          : l10n.pluginWhatsappDetail,
+      trailing: api == null
+          ? Chip(
+              label: Text(l10n.pluginsSoon),
+              visualDensity: VisualDensity.compact,
+            )
+          : switch (status) {
+              'linked' => Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FilledButton(
+                    key: const ValueKey('plugin-whatsapp-inbox'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => InboxPage(api: api),
+                      ),
+                    ),
+                    child: Text(l10n.waOpenInbox),
+                  ),
+                  IconButton(
+                    key: const ValueKey('plugin-whatsapp-unlink'),
+                    tooltip: l10n.pluginUnlink,
+                    onPressed: busy ? null : () => _unlink('whatsapp'),
+                    icon: const Icon(Icons.link_off),
+                  ),
+                ],
+              ),
+              'pending' => FilledButton(
+                key: const ValueKey('plugin-whatsapp-code'),
+                onPressed: () => openLink(true),
+                child: Text(l10n.waActivate),
+              ),
+              'available' => FilledButton(
+                key: const ValueKey('plugin-whatsapp-link'),
+                onPressed: () => openLink(false),
+                child: Text(l10n.pluginLink),
+              ),
+              _ => Chip(
+                label: Text(l10n.pluginsSoon),
+                visualDensity: VisualDensity.compact,
+              ),
+            },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -192,20 +263,25 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
               },
             ),
           ),
-          _ourApp('google', Icons.add_to_drive_outlined, l10n.pluginGoogle, l10n.pluginGoogleDetail),
-          _ourApp('canva', Icons.palette_outlined, l10n.pluginCanva, l10n.pluginCanvaDetail),
+          _ourApp(
+            'google',
+            Icons.add_to_drive_outlined,
+            l10n.pluginGoogle,
+            l10n.pluginGoogleDetail,
+          ),
+          _ourApp(
+            'canva',
+            Icons.palette_outlined,
+            l10n.pluginCanva,
+            l10n.pluginCanvaDetail,
+          ),
           soon(
             const ValueKey('plugin-meta'),
             Icons.campaign_outlined,
             l10n.pluginMeta,
             l10n.pluginMetaDetail,
           ),
-          soon(
-            const ValueKey('plugin-whatsapp'),
-            Icons.forum_outlined,
-            l10n.pluginWhatsapp,
-            l10n.pluginWhatsappDetail,
-          ),
+          _whatsapp(),
           soon(
             const ValueKey('plugin-desktop'),
             Icons.desktop_windows_outlined,

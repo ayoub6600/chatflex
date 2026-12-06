@@ -83,6 +83,8 @@ class WhatsAppBusinessTest extends TestCase
 
         $this->withToken($token)->getJson('/api/v1/whatsapp/conversations')
             ->assertJsonPath('data.0.wa_id', '218911111111')->assertJsonPath('data.0.name', 'سالم')->assertJsonPath('data.0.open', true);
+        $this->withToken($token)->getJson('/api/v1/whatsapp/conversations/218911111111')
+            ->assertJsonPath('data.0.body', 'عندكم توصيل؟')->assertJsonPath('open', true);
         $this->get('/api/v1/whatsapp/webhook?hub_mode=subscribe&hub_verify_token=vt&hub_challenge=42')->assertOk()->assertSee('42');
         $this->get('/api/v1/whatsapp/webhook?hub_mode=subscribe&hub_verify_token=no&hub_challenge=42')->assertStatus(403);
     }

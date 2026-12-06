@@ -2094,7 +2094,8 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get pluginWhatsapp => 'WhatsApp Business';
 
   @override
-  String get pluginWhatsappDetail => 'Answers your customers on WhatsApp.';
+  String get pluginWhatsappDetail =>
+      'Link your shop\'s number and talk to your customers from here.';
 
   @override
   String get pluginDesktop => 'ChatFlex for computers';
@@ -2222,4 +2223,79 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get replyFailedRetry =>
       'I couldn\'t answer just now. Tap retry and I\'ll answer.';
+
+  @override
+  String get waOpenInbox => 'Chats';
+
+  @override
+  String get waLinkTitle => 'Link WhatsApp';
+
+  @override
+  String get waLinkIntro =>
+      'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.';
+
+  @override
+  String get waCountryCode => 'Country code';
+
+  @override
+  String get waNumber => 'Number';
+
+  @override
+  String get waBusinessName => 'Business name (as customers will see it)';
+
+  @override
+  String get waBySms => 'Code by SMS';
+
+  @override
+  String get waByCall => 'Code by call';
+
+  @override
+  String get waSendCode => 'Send the code';
+
+  @override
+  String get waCode => 'The 6-digit code';
+
+  @override
+  String get waActivate => 'Activate';
+
+  @override
+  String get waLinked => 'Your number is linked ✅';
+
+  @override
+  String get waInboxTitle => 'WhatsApp chats';
+
+  @override
+  String get waInboxEmpty =>
+      'No messages yet. When a customer writes to your number it shows here.';
+
+  @override
+  String get waWindowClosed => 'Free reply closed (24h passed)';
+
+  @override
+  String get waMessageHint => 'Write a reply…';
+
+  @override
+  String get waSuggest => 'Suggest a reply';
+
+  @override
+  String get waSuggestNote =>
+      'Check the suggestion and fill in anything in [brackets] before you send.';
+
+  @override
+  String get waRecording => 'Recording… tap to send';
+
+  @override
+  String get waTemplate => 'Send a template (paid from your balance)';
+
+  @override
+  String get waTemplateName => 'Template name';
+
+  @override
+  String get waTemplateParams => 'Values, one per line';
+
+  @override
+  String get waSend => 'Send';
+
+  @override
+  String get waError => 'Something went wrong. Try again.';
 }

@@ -73,7 +73,12 @@ class WhatsAppController extends Controller
 
     public function messages(Request $request, WhatsAppBusiness $whatsapp, string $waId): JsonResponse
     {
-        return $this->guard(fn () => $whatsapp->messages($request->user(), $waId));
+        $response = $this->guard(fn () => $whatsapp->messages($request->user(), $waId));
+        if ($response->isOk()) {
+            $response->setData($response->getData(true) + ['open' => $whatsapp->canReplyFree($request->user(), $waId)]);
+        }
+
+        return $response;
     }
 
     public function text(Request $request, WhatsAppBusiness $whatsapp, string $waId): JsonResponse
@@ -85,7 +90,7 @@ class WhatsAppController extends Controller
 
     public function voice(Request $request, WhatsAppBusiness $whatsapp, string $waId): JsonResponse
     {
-        $request->validate(['audio' => ['required', 'file', 'max:16000', 'mimetypes:audio/ogg,application/ogg,audio/opus']]);
+        $request->validate(['audio' => ['required', 'file', 'max:16000', 'mimetypes:audio/ogg,application/ogg,audio/opus,audio/mp4,audio/x-m4a,audio/aac,video/mp4']]);
 
         return $this->guard(fn () => $whatsapp->sendVoice($request->user(), $waId, $request->file('audio')), 201);
     }
