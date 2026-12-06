@@ -550,6 +550,38 @@ class ChatFlexApiClient {
     await _dio.delete<void>('/api/v1/links/$app');
   }
 
+  /// WhatsApp for merchants: add the number; Meta sends a 6-digit code.
+  Future<void> whatsappAddNumber(String cc, String number, String name) async {
+    await _dio.post<void>(
+      '/api/v1/whatsapp/number',
+      data: {'cc': cc, 'number': number, 'name': name},
+    );
+  }
+
+  Future<void> whatsappVerify(String code) async {
+    await _dio.post<void>('/api/v1/whatsapp/number/verify', data: {'code': code});
+  }
+
+  Future<List<Map<String, dynamic>>> whatsappConversations() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/v1/whatsapp/conversations');
+    return (r.data!['data'] as List<dynamic>).cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> whatsappMessages(String waId) async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/v1/whatsapp/conversations/$waId');
+    return (r.data!['data'] as List<dynamic>).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> whatsappSendText(String waId, String text) async {
+    await _dio.post<void>('/api/v1/whatsapp/conversations/$waId/text', data: {'text': text});
+  }
+
+  /// The octopus drafts a reply; nothing is sent until the merchant taps send.
+  Future<String> whatsappSuggest(String waId) async {
+    final r = await _dio.post<Map<String, dynamic>>('/api/v1/whatsapp/conversations/$waId/suggest');
+    return (r.data!['data'] as Map<String, dynamic>)['text'] as String;
+  }
+
   /// The person tapped «تأكيد» on an offer: only now is the order placed.
   Future<Map<String, dynamic>> confirmQuote(int quote) async {
     final response = await _dio.post<Map<String, dynamic>>(

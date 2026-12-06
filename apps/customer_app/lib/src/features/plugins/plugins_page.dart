@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'whatsapp_business_page.dart';
+
 const _libyaToolsKey = 'chatflex.plugin_libya_tools';
 
 /// Whether the Libyan tools (dollar, prayer times, weather) answer in chat.
@@ -122,6 +124,50 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
     }
   }
 
+  /// WhatsApp for merchants: add the number, then the inbox.
+  Widget _whatsapp(String title, String detail) {
+    final api = widget.api;
+    final info = _apps['whatsapp'];
+    final status = info?['status'];
+    final account = info?['account'];
+    if (api == null || (status != 'available' && status != 'pending' && status != 'linked')) {
+      return _ourApp('whatsapp', Icons.forum_outlined, title, detail);
+    }
+    Future<void> open(Widget page) async {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+      _loadApps();
+    }
+    return _PluginTile(
+      key: const ValueKey('plugin-whatsapp'),
+      icon: Icons.forum_outlined,
+      title: title,
+      detail: status == 'linked' && account is String && account.isNotEmpty ? account : detail,
+      trailing: switch (status) {
+        'linked' => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            FilledButton(
+              key: const ValueKey('plugin-whatsapp-inbox'),
+              onPressed: () => open(WhatsAppInboxPage(api: api)),
+              child: const Text('المحادثات'),
+            ),
+            IconButton(
+              key: const ValueKey('plugin-whatsapp-unlink'),
+              tooltip: context.l10n.pluginUnlink,
+              onPressed: () => _unlink('whatsapp'),
+              icon: const Icon(Icons.link_off),
+            ),
+          ],
+        ),
+        _ => FilledButton(
+          key: const ValueKey('plugin-whatsapp-link'),
+          onPressed: () => open(WhatsAppLinkPage(api: api, pending: status == 'pending')),
+          child: Text(context.l10n.pluginLink),
+        ),
+      },
+    );
+  }
+
   /// One of our own apps: «اربط», «فك الربط», or "soon".
   Widget _ourApp(String app, IconData icon, String title, String detail) {
     final l10n = context.l10n;
@@ -200,12 +246,7 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
             l10n.pluginMeta,
             l10n.pluginMetaDetail,
           ),
-          soon(
-            const ValueKey('plugin-whatsapp'),
-            Icons.forum_outlined,
-            l10n.pluginWhatsapp,
-            l10n.pluginWhatsappDetail,
-          ),
+          _whatsapp(l10n.pluginWhatsapp, l10n.pluginWhatsappDetail),
           soon(
             const ValueKey('plugin-desktop'),
             Icons.desktop_windows_outlined,
