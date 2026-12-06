@@ -66,7 +66,13 @@ class _PendingText {
   final Uint8List? photo;
   final bool voice;
   final int position;
-  final String messageKey;
+
+  /// A new key after the server gave up on the old one, so «try again»
+  /// is a fresh request instead of the same failed one.
+  String messageKey;
+
+  /// Tries made after the server could not answer.
+  int rescues = 0;
   final String conversationKey;
   int? conversationId;
   bool canRetry = false;
@@ -75,8 +81,23 @@ class _PendingText {
 /// Keep server content verbatim while interface notices follow language changes.
 class _Reply {
   _Reply.server(this.content, {this.id, this.rating, this.quote})
-    : notice = null;
-  _Reply.notice(this.notice) : content = null, id = null, quote = null;
+    : notice = null,
+      typing = false;
+  _Reply.notice(this.notice)
+    : content = null,
+      id = null,
+      quote = null,
+      typing = false;
+
+  /// The reply is being written: shown as moving dots.
+  _Reply.typing()
+    : notice = ((l10n) => l10n.preparingReply),
+      content = null,
+      id = null,
+      quote = null,
+      typing = true;
+
+  final bool typing;
 
   /// An order a linked app prepared, shown as a card with «تأكيد».
   final Map<String, dynamic>? quote;
@@ -783,11 +804,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _document = null;
       _messages.add(document == null ? value : '$value\n📎 ${document.name}');
       _answers.add(
-        _Reply.notice(
-          (l10n) => image == null
-              ? (guest ? l10n.guestPreview : l10n.preparingReply)
-              : l10n.calculatingEstimate,
-        ),
+        image == null && !guest
+            ? _Reply.typing()
+            : _Reply.notice(
+                (l10n) => image == null
+                    ? l10n.guestPreview
+                    : l10n.calculatingEstimate,
+              ),
       );
       _image = null;
       _filename = null;
@@ -862,7 +885,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() {
       _busy = true;
       _awaitingReply = true;
-      _answers[position] = _Reply.notice((l10n) => l10n.preparingReply);
+      _answers[position] = _Reply.typing();
     });
     try {
       final reply = await _api.guestMessage(text, history: history);
@@ -991,9 +1014,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         pending.canRetry = false;
         _busy = true;
         _awaitingReply = true;
-        _answers[pending.position] = _Reply.notice(
-          (l10n) => l10n.preparingReply,
-        );
+        _answers[pending.position] = _Reply.typing();
       });
     }
     try {
@@ -1061,12 +1082,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final quotaCode = data is Map ? data['code'] : null;
         if (quotaCode == 'voice_limit') _voiceLimitHit = true;
         final offline = _noConnection(error);
+        // The AI could not answer this time: a fresh request can.
+        final failedNow =
+            providerFailed ||
+            (status == 409 && data is Map && data['status'] == 'failed');
+        if (failedNow) pending.messageKey = _newKey();
         final retryable =
             status == null ||
             inProgress ||
             settingsChanged ||
+            failedNow ||
             status == 429 ||
-            (status >= 500 && !providerFailed);
+            status >= 500;
         setState(() {
           pending.canRetry = retryable;
           _offline = offline;
@@ -1083,6 +1110,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               _ =>
                 offline
                     ? l10n.offlineQueued
+                    : failedNow
+                    ? l10n.replyFailedRetry
                     : retryable
                     ? l10n.replyRetrySafe
                     : l10n.requestFailed,
@@ -1090,6 +1119,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           );
           if (!retryable) _pendingText = null;
         });
+        // The AI stumbled: one quiet try again before asking the person.
+        if (failedNow && pending.rescues < 1) {
+          pending.rescues++;
+          _answers[pending.position] = _Reply.typing();
+          _retryTimer?.cancel();
+          _retryTimer = Timer(const Duration(seconds: 2), _retryWaiting);
+        }
         // No internet: try again by itself every little while.
         if (offline && !pending.voice) {
           _retryTimer?.cancel();
@@ -1138,7 +1174,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final generation = _generation;
     setState(() {
       _messages.add(text);
-      _answers.add(_Reply.notice((l10n) => l10n.preparingReply));
+      _answers.add(_Reply.typing());
       _pendingText = pending;
       _busy = true;
       _awaitingReply = true;
@@ -1663,9 +1699,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openPlugins() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(builder: (_) => PluginsPage(api: _api)),
-    );
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => PluginsPage(api: _api)));
     final on = await libyaToolsOn();
     if (mounted) setState(() => _libyaTools = on);
   }
@@ -2269,6 +2304,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           return MessageBubble(
                                             fromUser: false,
                                             text: text,
+                                            typing: reply.typing,
                                             actions: reply.content == null
                                                 ? null
                                                 : ReplyActions(

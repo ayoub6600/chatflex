@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:design_system/design_system.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -14,7 +16,12 @@ class MessageBubble extends StatelessWidget {
     this.extras = const [],
     this.actions,
     this.image,
+    this.typing = false,
   });
+
+  /// The octopus is writing: three moving dots instead of the text (the
+  /// text stays for screen readers).
+  final bool typing;
 
   final bool fromUser;
   final String text;
@@ -63,7 +70,10 @@ class MessageBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ?image,
-          LinkText(shown, style: const TextStyle(height: 1.55)),
+          if (typing)
+            Semantics(label: text, child: const TypingDots())
+          else
+            LinkText(shown, style: const TextStyle(height: 1.55)),
           for (final picture in pictures)
             ShownPicture(
               title: picture.group(1) ?? '',
@@ -392,6 +402,67 @@ class ShownPicture extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Three dots that rise and fade in turn, like a chat app's "is typing".
+class TypingDots extends StatefulWidget {
+  const TypingDots({super.key});
+
+  @override
+  State<TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _clock.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurface;
+    return SizedBox(
+      key: const ValueKey('typing-dots'),
+      height: 22,
+      child: AnimatedBuilder(
+        animation: _clock,
+        builder: (context, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: TextDirection.ltr,
+          children: [
+            for (var i = 0; i < 3; i++)
+              _dot(color, (_clock.value - i * .18) % 1.0),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dot(Color color, double t) {
+    // A short hop in the first part of each cycle, then rest.
+    final hop = t < .5 ? math.sin(t / .5 * math.pi) : 0.0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3),
+      child: Transform.translate(
+        offset: Offset(0, -5 * hop),
+        child: Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .35 + .55 * hop),
+            shape: BoxShape.circle,
+          ),
+        ),
       ),
     );
   }

@@ -14,6 +14,7 @@ class FakeChatApi extends ChatFlexApiClient {
   int historyCalls = 0;
   bool failRefresh = false;
   bool failFirstSend = false;
+  bool aiFailsFirst = false;
   bool voiceLimit = false;
   final sentKeys = <String>[];
   final personas = <String?>[];
@@ -37,6 +38,7 @@ class FakeChatApi extends ChatFlexApiClient {
     confirmed.add(quote);
     return {'order_id': 'o9', 'status': 'placed', 'summary': 'في الطريق'};
   }
+
   final photos = <Uint8List?>[];
   Completer<List<Map<String, dynamic>>>? delayedRefresh;
   final requests = <int, Completer<List<Map<String, dynamic>>>>{};
@@ -112,6 +114,17 @@ class FakeChatApi extends ChatFlexApiClient {
         ),
       );
     }
+    if (aiFailsFirst && sentKeys.length == 1) {
+      throw DioException(
+        requestOptions: RequestOptions(path: '/messages'),
+        response: Response(
+          requestOptions: RequestOptions(path: '/messages'),
+          statusCode: 503,
+          data: {'status': 'failed'},
+        ),
+        type: DioExceptionType.badResponse,
+      );
+    }
     if (failFirstSend && sentKeys.length == 1) {
       throw DioException(
         requestOptions: RequestOptions(path: '/messages'),
@@ -183,6 +196,24 @@ void main() {
     await tester.pump();
     expect(api.sentKeys.length, 2);
     expect(api.sentKeys[0], api.sentKeys[1]);
+    expect(find.text('وصل الرد التجريبي'), findsOneWidget);
+  });
+
+  testWidgets('when the AI fails once, it quietly tries again with a new key', (
+    tester,
+  ) async {
+    final api = FakeChatApi()..aiFailsFirst = true;
+    await start(tester, api);
+    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('typing-dots')), findsOneWidget);
+    expect(find.textContaining('تعذّر إكمال'), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(api.sentKeys.length, 2);
+    expect(api.sentKeys[0], isNot(api.sentKeys[1]));
     expect(find.text('وصل الرد التجريبي'), findsOneWidget);
   });
 

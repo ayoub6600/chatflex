@@ -4029,6 +4029,12 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get offerCancel;
+
+  /// No description provided for @replyFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'I couldn\'t answer just now. Tap retry and I\'ll answer.'**
+  String get replyFailedRetry;
 }
 
 class _ChatFlexLocalizationsDelegate

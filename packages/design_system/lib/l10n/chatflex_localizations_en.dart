@@ -2218,4 +2218,8 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get offerCancel => 'Cancel';
+
+  @override
+  String get replyFailedRetry =>
+      'I couldn\'t answer just now. Tap retry and I\'ll answer.';
 }

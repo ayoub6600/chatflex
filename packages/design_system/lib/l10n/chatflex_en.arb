@@ -1045,5 +1045,6 @@
   "offerSaveFailed": "Couldn't save it.",
   "offerHome": "Home",
   "offerWork": "Work",
-  "offerCancel": "Cancel"
+  "offerCancel": "Cancel",
+  "replyFailedRetry": "I couldn't answer just now. Tap retry and I'll answer."
 }

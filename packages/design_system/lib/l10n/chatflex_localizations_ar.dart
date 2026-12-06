@@ -2164,4 +2164,8 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get offerCancel => 'إلغاء';
+
+  @override
+  String get replyFailedRetry =>
+      'ما قدرتش نرد توا 😅 اضغط «إعادة المحاولة» ونرد عليك.';
 }
