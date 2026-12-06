@@ -2075,7 +2075,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get pluginGoogleDetail =>
-      'Reads your files, writes emails and books appointments.';
+      'Reads your files and email, and adds events to your calendar.';
 
   @override
   String get pluginCanva => 'Canva';

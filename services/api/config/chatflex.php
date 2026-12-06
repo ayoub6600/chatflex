@@ -84,6 +84,18 @@ return [
     'tools' => [
         'enabled' => (bool) env('CHATFLEX_TOOLS_ENABLED', true),
     ],
+    // Plugins that use the customer's own account (OAuth): each shows "soon" until its keys are set.
+    'plugins' => [
+        'google' => [
+            'client_id' => env('CHATFLEX_GOOGLE_WEB_CLIENT_ID'),
+            'client_secret' => env('CHATFLEX_GOOGLE_WEB_CLIENT_SECRET'),
+        ],
+        'canva' => [
+            'client_id' => env('CHATFLEX_CANVA_CLIENT_ID'),
+            'client_secret' => env('CHATFLEX_CANVA_CLIENT_SECRET'),
+        ],
+        'timezone' => env('CHATFLEX_PLUGINS_TIMEZONE', 'Africa/Tripoli'),
+    ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),
