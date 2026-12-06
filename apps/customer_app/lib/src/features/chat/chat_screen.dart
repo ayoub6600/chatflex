@@ -2673,6 +2673,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               ),
                                               ListeningPulse(
                                                 on: _dictating,
+                                                level: _dictationLevel,
                                                 child: IconButton(
                                                   key: const ValueKey(
                                                     'dictation-button',
@@ -2834,73 +2835,72 @@ class _RenameDialogState extends State<_RenameDialog> {
   );
 }
 
-/// Red rings that grow and fade around the mic while it is listening.
+/// While listening: a thin line next to the mic that swells with the voice,
+/// like Claude's voice input (flat when quiet).
 class ListeningPulse extends StatefulWidget {
-  const ListeningPulse({super.key, required this.on, required this.child});
+  const ListeningPulse({
+    super.key,
+    required this.on,
+    required this.child,
+    this.level = 0,
+  });
 
   final bool on;
   final Widget child;
+
+  /// Mic loudness, 0 to 1.
+  final double level;
 
   @override
   State<ListeningPulse> createState() => _ListeningPulseState();
 }
 
-class _ListeningPulseState extends State<ListeningPulse>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _clock = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1200),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.on) _clock.repeat();
-  }
+class _ListeningPulseState extends State<ListeningPulse> {
+  static const _bars = 18;
+  final _levels = List<double>.filled(_bars, 0, growable: true);
 
   @override
   void didUpdateWidget(ListeningPulse old) {
     super.didUpdateWidget(old);
-    if (widget.on && !_clock.isAnimating) _clock.repeat();
-    if (!widget.on && _clock.isAnimating) _clock.reset();
-  }
-
-  @override
-  void dispose() {
-    _clock.dispose();
-    super.dispose();
+    if (!widget.on) {
+      _levels.fillRange(0, _bars, 0);
+    } else if (widget.level != old.level) {
+      _levels
+        ..removeAt(0)
+        ..add(widget.level.clamp(0.0, 1.0));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.on) return widget.child;
-    return AnimatedBuilder(
-      animation: _clock,
-      child: widget.child,
-      builder: (context, child) => Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          for (final shift in const [0.0, .5])
-            IgnorePointer(
-              child: Builder(
-                builder: (_) {
-                  final t = (_clock.value + shift) % 1.0;
-                  return Container(
-                    key: ValueKey('listening-pulse-$shift'),
-                    width: 40 + 22 * t,
-                    height: 40 + 22 * t,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.red.withValues(alpha: .28 * (1 - t)),
-                    ),
-                  );
-                },
-              ),
-            ),
-          child!,
-        ],
-      ),
+    final color = Theme.of(context).colorScheme.onSurface;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          key: const ValueKey('listening-wave'),
+          width: 64,
+          height: 28,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            textDirection: TextDirection.ltr,
+            children: [
+              for (final level in _levels)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  width: 2,
+                  height: 2 + 24 * level,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: .75),
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        widget.child,
+      ],
     );
   }
 }
