@@ -231,6 +231,9 @@ final class CallAudio: NSObject, FlutterStreamHandler {
     engine.prepare()
     try engine.start()
     player.play()
+    // Turning on voice processing rebuilds the audio unit and can drop the
+    // loudspeaker override, leaving the octopus whispering in the earpiece.
+    applyRoute(force: false)
     emitRoute()
   }
 
@@ -280,7 +283,17 @@ final class CallAudio: NSObject, FlutterStreamHandler {
       center.addObserver(
         forName: AVAudioSession.routeChangeNotification, object: session, queue: .main
       ) { [weak self] _ in
-        self?.emitRoute()
+        guard let self = self else { return }
+        // Back to the loudspeaker whenever iOS falls to the earpiece on its own
+        // (a headset or Bluetooth device is left alone by applyRoute).
+        if self.speaker && self.engine != nil
+          && AVAudioSession.sharedInstance().currentRoute.outputs.contains(where: {
+            $0.portType == .builtInReceiver
+          })
+        {
+          self.applyRoute(force: false)
+        }
+        self.emitRoute()
       })
     observers.append(
       center.addObserver(

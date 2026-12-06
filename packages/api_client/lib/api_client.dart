@@ -274,12 +274,14 @@ class ChatFlexApiClient {
     int sessionId, {
     required int seconds,
     List<Map<String, String>> transcript = const [],
+    Map<String, Object?> usage = const {},
   }) async {
     await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions/$sessionId/end',
       data: {
         'seconds': seconds,
         if (transcript.isNotEmpty) 'transcript': transcript,
+        if (usage.isNotEmpty) 'usage': usage,
       },
     );
   }
