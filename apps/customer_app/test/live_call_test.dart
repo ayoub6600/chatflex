@@ -280,18 +280,21 @@ void main() {
       expect(answer['id'], 'c1');
       expect(answer['response'], {'saved': true});
 
-      // The camera: a JPEG frame goes up as video, and the octopus is told.
+      // The camera: the octopus is told only once it has a picture.
       call.cameraOpened();
+      await pumpEventQueue();
+      expect(sent.last['clientContent'], isNull);
       call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 1]));
       await pumpEventQueue();
+      final frame = sent[sent.length - 2];
+      expect(frame['realtimeInput']['video']['mimeType'], 'image/jpeg');
       expect(
-        sent[sent.length - 2]['clientContent']['turns'][0]['parts'][0]['text'],
-        LiveCall.cameraNote,
-      );
-      expect(sent.last['realtimeInput']['video']['mimeType'], 'image/jpeg');
-      expect(
-        sent.last['realtimeInput']['video']['data'],
+        frame['realtimeInput']['video']['data'],
         base64Encode([0xFF, 0xD8, 1]),
+      );
+      expect(
+        sent.last['clientContent']['turns'][0]['parts'][0]['text'],
+        LiveCall.cameraNote,
       );
       // The same scene again, with nobody talking: nothing more is sent.
       final before = sent.length;

@@ -285,22 +285,29 @@ class LiveCall extends ChangeNotifier {
     final due = now.difference(_lastFrame) >= const Duration(seconds: 2);
     if (changed || (talking && due)) {
       _lastFrame = now;
+      _framesSent++;
       _socket?.sink.add(liveVideoMessage(jpeg));
+      // Only now does the octopus have something to look at: asking it
+      // earlier made it answer «I can't see anything».
+      final note = _pendingNote;
+      if (note != null) {
+        _pendingNote = null;
+        _socket?.sink.add(liveClientText(note));
+      }
     }
   }
 
+  /// What to tell the octopus with the first picture of the camera or screen.
+  String? _pendingNote;
+
   /// Tells the octopus the camera just opened, so it says what it sees.
-  void cameraOpened() {
-    if (_ready && !_closing) _socket?.sink.add(liveClientText(cameraNote));
-  }
+  void cameraOpened() => _pendingNote = cameraNote;
 
   /// Tells the octopus the person started sharing their screen.
-  void screenOpened() {
-    if (_ready && !_closing) _socket?.sink.add(liveClientText(screenNote));
-  }
+  void screenOpened() => _pendingNote = screenNote;
 
   static const screenNote =
-      '(الشخص شارك شاشة موبايله معاك توا، وممكن يطلع لتطبيقات ثانية. شن تشوف في الشاشة؟ وجّهه خطوة بخطوة: قوله وين يضغط بالضبط.)';
+      '(الشخص شارك شاشة موبايله معاك توا، والصورة اللي وصلتك هي شاشته وتتبدل كل ما يتحرك، حتى وهو في تطبيقات ثانية. قوله باختصار شن تشوف في الشاشة، ووجّهه خطوة بخطوة: قوله وين يضغط بالضبط.)';
 
   static const cameraNote =
       '(الشخص فتح الكاميرا توا. قوله باختصار شن تشوف قدامك، واسأله شن يبي يعرف عليه.)';
@@ -371,6 +378,7 @@ class LiveCall extends ChangeNotifier {
   int _audioResumes = 0;
   // Times Google stopped the octopus because it heard someone talk.
   int _cutOff = 0;
+  int _framesSent = 0;
   String _routes = '';
   String? _lastAudioError;
 
@@ -383,6 +391,7 @@ class LiveCall extends ChangeNotifier {
     'interruptions': _audioInterruptions,
     'resumes': _audioResumes,
     'cut_off': _cutOff,
+    'frames_sent': _framesSent,
     'routes': _routes,
     'last_error': _lastAudioError,
     'speaker': speakerOn,
