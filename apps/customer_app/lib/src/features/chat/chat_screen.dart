@@ -2277,9 +2277,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                         ),
                                       )
                                     : ListView.builder(
-                                        keyboardDismissBehavior:
-                                            ScrollViewKeyboardDismissBehavior
-                                                .onDrag,
+                                        // Newest at the bottom, pinned above
+                                        // the keyboard like any chat app; the
+                                        // keyboard stays open while scrolling.
+                                        reverse: true,
                                         // Messages slide under the glass bar.
                                         padding: EdgeInsets.fromLTRB(
                                           20,
@@ -2288,7 +2289,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           20,
                                         ),
                                         itemCount: _messages.length * 2,
-                                        itemBuilder: (context, index) {
+                                        itemBuilder: (context, fromEnd) {
+                                          final index =
+                                              _messages.length * 2 -
+                                              1 -
+                                              fromEnd;
                                           final user = index.isEven;
                                           final turn = index ~/ 2;
                                           if (user) {
