@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Links\LinkedApps;
 use App\Domains\Plugins\Plugins;
+use App\Domains\WhatsApp\WhatsAppBusiness;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ class LinkController extends Controller
 {
     public function index(Request $request, LinkedApps $links): JsonResponse
     {
-        return response()->json(['data' => array_merge($links->overview($request->user()), app(Plugins::class)->overview($request->user()))]);
+        return response()->json(['data' => array_merge($links->overview($request->user()), app(Plugins::class)->overview($request->user()), [app(WhatsAppBusiness::class)->overview($request->user())])]);
     }
 
     public function start(Request $request, LinkedApps $links, string $app): JsonResponse
@@ -57,6 +58,11 @@ class LinkController extends Controller
 
     public function destroy(Request $request, LinkedApps $links, string $app): JsonResponse
     {
+        if ($app === 'whatsapp') {
+            app(WhatsAppBusiness::class)->unlink($request->user());
+
+            return response()->json(['data' => ['app' => $app, 'status' => 'unlinked']]);
+        }
         if (in_array($app, Plugins::PLUGINS, true)) {
             app(Plugins::class)->unlink($request->user(), $app);
 
