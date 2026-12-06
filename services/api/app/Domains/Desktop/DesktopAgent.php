@@ -59,13 +59,20 @@ final class DesktopAgent
             .'لو طلب حاجة تنعمل في برامج الكمبيوتر (مثلا منظومة أبو غريس: فاتورة مبدئية، فاتورة بيع، رصيد صنف، كشف زبون، سعر…)، ما تسألهش يأكد: '
             .'رد بجملة قصيرة إنك بديت، وكمّل بسطر لوحده: [[PC المطلوب بالتفصيل | وين تبعت النتيجة]]. '
             .'وين تبعت: chat (هنا في الشات، الافتراضي) أو whatsapp:me أو whatsapp:رقم أو whatsapp:اسم الشخص أو gmail:me أو gmail:الإيميل. '
+            .'لو قال وقّف أو بطّل الشغل اللي على الكمبيوتر، اكتب سطر لوحده: [[PC_STOP]]. '
             .'مثال: [[PC افتح أبو غريس واعمل فاتورة مبدئية للزبون محمد: 3 كراتين حليب نيدو | whatsapp:me]]';
     }
 
-    /** @return array{text: string, job: ?array{goal: string, deliver: string}} */
+    /** @return array{text: string, job: ?array{goal: string, deliver: string}, stop: bool} */
     public static function extract(string $text): array
     {
         $job = null;
+        $stop = false;
+        $text = preg_replace_callback('/^\s*\[\[PC_STOP\]\]\s*$/mu', function () use (&$stop) {
+            $stop = true;
+
+            return '';
+        }, $text) ?? $text;
         $text = preg_replace_callback('/^\s*\[\[PC\s+([^\]\n]{2,600})\]\]\s*$/mu', function ($m) use (&$job) {
             if ($job === null) {
                 $parts = array_map('trim', explode('|', $m[1], 2));
@@ -76,7 +83,13 @@ final class DesktopAgent
             return '';
         }, $text) ?? $text;
 
-        return ['text' => trim($text), 'job' => $job];
+        return ['text' => trim($text), 'job' => $job, 'stop' => $stop];
+    }
+
+    public function cancel(User $user): int
+    {
+        return DB::table('desktop_jobs')->where('user_id', $user->id)->whereIn('status', ['queued', 'running'])
+            ->update(['status' => 'failed', 'result' => 'وقّفتها أنت.', 'updated_at' => now()]);
     }
 
     public function queue(User $user, ?int $conversationId, array $job): int

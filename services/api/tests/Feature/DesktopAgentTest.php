@@ -66,6 +66,12 @@ class DesktopAgentTest extends TestCase
         $last = DB::table('messages')->where('conversation_id', $conversation)->orderByDesc('id')->value('content');
         $this->assertStringContainsString('فاتورة مبدئية 152', $last);
 
+        // «وقّف» stops a job that is running.
+        $next = app(DesktopAgent::class)->queue($user, null, ['goal' => 'جرد', 'deliver' => 'chat']);
+        $this->withToken($token)->postJson('/api/v1/desktop/hello', ['machine' => 'SHOP-PC'])->assertJsonPath('data.jobs.0.id', $next);
+        $this->withToken($token)->postJson('/api/v1/desktop/jobs/cancel')->assertOk()->assertJsonPath('data.stopped', 1);
+        $this->withToken($token)->postJson("/api/v1/desktop/jobs/$next/step", [])->assertNotFound();
+
         // Someone else can't touch the job.
         $other = User::factory()->create()->createToken('x')->plainTextToken;
         $this->withToken($other)->postJson("/api/v1/desktop/jobs/$id/step", [])->assertNotFound();

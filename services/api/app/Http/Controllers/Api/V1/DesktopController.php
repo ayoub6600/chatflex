@@ -71,6 +71,14 @@ class DesktopController extends Controller
         return response()->json(['data' => ['ok' => true]]);
     }
 
+    /** «وقّف»: stops whatever the computer is doing or about to do for this customer. */
+    public function cancel(Request $request, DesktopAgent $agent): JsonResponse
+    {
+        $stopped = $agent->cancel($request->user());
+
+        return response()->json(['data' => ['stopped' => $stopped]]);
+    }
+
     private function job(Request $request, int $id): object
     {
         $job = DB::table('desktop_jobs')->where('id', $id)->where('user_id', $request->user()->id)->first();

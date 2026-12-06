@@ -83,6 +83,18 @@ class DesktopAgent extends ChangeNotifier {
     notifyListeners();
   }
 
+  bool _stop = false;
+
+  /// «وقّف»: stops the job now (here and on the server).
+  Future<void> stop() async {
+    _stop = true;
+    try {
+      await _api.desktopCancel();
+    } catch (_) {}
+    status = 'وقّفت.';
+    notifyListeners();
+  }
+
   void _schedule() {
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 6), (_) => _tick());
@@ -154,6 +166,7 @@ class DesktopAgent extends ChangeNotifier {
 
   Future<void> _runJob(Map<String, dynamic> job) async {
     final id = job['id'] as int;
+    _stop = false;
     status = 'قاعد نخدم: ${job['goal']}';
     notifyListeners();
     String? note;
@@ -162,7 +175,7 @@ class DesktopAgent extends ChangeNotifier {
     var capture = false;
     var ok = false;
     try {
-      for (var round = 0; round < 40; round++) {
+      for (var round = 0; round < 40 && !_stop; round++) {
         final shot = await _run('snapshot', {'app': 'أبو غريس', 'max': 1100});
         final elements = ((shot['elements'] as List?) ?? const [])
             .whereType<Map>()
@@ -192,6 +205,7 @@ class DesktopAgent extends ChangeNotifier {
           break;
         }
         for (final a in (plan['actions'] as List? ?? const [])) {
+          if (_stop) break;
           final action = (a as Map).cast<String, dynamic>();
           final result = await _act(action, elements, shot);
           if (result != null) {
@@ -207,6 +221,7 @@ class DesktopAgent extends ChangeNotifier {
     } catch (e) {
       summary = 'وقفت: $e';
     }
+    if (_stop) return;
     String? image;
     String? sent;
     if (ok && capture) {

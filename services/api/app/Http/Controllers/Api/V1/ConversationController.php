@@ -280,7 +280,11 @@ class ConversationController extends Controller
                 }
             }
             if ($desktop !== null && ! $reply['escalate']) {
-                ['text' => $reply['text'], 'job' => $pcJob] = DesktopAgent::extract($reply['text']);
+                ['text' => $reply['text'], 'job' => $pcJob, 'stop' => $pcStop] = DesktopAgent::extract($reply['text']);
+                if ($pcStop) {
+                    app(DesktopAgent::class)->cancel($request->user());
+                    $reply['text'] = ($reply['text'] === '' ? 'تمام.' : $reply['text'])."\n\n⏹️ وقّفت الشغل على الكمبيوتر.";
+                }
                 if ($pcJob !== null) {
                     app(DesktopAgent::class)->queue($request->user(), $conversation->id, $pcJob);
                     $reply['text'] = ($reply['text'] === '' ? 'تمام، بديت.' : $reply['text'])."\n\n🖥️ قاعد نخدم على الكمبيوتر… النتيجة توصلك هنا.";

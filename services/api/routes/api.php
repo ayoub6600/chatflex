@@ -75,6 +75,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/links', [LinkController::class, 'index'])->middleware('throttle:60,1');
         Route::post('/desktop/hello', [DesktopController::class, 'hello'])->middleware('throttle:60,1');
         Route::post('/desktop/jobs/{id}/step', [DesktopController::class, 'step'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::post('/desktop/jobs/cancel', [DesktopController::class, 'cancel'])->middleware('throttle:30,1');
         Route::post('/desktop/jobs/{id}/finish', [DesktopController::class, 'finish'])->whereNumber('id')->middleware('throttle:30,1');
         Route::post('/whatsapp/number', [WhatsAppController::class, 'addNumber'])->middleware('throttle:5,10');
         Route::post('/whatsapp/number/verify', [WhatsAppController::class, 'verifyNumber'])->middleware('throttle:10,10');

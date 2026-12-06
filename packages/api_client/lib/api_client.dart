@@ -570,6 +570,11 @@ class ChatFlexApiClient {
     return jobs.cast<Map<String, dynamic>>();
   }
 
+  /// Stops what the computer is doing for this account.
+  Future<void> desktopCancel() async {
+    await _dio.post<Map<String, dynamic>>('/api/v1/desktop/jobs/cancel');
+  }
+
   /// One look at the screen; the next actions back.
   Future<Map<String, dynamic>> desktopStep(
     int job,
