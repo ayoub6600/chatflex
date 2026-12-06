@@ -33,6 +33,7 @@ final class LinkedApps
     public const APP_CONSENT = [
         'taxista' => 'taxistarider://open/chatflex/authorize',
         'goalmaster' => 'goalmaster://open/chatflex/authorize',
+        'otlop' => 'otlopcustomer://open/chatflex/authorize',
     ];
 
     /** The partner app's own Arabic reason for the last refusal («عندك رحلة مفتوحة»…). */
