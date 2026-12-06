@@ -1021,5 +1021,29 @@
   "offerSaveFailed": "ما قدرناش نحفظوه.",
   "offerHome": "البيت",
   "offerWork": "الخدمة",
-  "offerCancel": "إلغاء"
+  "offerCancel": "إلغاء",
+  "@offerFrom": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@offerTo": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@offerMeter": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      },
+      "perKm": {
+        "type": "String"
+      }
+    }
+  }
 }

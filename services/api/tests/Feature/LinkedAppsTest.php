@@ -170,7 +170,7 @@ class LinkedAppsTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/links/taxista/places', ['name' => 'الجامع', 'text' => 'جامع مولاي محمد، طرابلس', 'lat' => 32.9, 'lng' => 13.18])
             ->assertCreated();
         Http::assertSent(fn (ClientRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v1/places') && $r['name'] === 'الجامع');
-        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && $r['ride_type'] === 'comfort' && $r['dropoff']['lat'] === 32.9);
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && ($r['ride_type'] ?? null) === 'comfort' && $r['dropoff']['lat'] === 32.9);
     }
 
     public function test_taxista_linking_opens_the_taxista_app_first(): void
