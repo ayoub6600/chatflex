@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../desktop/desktop_page.dart';
 import '../inbox/inbox_pages.dart';
 import '../inbox/whatsapp_link_page.dart';
 
@@ -333,11 +334,17 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
           ),
           _meta(),
           _whatsapp(),
-          soon(
-            const ValueKey('plugin-desktop'),
-            Icons.desktop_windows_outlined,
-            l10n.pluginDesktop,
-            l10n.pluginDesktopDetail,
+          _PluginTile(
+            key: const ValueKey('plugin-desktop'),
+            icon: Icons.desktop_windows_outlined,
+            title: l10n.pluginDesktop,
+            detail: 'يخدم على برامج الكمبيوتر بدالك (أبو غريس…).',
+            trailing: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const DesktopPage()),
+              ),
+              child: const Text('افتح'),
+            ),
           ),
           const SizedBox(height: 20),
           Text(l10n.pluginMyAppsTitle, style: theme.textTheme.titleMedium),

@@ -7,7 +7,7 @@ on:
   push:
     tags: ['v*-desktop']
   pull_request:
-    paths: ['.github/workflows/desktop.yml', 'apps/customer_app/windows/**', 'apps/customer_app/macos/**']
+    paths: ['.github/workflows/desktop.yml', 'apps/customer_app/lib/src/features/desktop/**', 'apps/customer_app/windows/**', 'apps/customer_app/macos/**']
 
 jobs:
   windows:
@@ -24,7 +24,7 @@ jobs:
           cache: true
       - run: flutter config --enable-windows-desktop
       - run: flutter pub get
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=CHATFLEX_API_URL=https://chatflex.aljidartech.com
       - name: Zip the app
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ChatFlex-Windows.zip
@@ -47,7 +47,7 @@ jobs:
           cache: true
       - run: flutter config --enable-macos-desktop
       - run: flutter pub get
-      - run: flutter build macos --release
+      - run: flutter build macos --release --dart-define=CHATFLEX_API_URL=https://chatflex.aljidartech.com
       - name: Zip the app
         run: |
           cd build/macos/Build/Products/Release

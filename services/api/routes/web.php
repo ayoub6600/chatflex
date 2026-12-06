@@ -24,6 +24,14 @@ Route::get('/', function () {
     return is_file(public_path('app/index.html')) ? redirect('/app/') : view('welcome');
 });
 
+// ChatFlex for Windows: the zip the desktop workflow builds, copied to storage/app/downloads on deploy.
+Route::get('/windows', function () {
+    $file = storage_path('app/downloads/ChatFlex-Windows.zip');
+    abort_unless(is_file($file), 404, 'قريب.');
+
+    return response()->download($file, 'ChatFlex-Windows.zip');
+})->middleware('throttle:20,1');
+
 // Public pages Google and Apple ask for (sign-in consent, App Store).
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');

@@ -16,6 +16,7 @@ use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Tools\LibyanTools;
 use App\Domains\Ai\Vision\VisionRouter;
+use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Billing\Wallet;
 use App\Domains\Links\LinkedApps;
 use App\Domains\Plugins\Plugins;
@@ -221,6 +222,8 @@ class ConversationController extends Controller
         // Our own apps the customer linked (Otlop, Taxista…): the assistant may search them and prepare an order.
         $linkedApps = $voiceMode || $lessonCommand !== null ? [] : $links->linkedApps($request->user());
         $quote = null;
+        // ChatFlex on their Windows computer, allowed to drive it (the «أبو غريس» system and others).
+        $desktop = $lessonCommand !== null ? null : app(DesktopAgent::class)->online($request->user());
         try {
             $mood = $emotions->read($data['content']);
             if ($lessonCommand !== null) {
@@ -243,7 +246,7 @@ class ConversationController extends Controller
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps).$links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps).$links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
@@ -274,6 +277,13 @@ class ConversationController extends Controller
                 }
                 if (trim($reply['text']) === '') {
                     $reply['text'] = '👇';
+                }
+            }
+            if ($desktop !== null && ! $reply['escalate']) {
+                ['text' => $reply['text'], 'job' => $pcJob] = DesktopAgent::extract($reply['text']);
+                if ($pcJob !== null) {
+                    app(DesktopAgent::class)->queue($request->user(), $conversation->id, $pcJob);
+                    $reply['text'] = ($reply['text'] === '' ? 'تمام، بديت.' : $reply['text'])."\n\n🖥️ قاعد نخدم على الكمبيوتر… النتيجة توصلك هنا.";
                 }
             }
             if (($connectedPlugins ?? []) !== [] && ! $reply['escalate']) {

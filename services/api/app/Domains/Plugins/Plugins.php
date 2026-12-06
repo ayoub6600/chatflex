@@ -25,7 +25,7 @@ final class Plugins
 
     public const NAMES = ['google' => 'جوجل (درايف، جيميل، التقويم)', 'canva' => 'كانفا'];
 
-    private const GOOGLE_SCOPES = 'openid email https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.events';
+    private const GOOGLE_SCOPES = 'openid email https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.events';
 
     private const CANVA_SCOPES = 'profile:read design:meta:read design:content:read design:content:write';
 
@@ -172,7 +172,7 @@ final class Plugins
         $text = "\n\nإضافات مربوطة بحساب الزبون. تقدر تكتب سطر لوحده بالشكل هذا وشات فلكس ينفذه ويحط النتيجة تحت ردك (لا تشرح السطر):";
         if (in_array('google', $connected, true)) {
             $text .= "\n[[DRIVE كلمات البحث]] يدوّر في ملفات جوجل درايف."
-                ."\n[[GMAIL بحث جيميل]] يدوّر في البريد (نفس صيغة بحث جيميل، مثلا from:ali أو is:unread). البريد قراية بس، ما تبعتش رسائل."
+                ."\n[[GMAIL بحث جيميل]] يدوّر في البريد (نفس صيغة بحث جيميل، مثلا from:ali أو is:unread). البريد قراية بس هنا (الإرسال يصير بس لنتايج الكمبيوتر)."
                 ."\n[[CAL_ADD 2026-12-31T18:00 | 60 | عنوان الموعد]] يضيف موعد في تقويم جوجل (الوقت بتوقيت {$tz}، والمدة بالدقايق). ضيفه بس لما الزبون يطلبه صراحة وبوقت واضح، ولو ناقص اسأله."
                 ."\nالوقت توا: ".now($tz)->format('Y-m-d H:i l').'.';
         }
@@ -242,6 +242,32 @@ final class Plugins
         }
 
         return '📧 جيميل ('.$query.'):'."\n".($lines === [] ? 'ما فيش رسائل.' : implode("\n", $lines));
+    }
+
+    /**
+     * Sends a result (for example a proforma invoice from the customer's computer) from their own
+     * Gmail. $to is an address or "me". Returns the address it went to, or null.
+     */
+    public function sendMail(User $user, string $to, string $subject, string $body, ?string $pngBase64): ?string
+    {
+        $api = $this->api($user, 'google');
+        $me = DB::table('plugin_connections')->where('user_id', $user->id)->where('plugin', 'google')->value('account');
+        $to = $to === 'me' ? (string) $me : $to;
+        if ($api === null || ! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+            return null;
+        }
+        $boundary = 'cf'.Str::random(20);
+        $mime = 'To: '.$to."\r\nSubject: =?UTF-8?B?".base64_encode($subject)."?=\r\nMIME-Version: 1.0\r\n"
+            ."Content-Type: multipart/mixed; boundary=\"{$boundary}\"\r\n\r\n--{$boundary}\r\n"
+            ."Content-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n".chunk_split(base64_encode($body));
+        if ($pngBase64 !== null && $pngBase64 !== '') {
+            $mime .= "--{$boundary}\r\nContent-Type: image/png; name=\"chatflex.png\"\r\nContent-Disposition: attachment; filename=\"chatflex.png\"\r\n"
+                ."Content-Transfer-Encoding: base64\r\n\r\n".chunk_split(preg_replace('/\s+/', '', $pngBase64) ?? '');
+        }
+        $mime .= "--{$boundary}--";
+        $res = $api->post('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', ['raw' => rtrim(strtr(base64_encode($mime), '+/', '-_'), '=')]);
+
+        return $res->successful() ? $to : null;
     }
 
     public function events(User $user): ?string
