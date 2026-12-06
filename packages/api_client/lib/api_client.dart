@@ -550,6 +550,120 @@ class ChatFlexApiClient {
     await _dio.delete<void>('/api/v1/links/$app');
   }
 
+  /// Adds the shop's own number to ChatFlex's WhatsApp account; Meta then
+  /// sends a code to it ([method] is `SMS` or `VOICE`).
+  Future<Map<String, dynamic>> whatsappAddNumber({
+    required String cc,
+    required String number,
+    required String name,
+    String method = 'SMS',
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/whatsapp/number',
+      data: {'cc': cc, 'number': number, 'name': name, 'method': method},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> whatsappVerifyNumber(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/whatsapp/number/verify',
+      data: {'code': code},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The shop's customer chats on [channel] (`whatsapp` for now), newest first.
+  Future<List<Map<String, dynamic>>> inboxConversations(String channel) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/$channel/conversations',
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
+  /// One customer's messages, plus whether the free reply window is open.
+  Future<Map<String, dynamic>> inboxMessages(
+    String channel,
+    String customer,
+  ) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/$channel/conversations/$customer',
+    );
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> inboxSendText(
+    String channel,
+    String customer,
+    String text,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/$channel/conversations/$customer/text',
+      data: {'text': text},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// A recorded voice note: OGG/Opus shows as a WhatsApp voice message,
+  /// M4A (iPhone) as an audio clip.
+  Future<Map<String, dynamic>> inboxSendVoice(
+    String channel,
+    String customer,
+    List<int> audio, {
+    bool ogg = true,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/$channel/conversations/$customer/voice',
+      data: FormData.fromMap({
+        'audio': MultipartFile.fromBytes(
+          audio,
+          filename: ogg ? 'voice.ogg' : 'voice.m4a',
+          contentType: DioMediaType('audio', ogg ? 'ogg' : 'mp4'),
+        ),
+      }),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// A reply draft from the assistant. It is never sent by itself.
+  Future<String> inboxSuggest(
+    String channel,
+    String customer, {
+    String? hint,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/$channel/conversations/$customer/suggest',
+      data: {if (hint != null && hint.isNotEmpty) 'hint': hint},
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['text'] as String;
+  }
+
+  /// An approved template, for customers outside the free window. Paid from
+  /// the shop's ChatFlex units.
+  Future<Map<String, dynamic>> whatsappSendTemplate(
+    String customer,
+    String template,
+    List<String> params,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/whatsapp/conversations/$customer/template',
+      data: {'template': template, 'params': params},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The server's Arabic explanation from a refused request, if it sent one.
+  static String? errorMessage(Object error) {
+    if (error is DioException) {
+      final data = error.response?.data;
+      if (data is Map && data['message'] is String) {
+        return data['message'] as String;
+      }
+    }
+    return null;
+  }
+
   /// The person tapped «تأكيد» on an offer: only now is the order placed.
   Future<Map<String, dynamic>> confirmQuote(int quote) async {
     final response = await _dio.post<Map<String, dynamic>>(

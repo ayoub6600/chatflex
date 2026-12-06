@@ -96,6 +96,16 @@ return [
         ],
         'timezone' => env('CHATFLEX_PLUGINS_TIMEZONE', 'Africa/Tripoli'),
     ],
+    // «أرقام مستضافة»: a merchant's number is added to ChatFlex's own WhatsApp Business account
+    // (verified «الجدار التقني» portfolio, our Meta billing). Shows "soon" until these are set.
+    'whatsapp' => [
+        'waba_id' => env('CHATFLEX_WHATSAPP_WABA_ID'),
+        'token' => env('CHATFLEX_WHATSAPP_TOKEN'),
+        'app_secret' => env('CHATFLEX_META_APP_SECRET'),
+        'verify_token' => env('CHATFLEX_META_WEBHOOK_VERIFY_TOKEN'),
+        'graph_version' => env('CHATFLEX_META_GRAPH_VERSION', 'v21.0'),
+        'template_units' => (int) env('CHATFLEX_WHATSAPP_TEMPLATE_UNITS', 10),
+    ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),

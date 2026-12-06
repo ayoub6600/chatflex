@@ -3799,7 +3799,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @pluginWhatsappDetail.
   ///
   /// In en, this message translates to:
-  /// **'Answers your customers on WhatsApp.'**
+  /// **'Link your shop\'s number and talk to your customers from here.'**
   String get pluginWhatsappDetail;
 
   /// No description provided for @pluginDesktop.
@@ -4035,6 +4035,150 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'I couldn\'t answer just now. Tap retry and I\'ll answer.'**
   String get replyFailedRetry;
+
+  /// No description provided for @waOpenInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats'**
+  String get waOpenInbox;
+
+  /// No description provided for @waLinkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Link WhatsApp'**
+  String get waLinkTitle;
+
+  /// No description provided for @waLinkIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.'**
+  String get waLinkIntro;
+
+  /// No description provided for @waCountryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Country code'**
+  String get waCountryCode;
+
+  /// No description provided for @waNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number'**
+  String get waNumber;
+
+  /// No description provided for @waBusinessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Business name (as customers will see it)'**
+  String get waBusinessName;
+
+  /// No description provided for @waBySms.
+  ///
+  /// In en, this message translates to:
+  /// **'Code by SMS'**
+  String get waBySms;
+
+  /// No description provided for @waByCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Code by call'**
+  String get waByCall;
+
+  /// No description provided for @waSendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code'**
+  String get waSendCode;
+
+  /// No description provided for @waCode.
+  ///
+  /// In en, this message translates to:
+  /// **'The 6-digit code'**
+  String get waCode;
+
+  /// No description provided for @waActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Activate'**
+  String get waActivate;
+
+  /// No description provided for @waLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number is linked ✅'**
+  String get waLinked;
+
+  /// No description provided for @waInboxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp chats'**
+  String get waInboxTitle;
+
+  /// No description provided for @waInboxEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages yet. When a customer writes to your number it shows here.'**
+  String get waInboxEmpty;
+
+  /// No description provided for @waWindowClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Free reply closed (24h passed)'**
+  String get waWindowClosed;
+
+  /// No description provided for @waMessageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a reply…'**
+  String get waMessageHint;
+
+  /// No description provided for @waSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a reply'**
+  String get waSuggest;
+
+  /// No description provided for @waSuggestNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the suggestion and fill in anything in [brackets] before you send.'**
+  String get waSuggestNote;
+
+  /// No description provided for @waRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording… tap to send'**
+  String get waRecording;
+
+  /// No description provided for @waTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a template (paid from your balance)'**
+  String get waTemplate;
+
+  /// No description provided for @waTemplateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Template name'**
+  String get waTemplateName;
+
+  /// No description provided for @waTemplateParams.
+  ///
+  /// In en, this message translates to:
+  /// **'Values, one per line'**
+  String get waTemplateParams;
+
+  /// No description provided for @waSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get waSend;
+
+  /// No description provided for @waError.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get waError;
 }
 
 class _ChatFlexLocalizationsDelegate

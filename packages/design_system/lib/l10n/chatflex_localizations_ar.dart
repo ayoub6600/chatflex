@@ -2023,7 +2023,8 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get pluginGoogle => 'Google Drive و Gmail والتقويم';
 
   @override
-  String get pluginGoogleDetail => 'يقرا ملفاتك وإيميلاتك، ويحطلك مواعيد في التقويم.';
+  String get pluginGoogleDetail =>
+      'يقرا ملفاتك وإيميلاتك، ويحطلك مواعيد في التقويم.';
 
   @override
   String get pluginCanva => 'Canva';
@@ -2041,7 +2042,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get pluginWhatsapp => 'واتساب بزنس';
 
   @override
-  String get pluginWhatsappDetail => 'يرد على زباينك في واتساب.';
+  String get pluginWhatsappDetail => 'اربط رقم محلك، وكلّم زباينك من هنا.';
 
   @override
   String get pluginDesktop => 'شات فلكس للكمبيوتر';
@@ -2168,4 +2169,78 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get replyFailedRetry =>
       'ما قدرتش نرد توا 😅 اضغط «إعادة المحاولة» ونرد عليك.';
+
+  @override
+  String get waOpenInbox => 'المحادثات';
+
+  @override
+  String get waLinkTitle => 'ربط واتساب';
+
+  @override
+  String get waLinkIntro =>
+      'استعمل رقم مش مفتوح في تطبيق واتساب على أي تلفون. ميتا تبعتله كود برسالة ولا مكالمة.';
+
+  @override
+  String get waCountryCode => 'رمز الدولة';
+
+  @override
+  String get waNumber => 'الرقم';
+
+  @override
+  String get waBusinessName => 'اسم النشاط (زي ما يشوفه الزباين)';
+
+  @override
+  String get waBySms => 'الكود برسالة';
+
+  @override
+  String get waByCall => 'الكود بمكالمة';
+
+  @override
+  String get waSendCode => 'ابعت الكود';
+
+  @override
+  String get waCode => 'الكود (6 أرقام)';
+
+  @override
+  String get waActivate => 'فعّل';
+
+  @override
+  String get waLinked => 'رقمك تربط ✅';
+
+  @override
+  String get waInboxTitle => 'محادثات واتساب';
+
+  @override
+  String get waInboxEmpty => 'ما فيش رسائل لتوا. لما زبون يبعت لرقمك تظهر هنا.';
+
+  @override
+  String get waWindowClosed => 'الرد المجاني تسكّر (فاتت 24 ساعة)';
+
+  @override
+  String get waMessageHint => 'اكتب ردك…';
+
+  @override
+  String get waSuggest => 'اقترح رد';
+
+  @override
+  String get waSuggestNote =>
+      'راجع الاقتراح وعبّي أي حاجة بين [ ] قبل ما تبعت.';
+
+  @override
+  String get waRecording => 'قاعد يسجّل… اضغط باش تبعت';
+
+  @override
+  String get waTemplate => 'ابعت قالب (يتخصم من رصيدك)';
+
+  @override
+  String get waTemplateName => 'اسم القالب';
+
+  @override
+  String get waTemplateParams => 'القيم، كل وحدة في سطر';
+
+  @override
+  String get waSend => 'ابعت';
+
+  @override
+  String get waError => 'صار مشكل. جرّب مرة ثانية.';
 }
