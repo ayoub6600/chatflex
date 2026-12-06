@@ -124,9 +124,10 @@ class LinkedAppsTest extends TestCase
     public function test_an_open_ride_has_no_total_and_home_comes_from_saved_places(): void
     {
         Http::fake([
-            'taxista.test/api/chatflex/v1/places' => Http::response(['saved' => [['name' => 'البيت', 'lat' => 32.85, 'lng' => 13.1, 'text' => 'قرجي، طرابلس']], 'recent' => []]),
+            'taxista.test/api/chatflex/v1/places' => Http::response(['saved' => [['id' => 1, 'name' => 'البيت', 'lat' => 32.85, 'lng' => 13.1, 'text' => 'قرجي، طرابلس']], 'max_saved' => 4, 'recent' => [['lat' => 32.9, 'lng' => 13.2, 'text' => 'سوق الجمعة', 'times' => 2]]]),
+            'taxista.test/api/chatflex/v1/prefs' => Http::response(['ride_type' => ['id' => 'rt-1', 'title' => 'عادية', 'bidding' => false], 'usual_pickup' => ['lat' => 32.85, 'lng' => 13.1, 'text' => 'قرجي', 'times' => 5]]),
             'taxista.test/api/chatflex/v1/quote' => Http::response(['quote_id' => 'q8', 'summary_ar' => 'رحلة مفتوحة بالعداد', 'open_ride' => true, 'total_minor' => null,
-                'ride_type' => 'economy', 'meter' => ['opening_minor' => 5000, 'included_km' => 2, 'per_km_minor' => 1500]]),
+                'ride_type' => 'economy', 'meter' => ['opening_minor' => 5000, 'included_km' => 2, 'per_km_minor' => 1500, 'text_ar' => 'فتح العداد 5 د.ل']]),
         ]);
         $user = User::factory()->create();
         $this->taxi($user);
@@ -136,6 +137,12 @@ class LinkedAppsTest extends TestCase
         $this->assertNull($quote['total_minor']);
         $this->assertTrue($quote['open_ride']);
         $this->assertSame(1500, $quote['meter']['per_km_minor']);
+        $this->assertSame('فتح العداد 5 د.ل', $quote['meter']['text']);
+        $context = app(LinkedApps::class)->context($user, ['taxista']);
+        $this->assertStringContainsString('البيت (قرجي، طرابلس)', $context);
+        $this->assertStringContainsString('سوق الجمعة', $context);
+        $this->assertStringContainsString('عادية (ride_type: "rt-1")', $context);
+        $this->assertStringContainsString('مكان ركوبه المعتاد: قرجي', $context);
         Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && $r['pickup']['lat'] === 32.85 && ! isset($r['dropoff']));
     }
 

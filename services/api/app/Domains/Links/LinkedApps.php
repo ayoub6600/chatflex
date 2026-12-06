@@ -247,7 +247,10 @@ final class LinkedApps
 
             return ['text' => mb_substr($spot['text'], 0, 120)] + (is_numeric($spot['lat'] ?? null) && is_numeric($spot['lng'] ?? null) ? ['lat' => (float) $spot['lat'], 'lng' => (float) $spot['lng']] : []);
         };
-        $meter = is_array($quote['meter'] ?? null) ? array_map('intval', array_intersect_key(array_filter($quote['meter'], 'is_numeric'), array_flip(['opening_minor', 'included_km', 'per_km_minor', 'per_minute_minor', 'minimum_minor']))) : null;
+        $meter = is_array($quote['meter'] ?? null) ? array_map('intval', array_intersect_key(array_filter($quote['meter'], 'is_numeric'), array_flip(['opening_minor', 'included_km', 'per_km_minor', 'wait_free_minutes', 'wait_per_min_minor']))) : null;
+        if ($meter !== null && is_string($quote['meter']['text_ar'] ?? null)) {
+            $meter['text'] = mb_substr($quote['meter']['text_ar'], 0, 200);
+        }
         $options = array_values(array_filter(array_map(fn ($o) => is_array($o) && is_string($o['ride_type'] ?? null) ? [
             'ride_type' => mb_substr($o['ride_type'], 0, 40), 'title' => mb_substr((string) ($o['title'] ?? $o['ride_type']), 0, 40),
             'price_minor' => is_numeric($o['price_minor'] ?? null) ? (int) $o['price_minor'] : null,
@@ -366,9 +369,9 @@ final class LinkedApps
             if (is_array($pickup) && is_string($pickup['text'] ?? null) && $pickup['text'] !== '') {
                 $lines[] = 'مكان ركوبه المعتاد: '.mb_substr($pickup['text'], 0, 120).'. لو قال «من مكاني» ولا «من هني» اقترحه عليه وتأكد منه.';
             }
-            $type = $prefs['last_ride_type_ar'] ?? $prefs['ride_type_ar'] ?? $prefs['last_ride_type'] ?? $prefs['ride_type'] ?? null;
-            if (is_string($type) && $type !== '') {
-                $lines[] = 'آخر نوع رحلة استعمله: '.mb_substr($type, 0, 40).'.';
+            $type = $prefs['ride_type'] ?? null;
+            if (is_array($type) && is_string($type['title'] ?? null) && is_scalar($type['id'] ?? null)) {
+                $lines[] = 'آخر نوع رحلة استعمله: '.mb_substr($type['title'], 0, 40).' (ride_type: "'.mb_substr((string) $type['id'], 0, 64).'").';
             }
 
             return $lines === [] ? '' : "\n\n".implode("\n", $lines);
@@ -398,7 +401,7 @@ final class LinkedApps
             .'للتاكسي (taxista) ما تدوّرش: لو عندك مكان الركوب والوصول جهّز الطلب طول، ولو ناقص مكان الركوب اسأله عليه. '
             .'لو قال «رحلة مفتوحة» ولا ما عندهش وجهة محددة، جهّز الطلب من غير dropoff (تمشي بالعداد). '
             .'المعالم كيف «جامع كذا» ولا «مستشفى كذا» اكتبها بالاسم والمنطقة والمدينة (مثلاً «جامع مولاي محمد، طرابلس»). '
-            .'قبل ما تجهز التاكسي تأكد معاه من نوع الرحلة (عادية ولا غيرها، وابدأ بآخر نوع استعمله) وحطه في "ride_type" لو تعرفه. '
+            .'قبل ما تجهز التاكسي تأكد معاه من نوع الرحلة (عادية ولا غيرها، وابدأ بآخر نوع استعمله) وحط معرّفه في "ride_type" لو تعرفه. '
             .'لو اختار حاجة واضحة وتبي تجهزله الطلب، كمّل بسطر: [[ORDER app]] ومعاه JSON الطلب حسب التطبيق '
             .'(otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}} ، taxista: {"pickup":{"text"},"dropoff":{"text"},"ride_type"} (dropoff يتشال في الرحلة المفتوحة) (اكتب المكان بالمدينة، مثلاً «حي الأندلس، طرابلس») ، '
             .'goalmaster: {"pitch_id","date","start","hours"} ، facecar: {"car_id","action":"contact" ولا "offer","amount_minor" للعرض بالدرهم,"note"} — فيس كار بيع بس، ما فيهاش كراء). '

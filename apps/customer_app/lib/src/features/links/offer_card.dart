@@ -244,7 +244,9 @@ class _OfferCardState extends State<OfferCard> {
                 ),
             ],
           ),
-          if (openRide &&
+          if (openRide && meter?['text'] is String)
+            Text('${meter!['text']}', style: small)
+          else if (openRide &&
               meter?['opening_minor'] is int &&
               meter?['per_km_minor'] is int)
             Text(
