@@ -2023,7 +2023,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get pluginGoogle => 'Google Drive و Gmail والتقويم';
 
   @override
-  String get pluginGoogleDetail => 'يقرا ملفاتك، يكتب إيميلات، ويحجز مواعيد.';
+  String get pluginGoogleDetail => 'يقرا ملفاتك وإيميلاتك، ويحطلك مواعيد في التقويم.';
 
   @override
   String get pluginCanva => 'Canva';

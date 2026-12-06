@@ -192,18 +192,8 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
               },
             ),
           ),
-          soon(
-            const ValueKey('plugin-google'),
-            Icons.add_to_drive_outlined,
-            l10n.pluginGoogle,
-            l10n.pluginGoogleDetail,
-          ),
-          soon(
-            const ValueKey('plugin-canva'),
-            Icons.palette_outlined,
-            l10n.pluginCanva,
-            l10n.pluginCanvaDetail,
-          ),
+          _ourApp('google', Icons.add_to_drive_outlined, l10n.pluginGoogle, l10n.pluginGoogleDetail),
+          _ourApp('canva', Icons.palette_outlined, l10n.pluginCanva, l10n.pluginCanvaDetail),
           soon(
             const ValueKey('plugin-meta'),
             Icons.campaign_outlined,

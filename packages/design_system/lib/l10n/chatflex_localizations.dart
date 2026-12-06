@@ -3763,7 +3763,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @pluginGoogleDetail.
   ///
   /// In en, this message translates to:
-  /// **'Reads your files, writes emails and books appointments.'**
+  /// **'Reads your files and email, and adds events to your calendar.'**
   String get pluginGoogleDetail;
 
   /// No description provided for @pluginCanva.

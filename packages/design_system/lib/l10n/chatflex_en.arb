@@ -977,7 +977,7 @@
   "pluginLibyaTools": "Libyan tools",
   "pluginLibyaToolsDetail": "Market dollar rate, prayer times and the weather in your city. Just ask: \"How much is the dollar?\"",
   "pluginGoogle": "Google Drive, Gmail and Calendar",
-  "pluginGoogleDetail": "Reads your files, writes emails and books appointments.",
+  "pluginGoogleDetail": "Reads your files and email, and adds events to your calendar.",
   "pluginCanva": "Canva",
   "pluginCanvaDetail": "Designs a post or an ad from the chat.",
   "pluginMeta": "Facebook and Instagram",
