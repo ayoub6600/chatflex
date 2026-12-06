@@ -304,11 +304,15 @@ class DesktopAgent extends ChangeNotifier {
         if (sqlConnection.isEmpty) {
           return 'ما فيش ربط بقاعدة البيانات، كمّل من الشاشة.';
         }
-        final r = await _run('sql', {
-          'conn': sqlConnection,
-          'query': '${a['query'] ?? ''}',
-        });
-        return (r['rows'] ?? r['error'] ?? '') as String;
+        try {
+          final r = await _run('sql', {
+            'conn': sqlConnection,
+            'query': '${a['query'] ?? ''}',
+          });
+          return (r['rows'] ?? r['error'] ?? '') as String;
+        } catch (e) {
+          return 'ما قدرتش نتصل بقاعدة البيانات ($e). كمّل من الشاشة.';
+        }
     }
     await Future<void>.delayed(const Duration(milliseconds: 350));
     return null;
