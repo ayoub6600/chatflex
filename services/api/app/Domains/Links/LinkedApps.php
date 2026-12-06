@@ -30,7 +30,10 @@ final class LinkedApps
     public const ORDER = '[[ORDER';
 
     /** Apps whose own phone app shows the consent screen (one tap, no password). */
-    public const APP_CONSENT = ['taxista' => 'taxistarider://open/chatflex/authorize'];
+    public const APP_CONSENT = [
+        'taxista' => 'taxistarider://open/chatflex/authorize',
+        'goalmaster' => 'goalmaster://open/chatflex/authorize',
+    ];
 
     /** The partner app's own Arabic reason for the last refusal («عندك رحلة مفتوحة»…). */
     public ?string $lastError = null;

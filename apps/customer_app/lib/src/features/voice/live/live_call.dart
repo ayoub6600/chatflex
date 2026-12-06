@@ -68,6 +68,7 @@ class LiveCall extends ChangeNotifier {
     try {
       final call = await api.startLiveCall(voice: voice);
       _sessionId = call['session_id'] as int?;
+      _callStart = DateTime.now();
       _maxSeconds = (call['max_seconds'] as int?) ?? _maxSeconds;
       await _audio.start(speaker: speakerOn);
       _mic = _audio.events.listen(_onAudioEvent);
@@ -113,12 +114,18 @@ class LiveCall extends ChangeNotifier {
       });
     }
     if (event.interrupted) {
+      _cutOff++;
       unawaited(_audio.flush());
       _resetMouth();
       _setSpeaking(false);
     }
     for (final chunk in event.audio) {
-      unawaited(_audio.play(chunk));
+      _audioChunks++;
+      _audioBytes += chunk.length;
+      _firstAudioMs ??= _callStart == null
+          ? null
+          : DateTime.now().difference(_callStart!).inMilliseconds;
+      unawaited(_audio.play(chunk).catchError((Object _) => _playErrors++));
       _queueMouth(chunk);
       _setSpeaking(true);
     }
@@ -216,9 +223,31 @@ class LiveCall extends ChangeNotifier {
       }
       return;
     }
-    if (event is Map && event['type'] == 'route') {
-      speakerOn = event['speaker'] == true;
-      notifyListeners();
+    if (event is! Map) return;
+    switch (event['type']) {
+      case 'route':
+        final loud = event['speaker'] == true;
+        // The phone fell back to the earpiece by itself (seen on build 9):
+        // put the octopus back on the loudspeaker the person chose, once a
+        // second at most so a headset change can't loop.
+        if (!loud && _wantSpeaker && _ready && !_closing) {
+          final now = DateTime.now();
+          if (now.difference(_speakerFixed) > const Duration(seconds: 1)) {
+            _speakerFixed = now;
+            unawaited(_audio.setSpeaker(true).catchError((Object _) {}));
+          }
+        }
+        speakerOn = loud;
+        _routes =
+            '${_routes.length > 40 ? _routes.substring(_routes.length - 40) : _routes}${speakerOn ? 'S' : 'E'}';
+        notifyListeners();
+      case 'error':
+        _playErrors++;
+        _lastAudioError = '${event['message'] ?? ''}';
+      case 'interrupted':
+        _audioInterruptions++;
+      case 'resumed':
+        _audioResumes++;
     }
   }
 
@@ -276,8 +305,13 @@ class LiveCall extends ChangeNotifier {
   static const cameraNote =
       '(الشخص فتح الكاميرا توا. قوله باختصار شن تشوف قدامك، واسأله شن يبي يعرف عليه.)';
 
+  /// The loudspeaker unless the person picked the earpiece.
+  bool _wantSpeaker = true;
+  DateTime _speakerFixed = DateTime.fromMillisecondsSinceEpoch(0);
+
   Future<void> toggleSpeaker() async {
     speakerOn = !speakerOn;
+    _wantSpeaker = speakerOn;
     notifyListeners();
     try {
       await _audio.setSpeaker(speakerOn);
@@ -313,6 +347,7 @@ class LiveCall extends ChangeNotifier {
         await api.endLiveCall(
           id,
           seconds: seconds,
+          usage: diagnostics(),
           transcript: [
             for (final line in lines.skip(
               lines.length > 400 ? lines.length - 400 : 0,
@@ -324,6 +359,35 @@ class LiveCall extends ChangeNotifier {
       } catch (_) {}
     }
   }
+
+  // What the phone heard and played, saved with the call so a silent
+  // octopus can be traced afterwards.
+  DateTime? _callStart;
+  int _audioChunks = 0;
+  int _audioBytes = 0;
+  int? _firstAudioMs;
+  int _playErrors = 0;
+  int _audioInterruptions = 0;
+  int _audioResumes = 0;
+  // Times Google stopped the octopus because it heard someone talk.
+  int _cutOff = 0;
+  String _routes = '';
+  String? _lastAudioError;
+
+  Map<String, Object?> diagnostics() => {
+    'audio_chunks': _audioChunks,
+    // 24 kHz mono PCM16: 48 bytes a millisecond.
+    'audio_ms': _audioBytes ~/ 48,
+    'first_audio_ms': _firstAudioMs,
+    'play_errors': _playErrors,
+    'interruptions': _audioInterruptions,
+    'resumes': _audioResumes,
+    'cut_off': _cutOff,
+    'routes': _routes,
+    'last_error': _lastAudioError,
+    'speaker': speakerOn,
+    'muted': muted,
+  };
 
   static String _clip(String text) =>
       text.length > 2000 ? text.substring(0, 2000) : text;

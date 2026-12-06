@@ -36,12 +36,16 @@ class _Api extends ChatFlexApiClient {
     'max_seconds': 600,
   };
 
+  Map<String, Object?> callUsage = const {};
+
   @override
   Future<void> endLiveCall(
     int sessionId, {
     required int seconds,
     List<Map<String, String>> transcript = const [],
+    Map<String, Object?> usage = const {},
   }) async {
+    callUsage = usage;
     endedId = sessionId;
     endedSeconds = seconds;
     this.transcript = transcript;
@@ -62,8 +66,9 @@ class _Audio implements CallAudioPort {
   Future<void> play(Uint8List pcm24k) async => played.add(pcm24k);
   @override
   Future<void> flush() async => flushes++;
+  final speakerCalls = <bool>[];
   @override
-  Future<void> setSpeaker(bool on) async {}
+  Future<void> setSpeaker(bool on) async => speakerCalls.add(on);
   @override
   Future<void> stop() async => stopped = true;
 }
@@ -184,6 +189,11 @@ void main() {
         LiveCall.opening,
       );
 
+      // iOS dropped the loudspeaker by itself: it goes back on.
+      audio.mic.add({'type': 'route', 'speaker': false});
+      await pumpEventQueue();
+      expect(audio.speakerCalls, [true]);
+
       audio.mic.add(Uint8List.fromList([1, 2]));
       await pumpEventQueue();
       expect(
@@ -298,6 +308,8 @@ void main() {
       expect(call.state, LiveCallState.ended);
       expect(audio.stopped, isTrue);
       expect(api.endedId, 7);
+      expect(api.callUsage['muted'], isTrue);
+      expect(api.callUsage['audio_chunks'], isA<int>());
       expect(api.transcript, [
         {'role': 'model', 'text': 'أهلا يا أيوب'},
         {'role': 'user', 'text': 'استنى'},
