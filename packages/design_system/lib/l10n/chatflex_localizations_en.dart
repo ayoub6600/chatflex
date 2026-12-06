@@ -2164,4 +2164,58 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get liveScreenHint =>
       'Pick ChatFlex and tap \"Start Broadcast\". The octopus sees your screen and keeps talking with you even outside the app.';
+
+  @override
+  String offerFrom(String place) {
+    return 'From: $place';
+  }
+
+  @override
+  String offerTo(String place) {
+    return 'To: $place';
+  }
+
+  @override
+  String get offerOpenRide => 'Open ride, on the meter';
+
+  @override
+  String get offerByMeter => 'On the meter';
+
+  @override
+  String offerMeter(String opening, String perKm) {
+    return 'Opening fare $opening, then $perKm per km';
+  }
+
+  @override
+  String get offerRideType => 'Ride type';
+
+  @override
+  String get offerSaveAsk => 'Save this place?';
+
+  @override
+  String get offerSave => 'Save';
+
+  @override
+  String get offerNo => 'No, thanks';
+
+  @override
+  String get offerSaveName => 'What should we call it?';
+
+  @override
+  String get offerSaveHint => 'For example: Home, Work';
+
+  @override
+  String get offerSaved => 'Saved ✅ Next time just say its name.';
+
+  @override
+  String get offerSaveFailed => 'Couldn\'t save it.';
+
+  @override
+  String get offerHome => 'Home';
+
+  @override
+  String get offerWork => 'Work';
+
+  @override
+  String get offerCancel => 'Cancel';
 }

@@ -507,11 +507,41 @@ class ChatFlexApiClient {
   }
 
   /// The page in the other app where the person agrees to link it.
-  Future<String> startLink(String app) async {
+  /// The consent page on the web, plus the partner's own phone app screen
+  /// where it has one (try that first).
+  Future<({String url, String? appUrl})> startLink(String app) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/links/$app',
     );
-    return (response.data!['data'] as Map<String, dynamic>)['url'] as String;
+    final data = response.data!['data'] as Map<String, dynamic>;
+    final appUrl = data['app_url'];
+    return (
+      url: data['url'] as String,
+      appUrl: appUrl is String && appUrl.isNotEmpty ? appUrl : null,
+    );
+  }
+
+  /// The same trip priced again with another ride type.
+  Future<Map<String, dynamic>> requote(int quote, String rideType) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/links/quotes/$quote/requote',
+      data: {'ride_type': rideType},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Keeps a place in the linked app's own favorites («البيت»، «الخدمة»).
+  Future<void> savePlace(
+    String app, {
+    required String name,
+    required String text,
+    required double lat,
+    required double lng,
+  }) async {
+    await _dio.post<void>(
+      '/api/v1/links/$app/places',
+      data: {'name': name, 'text': text, 'lat': lat, 'lng': lng},
+    );
   }
 
   Future<void> unlink(String app) async {

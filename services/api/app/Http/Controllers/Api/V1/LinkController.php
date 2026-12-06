@@ -21,7 +21,7 @@ class LinkController extends Controller
     {
         abort_unless($links->available($app), 404);
 
-        return response()->json(['data' => ['url' => $links->authorizeUrl($request->user(), $app)]]);
+        return response()->json(['data' => $links->authorizeLinks($request->user(), $app)]);
     }
 
     /** The partner app sends the browser back here with a one-time code. */
@@ -64,5 +64,32 @@ class LinkController extends Controller
         }
 
         return response()->json(['data' => $order]);
+    }
+
+    /** The customer picked another ride type on the card: same trip, new price. */
+    public function requote(Request $request, LinkedApps $links, int $quote): JsonResponse
+    {
+        $data = $request->validate(['ride_type' => ['required', 'string', 'max:40']]);
+        $fresh = $links->requote($request->user(), $quote, $data['ride_type']);
+        if ($fresh === null) {
+            return response()->json(['code' => 'quote_unavailable', 'message' => 'The app could not price this ride type.', 'message_ar' => $links->lastError], 422);
+        }
+
+        return response()->json(['data' => $fresh]);
+    }
+
+    /** «تبي نحفظوا المكان هذا؟» → yes: saved in the app's own favorites. */
+    public function savePlace(Request $request, LinkedApps $links, string $app): JsonResponse
+    {
+        abort_unless($links->available($app), 404);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:40'], 'text' => ['required', 'string', 'max:120'],
+            'lat' => ['required', 'numeric', 'between:-90,90'], 'lng' => ['required', 'numeric', 'between:-180,180'],
+        ]);
+        if (! $links->savePlace($request->user(), $app, ['name' => trim($data['name']), 'text' => $data['text'], 'lat' => (float) $data['lat'], 'lng' => (float) $data['lng']])) {
+            return response()->json(['code' => 'place_not_saved', 'message' => 'The app did not save this place.', 'message_ar' => $links->lastError], 422);
+        }
+
+        return response()->json(['data' => ['saved' => true]], 201);
     }
 }

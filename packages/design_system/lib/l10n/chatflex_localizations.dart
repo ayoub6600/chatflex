@@ -3933,6 +3933,102 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Pick ChatFlex and tap \"Start Broadcast\". The octopus sees your screen and keeps talking with you even outside the app.'**
   String get liveScreenHint;
+
+  /// No description provided for @offerFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'From: {place}'**
+  String offerFrom(String place);
+
+  /// No description provided for @offerTo.
+  ///
+  /// In en, this message translates to:
+  /// **'To: {place}'**
+  String offerTo(String place);
+
+  /// No description provided for @offerOpenRide.
+  ///
+  /// In en, this message translates to:
+  /// **'Open ride, on the meter'**
+  String get offerOpenRide;
+
+  /// No description provided for @offerByMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'On the meter'**
+  String get offerByMeter;
+
+  /// No description provided for @offerMeter.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening fare {opening}, then {perKm} per km'**
+  String offerMeter(String opening, String perKm);
+
+  /// No description provided for @offerRideType.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride type'**
+  String get offerRideType;
+
+  /// No description provided for @offerSaveAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this place?'**
+  String get offerSaveAsk;
+
+  /// No description provided for @offerSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get offerSave;
+
+  /// No description provided for @offerNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No, thanks'**
+  String get offerNo;
+
+  /// No description provided for @offerSaveName.
+  ///
+  /// In en, this message translates to:
+  /// **'What should we call it?'**
+  String get offerSaveName;
+
+  /// No description provided for @offerSaveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: Home, Work'**
+  String get offerSaveHint;
+
+  /// No description provided for @offerSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved ✅ Next time just say its name.'**
+  String get offerSaved;
+
+  /// No description provided for @offerSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save it.'**
+  String get offerSaveFailed;
+
+  /// No description provided for @offerHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get offerHome;
+
+  /// No description provided for @offerWork.
+  ///
+  /// In en, this message translates to:
+  /// **'Work'**
+  String get offerWork;
+
+  /// No description provided for @offerCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get offerCancel;
 }
 
 class _ChatFlexLocalizationsDelegate

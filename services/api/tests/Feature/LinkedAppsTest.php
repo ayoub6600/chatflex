@@ -110,6 +110,77 @@ class LinkedAppsTest extends TestCase
         $this->assertSame(35000, $quote['total_minor']);
         Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'nominatim') && $r['countrycodes'] === 'ly');
         Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && $r['pickup']['lat'] === 32.8872 && $r['dropoff']['lat'] === 32.89);
-        Http::assertSentCount(2);
+        Http::assertSentCount(3);
+        $this->assertSame('economy', $quote['options'][0]['ride_type']);
+        $this->assertSame(['text' => 'مطار معيتيقة', 'lat' => 32.89, 'lng' => 13.27], $quote['route']['to']);
+    }
+
+    private function taxi(User $user): void
+    {
+        config(['chatflex.links.apps.taxista' => ['base_url' => 'https://taxista.test', 'secret' => 's']]);
+        DB::table('linked_accounts')->insert(['user_id' => $user->id, 'app' => 'taxista', 'token' => Crypt::encryptString('t'), 'linked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    public function test_an_open_ride_has_no_total_and_home_comes_from_saved_places(): void
+    {
+        Http::fake([
+            'taxista.test/api/chatflex/v1/places' => Http::response(['saved' => [['id' => 1, 'name' => 'البيت', 'lat' => 32.85, 'lng' => 13.1, 'text' => 'قرجي، طرابلس']], 'max_saved' => 4, 'recent' => [['lat' => 32.9, 'lng' => 13.2, 'text' => 'سوق الجمعة', 'times' => 2]]]),
+            'taxista.test/api/chatflex/v1/prefs' => Http::response(['ride_type' => ['id' => 'rt-1', 'title' => 'عادية', 'bidding' => false], 'usual_pickup' => ['lat' => 32.85, 'lng' => 13.1, 'text' => 'قرجي', 'times' => 5]]),
+            'taxista.test/api/chatflex/v1/quote' => Http::response(['quote_id' => 'q8', 'summary_ar' => 'رحلة مفتوحة بالعداد', 'open_ride' => true, 'total_minor' => null,
+                'ride_type' => 'economy', 'meter' => ['opening_minor' => 5000, 'included_km' => 2, 'per_km_minor' => 1500, 'text_ar' => 'فتح العداد 5 د.ل']]),
+        ]);
+        $user = User::factory()->create();
+        $this->taxi($user);
+
+        $quote = app(LinkedApps::class)->quote($user, 'taxista', ['pickup' => ['text' => 'الحوش']]);
+
+        $this->assertNull($quote['total_minor']);
+        $this->assertTrue($quote['open_ride']);
+        $this->assertSame(1500, $quote['meter']['per_km_minor']);
+        $this->assertSame('فتح العداد 5 د.ل', $quote['meter']['text']);
+        $context = app(LinkedApps::class)->context($user, ['taxista']);
+        $this->assertStringContainsString('البيت (قرجي، طرابلس)', $context);
+        $this->assertStringContainsString('سوق الجمعة', $context);
+        $this->assertStringContainsString('عادية (ride_type: "rt-1")', $context);
+        $this->assertStringContainsString('مكان ركوبه المعتاد: قرجي', $context);
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && $r['pickup']['lat'] === 32.85 && ! isset($r['dropoff']));
+    }
+
+    public function test_after_a_ride_the_customer_can_save_the_destination_and_change_the_ride_type(): void
+    {
+        Http::fake([
+            'taxista.test/api/chatflex/v1/places' => Http::sequence()->push(['saved' => [], 'recent' => []])->push(['saved' => [], 'recent' => []])->push(['saved' => [], 'recent' => []])->push(['ok' => true], 201),
+            'taxista.test/api/chatflex/v1/quote' => Http::sequence()
+                ->push(['quote_id' => 'q1', 'total_minor' => 20000, 'ride_type' => 'economy', 'options' => [['ride_type' => 'economy', 'title' => 'عادية'], ['ride_type' => 'comfort', 'title' => 'مريحة']]])
+                ->push(['quote_id' => 'q2', 'total_minor' => 30000, 'ride_type' => 'comfort', 'options' => [['ride_type' => 'economy', 'title' => 'عادية'], ['ride_type' => 'comfort', 'title' => 'مريحة']]]),
+            'taxista.test/api/chatflex/v1/orders' => Http::response(['order_id' => 77, 'status' => 'searching', 'summary_ar' => 'ندوروا في كابتن'], 201),
+        ]);
+        $user = User::factory()->create();
+        $this->taxi($user);
+        $token = $user->createToken('t')->plainTextToken;
+        $first = app(LinkedApps::class)->quote($user, 'taxista', ['pickup' => ['text' => 'قرجي', 'lat' => 32.85, 'lng' => 13.1], 'dropoff' => ['text' => 'جامع مولاي محمد، طرابلس', 'lat' => 32.9, 'lng' => 13.18]]);
+        $this->assertSame('عادية', $first['ride_type_title']);
+
+        $second = $this->withToken($token)->postJson("/api/v1/links/quotes/{$first['id']}/requote", ['ride_type' => 'comfort'])
+            ->assertOk()->assertJsonPath('data.ride_type_title', 'مريحة')->assertJsonPath('data.total_minor', 30000)->json('data');
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$first['id']}/confirm")->assertStatus(422);
+
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$second['id']}/confirm")
+            ->assertOk()->assertJsonPath('data.save_place.text', 'جامع مولاي محمد، طرابلس');
+        $this->withToken($token)->postJson('/api/v1/links/taxista/places', ['name' => 'الجامع', 'text' => 'جامع مولاي محمد، طرابلس', 'lat' => 32.9, 'lng' => 13.18])
+            ->assertCreated();
+        Http::assertSent(fn (ClientRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v1/places') && $r['name'] === 'الجامع');
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && ($r['ride_type'] ?? null) === 'comfort' && $r['dropoff']['lat'] === 32.9);
+    }
+
+    public function test_taxista_linking_opens_the_taxista_app_first(): void
+    {
+        $user = User::factory()->create();
+        config(['chatflex.links.apps.taxista' => ['base_url' => 'https://taxista.test', 'secret' => 's']]);
+
+        $data = $this->withToken($user->createToken('t')->plainTextToken)->postJson('/api/v1/links/taxista')->assertOk()->json('data');
+
+        $this->assertStringStartsWith('taxistarider://open/chatflex/authorize?state=', $data['app_url']);
+        $this->assertStringStartsWith('https://taxista.test/chatflex/authorize?state=', $data['url']);
     }
 }

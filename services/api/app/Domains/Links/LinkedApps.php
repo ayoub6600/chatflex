@@ -4,6 +4,7 @@ namespace App\Domains\Links;
 
 use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -27,6 +28,9 @@ final class LinkedApps
     public const FIND = '[[FIND';
 
     public const ORDER = '[[ORDER';
+
+    /** Apps whose own phone app shows the consent screen (one tap, no password). */
+    public const APP_CONSENT = ['taxista' => 'taxistarider://open/chatflex/authorize'];
 
     /** The partner app's own Arabic reason for the last refusal («عندك رحلة مفتوحة»…). */
     public ?string $lastError = null;
@@ -62,9 +66,21 @@ final class LinkedApps
     /** The consent page in the partner app, with a state only this server can read. */
     public function authorizeUrl(User $user, string $app): string
     {
-        $state = Crypt::encryptString(json_encode(['u' => $user->id, 'a' => $app, 'n' => Str::random(16), 'e' => now()->addMinutes(15)->timestamp]));
+        return $this->authorizeLinks($user, $app)['url'];
+    }
 
-        return $this->base($app).'/chatflex/authorize?'.http_build_query(['state' => $state, 'redirect_uri' => $this->redirect($app)]);
+    /**
+     * The web consent page, plus the partner's own phone app screen where it has one
+     * (the phone tries the app first and falls back to the web page).
+     *
+     * @return array{url: string, app_url: ?string}
+     */
+    public function authorizeLinks(User $user, string $app): array
+    {
+        $state = Crypt::encryptString(json_encode(['u' => $user->id, 'a' => $app, 'n' => Str::random(16), 'e' => now()->addMinutes(15)->timestamp]));
+        $query = http_build_query(['state' => $state, 'redirect_uri' => $this->redirect($app)]);
+
+        return ['url' => $this->base($app).'/chatflex/authorize?'.$query, 'app_url' => isset(self::APP_CONSENT[$app]) ? self::APP_CONSENT[$app].'?'.$query : null];
     }
 
     public function redirect(string $app): string
@@ -170,8 +186,10 @@ final class LinkedApps
      */
     public function quote(User $user, string $app, array $request): ?array
     {
-        $quote = $this->call($user, $app, 'POST', 'quote', $this->places->fill($request));
-        if (! is_string($quote['quote_id'] ?? null) || ! is_numeric($quote['total_minor'] ?? null)) {
+        $request = $this->places->fill($request, $app === 'taxista' ? $this->knownPlaces($user, $app) : []);
+        $quote = $this->call($user, $app, 'POST', 'quote', $request);
+        $open = ($quote['open_ride'] ?? false) === true;
+        if (! is_string($quote['quote_id'] ?? null) || (! $open && ! is_numeric($quote['total_minor'] ?? null))) {
             return null;
         }
         $shown = [
@@ -179,9 +197,9 @@ final class LinkedApps
             'summary' => mb_substr((string) ($quote['summary_ar'] ?? ''), 0, 400),
             'lines' => array_map(fn ($l) => ['title' => mb_substr((string) ($l['title'] ?? ''), 0, 80), 'qty' => (int) ($l['qty'] ?? 1), 'price_minor' => (int) ($l['price_minor'] ?? 0)],
                 array_slice(is_array($quote['lines'] ?? null) ? array_filter($quote['lines'], 'is_array') : [], 0, 20)),
-            'total_minor' => (int) $quote['total_minor'], 'currency' => 'LYD',
+            'total_minor' => $open ? null : (int) $quote['total_minor'], 'currency' => 'LYD',
             'payment' => mb_substr((string) ($quote['payment_ar'] ?? ''), 0, 80),
-        ];
+        ] + ($app === 'taxista' ? self::ride($quote, $request) : []);
         $id = DB::table('link_quotes')->insertGetId([
             'user_id' => $user->id, 'app' => $app, 'partner_quote_id' => mb_substr($quote['quote_id'], 0, 64), 'quote' => json_encode($shown, JSON_UNESCAPED_UNICODE),
             'idempotency_key' => (string) Str::uuid(), 'expires_at' => isset($quote['expires_at']) ? now()->parse($quote['expires_at']) : now()->addMinutes(15),
@@ -192,6 +210,64 @@ final class LinkedApps
     }
 
     /**
+     * The same trip again with another ride type the customer picked on the card.
+     *
+     * @return array<string, mixed>|null the new quote
+     */
+    public function requote(User $user, int $quoteId, string $rideType): ?array
+    {
+        $old = DB::table('link_quotes')->where('id', $quoteId)->where('user_id', $user->id)->where('status', 'open')->first();
+        $shown = $old === null ? null : json_decode($old->quote, true);
+        if (! is_array($shown) || ! is_array($shown['route'] ?? null)) {
+            return null;
+        }
+        $request = array_filter(['pickup' => $shown['route']['from'] ?? null, 'dropoff' => $shown['route']['to'] ?? null]) + ['ride_type' => $rideType];
+        $quote = $this->quote($user, $old->app, $request);
+        if ($quote !== null) {
+            DB::table('link_quotes')->where('id', $old->id)->update(['status' => 'replaced', 'updated_at' => now()]);
+        }
+
+        return $quote;
+    }
+
+    /**
+     * Trip details for the card: the from/to points (for the map), the ride type with the
+     * other choices, and the meter when the destination is left open.
+     *
+     * @param  array<string, mixed>  $quote
+     * @param  array<string, mixed>  $request
+     * @return array<string, mixed>
+     */
+    private static function ride(array $quote, array $request): array
+    {
+        $point = function ($spot) {
+            if (! is_array($spot) || ! is_string($spot['text'] ?? null)) {
+                return null;
+            }
+
+            return ['text' => mb_substr($spot['text'], 0, 120)] + (is_numeric($spot['lat'] ?? null) && is_numeric($spot['lng'] ?? null) ? ['lat' => (float) $spot['lat'], 'lng' => (float) $spot['lng']] : []);
+        };
+        $meter = is_array($quote['meter'] ?? null) ? array_map('intval', array_intersect_key(array_filter($quote['meter'], 'is_numeric'), array_flip(['opening_minor', 'included_km', 'per_km_minor', 'wait_free_minutes', 'wait_per_min_minor']))) : null;
+        if ($meter !== null && is_string($quote['meter']['text_ar'] ?? null)) {
+            $meter['text'] = mb_substr($quote['meter']['text_ar'], 0, 200);
+        }
+        $options = array_values(array_filter(array_map(fn ($o) => is_array($o) && is_string($o['ride_type'] ?? null) ? [
+            'ride_type' => mb_substr($o['ride_type'], 0, 40), 'title' => mb_substr((string) ($o['title'] ?? $o['ride_type']), 0, 40),
+            'price_minor' => is_numeric($o['price_minor'] ?? null) ? (int) $o['price_minor'] : null,
+        ] : null, array_slice(is_array($quote['options'] ?? null) ? $quote['options'] : [], 0, 6))));
+        $type = is_string($quote['ride_type'] ?? null) ? mb_substr($quote['ride_type'], 0, 40) : null;
+        $title = collect($options)->firstWhere('ride_type', $type)['title'] ?? $quote['ride_type_ar'] ?? null;
+
+        return [
+            'route' => array_filter(['from' => $point($request['pickup'] ?? null), 'to' => $point($request['dropoff'] ?? null)]),
+            'open_ride' => ($quote['open_ride'] ?? false) === true,
+            'meter' => $meter ?: null,
+            'ride_type' => $type, 'ride_type_title' => is_string($title) ? mb_substr($title, 0, 40) : null,
+            'options' => $options,
+        ];
+    }
+
+    /**
      * The customer tapped "confirm": the order is placed once, whatever happens after.
      *
      * @return array{order_id: string, status: string, summary: string}|null
@@ -199,7 +275,7 @@ final class LinkedApps
     public function confirm(User $user, int $quoteId): ?array
     {
         $quote = DB::table('link_quotes')->where('id', $quoteId)->where('user_id', $user->id)->first();
-        if ($quote === null || ($quote->status === 'open' && $quote->expires_at !== null && now()->greaterThan($quote->expires_at))) {
+        if ($quote === null || ! in_array($quote->status, ['open', 'ordered'], true) || ($quote->status === 'open' && $quote->expires_at !== null && now()->greaterThan($quote->expires_at))) {
             return null;
         }
         if ($quote->status === 'ordered') {
@@ -210,8 +286,109 @@ final class LinkedApps
             return null;
         }
         DB::table('link_quotes')->where('id', $quote->id)->update(['status' => 'ordered', 'order_id' => mb_substr((string) $order['order_id'], 0, 64), 'updated_at' => now()]);
+        Cache::forget($this->contextKey($user, $quote->app));
 
-        return ['order_id' => (string) $order['order_id'], 'status' => (string) ($order['status'] ?? 'placed'), 'summary' => mb_substr((string) ($order['summary_ar'] ?? ''), 0, 400)];
+        return ['order_id' => (string) $order['order_id'], 'status' => (string) ($order['status'] ?? 'placed'), 'summary' => mb_substr((string) ($order['summary_ar'] ?? ''), 0, 400),
+            'save_place' => $quote->app === 'taxista' ? $this->unsavedDropoff($user, json_decode($quote->quote, true)) : null];
+    }
+
+    /**
+     * After a ride, the destination the customer may want to keep («تبي نحفظوا المكان هذا؟»),
+     * unless it is already one of their saved places.
+     *
+     * @return array{text: string, lat: float, lng: float}|null
+     */
+    private function unsavedDropoff(User $user, mixed $shown): ?array
+    {
+        $to = is_array($shown) ? ($shown['route']['to'] ?? null) : null;
+        if (! is_array($to) || ! isset($to['lat'], $to['lng'], $to['text'])) {
+            return null;
+        }
+        foreach ($this->places($user, 'taxista')['saved'] as $place) {
+            if (abs($place['lat'] - $to['lat']) < 0.0015 && abs($place['lng'] - $to['lng']) < 0.0015) {
+                return null;
+            }
+        }
+
+        return ['text' => $to['text'], 'lat' => $to['lat'], 'lng' => $to['lng']];
+    }
+
+    /**
+     * Saves a place in the partner app («البيت»، «الخدمة»), shared with the app's own favorites.
+     *
+     * @param  array{name: string, text: string, lat: float, lng: float}  $place
+     */
+    public function savePlace(User $user, string $app, array $place): bool
+    {
+        $saved = $this->call($user, $app, 'POST', 'places', $place) !== null;
+        Cache::forget($this->contextKey($user, $app));
+
+        return $saved;
+    }
+
+    /**
+     * The customer's saved and recent places in the partner app.
+     *
+     * @return array{saved: list<array{name: string, text: string, lat: float, lng: float}>, recent: list<array{name: string, text: string, lat: float, lng: float}>}
+     */
+    public function places(User $user, string $app): array
+    {
+        $found = $this->call($user, $app, 'GET', 'places') ?? [];
+        $clean = fn ($list) => array_values(array_filter(array_map(fn ($p) => is_array($p) && is_numeric($p['lat'] ?? null) && is_numeric($p['lng'] ?? null) ? [
+            'name' => mb_substr((string) ($p['name'] ?? ''), 0, 40), 'text' => mb_substr((string) ($p['text'] ?? ''), 0, 120),
+            'lat' => (float) $p['lat'], 'lng' => (float) $p['lng'],
+        ] : null, array_slice(is_array($list) ? $list : [], 0, 8))));
+
+        return ['saved' => $clean($found['saved'] ?? []), 'recent' => $clean($found['recent'] ?? [])];
+    }
+
+    /**
+     * What the assistant should know about the customer in each linked app before it orders
+     * (Taxista: saved places, recent drops, usual ride type and pickup), cached a few minutes.
+     *
+     * @param  list<string>  $apps
+     */
+    public function context(User $user, array $apps): string
+    {
+        if (! in_array('taxista', $apps, true)) {
+            return '';
+        }
+
+        return (string) Cache::remember($this->contextKey($user, 'taxista'), now()->addMinutes(5), function () use ($user) {
+            $places = $this->places($user, 'taxista');
+            $prefs = $this->call($user, 'taxista', 'GET', 'prefs') ?? [];
+            $name = fn ($p) => $p['name'] !== '' ? $p['name'].' ('.$p['text'].')' : $p['text'];
+            $lines = [];
+            if ($places['saved'] !== []) {
+                $lines[] = 'أماكنه المحفوظة في تاكسيستا: '.implode('، ', array_map($name, $places['saved'])).'. لو قال اسم واحد منهم (مثلاً «البيت») اكتبه كيف هو في text.';
+            }
+            if ($places['recent'] !== []) {
+                $lines[] = 'آخر أماكن وصلها: '.implode('، ', array_map(fn ($p) => $p['text'], $places['recent'])).'.';
+            }
+            $pickup = $prefs['usual_pickup'] ?? $prefs['pickup'] ?? null;
+            if (is_array($pickup) && is_string($pickup['text'] ?? null) && $pickup['text'] !== '') {
+                $lines[] = 'مكان ركوبه المعتاد: '.mb_substr($pickup['text'], 0, 120).'. لو قال «من مكاني» ولا «من هني» اقترحه عليه وتأكد منه.';
+            }
+            $type = $prefs['ride_type'] ?? null;
+            if (is_array($type) && is_string($type['title'] ?? null) && is_scalar($type['id'] ?? null)) {
+                $lines[] = 'آخر نوع رحلة استعمله: '.mb_substr($type['title'], 0, 40).' (ride_type: "'.mb_substr((string) $type['id'], 0, 64).'").';
+            }
+
+            return $lines === [] ? '' : "\n\n".implode("\n", $lines);
+        });
+    }
+
+    /** @return list<array{name: string, text: string, lat: float, lng: float}> */
+    private function knownPlaces(User $user, string $app): array
+    {
+        $places = $this->places($user, $app);
+
+        return [...$places['saved'], ...$places['recent']];
+    }
+
+    private function contextKey(User $user, string $app): string
+    {
+        return 'links:context:'.$app.':'.$user->id;
     }
 
     /** What the assistant is told when the customer has linked apps. */
@@ -221,9 +398,12 @@ final class LinkedApps
 
         return "\n\nالشخص رابط حسابه في تطبيقاتنا: {$names}. لو طلب يدوّر على حاجة فيهم، كمّل ردك بسطر لحاله في الآخر: "
             .'[[FIND app]] كلمات البحث (مثلاً: [[FIND otlop]] بيتزا). النتائج تطلعله تحت ردك وفيها أرقام [#…]. '
-            .'للتاكسي (taxista) ما تدوّرش: لو عندك مكان الركوب والوصول جهّز الطلب طول، ولو ناقص واحد اسأله عليه. '
+            .'للتاكسي (taxista) ما تدوّرش: لو عندك مكان الركوب والوصول جهّز الطلب طول، ولو ناقص مكان الركوب اسأله عليه. '
+            .'لو قال «رحلة مفتوحة» ولا ما عندهش وجهة محددة، جهّز الطلب من غير dropoff (تمشي بالعداد). '
+            .'المعالم كيف «جامع كذا» ولا «مستشفى كذا» اكتبها بالاسم والمنطقة والمدينة (مثلاً «جامع مولاي محمد، طرابلس»). '
+            .'قبل ما تجهز التاكسي تأكد معاه من نوع الرحلة (عادية ولا غيرها، وابدأ بآخر نوع استعمله) وحط معرّفه في "ride_type" لو تعرفه. '
             .'لو اختار حاجة واضحة وتبي تجهزله الطلب، كمّل بسطر: [[ORDER app]] ومعاه JSON الطلب حسب التطبيق '
-            .'(otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}} ، taxista: {"pickup":{"text"},"dropoff":{"text"}} (اكتب المكان بالمدينة، مثلاً «حي الأندلس، طرابلس») ، '
+            .'(otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}} ، taxista: {"pickup":{"text"},"dropoff":{"text"},"ride_type"} (dropoff يتشال في الرحلة المفتوحة) (اكتب المكان بالمدينة، مثلاً «حي الأندلس، طرابلس») ، '
             .'goalmaster: {"pitch_id","date","start","hours"} ، facecar: {"car_id","action":"contact" ولا "offer","amount_minor" للعرض بالدرهم,"note"} — فيس كار بيع بس، ما فيهاش كراء). '
             .'الطلب ما يتنفذش إلا لما الشخص يضغط «تأكيد» على البطاقة، فما تقولش إنه تطلب.';
     }

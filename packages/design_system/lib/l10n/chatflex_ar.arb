@@ -1005,5 +1005,45 @@
   "offerFailed": "العرض انتهى ولا التطبيق رفضه. اطلب من جديد.",
   "liveScreenOn": "شارك الشاشة",
   "liveScreenOff": "وقّف مشاركة الشاشة",
-  "liveScreenHint": "اختار ChatFlex واضغط «Start Broadcast». الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق."
+  "liveScreenHint": "اختار ChatFlex واضغط «Start Broadcast». الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.",
+  "offerFrom": "من: {place}",
+  "offerTo": "لين: {place}",
+  "offerOpenRide": "رحلة مفتوحة، بالعداد",
+  "offerByMeter": "بالعداد",
+  "offerMeter": "فتح العداد {opening}، وبعدها {perKm} للكيلو",
+  "offerRideType": "نوع الرحلة",
+  "offerSaveAsk": "تبي نحفظوا المكان هذا؟",
+  "offerSave": "احفظه",
+  "offerNo": "لا، شكراً",
+  "offerSaveName": "شن نسموه؟",
+  "offerSaveHint": "مثلاً: البيت، الخدمة",
+  "offerSaved": "تم الحفظ ✅ المرة الجاية قول اسمه بس.",
+  "offerSaveFailed": "ما قدرناش نحفظوه.",
+  "offerHome": "البيت",
+  "offerWork": "الخدمة",
+  "offerCancel": "إلغاء",
+  "@offerFrom": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@offerTo": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "@offerMeter": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      },
+      "perKm": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -2110,4 +2110,58 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get liveScreenHint =>
       'اختار ChatFlex واضغط «Start Broadcast». الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.';
+
+  @override
+  String offerFrom(String place) {
+    return 'من: $place';
+  }
+
+  @override
+  String offerTo(String place) {
+    return 'لين: $place';
+  }
+
+  @override
+  String get offerOpenRide => 'رحلة مفتوحة، بالعداد';
+
+  @override
+  String get offerByMeter => 'بالعداد';
+
+  @override
+  String offerMeter(String opening, String perKm) {
+    return 'فتح العداد $opening، وبعدها $perKm للكيلو';
+  }
+
+  @override
+  String get offerRideType => 'نوع الرحلة';
+
+  @override
+  String get offerSaveAsk => 'تبي نحفظوا المكان هذا؟';
+
+  @override
+  String get offerSave => 'احفظه';
+
+  @override
+  String get offerNo => 'لا، شكراً';
+
+  @override
+  String get offerSaveName => 'شن نسموه؟';
+
+  @override
+  String get offerSaveHint => 'مثلاً: البيت، الخدمة';
+
+  @override
+  String get offerSaved => 'تم الحفظ ✅ المرة الجاية قول اسمه بس.';
+
+  @override
+  String get offerSaveFailed => 'ما قدرناش نحفظوه.';
+
+  @override
+  String get offerHome => 'البيت';
+
+  @override
+  String get offerWork => 'الخدمة';
+
+  @override
+  String get offerCancel => 'إلغاء';
 }
