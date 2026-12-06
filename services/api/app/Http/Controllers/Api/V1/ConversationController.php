@@ -323,6 +323,8 @@ class ConversationController extends Controller
         } catch (\Throwable $e) {
             DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
             $wallet->refund($operationId);
+            // Kept in the log so a «couldn't answer» can be traced to its cause.
+            report($e);
 
             return response()->json(['message' => 'The assistant could not complete this request.', 'status' => 'failed'], 503);
         }

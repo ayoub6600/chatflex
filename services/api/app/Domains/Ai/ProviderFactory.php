@@ -99,7 +99,13 @@ final class ProviderFactory
     private function fallbackIds(): array
     {
         $ids = array_map('trim', explode(',', (string) config('chatflex.ai_fallbacks', '')));
+        $ids = array_values(array_unique(array_filter($ids, fn ($id) => $id !== '')));
+        if ($ids !== []) {
+            return $ids;
+        }
 
-        return array_values(array_unique(array_filter($ids, fn ($id) => $id !== '')));
+        // Nothing set: the cheap providers we have keys for, so one failing
+        // provider never leaves the person without a reply.
+        return array_values(array_filter(['deepseek', 'openrouter_free'], fn ($id) => $this->configured($id)));
     }
 }
