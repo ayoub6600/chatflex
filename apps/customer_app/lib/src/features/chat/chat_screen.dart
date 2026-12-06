@@ -14,6 +14,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../links/offer_card.dart';
+import '../desktop/desktop_agent.dart';
 import '../plugins/plugins_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
@@ -344,6 +345,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       final token = await _storage.read(key: 'chatflex_session');
       if (token == null) return;
       _api.setToken(token);
+      unawaited(DesktopAgent.instance.start());
       try {
         final user = await _api.currentUser();
         final history = await _api.conversations();
@@ -542,6 +544,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (result == null) return;
     final token = result['token'] as String;
     _api.setToken(token);
+    unawaited(DesktopAgent.instance.start());
     try {
       await _storage.write(key: 'chatflex_session', value: token);
       final history = await _api.conversations();

@@ -1,0 +1,349 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:api_client/api_client.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/api_configuration.dart';
+import 'agent_script.dart';
+
+/// ChatFlex on Windows driving the customer's own programs (first: «أبو غريس»).
+///
+/// The customer allows it once. After that every job the assistant queues from
+/// their chat or voice request runs here: the screen (UI Automation + a picture)
+/// goes to the server, the next clicks and typing come back, until it's done.
+/// Lookups can read the program's SQL Server database directly (SELECT only).
+class DesktopAgent extends ChangeNotifier {
+  DesktopAgent._();
+
+  static final instance = DesktopAgent._();
+
+  static const _allowedKey = 'chatflex.desktop.allowed';
+  static const _phoneKey = 'chatflex.desktop.whatsapp_me';
+  static const _connKey = 'chatflex.desktop.sql';
+
+  static bool get supported => !kIsWeb && Platform.isWindows;
+
+  final _api = ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
+  Timer? _timer;
+  bool _busy = false;
+  bool _schemaSent = false;
+  String? _script;
+
+  bool allowed = false;
+  String myWhatsApp = '';
+  String sqlConnection = '';
+
+  /// What the last scan found: the program and its database.
+  List<Map<String, dynamic>> found = const [];
+  String status = '';
+
+  Future<void> start() async {
+    if (!supported) return;
+    final prefs = await SharedPreferences.getInstance();
+    allowed = prefs.getBool(_allowedKey) ?? false;
+    myWhatsApp = prefs.getString(_phoneKey) ?? '';
+    sqlConnection = prefs.getString(_connKey) ?? '';
+    notifyListeners();
+    if (allowed) _schedule();
+  }
+
+  Future<void> setAllowed(bool on) async {
+    allowed = on;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_allowedKey, on);
+    notifyListeners();
+    if (on) {
+      await scan();
+      _schedule();
+    } else {
+      _timer?.cancel();
+      status = '';
+      notifyListeners();
+    }
+  }
+
+  Future<void> setMyWhatsApp(String phone) async {
+    myWhatsApp = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (myWhatsApp.startsWith('09')) myWhatsApp = '218${myWhatsApp.substring(1)}';
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_phoneKey, myWhatsApp);
+    notifyListeners();
+  }
+
+  Future<void> setSqlConnection(String value) async {
+    sqlConnection = value.trim();
+    _schemaSent = false;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_connKey, sqlConnection);
+    notifyListeners();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 6), (_) => _tick());
+    _tick();
+  }
+
+  /// Looks for Aboghris (running, shortcuts, install folder) and its database.
+  Future<void> scan() async {
+    status = 'قاعد ندوّر على البرامج…';
+    notifyListeners();
+    try {
+      final r = await _run('detect');
+      found = ((r['found'] as List?) ?? const [])
+          .whereType<Map>()
+          .map((m) => m.cast<String, dynamic>())
+          .toList();
+      final conn = r['conn'] as String?;
+      if (sqlConnection.isEmpty && conn != null && conn.isNotEmpty) {
+        await setSqlConnection(conn);
+      }
+      status = found.isEmpty
+          ? 'ما لقيتش أبو غريس. افتحها مرة وحدة وأنا نتعرف عليها.'
+          : 'لقيت أبو غريس ✓';
+    } catch (e) {
+      status = 'ما قدرتش ندوّر: $e';
+    }
+    notifyListeners();
+  }
+
+  Future<String?> _schema() async {
+    if (_schemaSent || sqlConnection.isEmpty) return null;
+    try {
+      final r = await _run('schema', {'conn': sqlConnection});
+      _schemaSent = true;
+      return r['schema'] as String?;
+    } catch (_) {
+      _schemaSent = true;
+      return null;
+    }
+  }
+
+  Future<void> _tick() async {
+    if (_busy || !allowed) return;
+    _busy = true;
+    try {
+      final token = await const FlutterSecureStorage().read(
+        key: 'chatflex_session',
+      );
+      if (token == null) return;
+      _api.setToken(token);
+      if (found.isEmpty) await scan();
+      final jobs = await _api.desktopHello(
+        machine: Platform.localHostname,
+        found: [
+          for (final f in found)
+            {'name': f['name'], 'path': f['path'] ?? ''},
+        ],
+        schema: await _schema(),
+      );
+      for (final job in jobs) {
+        await _runJob(job);
+      }
+    } catch (_) {
+      // Offline for a moment: the next tick tries again.
+    } finally {
+      _busy = false;
+    }
+  }
+
+  Future<void> _runJob(Map<String, dynamic> job) async {
+    final id = job['id'] as int;
+    status = 'قاعد نخدم: ${job['goal']}';
+    notifyListeners();
+    String? note;
+    String? data;
+    String? summary;
+    var capture = false;
+    var ok = false;
+    try {
+      for (var round = 0; round < 40; round++) {
+        final shot = await _run('snapshot', {'app': 'أبو غريس', 'max': 1100});
+        final elements = ((shot['elements'] as List?) ?? const [])
+            .whereType<Map>()
+            .map((m) => m.cast<String, dynamic>())
+            .toList();
+        final plan = await _api.desktopStep(id, {
+          'title': shot['title'] ?? '',
+          'elements': [
+            for (final e in elements)
+              {
+                'i': e['i'],
+                'type': e['type'],
+                'name': e['name'],
+                'value': e['value'],
+              },
+          ],
+          'image': shot['image'],
+          'note': ?note,
+          'data': ?data,
+        });
+        note = null;
+        data = null;
+        if (plan['done'] == true) {
+          summary = plan['summary'] as String?;
+          capture = plan['capture'] == true;
+          ok = true;
+          break;
+        }
+        for (final a in (plan['actions'] as List? ?? const [])) {
+          final action = (a as Map).cast<String, dynamic>();
+          final result = await _act(action, elements, shot);
+          if (result != null) {
+            if (action['do'] == 'sql') {
+              data = result;
+            } else {
+              note = result;
+            }
+            break;
+          }
+        }
+      }
+    } catch (e) {
+      summary = 'وقفت: $e';
+    }
+    String? image;
+    String? sent;
+    if (ok && capture) {
+      try {
+        image = (await _run('capture', {'app': 'أبو غريس'}))['image'] as String?;
+      } catch (_) {}
+    }
+    final deliver = (job['deliver'] as String? ?? 'chat').trim();
+    if (ok && deliver.startsWith('whatsapp')) {
+      sent = await _whatsapp(deliver.substring(9).trim(), summary ?? '', image);
+    }
+    await _api.desktopFinish(
+      id,
+      ok: ok,
+      summary: summary,
+      image: deliver.startsWith('gmail') ? image : null,
+      sent: sent,
+    );
+    status = ok ? 'كملت ✓' : 'ما كملتش';
+    notifyListeners();
+  }
+
+  Future<String> _whatsapp(String to, String text, String? image) async {
+    final me = to.isEmpty || to == 'me';
+    final digits = to.replaceAll(RegExp(r'[^0-9]'), '');
+    var phone = me ? myWhatsApp : (digits.length >= 7 ? digits : '');
+    if (phone.startsWith('09')) phone = '218${phone.substring(1)}';
+    if (me && phone.isEmpty) {
+      return 'ما نعرفش رقم واتسابك: حطه مرة وحدة في صفحة «الكمبيوتر» في الإضافات.';
+    }
+    final r = await _run('whatsapp', {
+      'phone': phone,
+      'name': phone.isEmpty ? to : null,
+      'text': text,
+      'image': ?image,
+    });
+    if (r['ok'] != true) return (r['error'] as String?) ?? 'ما انبعتتش على واتساب.';
+    return me ? 'انبعتت على واتسابك.' : 'انبعتت على واتساب لـ $to.';
+  }
+
+  /// Runs one action. Returns text for the next round (an error or query rows),
+  /// which also stops this round so the model looks again first.
+  Future<String?> _act(
+    Map<String, dynamic> a,
+    List<Map<String, dynamic>> elements,
+    Map<String, dynamic> shot,
+  ) async {
+    (int, int)? point() {
+      final el = a['el'];
+      if (el is int) {
+        final e = elements.where((e) => e['i'] == el).firstOrNull;
+        if (e == null) return null;
+        return ((e['cx'] as num).toInt(), (e['cy'] as num).toInt());
+      }
+      if (a['x'] is num && a['y'] is num) {
+        final scale = (shot['scale'] as num?)?.toDouble() ?? 1;
+        return (
+          (shot['left'] as num).toInt() + ((a['x'] as num) / scale).round(),
+          (shot['top'] as num).toInt() + ((a['y'] as num) / scale).round(),
+        );
+      }
+      return null;
+    }
+
+    switch (a['do']) {
+      case 'click' || 'double_click' || 'right_click':
+        final p = point();
+        if (p == null) return 'العنصر ${a['el']} مش موجود في الشاشة.';
+        await _run('click', {
+          'x': p.$1,
+          'y': p.$2,
+          'double': a['do'] == 'double_click',
+          'button': a['do'] == 'right_click' ? 'right' : 'left',
+        });
+      case 'scroll':
+        final p = point() ?? (0, 0);
+        await _run('scroll', {'x': p.$1, 'y': p.$2, 'dir': a['dir'] ?? 'down'});
+      case 'type':
+        await _run('type', {'text': '${a['text'] ?? ''}'});
+      case 'key':
+        await _run('key', {'keys': '${a['keys'] ?? ''}'});
+      case 'focus':
+        final r = await _run('focus', {'app': a['app'] ?? 'أبو غريس'});
+        if (r['ok'] != true) return '${r['error']}';
+      case 'open':
+        final path = found
+            .map((f) => '${f['path'] ?? ''}')
+            .firstWhere((p) => p.isNotEmpty, orElse: () => '');
+        if (path.isEmpty) return 'ما نعرفش وين منصّبة أبو غريس.';
+        await _run('open', {'path': path});
+      case 'wait':
+        final ms = (a['ms'] as num?)?.toInt() ?? 800;
+        await Future<void>.delayed(Duration(milliseconds: ms.clamp(100, 5000)));
+      case 'sql':
+        if (sqlConnection.isEmpty) {
+          return 'ما فيش ربط بقاعدة البيانات، كمّل من الشاشة.';
+        }
+        final r = await _run('sql', {
+          'conn': sqlConnection,
+          'query': '${a['query'] ?? ''}',
+        });
+        return (r['rows'] ?? r['error'] ?? '') as String;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+    return null;
+  }
+
+  Future<Map<String, dynamic>> _run(
+    String command, [
+    Map<String, dynamic> input = const {},
+  ]) async {
+    final dir = await getApplicationSupportDirectory();
+    if (_script == null) {
+      final file = File('${dir.path}\\chatflex-agent.ps1');
+      // UTF-8 with BOM so Windows PowerShell reads the Arabic right.
+      await file.writeAsBytes([0xEF, 0xBB, 0xBF, ...utf8.encode(agentScript)]);
+      _script = file.path;
+    }
+    final inFile = File('${dir.path}\\chatflex-agent-in.json');
+    await inFile.writeAsString(jsonEncode(input));
+    final result = await Process.run('powershell.exe', [
+      '-NoProfile',
+      '-STA',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-WindowStyle',
+      'Hidden',
+      '-File',
+      _script!,
+      command,
+      inFile.path,
+    ], stdoutEncoding: utf8);
+    final out = (result.stdout as String).trim();
+    if (out.isEmpty) {
+      throw Exception((result.stderr as String).trim().split('\n').first);
+    }
+    final decoded = jsonDecode(out.split('\n').last);
+    return (decoded as Map).cast<String, dynamic>();
+  }
+}

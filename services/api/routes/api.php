@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\CardPaymentController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
+use App\Http\Controllers\Api\V1\DesktopController;
 use App\Http\Controllers\Api\V1\GuestChatController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LinkController;
@@ -72,6 +73,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/billing/lypay', [LypayController::class, 'show'])->middleware('throttle:60,1');
         Route::post('/billing/lypay', [LypayController::class, 'store'])->middleware('throttle:6,1,billing-lypay');
         Route::get('/links', [LinkController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/desktop/hello', [DesktopController::class, 'hello'])->middleware('throttle:60,1');
+        Route::post('/desktop/jobs/{id}/step', [DesktopController::class, 'step'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::post('/desktop/jobs/{id}/finish', [DesktopController::class, 'finish'])->whereNumber('id')->middleware('throttle:30,1');
         Route::post('/whatsapp/number', [WhatsAppController::class, 'addNumber'])->middleware('throttle:5,10');
         Route::post('/whatsapp/number/verify', [WhatsAppController::class, 'verifyNumber'])->middleware('throttle:10,10');
         Route::get('/whatsapp/conversations', [WhatsAppController::class, 'conversations'])->middleware('throttle:120,1');

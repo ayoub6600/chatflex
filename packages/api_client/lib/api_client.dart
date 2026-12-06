@@ -552,6 +552,51 @@ class ChatFlexApiClient {
 
   /// Adds the shop's own number to ChatFlex's WhatsApp account; Meta then
   /// sends a code to it ([method] is `SMS` or `VOICE`).
+  /// ChatFlex on Windows checks in and picks up jobs the assistant queued.
+  Future<List<Map<String, dynamic>>> desktopHello({
+    required String machine,
+    List<Map<String, dynamic>> found = const [],
+    String? schema,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/desktop/hello',
+      data: {'machine': machine, 'found': found, 'schema': ?schema},
+    );
+    final jobs = response.data!['data']['jobs'] as List<dynamic>;
+    return jobs.cast<Map<String, dynamic>>();
+  }
+
+  /// One look at the screen; the next actions back.
+  Future<Map<String, dynamic>> desktopStep(
+    int job,
+    Map<String, dynamic> screen,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/desktop/jobs/$job/step',
+      data: screen,
+      options: Options(receiveTimeout: const Duration(seconds: 120)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> desktopFinish(
+    int job, {
+    required bool ok,
+    String? summary,
+    String? image,
+    String? sent,
+  }) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/desktop/jobs/$job/finish',
+      data: {
+        'ok': ok,
+        'summary': ?summary,
+        'image': ?image,
+        'sent': ?sent,
+      },
+    );
+  }
+
   Future<Map<String, dynamic>> whatsappAddNumber({
     required String cc,
     required String number,
