@@ -68,6 +68,14 @@ App ids: `otlop`, `taxista`, `goalmaster`, `facecar`.
   searching/driver_coming (else 409 `cancel_in_app`). Errors are `{error, message_ar}`
   (401/404/409/410/422, e.g. 409 `rider_busy`); ChatFlex shows `message_ar` to the person.
   Payment is cash to the captain.
+- **Taxista, round 2** (Dec 6): linking opens `taxistarider://open/chatflex/authorize?state=…&redirect_uri=…`
+  first (one tap «اسمح» inside the Taxista app); the web page is the fallback. A quote without
+  `dropoff` is an open ride (`open_ride: true`, `total_minor: null`, `meter`). `GET places` →
+  `{saved, recent}`, `POST places {name, lat, lng, text}` (max 4, 409 `places_full`), `GET prefs`
+  (last ride type, usual pickup). ChatFlex tells the assistant the saved places and prefs (cached
+  5 minutes), matches «البيت»/«الحوش» to a saved place before geocoding, shows a from→to map
+  (OpenStreetMap tiles) and ride-type chips on the card (`POST /api/v1/links/quotes/{id}/requote`),
+  and after the order offers «تبي نحفظوا المكان هذا؟» (`POST /api/v1/links/taxista/places`).
 - **FaceCar** (feat/chatflex-link in k2l-backend, base URL = the FaceCar API host): consent
   page signs in with phone + password. Search results have `kind: "car_sale"`, `id` = the post
   id (use it as `car_id`) and a public `url`. Quote `action` is `contact` or `offer` (offer needs

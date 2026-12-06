@@ -239,7 +239,7 @@ class ConversationController extends Controller
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps).$links->context($request->user(), $linkedApps)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
             $reply = $teacher->interpret($result->text);
@@ -266,7 +266,7 @@ class ConversationController extends Controller
                 if ($order !== null && in_array($order['app'], $linkedApps, true)) {
                     $quote = $links->quote($request->user(), $order['app'], $order['request']);
                     $reply['text'] .= $quote === null ? "\n\n(ما قدرتش نجهز الطلب في ".LinkedApps::NAMES[$order['app']].'، '.($links->lastError ?? 'تأكد من التفاصيل.').')'
-                        : "\n\n🧾 ".($quote['summary'] !== '' ? $quote['summary'] : LinkedApps::NAMES[$order['app']]).' — '.LinkedApps::money($quote['total_minor']).'. اضغط «تأكيد» باش يتطلب.';
+                        : "\n\n🧾 ".($quote['summary'] !== '' ? $quote['summary'] : LinkedApps::NAMES[$order['app']]).($quote['total_minor'] === null ? ' — بالعداد' : ' — '.LinkedApps::money($quote['total_minor'])).'. اضغط «تأكيد» باش يتطلب.';
                 }
                 if (trim($reply['text']) === '') {
                     $reply['text'] = '👇';

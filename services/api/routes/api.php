@@ -68,6 +68,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/links/{app}', [LinkController::class, 'start'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::delete('/links/{app}', [LinkController::class, 'destroy'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::post('/links/quotes/{quote}/confirm', [LinkController::class, 'confirm'])->whereNumber('quote')->middleware('throttle:10,1');
+        Route::post('/links/quotes/{quote}/requote', [LinkController::class, 'requote'])->whereNumber('quote')->middleware('throttle:20,1');
+        Route::post('/links/{app}/places', [LinkController::class, 'savePlace'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/conversations', [ConversationController::class, 'index']);

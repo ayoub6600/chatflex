@@ -36,8 +36,7 @@ class PluginsPage extends StatefulWidget {
   State<PluginsPage> createState() => _PluginsPageState();
 }
 
-class _PluginsPageState extends State<PluginsPage>
-    with WidgetsBindingObserver {
+class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
   bool _libya = true;
 
   /// Our own apps by id: status (linked / available / soon) and account name.
@@ -72,9 +71,7 @@ class _PluginsPageState extends State<PluginsPage>
     try {
       final apps = await api.linkedApps();
       if (!mounted) return;
-      setState(
-        () => _apps = {for (final app in apps) '${app['app']}': app},
-      );
+      setState(() => _apps = {for (final app in apps) '${app['app']}': app});
     } catch (_) {}
   }
 
@@ -83,12 +80,29 @@ class _PluginsPageState extends State<PluginsPage>
     if (api == null) return;
     setState(() => _busy = app);
     try {
-      final url = await api.startLink(app);
+      final link = await api.startLink(app);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(context.l10n.pluginLinkHint)));
-      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.pluginLinkHint)));
+      // The partner's own app shows the consent screen in one tap; the web
+      // page is only the fallback when that app is not installed.
+      var opened = false;
+      if (link.appUrl != null) {
+        try {
+          opened = await launchUrl(
+            Uri.parse(link.appUrl!),
+            mode: LaunchMode.externalNonBrowserApplication,
+          );
+        } catch (_) {
+          opened = false;
+        }
+      }
+      if (!opened) {
+        await launchUrl(
+          Uri.parse(link.url),
+          mode: LaunchMode.externalApplication,
+        );
+      }
     } catch (_) {
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -211,10 +225,30 @@ class _PluginsPageState extends State<PluginsPage>
           const SizedBox(height: 20),
           Text(l10n.pluginMyAppsTitle, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
-          _ourApp('otlop', Icons.delivery_dining_outlined, l10n.pluginOtlop, l10n.pluginOtlopDetail),
-          _ourApp('taxista', Icons.local_taxi_outlined, l10n.pluginTaxista, l10n.pluginTaxistaDetail),
-          _ourApp('goalmaster', Icons.sports_soccer_outlined, l10n.pluginGoalMaster, l10n.pluginGoalMasterDetail),
-          _ourApp('facecar', Icons.directions_car_outlined, l10n.pluginFaceCar, l10n.pluginFaceCarDetail),
+          _ourApp(
+            'otlop',
+            Icons.delivery_dining_outlined,
+            l10n.pluginOtlop,
+            l10n.pluginOtlopDetail,
+          ),
+          _ourApp(
+            'taxista',
+            Icons.local_taxi_outlined,
+            l10n.pluginTaxista,
+            l10n.pluginTaxistaDetail,
+          ),
+          _ourApp(
+            'goalmaster',
+            Icons.sports_soccer_outlined,
+            l10n.pluginGoalMaster,
+            l10n.pluginGoalMasterDetail,
+          ),
+          _ourApp(
+            'facecar',
+            Icons.directions_car_outlined,
+            l10n.pluginFaceCar,
+            l10n.pluginFaceCarDetail,
+          ),
         ],
       ),
     );

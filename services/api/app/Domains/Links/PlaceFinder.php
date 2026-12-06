@@ -41,15 +41,18 @@ final class PlaceFinder
     /**
      * Fills lat/lng for the places in an order request that only have text.
      *
+     * The customer's own places («البيت»، «الخدمة») win over the map search.
+     *
      * @param  array<string, mixed>  $request
+     * @param  list<array{name: string, text: string, lat: float, lng: float}>  $known
      * @return array<string, mixed>
      */
-    public function fill(array $request): array
+    public function fill(array $request, array $known = []): array
     {
         foreach (['pickup', 'dropoff', 'address'] as $key) {
             $spot = $request[$key] ?? null;
             if (is_array($spot) && is_string($spot['text'] ?? null) && ! isset($spot['lat'], $spot['lng'])) {
-                $point = $this->find($spot['text']);
+                $point = self::match($spot['text'], $known) ?? $this->find($spot['text']);
                 if ($point !== null) {
                     $request[$key] = $spot + $point;
                 }
@@ -57,5 +60,22 @@ final class PlaceFinder
         }
 
         return $request;
+    }
+
+    /**
+     * @param  list<array{name: string, text: string, lat: float, lng: float}>  $known
+     * @return array{lat: float, lng: float}|null
+     */
+    private static function match(string $text, array $known): ?array
+    {
+        $plain = fn (string $s) => trim(preg_replace('/^(ال)?(بيت|حوش)$/u', 'البيت', trim(mb_strtolower($s))) ?? $s);
+        $wanted = $plain($text);
+        foreach ($known as $place) {
+            if ($wanted !== '' && ($plain($place['name']) === $wanted || $plain($place['text']) === $wanted)) {
+                return ['lat' => $place['lat'], 'lng' => $place['lng']];
+            }
+        }
+
+        return null;
     }
 }

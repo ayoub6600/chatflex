@@ -1002,5 +1002,45 @@
   "offerConfirm": "Confirm",
   "offerTotal": "Total",
   "offerOrdered": "Ordered ✅",
-  "offerFailed": "This offer expired or the app refused it. Ask again."
+  "offerFailed": "This offer expired or the app refused it. Ask again.",
+  "offerFrom": "From: {place}",
+  "@offerFrom": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "offerTo": "To: {place}",
+  "@offerTo": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "offerOpenRide": "Open ride, on the meter",
+  "offerByMeter": "On the meter",
+  "offerMeter": "Opening fare {opening}, then {perKm} per km",
+  "@offerMeter": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      },
+      "perKm": {
+        "type": "String"
+      }
+    }
+  },
+  "offerRideType": "Ride type",
+  "offerSaveAsk": "Save this place?",
+  "offerSave": "Save",
+  "offerNo": "No, thanks",
+  "offerSaveName": "What should we call it?",
+  "offerSaveHint": "For example: Home, Work",
+  "offerSaved": "Saved ✅ Next time just say its name.",
+  "offerSaveFailed": "Couldn't save it.",
+  "offerHome": "Home",
+  "offerWork": "Work",
+  "offerCancel": "Cancel"
 }
