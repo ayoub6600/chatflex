@@ -9,12 +9,23 @@ import 'live_frames.dart';
 /// The camera during a voice chat, done the way the big assistants do it:
 /// the preview keeps running and small frames are read straight from the
 /// video stream (no photos, so no flash, refocus or shutter sound), about
-/// one a second, and only frames where the scene changed are handed on.
+/// one a second, with a cheap scene-change hint for idle traffic.
 class LiveCameraView extends StatefulWidget {
-  const LiveCameraView({super.key, required this.onFrame, this.onFailed});
+  const LiveCameraView({
+    super.key,
+    required this.onFrame,
+    this.onFailed,
+    this.onLensChanged,
+  });
 
   /// A small JPEG, and whether the scene changed since the last one.
-  final void Function(Uint8List jpeg, {required bool changed}) onFrame;
+  final void Function(
+    Uint8List jpeg, {
+    required bool changed,
+    required DateTime capturedAt,
+  })
+  onFrame;
+  final VoidCallback? onLensChanged;
   final VoidCallback? onFailed;
 
   @override
@@ -28,6 +39,8 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   Uint8List? _lastPrint;
   List<CameraDescription> _cameras = const [];
   int _index = 0;
+  int _generation = 0;
+  int _failedFrames = 0;
 
   /// About one frame a second, like ChatGPT and Gemini Live.
   static const _every = Duration(milliseconds: 1000);
@@ -39,6 +52,7 @@ class _LiveCameraViewState extends State<LiveCameraView> {
   }
 
   Future<void> _open() async {
+    final generation = ++_generation;
     try {
       if (_cameras.isEmpty) {
         _cameras = await availableCameras();
@@ -57,19 +71,23 @@ class _LiveCameraViewState extends State<LiveCameraView> {
             : ImageFormatGroup.yuv420,
       );
       await controller.initialize();
-      if (!mounted) {
+      if (!mounted || generation != _generation) {
         await controller.dispose();
         return;
       }
       setState(() => _controller = controller);
       _lastPrint = null;
-      await controller.startImageStream(_onImage);
+      _failedFrames = 0;
+      _last = DateTime.fromMillisecondsSinceEpoch(0);
+      await controller.startImageStream((image) {
+        if (mounted && generation == _generation) _onImage(image, generation);
+      });
     } catch (_) {
-      widget.onFailed?.call();
+      if (mounted && generation == _generation) widget.onFailed?.call();
     }
   }
 
-  void _onImage(CameraImage image) {
+  void _onImage(CameraImage image, int generation) {
     final now = DateTime.now();
     if (_busy || now.difference(_last) < _every) return;
     _busy = true;
@@ -85,18 +103,26 @@ class _LiveCameraViewState extends State<LiveCameraView> {
       bgra: bgra,
       rotation: _cameras[_index].sensorOrientation,
     );
-    unawaited(_shrink(frame));
+    unawaited(_shrink(frame, generation: generation, capturedAt: now));
   }
 
-  Future<void> _shrink(RawFrame frame) async {
+  Future<void> _shrink(
+    RawFrame frame, {
+    required int generation,
+    required DateTime capturedAt,
+  }) async {
     try {
       final shrunk = await compute(shrinkFrame, frame);
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       final changed =
           frameChange(_lastPrint, shrunk.print) >= liveFrameChangeThreshold;
       if (changed) _lastPrint = shrunk.print;
-      widget.onFrame(shrunk.jpeg, changed: changed);
+      _failedFrames = 0;
+      widget.onFrame(shrunk.jpeg, changed: changed, capturedAt: capturedAt);
     } catch (_) {
+      if (mounted && generation == _generation && ++_failedFrames == 3) {
+        widget.onFailed?.call();
+      }
     } finally {
       _busy = false;
     }
@@ -104,6 +130,8 @@ class _LiveCameraViewState extends State<LiveCameraView> {
 
   Future<void> _flip() async {
     if (_cameras.length < 2) return;
+    ++_generation;
+    widget.onLensChanged?.call();
     final old = _controller;
     setState(() => _controller = null);
     try {
@@ -116,6 +144,7 @@ class _LiveCameraViewState extends State<LiveCameraView> {
 
   @override
   void dispose() {
+    ++_generation;
     final controller = _controller;
     _controller = null;
     unawaited(() async {

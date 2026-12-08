@@ -56,6 +56,8 @@ class LiveCallTest extends TestCase
         $prompt = $response->json('data.setup.systemInstruction.parts.0.text');
         $this->assertStringContainsString('أيوب', $prompt);
         $this->assertStringContainsString('بالفصحى ولا كلمة', $prompt);
+        $this->assertStringContainsString('اللقطة الجديدة تلغي وصف القديمة', $prompt);
+        $this->assertStringContainsString('لو ما وصلتكش لقطة حديثة', $prompt);
         $this->assertStringNotContainsString('[[ASK_OWNER]]', $prompt);
 
         Http::assertSent(fn (ClientRequest $request) => $request->url() === self::AUTH_URL

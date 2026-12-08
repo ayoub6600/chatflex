@@ -54,14 +54,21 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   void dispose() {
     call.removeListener(_changed);
     unawaited(_screenEvents?.cancel());
+    call.visualClosed(LiveVisualSource.camera);
+    call.visualClosed(LiveVisualSource.screen);
     super.dispose();
   }
 
   void _onScreen(Map<Object?, Object?> event) {
     if (event['type'] == 'frame') {
       final jpeg = event['jpeg'];
-      if (jpeg is Uint8List) {
-        call.sendFrame(jpeg, changed: event['changed'] != false);
+      if (jpeg is Uint8List && mounted && _sharing && !_camera) {
+        call.sendFrame(
+          jpeg,
+          source: LiveVisualSource.screen,
+          capturedAt: DateTime.now(),
+          changed: event['changed'] != false,
+        );
       }
       return;
     }
@@ -71,6 +78,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         // One picture source at a time: the screen replaces the camera.
         setState(() => _camera = false);
         call.screenOpened();
+      } else if (!on && _sharing) {
+        call.visualClosed(LiveVisualSource.screen);
       }
       setState(() => _sharing = on);
     }
@@ -120,7 +129,12 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
   void _toggleCamera() {
     setState(() => _camera = !_camera);
-    if (_camera) call.cameraOpened();
+    if (_camera) {
+      call.cameraOpened();
+    } else {
+      call.visualClosed(LiveVisualSource.camera);
+      if (_sharing) call.screenOpened();
+    }
   }
 
   Future<void> _hangUp() async {
@@ -210,11 +224,23 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                           Expanded(
                             child: Center(
                               child: LiveCameraView(
-                                onFrame: (jpeg, {required changed}) =>
-                                    call.sendFrame(jpeg, changed: changed),
+                                onFrame:
+                                    (
+                                      jpeg, {
+                                      required changed,
+                                      required capturedAt,
+                                    }) => call.sendFrame(
+                                      jpeg,
+                                      source: LiveVisualSource.camera,
+                                      capturedAt: capturedAt,
+                                      changed: changed,
+                                    ),
+                                onLensChanged: call.cameraLensChanged,
                                 onFailed: () {
                                   if (!mounted) return;
                                   setState(() => _camera = false);
+                                  call.visualClosed(LiveVisualSource.camera);
+                                  if (_sharing) call.screenOpened();
                                   ScaffoldMessenger.maybeOf(context)
                                       ?.showSnackBar(
                                         SnackBar(

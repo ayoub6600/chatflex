@@ -97,6 +97,103 @@ class _Sink extends DelegatingStreamSink<dynamic> implements WebSocketSink {
 }
 
 void main() {
+  test('greeting uses only the local hour without inventing a backstory', () {
+    expect(
+      LiveCall.openingAt(DateTime(2026, 12, 8, 8)),
+      contains('صباح الخير'),
+    );
+    expect(
+      LiveCall.openingAt(DateTime(2026, 12, 8, 19)),
+      contains('مسا الخير'),
+    );
+    expect(LiveCall.openingAt(DateTime(2026, 12, 8, 1)), contains('هلا بيك'));
+  });
+
+  test('a short question sends the new scene before its audio', () async {
+    var now = DateTime(2026, 12, 8, 8);
+    final audio = _Audio();
+    final controller = StreamChannelController<dynamic>();
+    final sent = <Map<String, dynamic>>[];
+    controller.foreign.stream.listen(
+      (event) => sent.add(jsonDecode(event as String) as Map<String, dynamic>),
+    );
+    final call = LiveCall(
+      api: _Api(),
+      audio: audio,
+      connect: (_) => _Socket(controller.local),
+      now: () => now,
+    );
+    await call.start();
+    controller.foreign.sink.add('{"setupComplete":{}}');
+    await pumpEventQueue();
+
+    final tone = ByteData(640);
+    for (var i = 0; i < 320; i++) {
+      tone.setInt16(i * 2, i.isEven ? 9000 : -9000, Endian.little);
+    }
+    void capture(
+      int n, {
+      bool changed = true,
+      DateTime? at,
+      LiveVisualSource source = LiveVisualSource.camera,
+    }) {
+      call.sendFrame(
+        Uint8List.fromList([0xff, 0xd8, n]),
+        source: source,
+        capturedAt: at ?? now,
+        changed: changed,
+      );
+    }
+
+    List<dynamic> video() => [
+      for (final item in sent)
+        if ((item['realtimeInput'] as Map?)?['video'] case final Map video)
+          video['data'],
+    ];
+
+    call.cameraOpened();
+    capture(1);
+    await pumpEventQueue();
+    expect(video(), [
+      base64Encode([0xff, 0xd8, 1]),
+    ]);
+    now = now.add(const Duration(milliseconds: 1100));
+    capture(
+      2,
+      changed: false,
+    ); // B appears but the greedy fingerprint misses it.
+    await pumpEventQueue();
+    expect(video(), hasLength(1));
+    audio.mic.add(tone.buffer.asUint8List()); // A short spoken question.
+    await pumpEventQueue();
+    expect(
+      sent[sent.length - 2]['realtimeInput']['video']['data'],
+      base64Encode([0xff, 0xd8, 2]),
+    );
+    expect(sent.last['realtimeInput']['audio'], isA<Map>());
+
+    // A late encoder result cannot replace a current frame or re-open
+    // a camera; screen frames likewise cannot cross visual sources.
+    now = now.add(const Duration(seconds: 2));
+    call.cameraLensChanged();
+    capture(3, at: now.subtract(const Duration(seconds: 3)));
+    capture(4, source: LiveVisualSource.screen);
+    await pumpEventQueue();
+    expect(video(), hasLength(2));
+    capture(5);
+    await pumpEventQueue();
+    expect(video().last, base64Encode([0xff, 0xd8, 5]));
+    call.visualClosed(LiveVisualSource.camera);
+    now = now.add(const Duration(seconds: 2));
+    capture(6);
+    audio.mic.add(tone.buffer.asUint8List());
+    await pumpEventQueue();
+    expect(video(), hasLength(3));
+    await call.hangUp();
+    call.dispose();
+    await audio.mic.close();
+  });
+
   test('frames parse audio, transcripts and interruptions', () {
     final audio = base64Encode([1, 0, 2, 0]);
     final event = parseLiveFrame(
@@ -162,6 +259,7 @@ void main() {
             sent.add(jsonDecode(message as String) as Map<String, dynamic>),
       );
       Uri? opened;
+      final fixedNow = DateTime.now();
       final call = LiveCall(
         api: api,
         audio: audio,
@@ -186,7 +284,7 @@ void main() {
       expect(call.state, LiveCallState.talking);
       expect(
         sent[1]['clientContent']['turns'][0]['parts'][0]['text'],
-        LiveCall.opening,
+        LiveCall.openingAt(fixedNow),
       );
 
       // iOS dropped the loudspeaker by itself: it goes back on.
@@ -284,7 +382,11 @@ void main() {
       call.cameraOpened();
       await pumpEventQueue();
       expect(sent.last['clientContent'], isNull);
-      call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 1]));
+      call.sendFrame(
+        Uint8List.fromList([0xFF, 0xD8, 1]),
+        source: LiveVisualSource.camera,
+        capturedAt: DateTime.now(),
+      );
       await pumpEventQueue();
       final frame = sent[sent.length - 2];
       expect(frame['realtimeInput']['video']['mimeType'], 'image/jpeg');
@@ -298,7 +400,12 @@ void main() {
       );
       // The same scene again, with nobody talking: nothing more is sent.
       final before = sent.length;
-      call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 2]), changed: false);
+      call.sendFrame(
+        Uint8List.fromList([0xFF, 0xD8, 2]),
+        changed: false,
+        source: LiveVisualSource.camera,
+        capturedAt: DateTime.now(),
+      );
       await pumpEventQueue();
       expect(sent, hasLength(before));
 

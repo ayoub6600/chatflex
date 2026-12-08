@@ -10,6 +10,8 @@ import 'live_protocol.dart';
 
 enum LiveCallState { connecting, talking, ended, failed }
 
+enum LiveVisualSource { camera, screen }
+
 typedef LiveSocketConnector = WebSocketChannel Function(Uri uri);
 
 /// One Gemini Live call. The server gives a single-use token with the prompt,
@@ -22,12 +24,21 @@ class LiveCall extends ChangeNotifier {
     this.voice,
     CallAudioPort? audio,
     LiveSocketConnector? connect,
-  }) : _audio = audio ?? NativeCallAudio(),
+    DateTime Function()? now,
+  }) : _now = now ?? DateTime.now,
+       _audio = audio ?? NativeCallAudio(),
        _connect = connect ?? WebSocketChannel.connect;
 
-  /// The hidden note that makes the octopus greet first.
-  static const opening =
-      '(المكالمة بدأت توا. سلّم على الشخص بتحية ليبية قصيرة ودافية.)';
+  /// The hidden note that makes the octopus greet first. Use the phone's
+  /// local time without sending its location or timezone identifier.
+  static String openingAt(DateTime local) {
+    final greeting = switch (local.hour) {
+      >= 5 && < 12 => 'صباح الخير',
+      >= 17 && < 23 => 'مسا الخير',
+      _ => 'هلا بيك',
+    };
+    return '(المكالمة بدأت توا. ابدأ بتحية ليبية قصيرة ودافية: «$greeting». لا تفترض شن كان يدير قبل المكالمة.)';
+  }
 
   final ChatFlexApiClient api;
 
@@ -35,6 +46,7 @@ class LiveCall extends ChangeNotifier {
   final String? voice;
   final CallAudioPort _audio;
   final LiveSocketConnector _connect;
+  final DateTime Function() _now;
 
   LiveCallState state = LiveCallState.connecting;
 
@@ -112,7 +124,7 @@ class LiveCall extends ChangeNotifier {
     if (event.setupComplete && !_ready) {
       _ready = true;
       state = LiveCallState.talking;
-      _socket?.sink.add(liveClientText(opening));
+      _socket?.sink.add(liveClientText(openingAt(_now().toLocal())));
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
         seconds++;
         if (seconds >= _maxSeconds) unawaited(hangUp());
@@ -229,7 +241,16 @@ class LiveCall extends ChangeNotifier {
   void _onAudioEvent(Object? event) {
     if (event is Uint8List) {
       if (_ready && !muted && !_closing) {
-        _socket?.sink.add(liveAudioMessage(_gate(event)));
+        final now = _now();
+        final heard = _heard;
+        final pcm = _gate(event, now);
+        // A short question may finish before another camera callback. Send
+        // the freshest already-captured view ahead of the first speech packet,
+        // even if a simple luminance diff did not notice the scene change.
+        if (_heard == now && now.difference(heard) >= _speechGap) {
+          _sendLatestVisual(now, force: true);
+        }
+        _socket?.sink.add(liveAudioMessage(pcm));
       }
       return;
     }
@@ -266,9 +287,8 @@ class LiveCall extends ChangeNotifier {
   /// would take it for the person talking. While the octopus is heard, only
   /// clearly louder sound (the person cutting in) goes through; the rest is
   /// sent as silence so the stream keeps its timing.
-  Uint8List _gate(Uint8List pcm) {
+  Uint8List _gate(Uint8List pcm, DateTime now) {
     final level = micLevel(pcm);
-    final now = DateTime.now();
     final echoing = _playEnd.add(liveEchoTail).isAfter(now);
     if (!echoing) {
       _loudRun = 0;
@@ -283,38 +303,114 @@ class LiveCall extends ChangeNotifier {
     return Uint8List(pcm.length);
   }
 
-  DateTime _lastFrame = DateTime.fromMillisecondsSinceEpoch(0);
+  static const _speechGap = Duration(milliseconds: 600);
+  static const _frameInterval = Duration(seconds: 1);
+  static const _frameMaxAge = Duration(milliseconds: 1400);
+  static const _idleRefresh = Duration(seconds: 3);
+  LiveVisualSource? _visualSource;
+  ({Uint8List jpeg, DateTime at, bool changed})? _latestVisual;
+  DateTime? _lastSentCapture;
+  DateTime? _lastVisualSend;
+  Timer? _visualTimer;
 
-  /// Sends what the camera sees so the octopus can explain what is in front
-  /// of the person: a frame when the scene changed, or while they are
-  /// talking (every couple of seconds), never a stream of the same picture.
-  void sendFrame(Uint8List jpeg, {bool changed = true}) {
-    if (!_ready || _closing || state != LiveCallState.talking) return;
-    final now = DateTime.now();
-    final talking = now.difference(_heard) < const Duration(seconds: 2);
-    final due = now.difference(_lastFrame) >= const Duration(seconds: 2);
-    if (changed || (talking && due)) {
-      _lastFrame = now;
-      _framesSent++;
-      _socket?.sink.add(liveVideoMessage(jpeg));
-      // Only now does the octopus have something to look at: asking it
-      // earlier made it answer «I can't see anything».
-      final note = _pendingNote;
-      if (note != null) {
-        _pendingNote = null;
-        _socket?.sink.add(liveClientText(note));
-      }
+  /// Cache the most recent valid frame in memory only, including frames too
+  /// similar to the previous scene to send while idle. Never queue old frames.
+  void sendFrame(
+    Uint8List jpeg, {
+    required LiveVisualSource source,
+    required DateTime capturedAt,
+    bool changed = true,
+  }) {
+    if (!_ready || _closing || _visualSource != source) return;
+    final now = _now();
+    final age = now.difference(capturedAt);
+    final previous = _latestVisual;
+    if (age.isNegative ||
+        age > _frameMaxAge ||
+        (previous != null && !capturedAt.isAfter(previous.at))) {
+      return;
+    }
+    _latestVisual = (
+      jpeg: jpeg,
+      at: capturedAt,
+      changed: changed || (previous?.changed ?? false),
+    );
+    _sendLatestVisual(now);
+  }
+
+  void _sendLatestVisual(DateTime now, {bool force = false}) {
+    final frame = _latestVisual;
+    if (!_ready || _closing || frame == null || frame.at == _lastSentCapture) {
+      return;
+    }
+    final age = now.difference(frame.at);
+    if (age.isNegative || age > _frameMaxAge) return;
+    final lastSend = _lastVisualSend;
+    final elapsed = lastSend == null
+        ? _frameInterval
+        : now.difference(lastSend);
+    final talking = now.difference(_heard) < _frameMaxAge;
+    if (!force &&
+        !frame.changed &&
+        !talking &&
+        elapsed < _idleRefresh &&
+        _pendingNote == null &&
+        _lastSentCapture != null) {
+      return;
+    }
+    // Gemini Live accepts up to one JPEG a second. If something changes
+    // sooner, send the newest still-fresh capture when the budget opens.
+    if (elapsed < _frameInterval) {
+      _visualTimer ??= Timer(_frameInterval - elapsed, () {
+        _visualTimer = null;
+        _sendLatestVisual(_now(), force: true);
+      });
+      return;
+    }
+    _visualTimer?.cancel();
+    _visualTimer = null;
+    _lastVisualSend = now;
+    _lastSentCapture = frame.at;
+    _latestVisual = (jpeg: frame.jpeg, at: frame.at, changed: false);
+    _framesSent++;
+    _socket?.sink.add(liveVideoMessage(frame.jpeg));
+    final note = _pendingNote;
+    if (note != null) {
+      _pendingNote = null;
+      _socket?.sink.add(liveClientText(note));
     }
   }
 
-  /// What to tell the octopus with the first picture of the camera or screen.
+  /// Forget old media immediately when sharing ends or the lens changes.
+  void _clearVisual() {
+    _visualTimer?.cancel();
+    _visualTimer = null;
+    _latestVisual = null;
+    _lastSentCapture = null;
+  }
+
   String? _pendingNote;
 
-  /// Tells the octopus the camera just opened, so it says what it sees.
-  void cameraOpened() => _pendingNote = cameraNote;
+  void cameraOpened() => _openVisual(LiveVisualSource.camera, cameraNote);
 
-  /// Tells the octopus the person started sharing their screen.
-  void screenOpened() => _pendingNote = screenNote;
+  void screenOpened() => _openVisual(LiveVisualSource.screen, screenNote);
+
+  void _openVisual(LiveVisualSource source, String note) {
+    _clearVisual();
+    _visualSource = source;
+    _pendingNote = note;
+  }
+
+  void cameraLensChanged() {
+    if (_visualSource == LiveVisualSource.camera) _clearVisual();
+  }
+
+  void visualClosed(LiveVisualSource source) {
+    if (_visualSource != source) return;
+    _clearVisual();
+    _visualSource = null;
+    _pendingNote = null;
+  }
 
   static const screenNote =
       '(الشخص شارك شاشة موبايله معاك توا، والصورة اللي وصلتك هي شاشته وتتبدل كل ما يتحرك، حتى وهو في تطبيقات ثانية. قوله باختصار شن تشوف في الشاشة، ووجّهه خطوة بخطوة: قوله وين يضغط بالضبط.)';
@@ -346,6 +442,9 @@ class LiveCall extends ChangeNotifier {
   Future<void> _finish({required bool failed}) async {
     if (_closing) return;
     _closing = true;
+    _clearVisual();
+    _visualSource = null;
+    _pendingNote = null;
     _clock?.cancel();
     _quiet?.cancel();
     speaking = false;
