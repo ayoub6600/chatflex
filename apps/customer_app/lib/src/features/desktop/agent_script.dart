@@ -77,19 +77,54 @@ switch ($Cmd) {
     foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, 'C:\', 'D:\')) {
       if ($root -and (Test-Path $root)) { $dirs += Get-ChildItem $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $Pattern } | ForEach-Object FullName }
     }
-    $conn = $null; $data = @()
+    # Aboghris connects to SQL Server itself, so its own connection string (with the
+    # server, database, user and password) is usually in its config files or the registry.
+    # We collect every candidate so ChatFlex can read the database the same way, read-only.
+    $conns = @(); $data = @()
+    function Add-Conn([string]$s) {
+      if (-not $s) { return }
+      $s = $s.Trim().Trim('"').Trim("'")
+      if ($s -match '(?i)(data source|server|address|addr|network address)\s*=' -and $script:conns -notcontains $s) { $script:conns += $s }
+    }
+    $rx = '(?i)((?:data source|server|address|addr|network address)\s*=\s*[^;"''<>\r\n]+;(?:[^"''<>\r\n]*=[^;"''<>\r\n]*;?)*)'
     foreach ($dir in ($dirs | Select-Object -Unique)) {
-      $files = Get-ChildItem $dir -Recurse -Depth 2 -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(ini|config|xml|txt|udl|cfg|dat|mdb|accdb|mdf)$' -and $_.Length -lt 200000000 }
+      $files = Get-ChildItem $dir -Recurse -Depth 3 -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(ini|config|xml|txt|udl|cfg|dat|conf|json|dll)$' -and $_.Length -lt 20000000 }
       foreach ($f in $files) {
-        $data += $f.FullName
-        if (-not $conn -and $f.Length -lt 200000 -and $f.Extension -notmatch 'mdb|accdb|mdf') {
+        if ($f.Extension -notmatch 'dll') { $data += $f.FullName }
+        if ($f.Length -lt 2000000) {
           $txt = Get-Content -Raw -ErrorAction SilentlyContinue $f.FullName
-          if ($txt -match '(?i)(Data Source|Server)\s*=\s*[^;"<]+;[^"<\r\n]*') { $conn = $Matches[0].Trim() }
+          foreach ($m in [regex]::Matches([string]$txt, $rx)) { Add-Conn $m.Groups[1].Value }
         }
       }
     }
-    # The login screen says which server and database: keep both so the database can be read.
-    Out @{ found = $found; data = ($data | Select-Object -First 20); conn = $conn; dirs = ($dirs | Select-Object -Unique) }
+    # Aboghris keeps settings in the registry too.
+    foreach ($base in @('HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node')) {
+      foreach ($key in (Get-ChildItem $base -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match $Pattern })) {
+        foreach ($p in (Get-ItemProperty $key.PSPath -ErrorAction SilentlyContinue).PSObject.Properties) {
+          if ($p.Value -is [string]) { foreach ($m in [regex]::Matches($p.Value, $rx)) { Add-Conn $m.Groups[1].Value } }
+        }
+      }
+    }
+    Out @{ found = $found; data = ($data | Select-Object -First 20); conns = $conns; conn = ($conns | Select-Object -First 1); dirs = ($dirs | Select-Object -Unique) }
+  }
+  'try_conn' {
+    # Tries each candidate connection string read-only and returns the first that opens.
+    $ok = $null; $errors = @()
+    foreach ($base in @($in.conns)) {
+      if (-not $base) { continue }
+      $cand = @($base)
+      if ($base -notmatch '(?i)TrustServerCertificate') { $cand += ($base.TrimEnd(';') + ';TrustServerCertificate=true') }
+      if ($base -notmatch '(?i)Encrypt=') { $cand += ($base.TrimEnd(';') + ';TrustServerCertificate=true;Encrypt=false') }
+      foreach ($cs in $cand) {
+        try {
+          $c = New-Object Data.SqlClient.SqlConnection $cs; $c.ConnectionString = $cs
+          $c.Open(); $db = $c.Database; $c.Close()
+          $ok = $cs; break
+        } catch { $errors += ($_.Exception.Message) }
+      }
+      if ($ok) { break }
+    }
+    Out @{ conn = $ok; errors = ($errors | Select-Object -First 4) }
   }
   'schema' {
     $c = New-Object Data.SqlClient.SqlConnection $in.conn; $c.Open()

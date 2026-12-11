@@ -111,13 +111,22 @@ class DesktopAgent extends ChangeNotifier {
           .whereType<Map>()
           .map((m) => m.cast<String, dynamic>())
           .toList();
-      final conn = r['conn'] as String?;
-      if (sqlConnection.isEmpty && conn != null && conn.isNotEmpty) {
-        await setSqlConnection(conn);
+      // أبو غريس تتصل بقاعدتها بنفسها، فناخذوا نفس بيانات اتصالها ونقروا بيها (قراية بس).
+      final conns = ((r['conns'] as List?) ?? const []).whereType<String>().toList();
+      if (sqlConnection.isEmpty && conns.isNotEmpty) {
+        try {
+          final t = await _run('try_conn', {'conns': conns});
+          final working = t['conn'] as String?;
+          if (working != null && working.isNotEmpty) {
+            await setSqlConnection(working);
+          }
+        } catch (_) {}
       }
       status = found.isEmpty
           ? 'ما لقيتش أبو غريس. افتحها مرة وحدة وأنا نتعرف عليها.'
-          : 'لقيت أبو غريس ✓';
+          : sqlConnection.isNotEmpty
+              ? 'لقيت أبو غريس وقاعدة البيانات ✓'
+              : 'لقيت أبو غريس ✓ (القاعدة مش مربوطة بعد)';
     } catch (e) {
       status = 'ما قدرتش ندوّر: $e';
     }
