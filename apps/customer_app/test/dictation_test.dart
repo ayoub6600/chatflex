@@ -20,7 +20,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'سلام');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'سلام');
     await tester.tap(find.byKey(const ValueKey('dictation-button')));
     await tester.pump();
     await tester.pump();

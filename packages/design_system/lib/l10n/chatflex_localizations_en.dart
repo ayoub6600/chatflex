@@ -2304,4 +2304,44 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get metaInstagram => 'Instagram';
+
+  @override
+  String get waitingForNetwork =>
+      'Weak connection… your message is saved and goes out by itself.';
+
+  @override
+  String get searchInChats => 'Search chats';
+
+  @override
+  String get noSearchResults => 'Nothing found';
+
+  @override
+  String get devicesTitle => 'Signed-in devices';
+
+  @override
+  String get devicesHint => 'See where you\'re signed in';
+
+  @override
+  String get thisDevice => 'This device';
+
+  @override
+  String get signOutDevice => 'Sign out';
+
+  @override
+  String get signOutOtherDevices => 'Sign out of all other devices';
+
+  @override
+  String get devicesLoadError => 'Couldn\'t load devices. Pull to try again.';
+
+  @override
+  String get paymentMethodsHint => 'Recharge cards, Moamalat, LYPay';
+
+  @override
+  String get usagePlanHint => 'Messages left and your plan';
+
+  @override
+  String get accountSection => 'Account';
+
+  @override
+  String get settingsHint => 'Language, look, Face ID';
 }

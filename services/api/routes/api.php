@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AccountRecoveryController;
+use App\Http\Controllers\Api\V1\AppErrorController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CardPaymentController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Api\V1\SessionsController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
 use App\Http\Controllers\Api\V1\UsageController;
@@ -40,6 +42,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/models', ModelCatalogController::class);
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
     // A visitor chats before signing up (free models, nothing saved).
+    Route::post('/app-errors', [AppErrorController::class, 'store'])->middleware('throttle:30,1');
     Route::post('/guest/messages', GuestChatController::class)->middleware('throttle:30,60');
     // Meta's webhook for merchants' hosted WhatsApp numbers (signed with the app secret).
     Route::get('/whatsapp/webhook', [WhatsAppController::class, 'verify'])->middleware('throttle:30,1');
@@ -96,12 +99,16 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/links/{app}/places', [LinkController::class, 'savePlace'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);
+        Route::get('/auth/sessions', [SessionsController::class, 'index']);
+        Route::delete('/auth/sessions/{id}', [SessionsController::class, 'destroy'])->whereNumber('id');
+        Route::post('/auth/sessions/others', [SessionsController::class, 'others']);
         Route::get('/conversations', [ConversationController::class, 'index']);
         Route::post('/conversations', [ConversationController::class, 'store']);
         Route::get('/conversations/{id}', [ConversationController::class, 'show'])->whereNumber('id');
         Route::patch('/conversations/{id}', [ConversationController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
         Route::delete('/conversations/{id}', [ConversationController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
         Route::post('/conversations/{id}/messages', [ConversationController::class, 'message'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/conversations/{id}/messages/stream', [ConversationController::class, 'stream'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/voice/config', [SpeechController::class, 'configuration'])->middleware('throttle:60,1');
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');
         Route::get('/live/config', [LiveCallController::class, 'configuration'])->middleware('throttle:60,1');

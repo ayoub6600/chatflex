@@ -96,6 +96,7 @@ class FakeChatApi extends ChatFlexApiClient {
     Uint8List? document,
     String? documentName,
     bool tools = true,
+    void Function(String text)? onText,
   }) async {
     sentKeys.add(requestKey);
     personas.add(persona);
@@ -169,14 +170,14 @@ void main() {
   ) async {
     final api = FakeChatApi()..failRefresh = true;
     await start(tester, api);
-    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلاً');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pump();
     await tester.pump();
     expect(find.text('وصل الرد التجريبي'), findsOneWidget);
     expect(
       find.text('تم حفظ الرسالة، لكن تعذّر تحديث قائمة المحادثات.'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.textContaining('تعذّر تأكيد وصول الرسالة'), findsNothing);
   });
@@ -186,7 +187,7 @@ void main() {
   ) async {
     final api = FakeChatApi()..failFirstSend = true;
     await start(tester, api);
-    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلاً');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pump();
     await tester.pump();
@@ -204,7 +205,7 @@ void main() {
   ) async {
     final api = FakeChatApi()..aiFailsFirst = true;
     await start(tester, api);
-    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلاً');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pump();
     await tester.pump();
@@ -247,7 +248,7 @@ void main() {
       final api = FakeChatApi()
         ..delayedRefresh = Completer<List<Map<String, dynamic>>>();
       await start(tester, api);
-      await tester.enterText(find.byType(TextField), 'أهلاً');
+      await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلاً');
       await tester.tap(find.byTooltip('إرسال'));
       await tester.pump();
       await tester.pump();

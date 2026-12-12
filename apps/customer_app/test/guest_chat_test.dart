@@ -19,7 +19,7 @@ void main() {
   }
 
   Future<void> send(WidgetTester tester, String text) async {
-    await tester.enterText(find.byType(TextField), text);
+    await tester.enterText(find.byKey(const ValueKey('composer')), text);
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
   }
@@ -74,7 +74,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('attach-search')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('search-chip')), findsOneWidget);
-    await tester.enterText(find.byType(TextField), 'قداش الدولار؟');
+    await tester.enterText(
+      find.byKey(const ValueKey('composer')),
+      'قداش الدولار؟',
+    );
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(api.searches, [true]);
@@ -92,7 +95,10 @@ void main() {
     final api = FakeChatApi();
     await tester.pumpWidget(MaterialApp(home: ChatScreen(api: api)));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'قداش الدولار؟');
+    await tester.enterText(
+      find.byKey(const ValueKey('composer')),
+      'قداش الدولار؟',
+    );
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(api.tools, [true]);
@@ -112,7 +118,10 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField), 'وكيف الطقس؟');
+    await tester.enterText(
+      find.byKey(const ValueKey('composer')),
+      'وكيف الطقس؟',
+    );
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(api.tools, [true, false]);
@@ -139,7 +148,10 @@ void main() {
       };
     await tester.pumpWidget(MaterialApp(home: ChatScreen(api: api)));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'اطلبلي بيتزا');
+    await tester.enterText(
+      find.byKey(const ValueKey('composer')),
+      'اطلبلي بيتزا',
+    );
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('offer-card')), findsOneWidget);

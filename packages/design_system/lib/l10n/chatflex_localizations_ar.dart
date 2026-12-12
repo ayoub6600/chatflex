@@ -2250,4 +2250,44 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get metaInstagram => 'إنستغرام';
+
+  @override
+  String get waitingForNetwork =>
+      'النت ضعيف شوية… رسالتك محفوظة وبتوصل بروحها.';
+
+  @override
+  String get searchInChats => 'ابحث في المحادثات';
+
+  @override
+  String get noSearchResults => 'ما لقيت شي';
+
+  @override
+  String get devicesTitle => 'الأجهزة المتصلة';
+
+  @override
+  String get devicesHint => 'شوف وين حسابك مفتوح';
+
+  @override
+  String get thisDevice => 'هذا الجهاز';
+
+  @override
+  String get signOutDevice => 'اطلع منه';
+
+  @override
+  String get signOutOtherDevices => 'اطلع من باقي الأجهزة';
+
+  @override
+  String get devicesLoadError => 'ما قدرتش نجيب الأجهزة. اسحب لتحت وجرّب.';
+
+  @override
+  String get paymentMethodsHint => 'كروت الشحن، معاملات، LYPay';
+
+  @override
+  String get usagePlanHint => 'الرسايل الباقية وباقتك';
+
+  @override
+  String get accountSection => 'الحساب';
+
+  @override
+  String get settingsHint => 'اللغة، الشكل، قفل الوجه';
 }

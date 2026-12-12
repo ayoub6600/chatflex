@@ -1,5 +1,7 @@
 library;
 
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_models/shared_models.dart';
@@ -464,6 +466,7 @@ class ChatFlexApiClient {
     Uint8List? document,
     String? documentName,
     bool tools = true,
+    void Function(String text)? onText,
   }) async {
     final fields = <String, dynamic>{
       if (search) 'search': true,
@@ -474,6 +477,10 @@ class ChatFlexApiClient {
       'persona': ?persona,
       'level': ?level,
     };
+    if (onText != null && photo == null && document == null) {
+      final streamed = await _streamMessage(id, fields, onText);
+      if (streamed != null) return streamed;
+    }
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$id/messages',
       data: photo == null && document == null
@@ -503,6 +510,137 @@ class ChatFlexApiClient {
     }
     return messages;
   }
+
+  /// The reply as the model writes it ([onText] gets the text so far), then
+  /// the saved messages. Null when the server has no live endpoint yet.
+  Future<List<Map<String, dynamic>>?> _streamMessage(
+    int id,
+    Map<String, dynamic> fields,
+    void Function(String text) onText,
+  ) async {
+    final path = '/api/v1/conversations/$id/messages/stream';
+    final Response<ResponseBody> response;
+    try {
+      response = await _dio.post<ResponseBody>(
+        path,
+        data: fields,
+        options: Options(
+          responseType: ResponseType.stream,
+          headers: {'Accept': 'text/event-stream'},
+          receiveTimeout: const Duration(seconds: 60),
+        ),
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404 ||
+          error.response?.statusCode == 405) {
+        return null;
+      }
+      rethrow;
+    }
+    var text = '';
+    var event = '';
+    var pending = '';
+    Map<String, dynamic>? done;
+    final lines = response.data!.stream.cast<List<int>>().transform(
+      const Utf8Decoder(allowMalformed: true),
+    );
+    await for (final chunk in lines) {
+      pending += chunk;
+      int cut;
+      while ((cut = pending.indexOf('\n')) >= 0) {
+        final line = pending.substring(0, cut).trimRight();
+        pending = pending.substring(cut + 1);
+        if (line.startsWith('event:')) {
+          event = line.substring(6).trim();
+        } else if (line.startsWith('data:')) {
+          final data = jsonDecode(line.substring(5).trim());
+          if (event == 'delta' && data is Map && data['delta'] is String) {
+            text += data['delta'] as String;
+            onText(text);
+          } else if (event == 'reset') {
+            text = '';
+            onText('');
+          } else if (event == 'done' && data is Map) {
+            done = data.cast<String, dynamic>();
+          }
+        }
+      }
+    }
+    if (done == null) {
+      throw DioException(
+        requestOptions: response.requestOptions,
+        type: DioExceptionType.connectionError,
+        message: 'The reply stream ended early.',
+      );
+    }
+    final status = (done['status'] as num?)?.toInt() ?? 500;
+    final body = done['body'];
+    if (status >= 400) {
+      throw DioException(
+        requestOptions: response.requestOptions,
+        type: DioExceptionType.badResponse,
+        response: Response<dynamic>(
+          requestOptions: response.requestOptions,
+          statusCode: status,
+          data: body,
+        ),
+      );
+    }
+    final map = (body as Map).cast<String, dynamic>();
+    final messages = (map['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>()
+        .toList();
+    final meta = map['meta'];
+    final quote = meta is Map ? meta['quote'] : null;
+    if (quote is Map && messages.isNotEmpty) {
+      messages.last = {
+        ...messages.last,
+        'quote': quote.cast<String, dynamic>(),
+      };
+    }
+    return messages;
+  }
+
+  /// Something went wrong on the phone: sent quietly for the owner's
+  /// «الأخطاء» page. Never throws.
+  Future<void> reportError({
+    required String kind,
+    String? code,
+    String? message,
+    String? platform,
+    String? appVersion,
+    Map<String, Object?> context = const {},
+  }) async {
+    try {
+      await _dio.post<void>(
+        '/api/v1/app-errors',
+        data: {
+          'kind': kind,
+          'code': ?code,
+          'message': ?message,
+          'platform': ?platform,
+          'app_version': ?appVersion,
+          if (context.isNotEmpty) 'context': context,
+        },
+        options: Options(receiveTimeout: const Duration(seconds: 10)),
+      );
+    } catch (_) {}
+  }
+
+  /// The devices signed in to this account.
+  Future<List<Map<String, dynamic>>> sessions() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/auth/sessions',
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<void> endSession(int id) =>
+      _dio.delete<void>('/api/v1/auth/sessions/$id');
+
+  Future<void> endOtherSessions() =>
+      _dio.post<void>('/api/v1/auth/sessions/others');
 
   /// Our own apps (Otlop, Taxista, GoalMaster, FaceCar) and whether each is
   /// linked, available to link, or coming soon.
@@ -597,12 +735,7 @@ class ChatFlexApiClient {
   }) async {
     await _dio.post<Map<String, dynamic>>(
       '/api/v1/desktop/jobs/$job/finish',
-      data: {
-        'ok': ok,
-        'summary': ?summary,
-        'image': ?image,
-        'sent': ?sent,
-      },
+      data: {'ok': ok, 'summary': ?summary, 'image': ?image, 'sent': ?sent},
     );
   }
 

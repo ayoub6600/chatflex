@@ -172,6 +172,14 @@ class ConsoleApi {
         await _get('/activity/requests', {'status': status, 'page': page}),
       );
 
+  Future<PageResult> errors({String status = 'open', int page = 1}) async =>
+      PageResult.fromJson(
+        await _get('/errors', {'status': status, 'page': page}),
+      );
+
+  Future<void> updateError(int id, String status, String note) =>
+      _send('PUT', '/errors/$id', {'status': status, 'note': note});
+
   Future<PageResult> auditLog({String? event, int page = 1}) async =>
       PageResult.fromJson(
         await _get('/activity/audit', {'event': event, 'page': page}),

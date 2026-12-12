@@ -18,6 +18,7 @@ import '../desktop/desktop_agent.dart';
 import '../plugins/plugins_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
+import '../auth/devices_page.dart';
 import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
@@ -37,7 +38,7 @@ import '../voice/live/live_call.dart';
 import '../voice/live/live_call_screen.dart';
 import '../voice/live/voice_choice.dart';
 import 'chat_cache.dart';
-import 'conversation_search.dart';
+import 'chat_sidebar.dart';
 import 'message_bubble.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
@@ -83,12 +84,22 @@ class _PendingText {
 class _Reply {
   _Reply.server(this.content, {this.id, this.rating, this.quote})
     : notice = null,
-      typing = false;
+      typing = false,
+      live = false;
+
+  /// The reply as the model is still writing it (no actions yet).
+  _Reply.live(this.content)
+    : notice = null,
+      id = null,
+      quote = null,
+      typing = false,
+      live = true;
   _Reply.notice(this.notice)
     : content = null,
       id = null,
       quote = null,
-      typing = false;
+      typing = false,
+      live = false;
 
   /// The reply is being written: shown as moving dots.
   _Reply.typing()
@@ -96,9 +107,11 @@ class _Reply {
       content = null,
       id = null,
       quote = null,
-      typing = true;
+      typing = true,
+      live = false;
 
   final bool typing;
+  final bool live;
 
   /// An order a linked app prepared, shown as a card with «تأكيد».
   final Map<String, dynamic>? quote;
@@ -195,6 +208,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// Photos shown in the chat, by turn.
   final _photos = <int, _Photo>{};
+  final _scaffold = GlobalKey<ScaffoldState>();
+
+  /// The octopus's emoji on a customer message (👍 ❤️ 😂 …), by turn.
+  final _reactions = <int, String>{};
+
+  /// Quiet retries after a weak connection, so waits grow: 3, 6, 12… s.
+  int _networkTries = 0;
   final _photoBytes = <String, Future<Uint8List>>{};
   String? _filename;
   Uint8List? _quotedImage;
@@ -450,6 +470,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_user != null) {
       showModalBottomSheet<void>(
         context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .9,
+        ),
         builder: (sheetContext) => SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -460,6 +485,50 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   user: _user!,
                   onUpdated: (user) {
                     if (mounted) setState(() => _user = user);
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  key: const ValueKey('account-usage'),
+                  leading: const Icon(Icons.donut_small_rounded),
+                  title: Text(context.l10n.usagePlan),
+                  subtitle: Text(context.l10n.usagePlanHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _usage();
+                  },
+                ),
+                ListTile(
+                  key: const ValueKey('account-payments'),
+                  leading: const Icon(Icons.credit_card_rounded),
+                  title: Text(context.l10n.plansPayments),
+                  subtitle: Text(context.l10n.paymentMethodsHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _wallet();
+                  },
+                ),
+                ListTile(
+                  key: const ValueKey('account-devices'),
+                  leading: const Icon(Icons.devices_rounded),
+                  title: Text(context.l10n.devicesTitle),
+                  subtitle: Text(context.l10n.devicesHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DevicesPage(api: _api),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.settings_outlined),
+                  title: Text(context.l10n.settings),
+                  subtitle: Text(context.l10n.settingsHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _settings();
                   },
                 ),
                 const Divider(),
@@ -619,10 +688,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _messages.clear();
       _answers.clear();
       _photos.clear();
+      _reactions.clear();
       for (var i = 0; i + 1 < loaded.length; i += 2) {
         final question = loaded[i];
         if (question['has_image'] == true && question['id'] is int) {
           _photos[_messages.length] = _Photo.remote(id, question['id'] as int);
+        }
+        if (question['reaction'] case final String reaction) {
+          _reactions[_messages.length] = reaction;
         }
         _messages.add(question['content'] as String);
         final reply = loaded[i + 1];
@@ -1047,11 +1120,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         document: pending.document,
         documentName: pending.documentName,
         tools: _libyaTools,
+        // Typed chats show the reply as it is written, like a person typing.
+        onText: pending.voice
+            ? null
+            : (text) {
+                if (!mounted || generation != _generation) return;
+                final shown = MessageBubble.whileWriting(text);
+                setState(() {
+                  _answers[pending.position] = shown.isEmpty
+                      ? _Reply.typing()
+                      : _Reply.live(shown);
+                });
+              },
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
+      _networkTries = 0;
       if (messageId is int) onDelivered?.call(id, messageId);
       setState(() {
+        final reaction = result.first['reaction'];
+        if (reaction is String && result.length > 1) {
+          _reactions[pending.position] = reaction;
+        }
         final quote = result.last['quote'];
         _answers[pending.position] = _Reply.server(
           result.last['content'] as String,
@@ -1069,11 +1159,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           setState(() => _setHistory(history));
         }
       } catch (_) {
-        if (mounted && generation == _generation) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.historyRefreshError)),
-          );
-        }
+        // The chat list catches up on the next refresh; no need to bother anyone.
       }
       return result.last['content'] as String;
     } catch (error) {
@@ -1095,6 +1181,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             providerFailed ||
             (status == 409 && data is Map && data['status'] == 'failed');
         if (failedNow) pending.messageKey = _newKey();
+        final quiet = offline || (status == null && !inProgress);
+        if (!quiet && quotaCode == null) {
+          unawaited(
+            _api.reportError(
+              kind: 'reply_failed',
+              code: '${status ?? 'network'}',
+              message: data is Map ? '${data['message'] ?? ''}' : '$error',
+              platform: defaultTargetPlatform.name,
+              context: {'failed': failedNow, 'voice': pending.voice},
+            ),
+          );
+        }
         final retryable =
             status == null ||
             inProgress ||
@@ -1117,7 +1215,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               'voice_limit' => l10n.voiceLimitReached,
               _ =>
                 offline
-                    ? l10n.offlineQueued
+                    ? l10n.waitingForNetwork
                     : failedNow
                     ? l10n.replyFailedRetry
                     : retryable
@@ -1127,8 +1225,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           );
           if (!retryable) _pendingText = null;
         });
-        // The AI stumbled: one quiet try again before asking the person.
-        if (failedNow && pending.rescues < 1) {
+        // A weak connection: a calm «saved, goes out by itself» instead of
+        // an error, and quiet resends that wait a little longer each time.
+        if (offline && !pending.voice) {
+          if (_networkTries == 2) {
+            unawaited(
+              _api.reportError(
+                kind: 'network',
+                code: error is DioException ? error.type.name : 'unknown',
+                message: 'Reply waited for a weak connection',
+                platform: defaultTargetPlatform.name,
+              ),
+            );
+          }
+        }
+        // The AI stumbled: quiet tries again before asking the person.
+        if (failedNow && pending.rescues < 2) {
           pending.rescues++;
           _answers[pending.position] = _Reply.typing();
           _retryTimer?.cancel();
@@ -1136,8 +1248,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         }
         // No internet: try again by itself every little while.
         if (offline && !pending.voice) {
+          final wait = Duration(seconds: 3 << _networkTries.clamp(0, 3));
+          _networkTries++;
           _retryTimer?.cancel();
-          _retryTimer = Timer(const Duration(seconds: 15), _retryWaiting);
+          _retryTimer = Timer(wait, _retryWaiting);
         }
         // Free messages ran out: show the plans so the customer can subscribe.
         if (!pending.voice &&
@@ -1529,6 +1643,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _messages.clear();
       _answers.clear();
       _photos.clear();
+      _reactions.clear();
       _photo = null;
       _image = null;
       _filename = null;
@@ -1860,194 +1975,54 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (inDrawer) Navigator.pop(context);
     }
 
-    return SizedBox(
-      width: 280,
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        child: SafeArea(
-          child: Column(
-            children: [
-              ListTile(
-                leading: ChatFlexMark(size: 42),
-                title: Text(
-                  'ChatFlex',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(context.l10n.yourAiSpace),
-              ),
-              Divider(),
-              ListTile(
-                leading: Icon(Icons.edit_square),
-                title: Text(context.l10n.newConversation),
-                onTap: () {
-                  _newChat();
-                  closeDrawer();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.search),
-                title: Text(context.l10n.searchConversations),
-                onTap: () async {
-                  closeDrawer();
-                  if (_user == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.l10n.searchSignIn)),
-                    );
-                    return;
-                  }
-                  final id = await showDialog<int>(
-                    context: context,
-                    builder: (_) => ConversationSearch(api: _api),
-                  );
-                  if (id != null && mounted) await _loadConversation(id);
-                },
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Text(
-                    context.l10n.conversations,
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: _user != null
-                    ? (_history.isEmpty
-                          ? Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Text(context.l10n.noSavedConversations),
-                            )
-                          : ListView.builder(
-                              itemCount: _history.length,
-                              itemBuilder: (context, index) {
-                                final chat = _history[index];
-                                final id = chat['id'] as int;
-                                final pinned = chat['pinned'] == true;
-                                return ListTile(
-                                  key: ValueKey('conversation-$id'),
-                                  selected: id == _conversationId,
-                                  leading: Icon(
-                                    pinned
-                                        ? Icons.push_pin_rounded
-                                        : Icons.chat_bubble_outline,
-                                    color: pinned
-                                        ? ChatFlexColors.orange
-                                        : null,
-                                  ),
-                                  title: Text(
-                                    chat['title'] as String,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  trailing: PopupMenuButton<String>(
-                                    key: ValueKey('conversation-menu-$id'),
-                                    tooltip: context.l10n.conversationOptions,
-                                    icon: Icon(Icons.more_horiz_rounded),
-                                    onSelected: (action) =>
-                                        _manageConversation(chat, action),
-                                    itemBuilder: (context) => [
-                                      PopupMenuItem(
-                                        value: 'pin',
-                                        child: Text(
-                                          pinned
-                                              ? context.l10n.unpinConversation
-                                              : context.l10n.pinConversation,
-                                        ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'rename',
-                                        child: Text(
-                                          context.l10n.renameConversation,
-                                        ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text(
-                                          context.l10n.deleteConversation,
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .error,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  onTap: () {
-                                    closeDrawer();
-                                    _loadConversation(id);
-                                  },
-                                );
-                              },
-                            ))
-                    : _messages.isEmpty
-                    ? Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text(context.l10n.conversationPlaceholder),
-                      )
-                    : ListTile(
-                        leading: Icon(Icons.chat_bubble_outline),
-                        title: Text(
-                          _messages.first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: closeDrawer,
-                      ),
-              ),
-              ListTile(
-                leading: Icon(Icons.person_outline),
-                title: Text(
-                  _user == null
-                      ? context.l10n.signIn
-                      : context.l10n.accountNamed(_user!['name'] as Object),
-                ),
-                subtitle: Text(
-                  _user == null
-                      ? context.l10n.saveConversations
-                      : context.l10n.manageSession,
-                ),
-                onTap: () {
-                  closeDrawer();
-                  _openAccount();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.donut_small_rounded),
-                title: Text(context.l10n.usagePlan),
-                onTap: () {
-                  closeDrawer();
-                  _usage();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.credit_card_outlined),
-                title: Text(context.l10n.plansPayments),
-                subtitle: Text(context.l10n.inDevelopment),
-                onTap: () {
-                  closeDrawer();
-                  _usage();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.settings_outlined),
-                title: Text(context.l10n.settings),
-                subtitle: Text(context.l10n.languageAppearance),
-                onTap: () {
-                  closeDrawer();
-                  showModalBottomSheet<void>(
-                    context: context,
-                    showDragHandle: true,
-                    builder: (_) => AppearanceSettings(),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ),
+    return ChatSidebar(
+      api: _api,
+      user: _user,
+      history: _history,
+      selectedId: _conversationId,
+      unitsLeft: _unitsLeft,
+      lowBalance: _lowBalance,
+      guestPreview: _messages.isEmpty ? null : _messages.first,
+      onNewChat: () {
+        _newChat();
+        closeDrawer();
+      },
+      onOpen: (id) {
+        closeDrawer();
+        _loadConversation(id);
+      },
+      onManage: _manageConversation,
+      onRefresh: _refreshHistory,
+      onWallet: () {
+        closeDrawer();
+        _wallet();
+      },
+      onAccount: () {
+        closeDrawer();
+        _openAccount();
+      },
+      onSettings: () {
+        closeDrawer();
+        _settings();
+      },
+    );
+  }
+
+  /// Pull down on the chats: fresh list and balance from the server.
+  Future<void> _refreshHistory() async {
+    if (_user == null) return;
+    try {
+      final history = await _api.conversations();
+      if (mounted) setState(() => _setHistory(history));
+    } catch (_) {}
+    await _refreshBalance();
+  }
+
+  void _settings() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => AppearanceSettings(),
     );
   }
 
@@ -2056,9 +2031,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final compact = MediaQuery.sizeOf(context).width < 500;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Scaffold(
+      key: _scaffold,
       extendBodyBehindAppBar: true,
-      drawer: wide ? null : Drawer(child: _sidebar(inDrawer: true)),
+      // The chats panel always slides in from the left, Arabic too.
+      drawer: wide || rtl ? null : Drawer(child: _sidebar(inDrawer: true)),
+      endDrawer: wide || !rtl ? null : Drawer(child: _sidebar(inDrawer: true)),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
@@ -2094,53 +2073,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
+        // In Arabic the menu button sits on the left too, by the chats panel.
+        automaticallyImplyLeading: !rtl,
         actions: [
-          const LanguageMenu(),
-          if (_user != null)
-            if (compact)
-              IconButton(
-                key: const ValueKey('wallet-button'),
-                tooltip: context.l10n.wallet,
-                onPressed: _wallet,
-                icon: Badge(
-                  key: const ValueKey('balance-badge'),
-                  isLabelVisible: _unitsLeft != null,
-                  backgroundColor: _lowBalance || (_unitsLeft ?? 1) == 0
-                      ? Colors.red.shade600
-                      : ChatFlexColors.orange,
-                  label: Text('${_unitsLeft ?? ''}'),
-                  child: const Icon(Icons.account_balance_wallet_rounded),
-                ),
-              )
-            else
-              TextButton.icon(
-                key: const ValueKey('wallet-button'),
-                onPressed: _wallet,
-                icon: Icon(Icons.account_balance_wallet_rounded, size: 18),
-                label: Text(
-                  _unitsLeft == null
-                      ? context.l10n.wallet
-                      : context.l10n.walletWithBalance(_unitsLeft!),
-                  key: const ValueKey('balance-label'),
-                ),
-              ),
-          if (compact)
-            IconButton(
-              tooltip: context.l10n.usage,
-              onPressed: _usage,
-              icon: const Icon(Icons.donut_small_rounded),
-            )
-          else
-            TextButton.icon(
-              onPressed: _usage,
-              icon: Icon(Icons.donut_small_rounded, size: 18),
-              label: Text(context.l10n.usage),
-            ),
           IconButton(
             tooltip: context.l10n.newConversation,
             onPressed: _newChat,
             icon: Icon(Icons.edit_square),
           ),
+          if (rtl && !wide)
+            IconButton(
+              key: const ValueKey('open-chats'),
+              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+              onPressed: () => _scaffold.currentState?.openEndDrawer(),
+              icon: const Icon(Icons.menu_rounded),
+            ),
         ],
       ),
       body: Builder(
@@ -2153,6 +2100,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               SafeArea(
                 top: false,
                 child: Row(
+                  // The chats panel stays on the left in Arabic as well.
+                  textDirection: TextDirection.ltr,
                   children: [
                     if (wide)
                       Padding(
@@ -2302,6 +2251,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           if (user) {
                                             return MessageBubble(
                                               fromUser: true,
+                                              reaction: _reactions[turn],
                                               text: _messages[turn],
                                               image: _photos[turn] == null
                                                   ? null
@@ -2318,7 +2268,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                             fromUser: false,
                                             text: text,
                                             typing: reply.typing,
-                                            actions: reply.content == null
+                                            actions:
+                                                reply.content == null ||
+                                                    reply.live
                                                 ? null
                                                 : ReplyActions(
                                                     index: turn,
@@ -2581,6 +2533,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               ),
                                             ),
                                           TextField(
+                                            key: const ValueKey('composer'),
                                             controller: _input,
                                             minLines: 1,
                                             maxLines: 5,

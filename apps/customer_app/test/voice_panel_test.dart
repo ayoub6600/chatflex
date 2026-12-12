@@ -24,7 +24,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'مسودة لم أرسلها');
+      await tester.enterText(
+        find.byKey(const ValueKey('composer')),
+        'مسودة لم أرسلها',
+      );
       await tester.tap(find.byTooltip('المحادثة الصوتية'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
