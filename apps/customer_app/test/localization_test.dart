@@ -20,8 +20,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'My company · شركتي');
+      await tester.enterText(
+        find.byKey(const ValueKey('composer')),
+        'My company · شركتي',
+      );
       await tester.tap(find.byTooltip('إرسال'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('الإعدادات'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('اللغة'));
       await tester.pumpAndSettle();
@@ -34,9 +39,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('My company · شركتي'), findsWidgets);
       expect(find.textContaining('The octopus is busy'), findsOneWidget);
-      expect(find.text('Search conversations'), findsOneWidget);
+      await tester.tapAt(const Offset(720, 20));
+      await tester.pumpAndSettle();
+      expect(find.text('New conversation'), findsWidgets);
       expect(
-        Directionality.of(tester.element(find.text('Search conversations'))),
+        Directionality.of(
+          tester.element(find.byKey(const ValueKey('composer'))),
+        ),
         TextDirection.ltr,
       );
       expect(
@@ -45,10 +54,6 @@ void main() {
         ),
         'en',
       );
-      await tester.tap(find.text('Usage'));
-      await tester.pumpAndSettle();
-      expect(find.text('Your usage'), findsOneWidget);
-      expect(find.text('Sign in to view your usage.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
       await tester.pumpAndSettle();
@@ -64,6 +69,8 @@ void main() {
       );
       expect(sendPosition.dx, greaterThan(composerBounds.right - 50));
       expect(attachmentPosition.dx, lessThan(composerBounds.left + 50));
+      await tester.tap(find.byTooltip('Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Language'));
       await tester.pumpAndSettle();
       await tester.tap(

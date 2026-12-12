@@ -14,6 +14,7 @@ use App\Domains\Ai\ReplyLevels;
 use App\Domains\Ai\Search\ImageFinder;
 use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Speech\VoiceAllowance;
+use App\Domains\Ai\Streaming\ReplyStream;
 use App\Domains\Ai\Tools\LibyanTools;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Wallet;
@@ -33,6 +34,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ConversationController extends Controller
 {
@@ -115,7 +119,7 @@ class ConversationController extends Controller
     {
         $conversation = $this->owned($request, $id);
 
-        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path']);
+        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction']);
         $ratings = DB::table('message_feedback')->whereIn('message_id', $messages->pluck('id'))->pluck('rating', 'message_id');
         $messages->each(function ($message) use ($ratings): void {
             $rating = $ratings[$message->id] ?? null;
@@ -193,12 +197,12 @@ class ConversationController extends Controller
             if ($existing->status !== 'completed') {
                 return response()->json(['message' => 'Request is not completed.', 'status' => $existing->status], 409);
             }
-            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path']);
+            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction']);
             if ($messages->count() !== 2) {
                 return response()->json(['message' => 'Saved result unavailable.'], 409);
             }
             // A replay answers exactly like the first time.
-            $messages = [$messages[0]->only(['id', 'role', 'content', 'created_at']) + ['has_image' => $messages[0]->image_path !== null],
+            $messages = [$messages[0]->only(['id', 'role', 'content', 'created_at', 'reaction']) + ['has_image' => $messages[0]->image_path !== null],
                 $messages[1]->only(['id', 'role', 'content', 'created_at'])];
 
             return response()->json(['data' => $messages, 'meta' => ['provider' => $existing->provider, 'live' => $existing->provider !== 'mock', 'replayed' => true]]);
@@ -246,10 +250,18 @@ class ConversationController extends Controller
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     'system' => $teacher->instructions($lessons, $samples, $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge())
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps).$links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).(! $voiceMode ? ImageFinder::instruction() : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps).$links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).(! $voiceMode ? ImageFinder::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                 ]));
             }
-            $reply = $teacher->interpret($result->text);
+            // «لايك» or «قلب» on the customer's message, like a friend would, when it fits.
+            $answer = $result->text;
+            $reaction = null;
+            if (preg_match(self::REACT_PATTERN, $answer, $match) === 1) {
+                $picked = $match[1] === '❤' ? '❤️' : $match[1];
+                $reaction = in_array($picked, self::REACTIONS, true) ? $picked : null;
+                $answer = trim((string) preg_replace(self::REACT_PATTERN, '', $answer));
+            }
+            $reply = $teacher->interpret($answer);
             // The owner asked it to remember something: saved for every chat and call from now on.
             $memories = [];
             if ($isOwner && $lessonCommand === null && ! $reply['escalate']) {
@@ -303,8 +315,8 @@ class ConversationController extends Controller
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document) {
-                $userMessage = $conversation->messages()->create(['role' => 'user',
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction) {
+                $userMessage = $conversation->messages()->create(['role' => 'user', 'reaction' => $reaction,
                     'content' => $document === null ? $data['content'] : $data['content']."\n📎 ".$document['name']]);
                 if ($image !== null) {
                     $path = 'chat-images/'.$conversation->id.'/'.$userMessage->id.'-'.substr($image['hash'], 0, 16).'.'.$image['extension'];
@@ -338,7 +350,7 @@ class ConversationController extends Controller
                     'model_id' => mb_substr($result->model, 0, 160),
                 ]);
 
-                return [$userMessage->only(['id', 'role', 'content', 'created_at']) + ['has_image' => $image !== null],
+                return [$userMessage->only(['id', 'role', 'content', 'created_at', 'reaction']) + ['has_image' => $image !== null],
                     $assistantMessage->only(['id', 'role', 'content', 'created_at'])];
             });
         } catch (\Throwable $e) {
@@ -357,6 +369,40 @@ class ConversationController extends Controller
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
             'replayed' => false, 'mood' => $mood, 'level' => $level,
             'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== [], 'quote' => $quote]], 201);
+    }
+
+    public const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉', '👏'];
+
+    private const REACT_PATTERN = '/\[\[REACT:\s*([^\]\s]{1,8})\s*\]\]\s*/u';
+
+    private const REACT_HINT = "\nتفاعل: لو رسالة الزبون تستاهل تفاعل كيف صاحب (شكر، خبر حلو، نكتة، خبر حزين، إنجاز)، ابدا ردك بـ [[REACT:x]] "
+        ."وx وحدة من: 👍 ❤️ 😂 😮 😢 🙏 🔥 🎉 👏. ما تتفاعلش مع كل رسالة؛ أغلب الرسائل العادية بدون تفاعل.\n";
+
+    /** The same answer as message(), sent as server-sent events: each piece of the reply as it is written, then the saved result. */
+    public function stream(Request $request, int $id): StreamedResponse
+    {
+        return response()->stream(function () use ($request, $id): void {
+            $send = function (string $event, array $data): void {
+                echo 'event: '.$event."\n".'data: '.json_encode($data, JSON_UNESCAPED_UNICODE)."\n\n";
+                if (ob_get_level() > 0) {
+                    ob_flush();
+                }
+                flush();
+            };
+            $send('open', []);
+            app(ReplyStream::class)->open(fn (array $piece) => $send(isset($piece['reset']) ? 'reset' : 'delta', $piece));
+            try {
+                $response = app()->call([$this, 'message'], ['request' => $request, 'id' => $id]);
+                $send('done', ['status' => $response->getStatusCode(), 'body' => $response->getData(true)]);
+            } catch (ValidationException $e) {
+                $send('done', ['status' => 422, 'body' => ['message' => $e->getMessage(), 'errors' => $e->errors()]]);
+            } catch (HttpExceptionInterface $e) {
+                $send('done', ['status' => $e->getStatusCode(), 'body' => ['message' => $e->getMessage()]]);
+            } catch (\Throwable $e) {
+                report($e);
+                $send('done', ['status' => 500, 'body' => ['message' => 'Server error.']]);
+            }
+        }, 200, ['Content-Type' => 'text/event-stream', 'Cache-Control' => 'no-cache, no-transform', 'X-Accel-Buffering' => 'no']);
     }
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "

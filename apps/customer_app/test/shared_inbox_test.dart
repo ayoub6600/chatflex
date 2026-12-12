@@ -96,7 +96,9 @@ void main() {
       ),
     ]);
     await tester.pumpAndSettle();
-    final field = tester.widget<TextField>(find.byType(TextField));
+    final field = tester.widget<TextField>(
+      find.byKey(const ValueKey('composer')),
+    );
     expect(field.controller!.text, 'https://example.com/news');
     expect(api.photos, isEmpty);
 

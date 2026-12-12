@@ -1072,5 +1072,18 @@
   "waSend": "ابعت",
   "waError": "صار مشكل. جرّب مرة ثانية.",
   "metaMessenger": "ماسنجر",
-  "metaInstagram": "إنستغرام"
+  "metaInstagram": "إنستغرام",
+  "waitingForNetwork": "النت ضعيف شوية… رسالتك محفوظة وبتوصل بروحها.",
+  "searchInChats": "ابحث في المحادثات",
+  "noSearchResults": "ما لقيت شي",
+  "devicesTitle": "الأجهزة المتصلة",
+  "devicesHint": "شوف وين حسابك مفتوح",
+  "thisDevice": "هذا الجهاز",
+  "signOutDevice": "اطلع منه",
+  "signOutOtherDevices": "اطلع من باقي الأجهزة",
+  "devicesLoadError": "ما قدرتش نجيب الأجهزة. اسحب لتحت وجرّب.",
+  "paymentMethodsHint": "كروت الشحن، معاملات، LYPay",
+  "usagePlanHint": "الرسايل الباقية وباقتك",
+  "accountSection": "الحساب",
+  "settingsHint": "اللغة، الشكل، قفل الوجه"
 }

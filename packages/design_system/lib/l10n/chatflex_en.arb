@@ -1072,5 +1072,18 @@
   "waSend": "Send",
   "waError": "Something went wrong. Try again.",
   "metaMessenger": "Messenger",
-  "metaInstagram": "Instagram"
+  "metaInstagram": "Instagram",
+  "waitingForNetwork": "Weak connection… your message is saved and goes out by itself.",
+  "searchInChats": "Search chats",
+  "noSearchResults": "Nothing found",
+  "devicesTitle": "Signed-in devices",
+  "devicesHint": "See where you're signed in",
+  "thisDevice": "This device",
+  "signOutDevice": "Sign out",
+  "signOutOtherDevices": "Sign out of all other devices",
+  "devicesLoadError": "Couldn't load devices. Pull to try again.",
+  "paymentMethodsHint": "Recharge cards, Moamalat, LYPay",
+  "usagePlanHint": "Messages left and your plan",
+  "accountSection": "Account",
+  "settingsHint": "Language, look, Face ID"
 }

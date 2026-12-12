@@ -5,6 +5,7 @@ namespace App\Domains\Ai\Providers;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
+use App\Domains\Ai\Streaming\ReplyStream;
 use App\Domains\Teaching\DialectTeacher;
 
 final class MockAiProvider implements AiProvider
@@ -57,6 +58,11 @@ final class MockAiProvider implements AiProvider
             'abusive' => 'خلينا نحكوا باحترام ونقدر نعاونك. ',
             default => '',
         };
+
+        $text = $opening.(is_string($lesson) ? 'رد تجريبي محلي يستعمل درس المالك: '.$lesson : 'رد تجريبي محلي: '.$request->message);
+        foreach (preg_split('/(?<= )/u', $text) ?: [] as $word) {
+            app(ReplyStream::class)->delta($word);
+        }
 
         return new AiResult(
             text: $opening.(is_string($lesson) ? 'رد تجريبي محلي يستعمل درس المالك: '.$lesson : 'رد تجريبي محلي: '.$request->message),

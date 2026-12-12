@@ -140,7 +140,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلاً');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
 

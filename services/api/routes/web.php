@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Console\ActivityController;
 use App\Http\Controllers\Console\ConversationsController;
+use App\Http\Controllers\Console\ErrorsController;
 use App\Http\Controllers\Console\LypayController;
 use App\Http\Controllers\Console\OverviewController;
 use App\Http\Controllers\Console\SalesController;
@@ -99,6 +100,8 @@ Route::prefix('admin/api/console')->middleware([RequireAdminHttps::class, Ensure
     Route::get('/lypay/{id}/receipt', [LypayController::class, 'receipt'])->whereNumber('id');
     Route::post('/lypay/{id}/approve', [LypayController::class, 'approve'])->whereNumber('id');
     Route::post('/lypay/{id}/reject', [LypayController::class, 'reject'])->whereNumber('id');
+    Route::get('/errors', [ErrorsController::class, 'index']);
+    Route::put('/errors/{id}', [ErrorsController::class, 'update'])->whereNumber('id');
     Route::get('/system', [SystemController::class, 'show']);
     Route::put('/account/profile', [SystemController::class, 'updateProfile'])->middleware('throttle:10,1,console-profile');
     Route::put('/account/password', [SystemController::class, 'changePassword'])->middleware('throttle:5,1,console-password');

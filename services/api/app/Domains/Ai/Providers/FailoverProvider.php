@@ -5,6 +5,8 @@ namespace App\Domains\Ai\Providers;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
+use App\Domains\Ai\Streaming\ReplyStream;
+use App\Domains\Monitoring\AppErrors;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -30,12 +32,16 @@ final class FailoverProvider implements AiProvider
     public function respond(AiRequest $request): AiResult
     {
         $failure = null;
-        foreach ([$this->primary, ...$this->fallbacks] as $provider) {
+        $chain = [$this->primary, ...$this->fallbacks];
+        foreach ($chain as $index => $provider) {
             try {
+                app(ReplyStream::class)->fallbackReady = $index < count($chain) - 1;
                 $result = $provider->respond($request);
 
                 return new AiResult(text: $result->text, model: $result->model, usage: $result->usage + ['served_by' => $provider->id()]);
             } catch (Throwable $exception) {
+                app(ReplyStream::class)->reset();
+                AppErrors::record('server', 'ai_fallback', $provider->id(), $exception->getMessage());
                 Log::warning('AI provider failed; trying the next one.', ['provider' => $provider->id(), 'error' => $exception::class]);
                 $failure = $exception;
             }

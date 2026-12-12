@@ -81,8 +81,7 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4191,6 +4188,84 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Instagram'**
   String get metaInstagram;
+
+  /// No description provided for @waitingForNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak connection… your message is saved and goes out by itself.'**
+  String get waitingForNetwork;
+
+  /// No description provided for @searchInChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get searchInChats;
+
+  /// No description provided for @noSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get noSearchResults;
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'See where you\'re signed in'**
+  String get devicesHint;
+
+  /// No description provided for @thisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get thisDevice;
+
+  /// No description provided for @signOutDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutDevice;
+
+  /// No description provided for @signOutOtherDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices'**
+  String get signOutOtherDevices;
+
+  /// No description provided for @devicesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load devices. Pull to try again.'**
+  String get devicesLoadError;
+
+  /// No description provided for @paymentMethodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge cards, Moamalat, LYPay'**
+  String get paymentMethodsHint;
+
+  /// No description provided for @usagePlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages left and your plan'**
+  String get usagePlanHint;
+
+  /// No description provided for @accountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSection;
+
+  /// No description provided for @settingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Language, look, Face ID'**
+  String get settingsHint;
 }
 
 class _ChatFlexLocalizationsDelegate

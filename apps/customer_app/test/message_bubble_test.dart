@@ -26,6 +26,7 @@ class RatingApi extends FakeChatApi {
     Uint8List? document,
     String? documentName,
     bool tools = true,
+    void Function(String text)? onText,
   }) async {
     final result = await super.sendMessage(
       id,
@@ -65,7 +66,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلاً');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     return api;
@@ -117,7 +118,7 @@ void main() {
     await tester.pump();
     expect(api.ratings.last, '3/11/none');
 
-    await tester.enterText(find.byType(TextField), 'مسودة');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'مسودة');
     await tester.tap(find.byKey(const ValueKey('reply-again-0')));
     await tester.pumpAndSettle();
     expect(api.sentKeys.length, 2);

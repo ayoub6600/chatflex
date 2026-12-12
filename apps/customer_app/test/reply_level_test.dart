@@ -19,7 +19,7 @@ void main() {
   }
 
   Future<void> send(WidgetTester tester, String text) async {
-    await tester.enterText(find.byType(TextField), text);
+    await tester.enterText(find.byKey(const ValueKey('composer')), text);
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
   }

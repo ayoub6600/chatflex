@@ -5,7 +5,7 @@ namespace App\Domains\Ai\Providers;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
-use Illuminate\Support\Facades\Http;
+use App\Domains\Ai\Streaming\OpenAiChat;
 use RuntimeException;
 
 /**
@@ -53,21 +53,16 @@ final class DeepSeekProvider implements AiProvider
         if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
             array_unshift($messages, ['role' => 'system', 'content' => $request->context['system']]);
         }
-        $response = Http::withToken($key)->acceptJson()->timeout($smart ? 90 : 45)->post(self::ENDPOINT, [
+        $reply = OpenAiChat::call(self::ENDPOINT, $key, [
             'model' => $model,
             'messages' => $messages,
             'max_tokens' => $smart ? 4096 : max(1, min(2048, $this->configuredOutputTokens ?? 512)),
             'thinking' => ['type' => $smart ? 'enabled' : 'disabled'],
-            'stream' => false,
-        ]);
-        $content = $response->json('choices.0.message.content');
-        if (! $response->successful() || ! is_string($content) || trim($content) === '') {
-            throw new RuntimeException('DeepSeek could not complete the request.');
-        }
+        ], $smart ? 90 : 45);
 
-        return new AiResult(text: $content, model: $model, usage: [
-            'input_tokens' => $response->json('usage.prompt_tokens'),
-            'output_tokens' => $response->json('usage.completion_tokens'),
+        return new AiResult(text: $reply['text'], model: $model, usage: [
+            'input_tokens' => $reply['input'],
+            'output_tokens' => $reply['output'],
         ]);
     }
 

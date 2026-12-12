@@ -12,7 +12,7 @@ class ActivityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
+    length: 3,
     child: Column(
       children: [
         TabBar(
@@ -27,6 +27,10 @@ class ActivityPage extends StatelessWidget {
               icon: const Icon(Icons.shield_outlined),
               text: context.tx.tabAudit,
             ),
+            Tab(
+              icon: const Icon(Icons.bug_report_outlined),
+              text: context.tx.tabErrors,
+            ),
           ],
         ),
         Expanded(
@@ -34,6 +38,7 @@ class ActivityPage extends StatelessWidget {
             children: [
               _RequestsTab(api: api),
               _AuditTab(api: api),
+              _ErrorsTab(api: api),
             ],
           ),
         ),
@@ -298,5 +303,207 @@ class _AuditTabState extends State<_AuditTab>
           .join(' · ');
     }
     return '$details';
+  }
+}
+
+/// «الأخطاء»: what went wrong for customers, grouped, with a note on the
+/// cause and the fix, so the owner and Claude can go through them together.
+class _ErrorsTab extends StatefulWidget {
+  const _ErrorsTab({required this.api});
+  final ConsoleApi api;
+
+  @override
+  State<_ErrorsTab> createState() => _ErrorsTabState();
+}
+
+class _ErrorsTabState extends State<_ErrorsTab>
+    with AutomaticKeepAliveClientMixin {
+  String _status = 'open';
+  int _page = 1;
+  late Future<PageResult> _data = _load();
+
+  @override
+  bool get wantKeepAlive => true;
+
+  Future<PageResult> _load() => widget.api.errors(status: _status, page: _page);
+
+  void _reload({int page = 1}) => setState(() {
+    _page = page;
+    _data = _load();
+  });
+
+  Future<void> _mark(Map row, String status) async {
+    final tx = context.tx;
+    final note = await askText(
+      context,
+      title: status == 'resolved' ? tx.errorResolve : tx.errorIgnore,
+      label: tx.errorNote,
+      initial: '${row['note'] ?? ''}',
+      maxLength: 2000,
+    );
+    if (note == null || !mounted) return;
+    try {
+      await widget.api.updateError(asInt(row['id']), status, note);
+      _reload(page: _page);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(failureText(context, error))));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final tx = context.tx;
+    return ConsolePage(
+      title: tx.tabErrors,
+      onRefresh: () async => _reload(page: _page),
+      actions: [
+        OutlinedButton.icon(
+          onPressed: () => _reload(page: _page),
+          icon: const Icon(Icons.refresh),
+          label: Text(tx.refresh),
+        ),
+      ],
+      children: [
+        FilterBar(
+          options: [
+            ('open', tx.errorOpen),
+            ('resolved', tx.errorResolved),
+            ('ignored', tx.errorIgnored),
+            ('all', tx.all),
+          ],
+          selected: _status,
+          onSelected: (value) {
+            _status = value;
+            _reload();
+          },
+        ),
+        const SizedBox(height: 16),
+        Loader<PageResult>(
+          future: _data,
+          onRetry: () => _reload(page: _page),
+          builder: (context, result) {
+            final summary = (result.extra['summary'] as Map?) ?? const {};
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ResponsiveGrid(
+                  children: [
+                    StatCard(
+                      icon: Icons.bug_report_outlined,
+                      label: tx.errorOpen,
+                      value: formatNumber(asInt(summary['open'])),
+                    ),
+                    StatCard(
+                      icon: Icons.today_outlined,
+                      label: tx.errorsToday,
+                      value: formatNumber(asInt(summary['today'])),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: Column(
+                    children: [
+                      if (result.items.isEmpty)
+                        EmptyState(
+                          icon: Icons.check_circle_outline,
+                          text: tx.noErrors,
+                        ),
+                      for (final (index, row) in result.items.indexed) ...[
+                        if (index > 0) const Divider(height: 1),
+                        ExpansionTile(
+                          leading: Icon(
+                            row['source'] == 'app'
+                                ? Icons.smartphone_outlined
+                                : Icons.dns_outlined,
+                          ),
+                          title: Text(
+                            '${row['kind']}${row['code'] == null ? '' : ' · ${row['code']}'}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            '${row['message']}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: Pill('×${asInt(row['count'])}'),
+                          childrenPadding: const EdgeInsets.fromLTRB(
+                            16,
+                            0,
+                            16,
+                            12,
+                          ),
+                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SelectableText('${row['message']}'),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${tx.errorFirstSeen}: ${formatDateTime(row['first_seen_at'] as String?)} · '
+                              '${tx.errorLastSeen}: ${formatDateTime(row['last_seen_at'] as String?)}'
+                              '${row['platform'] == null ? '' : ' · ${row['platform']}'}'
+                              '${row['app_version'] == null ? '' : ' · ${row['app_version']}'}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            if (row['context'] != null)
+                              SelectableText(
+                                jsonEncode(row['context']),
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            if ('${row['note'] ?? ''}'.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                '${tx.errorNote}: ${row['note']}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                if (row['status'] != 'resolved')
+                                  FilledButton.tonal(
+                                    onPressed: () => _mark(row, 'resolved'),
+                                    child: Text(tx.errorResolve),
+                                  ),
+                                if (row['status'] != 'ignored')
+                                  TextButton(
+                                    onPressed: () => _mark(row, 'ignored'),
+                                    child: Text(tx.errorIgnore),
+                                  ),
+                                if (row['status'] != 'open')
+                                  TextButton(
+                                    onPressed: () => _mark(row, 'open'),
+                                    child: Text(tx.errorReopen),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Pager(
+                          page: result.page,
+                          lastPage: result.lastPage,
+                          total: result.total,
+                          onPage: (page) => _reload(page: page),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
   }
 }

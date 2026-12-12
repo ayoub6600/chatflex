@@ -58,6 +58,7 @@ class HistoryApi extends FakeChatApi {
     Uint8List? document,
     String? documentName,
     bool tools = true,
+    void Function(String text)? onText,
   }) async {
     sentKeys.add(requestKey);
     if (offline) throw _offline();
@@ -162,7 +163,7 @@ void main() {
     final api = HistoryApi();
     await start(tester, api);
     api.offline = true;
-    await tester.enterText(find.byType(TextField), 'سلام');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'سلام');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(find.textContaining('رسالتك محفوظة'), findsOneWidget);

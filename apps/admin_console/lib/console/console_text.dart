@@ -237,6 +237,18 @@ class ConsoleText {
   String get clearFilter => _('إزالة الفلتر', 'Clear filter');
 
   // Activity
+  String get tabErrors => _('الأخطاء', 'Errors');
+  String get errorOpen => _('مفتوحة', 'Open');
+  String get errorResolved => _('محلولة', 'Resolved');
+  String get errorIgnored => _('متجاهلة', 'Ignored');
+  String get errorsToday => _('مرات آخر 24 ساعة', 'Hits in 24 h');
+  String get noErrors => _('ما فيش أخطاء. 👌', 'No errors. 👌');
+  String get errorResolve => _('اتحلت', 'Mark fixed');
+  String get errorIgnore => _('تجاهل', 'Ignore');
+  String get errorReopen => _('افتح من جديد', 'Reopen');
+  String get errorNote => _('السبب والحل', 'Cause and fix');
+  String get errorFirstSeen => _('أول مرة', 'First seen');
+  String get errorLastSeen => _('آخر مرة', 'Last seen');
   String get activityTitle => _('سجل العمليات', 'Activity log');
   String get tabRequests => _('طلبات المساعد', 'Assistant requests');
   String get tabAudit => _('سجل الإدارة', 'Admin audit');
