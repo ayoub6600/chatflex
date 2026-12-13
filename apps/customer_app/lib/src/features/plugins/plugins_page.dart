@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../desktop/desktop_page.dart';
 import '../inbox/inbox_pages.dart';
+import '../inbox/shop_page.dart';
 import '../inbox/whatsapp_link_page.dart';
 
 const _libyaToolsKey = 'chatflex.plugin_libya_tools';
@@ -323,6 +324,20 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
           ),
           _meta(),
           _whatsapp(),
+          if (widget.api case final api?)
+            _PluginTile(
+              key: const ValueKey('plugin-shop'),
+              icon: Icons.storefront_outlined,
+              title: l10n.shopTitle,
+              detail: l10n.shopIntro,
+              trailing: FilledButton(
+                key: const ValueKey('plugin-shop-open'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => ShopPage(api: api)),
+                ),
+                child: Text(l10n.shopOpen),
+              ),
+            ),
           _PluginTile(
             key: const ValueKey('plugin-desktop'),
             icon: Icons.desktop_windows_outlined,
