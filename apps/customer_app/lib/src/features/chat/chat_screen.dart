@@ -1084,6 +1084,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _PendingText pending,
     int generation, {
     void Function(int, int)? onDelivered,
+    void Function(int, String)? onVoiceText,
   }) async {
     if (!mounted || generation != _generation || _busy && pending.canRetry) {
       return null;
@@ -1121,8 +1122,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         documentName: pending.documentName,
         tools: _libyaTools,
         // Typed chats show the reply as it is written, like a person typing.
+        // Voice replies stream too, so the voice can start at the first sentence.
         onText: pending.voice
-            ? null
+            ? (onVoiceText == null
+                  ? null
+                  : (text) {
+                      if (!mounted || generation != _generation) return;
+                      onVoiceText(id, MessageBubble.whileWriting(text));
+                    })
             : (text) {
                 if (!mounted || generation != _generation) return;
                 final shown = MessageBubble.whileWriting(text);
@@ -1274,6 +1281,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<String?> _sendVoice(
     String text, {
     void Function(int, int)? onDelivered,
+    void Function(int, String)? onVoiceText,
   }) async {
     if (!mounted ||
         _user == null ||
@@ -1301,7 +1309,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _busy = true;
       _awaitingReply = true;
     });
-    return _dispatchText(pending, generation, onDelivered: onDelivered);
+    return _dispatchText(
+      pending,
+      generation,
+      onDelivered: onDelivered,
+      onVoiceText: onVoiceText,
+    );
   }
 
   Future<void> _openVoice() async {
@@ -1371,6 +1384,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           : greeting;
       int? conversation;
       int? message;
+      int? writing;
       final VoiceDevice device;
       if (widget.voiceDevice != null) {
         device = widget.voiceDevice!;
@@ -1383,6 +1397,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               throw StateError('No saved assistant reply');
             }
             return _api.speech(conversation!, message!);
+          },
+          // Starts talking at the first sentence, then reads only the rest.
+          preview: (sentence) {
+            if (writing == null) throw StateError('No conversation');
+            return _api.speechPreview(writing!, sentence);
+          },
+          renderRest: (after) {
+            if (conversation == null || message == null) {
+              throw StateError('No saved assistant reply');
+            }
+            return _api.speech(conversation!, message!, after: after);
           },
           greetingAudio: _api.greetingSpeech,
           playback: NaturalSpeechPlayback(),
@@ -1403,6 +1428,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               conversation = conversationId;
               message = messageId;
             },
+            onVoiceText: natural == null
+                ? null
+                : (conversationId, text) {
+                    final sentence = firstSpokenSentence(text);
+                    if (sentence == null) return;
+                    writing = conversationId;
+                    session?.earlySentence(sentence);
+                  },
           );
           if (answer == null && _voiceLimitHit) throw const VoiceLimitReached();
           return answer;

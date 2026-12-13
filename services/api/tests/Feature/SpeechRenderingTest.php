@@ -313,4 +313,41 @@ class SpeechRenderingTest extends TestCase
             ->postJson('/api/v1/conversations/'.$conversation->id.'/messages', ['content' => 'أهلا', 'request_key' => (string) Str::uuid(), 'mode' => 'shout'])
             ->assertUnprocessable();
     }
+
+    public function test_the_opening_sentence_plays_first_then_only_the_rest_is_read(): void
+    {
+        $this->enable();
+        $user = User::factory()->create();
+        $other = User::factory()->create();
+        $reply = $this->reply($user, 'باهي، توّا نشوفلك. الطلب بيوصلك بعد شوية.');
+        Http::preventStrayRequests();
+        Http::fake([GeminiSpeech::ENDPOINT => Http::response($this->audioResponse())]);
+        $preview = '/api/v1/conversations/'.$reply->conversation_id.'/speech/preview';
+        $this->withToken($other->createToken('test')->plainTextToken);
+        $this->postJson($preview, ['consent_version' => 1, 'text' => 'باهي، توّا نشوفلك.'])->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($user->createToken('test')->plainTextToken);
+        $this->postJson($preview, ['consent_version' => 1, 'text' => str_repeat('ا', 241)])->assertUnprocessable();
+        $this->postJson($preview, ['consent_version' => 1, 'text' => 'باهي، توّا نشوفلك.'])->assertOk()->assertHeader('Content-Type', 'audio/wav');
+        $this->assertSame(1, DB::table('speech_daily_attempts')->where('scope', 'preview')->value('attempts'));
+        $this->postJson($this->url($reply), ['consent_version' => 1, 'after' => 'شي ثاني خالص.'])->assertStatus(409);
+        $this->postJson($this->url($reply), ['consent_version' => 1, 'after' => 'باهي، توّا نشوفلك.'])->assertOk();
+        $this->postJson($this->url($reply), ['consent_version' => 1, 'after' => 'باهي، توّا نشوفلك.'])->assertOk()->assertHeader('X-Chatflex-Speech-Replayed', 'true');
+        Http::assertSentCount(2);
+        Http::assertSent(fn ($request) => str_ends_with($request['contents'][0]['parts'][0]['text'], "## Transcript:\nباهي، توّا نشوفلك."));
+        Http::assertSent(fn ($request) => str_ends_with($request['contents'][0]['parts'][0]['text'], "## Transcript:\nالطلب بيوصلك بعد شوية."));
+    }
+
+    public function test_the_voice_is_told_to_sound_libyan(): void
+    {
+        $this->enable();
+        $user = User::factory()->create();
+        $reply = $this->reply($user);
+        Http::preventStrayRequests();
+        Http::fake([GeminiSpeech::ENDPOINT => Http::response($this->audioResponse())]);
+        $this->withToken($user->createToken('test')->plainTextToken);
+        $this->postJson($this->url($reply), ['consent_version' => 1])->assertOk();
+        Http::assertSent(fn ($request) => str_contains($request['contents'][0]['parts'][0]['text'], 'ليبي أصلي')
+            && str_contains($request['contents'][0]['parts'][0]['text'], 'ڨال'));
+    }
 }
