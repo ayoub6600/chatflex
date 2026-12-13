@@ -939,7 +939,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get dailyTrialReached =>
-      'You reached your daily request limit. It resets at midnight UTC.';
+      'You used today\'s free messages. They reset at midnight UTC, or invite a friend for free messages, or subscribe.';
 
   @override
   String get platformTrialReached =>
@@ -1746,11 +1746,11 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get inviteJoined =>
-      'Done! You\'ll both get the gift with your first plan.';
+      'Done! Free gift messages added 🎁 and your friend earns a share when you buy a plan.';
 
   @override
   String get inviteJoinedNote =>
-      'You joined with a friend\'s code; the gift comes with your first plan.';
+      'You joined with a friend\'s code and got free gift messages 🎁';
 
   @override
   String get inviteCodeUnknown => 'That code doesn\'t exist. Check it.';
@@ -2370,4 +2370,156 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get settingsHint => 'Language, look, Face ID';
+
+  @override
+  String inviteGiftIntro(int inviter, int friend) {
+    return 'Every friend who joins with your code and starts chatting gives you $inviter free messages, and they get $friend as a gift.';
+  }
+
+  @override
+  String get inviteBonusLeft => 'Your extra free messages';
+
+  @override
+  String inviteBonusStats(int friends, int messages) {
+    return 'Friends who chatted: $friends · Messages earned: $messages';
+  }
+
+  @override
+  String get inviteBonusNote =>
+      'Used after your free daily messages run out. They never expire.';
+
+  @override
+  String get inviteShare => 'Send the invite';
+
+  @override
+  String inviteShareLink(int friend, String link, String code) {
+    return 'Try ChatFlex, the AI that speaks Libyan 🐙 Join from this link and get $friend free messages: $link\nInvite code: $code';
+  }
+
+  @override
+  String get inviteWelcomeGift =>
+      'You joined with a friend\'s invite 🎁 Free gift messages added.';
+
+  @override
+  String get inviteForFreeMessages =>
+      'Not paying? Invite a friend for free messages 🎁';
+
+  @override
+  String dailyBonusCount(int count) {
+    return 'Plus $count extra free messages from invites';
+  }
+
+  @override
+  String get shopTitle => 'Shop assistant';
+
+  @override
+  String get shopIntro =>
+      'Teach the assistant about your shop and it answers your customers on WhatsApp, Messenger and Instagram. Each reply uses one message from your plan.';
+
+  @override
+  String get shopAutoReply => 'Auto-reply to customers';
+
+  @override
+  String get shopAutoReplyHint =>
+      'When a customer needs you, the assistant pauses and notifies you. When you reply yourself it stays quiet for two hours.';
+
+  @override
+  String get shopInfo => 'Shop info';
+
+  @override
+  String get shopName => 'Shop name';
+
+  @override
+  String get shopAbout => 'What do you sell? (short)';
+
+  @override
+  String get shopHours => 'Opening hours';
+
+  @override
+  String get shopAddress => 'Address';
+
+  @override
+  String get shopDelivery => 'Delivery and its price';
+
+  @override
+  String get shopPayment => 'Payment methods';
+
+  @override
+  String get shopGreeting => 'Welcome message (optional)';
+
+  @override
+  String get shopNotes => 'Other notes for the assistant';
+
+  @override
+  String get shopSave => 'Save';
+
+  @override
+  String get shopSaved => 'Saved ✅';
+
+  @override
+  String get shopProducts => 'Products and prices';
+
+  @override
+  String get shopAddProduct => 'Add product';
+
+  @override
+  String get shopProductName => 'Product name';
+
+  @override
+  String get shopPrice => 'Price (LYD)';
+
+  @override
+  String get shopProductDetail => 'Details (optional)';
+
+  @override
+  String get shopAvailable => 'Available';
+
+  @override
+  String get shopFaqs => 'Customer questions';
+
+  @override
+  String get shopAddFaq => 'Add question';
+
+  @override
+  String get shopQuestion => 'Question';
+
+  @override
+  String get shopAnswer => 'Answer';
+
+  @override
+  String get shopDelete => 'Delete';
+
+  @override
+  String get shopTry => 'Try the assistant';
+
+  @override
+  String get shopTryHint => 'Ask something as a customer…';
+
+  @override
+  String get shopTryHandoff =>
+      'Here the assistant would hand the customer to you.';
+
+  @override
+  String get shopBotOn => 'Assistant on';
+
+  @override
+  String get shopBotPaused => 'Assistant paused';
+
+  @override
+  String get shopBotOff => 'Assistant off for this customer';
+
+  @override
+  String get shopNeedsHuman => 'Needs you';
+
+  @override
+  String get shopBotResume => 'Resume assistant';
+
+  @override
+  String get shopBotStop => 'Stop assistant';
+
+  @override
+  String get shopByBot => 'Assistant';
+
+  @override
+  String get shopOpen => 'Set up';
 }

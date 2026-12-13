@@ -30,6 +30,7 @@ import '../settings/theme_settings.dart';
 import '../usage/card_payment.dart';
 import '../usage/invite_page.dart';
 import '../usage/lypay_page.dart';
+import '../usage/pending_invite.dart';
 import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
 import '../usage/wallet_sheet.dart';
@@ -287,6 +288,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (mounted) _libyaTools = on;
     });
     WidgetsBinding.instance.addObserver(this);
+    if (kIsWeb) unawaited(PendingInvite.capture(Uri.base));
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
     unawaited(_restoreSession().whenComplete(_listenForShares));
     _push.listen(_openFromNotification);
@@ -339,12 +341,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _loadConversation(conversation);
     } else if (data['screen'] == 'wallet') {
       _wallet();
+    } else if (data['screen'] == 'invite') {
+      _invite();
     }
   }
 
-  void _registerPush() => unawaited(
-    _push.register(_api, locale: Localizations.localeOf(context).languageCode),
-  );
+  void _registerPush() {
+    unawaited(
+      _push.register(
+        _api,
+        locale: Localizations.localeOf(context).languageCode,
+      ),
+    );
+    unawaited(_redeemPendingInvite());
+  }
+
+  /// Opened from a friend's invite link: their code is entered after sign-in,
+  /// and the welcome gift of free messages is announced.
+  Future<void> _redeemPendingInvite() async {
+    try {
+      if (!await PendingInvite.redeem(_api.joinReferral) || !mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.inviteWelcomeGift)));
+      unawaited(_refreshBalance());
+    } catch (_) {
+      // Offline: the code stays on the device for next time.
+    }
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -1804,6 +1828,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   static const _lowBalanceAt = 10;
 
+  void _invite() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InvitePage(
+          access: ReferralAccess(load: _api.referral, join: _api.joinReferral),
+        ),
+      ),
+    );
+  }
+
   void _subscribe() {
     if (_user == null || !mounted) return;
     showModalBottomSheet<void>(
@@ -1814,11 +1848,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         maxHeight: MediaQuery.sizeOf(context).height * .85,
       ),
       backgroundColor: Colors.transparent,
-      builder: (_) => GlassSheet(
+      builder: (sheetContext) => GlassSheet(
         child: SubscribeSheet(
           plans: _api.customerPlans,
           wallet: _api.wallet,
           redeem: _api.redeemCard,
+          onInvite: () {
+            Navigator.pop(sheetContext);
+            _invite();
+          },
         ),
       ),
     );

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Data\AiAdmissionDenied;
+use App\Domains\Shop\ShopAssistant;
 use App\Domains\WhatsApp\WhatsAppBusiness;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -68,14 +69,15 @@ class WhatsAppController extends Controller
 
     public function conversations(Request $request, WhatsAppBusiness $whatsapp): JsonResponse
     {
-        return response()->json(['data' => $whatsapp->conversations($request->user())]);
+        return response()->json(['data' => app(ShopAssistant::class)->decorate($request->user()->id, 'whatsapp', $whatsapp->conversations($request->user()))]);
     }
 
     public function messages(Request $request, WhatsAppBusiness $whatsapp, string $waId): JsonResponse
     {
         $response = $this->guard(fn () => $whatsapp->messages($request->user(), $waId));
         if ($response->isOk()) {
-            $response->setData($response->getData(true) + ['open' => $whatsapp->canReplyFree($request->user(), $waId)]);
+            $response->setData($response->getData(true) + ['open' => $whatsapp->canReplyFree($request->user(), $waId)]
+                + app(ShopAssistant::class)->state($request->user()->id, 'whatsapp', $waId));
         }
 
         return $response;

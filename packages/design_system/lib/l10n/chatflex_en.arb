@@ -376,7 +376,7 @@
   "keyPresenceNote": "Key status confirms presence only. A live test is needed to verify connectivity. Keys are managed on the server.",
   "dailyTrialRequests": "Your requests today",
   "dailyTrialInactive": "Live daily request limits do not apply to the local preview.",
-  "dailyTrialReached": "You reached your daily request limit. It resets at midnight UTC.",
+  "dailyTrialReached": "You used today's free messages. They reset at midnight UTC, or invite a friend for free messages, or subscribe.",
   "platformTrialReached": "The platform reached its daily trial limit. Try again after midnight UTC.",
   "aiSettingsChanged": "Assistant settings changed. Retry the same message.",
   "integerRange": "Enter a number from {min} to {max}.",
@@ -840,8 +840,8 @@
   },
   "inviteEnterTitle": "Got a code from a friend?",
   "inviteJoin": "Use code",
-  "inviteJoined": "Done! You'll both get the gift with your first plan.",
-  "inviteJoinedNote": "You joined with a friend's code; the gift comes with your first plan.",
+  "inviteJoined": "Done! Free gift messages added 🎁 and your friend earns a share when you buy a plan.",
+  "inviteJoinedNote": "You joined with a friend's code and got free gift messages 🎁",
   "inviteCodeUnknown": "That code doesn't exist. Check it.",
   "inviteCodeSelf": "You can't use your own code.",
   "inviteCodeClosed": "Codes can only be used on new accounts before the first plan.",
@@ -1094,5 +1094,91 @@
   "paymentMethodsHint": "Recharge cards, Moamalat, LYPay",
   "usagePlanHint": "Messages left and your plan",
   "accountSection": "Account",
-  "settingsHint": "Language, look, Face ID"
+  "settingsHint": "Language, look, Face ID",
+  "inviteGiftIntro": "Every friend who joins with your code and starts chatting gives you {inviter} free messages, and they get {friend} as a gift.",
+  "@inviteGiftIntro": {
+    "placeholders": {
+      "inviter": {
+        "type": "int"
+      },
+      "friend": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBonusLeft": "Your extra free messages",
+  "inviteBonusStats": "Friends who chatted: {friends} · Messages earned: {messages}",
+  "@inviteBonusStats": {
+    "placeholders": {
+      "friends": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBonusNote": "Used after your free daily messages run out. They never expire.",
+  "inviteShare": "Send the invite",
+  "inviteShareLink": "Try ChatFlex, the AI that speaks Libyan 🐙 Join from this link and get {friend} free messages: {link}\nInvite code: {code}",
+  "@inviteShareLink": {
+    "placeholders": {
+      "friend": {
+        "type": "int"
+      },
+      "link": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteWelcomeGift": "You joined with a friend's invite 🎁 Free gift messages added.",
+  "inviteForFreeMessages": "Not paying? Invite a friend for free messages 🎁",
+  "dailyBonusCount": "Plus {count} extra free messages from invites",
+  "@dailyBonusCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopTitle": "Shop assistant",
+  "shopIntro": "Teach the assistant about your shop and it answers your customers on WhatsApp, Messenger and Instagram. Each reply uses one message from your plan.",
+  "shopAutoReply": "Auto-reply to customers",
+  "shopAutoReplyHint": "When a customer needs you, the assistant pauses and notifies you. When you reply yourself it stays quiet for two hours.",
+  "shopInfo": "Shop info",
+  "shopName": "Shop name",
+  "shopAbout": "What do you sell? (short)",
+  "shopHours": "Opening hours",
+  "shopAddress": "Address",
+  "shopDelivery": "Delivery and its price",
+  "shopPayment": "Payment methods",
+  "shopGreeting": "Welcome message (optional)",
+  "shopNotes": "Other notes for the assistant",
+  "shopSave": "Save",
+  "shopSaved": "Saved ✅",
+  "shopProducts": "Products and prices",
+  "shopAddProduct": "Add product",
+  "shopProductName": "Product name",
+  "shopPrice": "Price (LYD)",
+  "shopProductDetail": "Details (optional)",
+  "shopAvailable": "Available",
+  "shopFaqs": "Customer questions",
+  "shopAddFaq": "Add question",
+  "shopQuestion": "Question",
+  "shopAnswer": "Answer",
+  "shopDelete": "Delete",
+  "shopTry": "Try the assistant",
+  "shopTryHint": "Ask something as a customer…",
+  "shopTryHandoff": "Here the assistant would hand the customer to you.",
+  "shopBotOn": "Assistant on",
+  "shopBotPaused": "Assistant paused",
+  "shopBotOff": "Assistant off for this customer",
+  "shopNeedsHuman": "Needs you",
+  "shopBotResume": "Resume assistant",
+  "shopBotStop": "Stop assistant",
+  "shopByBot": "Assistant",
+  "shopOpen": "Set up"
 }

@@ -2,6 +2,7 @@
 
 namespace App\Domains\Inbox;
 
+use App\Domains\Shop\ShopAssistant;
 use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Crypt;
@@ -150,13 +151,17 @@ final class MetaPages
                     continue;
                 }
                 $attachment = $message['attachments'][0]['type'] ?? null;
-                DB::table('meta_messages')->insertOrIgnore([
+                $stored = DB::table('meta_messages')->insertOrIgnore([
                     'meta_page_id' => $page->id, 'channel' => $channel, 'customer_id' => mb_substr($from, 0, 64),
                     'contact_name' => $this->nameFor($page, $channel, $from), 'direction' => 'in',
                     'type' => isset($message['text']) ? 'text' : (is_string($attachment) ? mb_substr($attachment, 0, 24) : 'other'),
                     'body' => isset($message['text']) ? mb_substr((string) $message['text'], 0, 4096) : null,
                     'mid' => mb_substr($message['mid'], 0, 190), 'created_at' => now(), 'updated_at' => now(),
                 ]);
+                if ($stored === 1 && isset($message['text'])) {
+                    $messageId = (int) DB::table('meta_messages')->where('mid', mb_substr($message['mid'], 0, 190))->value('id');
+                    app(ShopAssistant::class)->queue($channel, (int) $page->user_id, mb_substr($from, 0, 64), $messageId);
+                }
             }
         }
     }
@@ -182,7 +187,7 @@ final class MetaPages
 
         return DB::table('meta_messages')->where('meta_page_id', $page->id)->where('channel', $channel)->where('customer_id', $customer)
             ->orderByDesc('id')->limit(200)->get()->reverse()->values()
-            ->map(fn ($m) => ['id' => $m->id, 'direction' => $m->direction, 'type' => $m->type, 'body' => $m->body, 'at' => (string) $m->created_at])
+            ->map(fn ($m) => ['id' => $m->id, 'direction' => $m->direction, 'type' => $m->type, 'body' => $m->body, 'by_bot' => (bool) $m->by_bot, 'at' => (string) $m->created_at])
             ->all();
     }
 
@@ -196,7 +201,8 @@ final class MetaPages
     }
 
     /** @return array<string, mixed> */
-    public function sendText(User $user, string $channel, string $customer, string $text): array
+    /** @param bool $byBot sent by the shop assistant; a reply typed by the merchant pauses the assistant for this customer */
+    public function sendText(User $user, string $channel, string $customer, string $text, bool $byBot = false): array
     {
         $page = $this->pageFor($user, $channel, $customer);
         if (! $this->windowOpen($page->id, $channel, $customer)) {
@@ -211,9 +217,12 @@ final class MetaPages
             throw new RuntimeException('send_failed');
         }
         $id = DB::table('meta_messages')->insertGetId(['meta_page_id' => $page->id, 'channel' => $channel, 'customer_id' => $customer,
-            'direction' => 'out', 'type' => 'text', 'body' => $text, 'mid' => mb_substr($mid, 0, 190), 'created_at' => now(), 'updated_at' => now()]);
+            'direction' => 'out', 'type' => 'text', 'body' => $text, 'mid' => mb_substr($mid, 0, 190), 'by_bot' => $byBot, 'created_at' => now(), 'updated_at' => now()]);
+        if (! $byBot) {
+            app(ShopAssistant::class)->humanReplied($user->id, $channel, $customer);
+        }
 
-        return ['id' => $id, 'direction' => 'out', 'type' => 'text', 'body' => $text, 'at' => (string) now()];
+        return ['id' => $id, 'direction' => 'out', 'type' => 'text', 'body' => $text, 'by_bot' => $byBot, 'at' => (string) now()];
     }
 
     public function suggest(User $user, string $channel, string $customer, ?string $hint): string
