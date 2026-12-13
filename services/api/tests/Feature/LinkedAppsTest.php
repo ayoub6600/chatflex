@@ -89,6 +89,48 @@ class LinkedAppsTest extends TestCase
         $this->withToken($stranger)->postJson("/api/v1/links/quotes/{$quote}/confirm")->assertStatus(422);
     }
 
+    public function test_an_ordered_card_comes_back_with_its_status_and_can_be_cancelled(): void
+    {
+        Http::fake([
+            'otlop.test/api/chatflex/v1/quote' => Http::response(['quote_id' => 'q1', 'summary_ar' => 'بيتزا من مطعم الريف', 'lines' => [], 'total_minor' => 30000, 'payment_ar' => 'كاش']),
+            'otlop.test/api/chatflex/v1/orders' => Http::response(['order_id' => 'o9', 'status' => 'placed', 'status_ar' => 'وصل للمطعم', 'summary_ar' => 'تمام'], 201),
+            'otlop.test/api/chatflex/v1/orders/o9' => Http::response(['order_id' => 'o9', 'status' => 'preparing', 'status_ar' => 'المطعم يجهز فيه', 'can_cancel' => true]),
+            'otlop.test/api/chatflex/v1/orders/o9/cancel' => Http::response(['order_id' => 'o9', 'status' => 'cancelled', 'status_ar' => 'تلغى']),
+            'openrouter.ai/*' => Http::sequence()
+                ->push(['choices' => [['message' => ['content' => "جهزتلك الطلب.\n[[ORDER otlop]] {\"store_id\":\"s1\",\"items\":[{\"product_id\":\"p1\",\"qty\":1}],\"address\":{\"text\":\"الأندلس\"}}"]]]])
+                ->push(['choices' => [['message' => ['content' => 'المطعم يجهز فيه توا.']]]]),
+        ]);
+        $user = User::factory()->create();
+        $this->link($user);
+        $token = $user->createToken('mobile')->plainTextToken;
+        $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'طلب', 'request_key' => '4b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a22'])->json('data.id');
+        $quote = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'نبي بيتزا', 'request_key' => '5b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a22'])
+            ->assertCreated()->json('meta.quote.id');
+
+        $this->withToken($token)->getJson("/api/v1/conversations/{$id}")->assertJsonPath('data.messages.1.quote.id', $quote)->assertJsonPath('data.messages.1.quote.state', 'open');
+        $this->withToken($token)->getJson("/api/v1/links/quotes/{$quote}/order")->assertNotFound();
+
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$quote}/confirm")->assertOk()
+            ->assertJsonPath('data.order.status_ar', 'وصل للمطعم')->assertJsonPath('data.order.active', true);
+        $this->travel(2)->minutes();
+        $this->withToken($token)->getJson("/api/v1/links/quotes/{$quote}/order")->assertOk()
+            ->assertJsonPath('data.status_ar', 'المطعم يجهز فيه')->assertJsonPath('data.can_cancel', true);
+        $this->withToken($token)->getJson("/api/v1/conversations/{$id}")->assertJsonPath('data.messages.1.quote.state', 'ordered')
+            ->assertJsonPath('data.messages.1.quote.order.status_ar', 'المطعم يجهز فيه');
+
+        // «وين وصل طلبي؟»: the assistant is told today's orders and their status.
+        $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'وين وصل طلبي؟', 'request_key' => '6b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a22'])->assertCreated();
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains($r['messages'][0]['content'], 'الحالة: المطعم يجهز فيه (يقدر يلغيه)'));
+
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$quote}/cancel")->assertOk()
+            ->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.active', false)->assertJsonPath('data.can_cancel', false);
+        Http::assertSent(fn (ClientRequest $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v1/orders/o9/cancel'));
+
+        $stranger = User::factory()->create()->createToken('mobile')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($stranger)->postJson("/api/v1/links/quotes/{$quote}/cancel")->assertStatus(422);
+    }
+
     public function test_extract_ignores_unknown_apps_and_bad_json(): void
     {
         $this->assertSame(['text' => 'هلا', 'find' => null, 'order' => null], LinkedApps::extract("هلا\n[[FIND amazon]] x\n[[ORDER otlop]] {bad"));

@@ -101,6 +101,26 @@ class LinkController extends Controller
         return response()->json(['data' => $order]);
     }
 
+    /** «وين وصل طلبي؟» on the card: the order's status from the partner app. */
+    public function track(Request $request, LinkedApps $links, int $quote): JsonResponse
+    {
+        $order = $links->track($request->user(), $quote);
+        abort_if($order === null, 404);
+
+        return response()->json(['data' => $order]);
+    }
+
+    /** «إلغاء الطلب» on the card, while the partner app still allows it. */
+    public function cancel(Request $request, LinkedApps $links, int $quote): JsonResponse
+    {
+        $order = $links->cancel($request->user(), $quote);
+        if ($order === null) {
+            return response()->json(['code' => 'cancel_refused', 'message' => 'The app did not cancel this order.', 'message_ar' => $links->lastError], 422);
+        }
+
+        return response()->json(['data' => $order]);
+    }
+
     /** The customer picked another ride type on the card: same trip, new price. */
     public function requote(Request $request, LinkedApps $links, int $quote): JsonResponse
     {

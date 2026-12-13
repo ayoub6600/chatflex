@@ -704,6 +704,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             reply['content'] as String,
             id: reply['id'] is int ? reply['id'] as int : null,
             rating: reply['rating'] as String?,
+            quote: reply['quote'] is Map<String, dynamic>
+                ? reply['quote'] as Map<String, dynamic>
+                : null,
           ),
         );
       }
@@ -2310,6 +2313,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                             extras: [
                                               if (reply.quote != null)
                                                 OfferCard(
+                                                  key: ValueKey(
+                                                    'offer-${reply.quote!['id']}',
+                                                  ),
                                                   api: _api,
                                                   quote: reply.quote!,
                                                 ),

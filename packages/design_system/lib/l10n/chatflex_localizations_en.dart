@@ -2212,6 +2212,32 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get offerSaveFailed => 'Couldn\'t save it.';
 
   @override
+  String offerStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String get offerRefresh => 'Refresh';
+
+  @override
+  String get offerCancelOrder => 'Cancel order';
+
+  @override
+  String get offerCancelAsk => 'Cancel this order?';
+
+  @override
+  String get offerCancelYes => 'Yes, cancel';
+
+  @override
+  String get offerCancelled => 'Order cancelled';
+
+  @override
+  String get offerExpired => 'This offer expired. Ask again for a fresh price.';
+
+  @override
+  String get offerDone => 'Done ✅';
+
+  @override
   String get offerHome => 'Home';
 
   @override
