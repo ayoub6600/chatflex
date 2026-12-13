@@ -979,11 +979,12 @@ class ChatFlexApiClient {
   Future<void> rateMessage(
     int conversationId,
     int messageId,
-    String rating,
-  ) async {
+    String rating, {
+    String? comment,
+  }) async {
     await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$conversationId/messages/$messageId/feedback',
-      data: {'rating': rating},
+      data: {'rating': rating, 'comment': ?comment},
     );
   }
 

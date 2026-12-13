@@ -141,6 +141,49 @@ class _TeachingApi extends AdminApi {
     lessonRows.add(lesson);
     return lesson;
   }
+
+  final rated = <RatedReply>[
+    const RatedReply(
+      id: 5,
+      rating: 'down',
+      question: 'شن الجو عندكم؟',
+      reply: 'الطقس اليوم مشمس',
+      comment: 'قصدي كيف حالك',
+      status: 'pending',
+    ),
+  ];
+  final reviews = <Map<String, Object?>>[];
+
+  @override
+  Future<RatedReplyPage> ratedReplies({String status = 'pending'}) async {
+    final items = rated.where((row) => row.status == status).toList();
+    int count(String s) => rated.where((row) => row.status == s).length;
+    return RatedReplyPage(
+      items: items,
+      pending: count('pending'),
+      approved: count('approved'),
+      rejected: count('rejected'),
+    );
+  }
+
+  @override
+  Future<void> reviewRatedReply(
+    int id, {
+    required String decision,
+    String? idealReply,
+  }) async {
+    reviews.add({'id': id, 'decision': decision, 'ideal': idealReply});
+    final row = rated.firstWhere((r) => r.id == id);
+    rated[rated.indexOf(row)] = RatedReply(
+      id: id,
+      rating: row.rating,
+      question: row.question,
+      reply: row.reply,
+      comment: row.comment,
+      idealReply: idealReply,
+      status: decision == 'approve' ? 'approved' : 'rejected',
+    );
+  }
 }
 
 Widget _app(_TeachingApi api, String locale) => MaterialApp(
@@ -155,10 +198,47 @@ Widget _app(_TeachingApi api, String locale) => MaterialApp(
 );
 
 void main() {
+  testWidgets('a 👎 needs the right reply before Libo learns it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = _TeachingApi();
+    await tester.pumpWidget(_app(api, 'ar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تقييمات الزباين'));
+    await tester.pumpAndSettle();
+    expect(find.text('الطقس اليوم مشمس'), findsOneWidget);
+    expect(find.text('ملاحظة الزبون: قصدي كيف حالك'), findsOneWidget);
+
+    await tester.tap(find.text('اعتمده لليبو'));
+    await tester.pumpAndSettle();
+    expect(api.reviews, isEmpty);
+    expect(
+      find.text('اكتب الرد الصح قبل ما تعتمد رد عليه 👎.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('ideal-5')),
+      'الجو تمام الحمد لله',
+    );
+    await tester.tap(find.text('اعتمده لليبو'));
+    await tester.pumpAndSettle();
+    expect(api.reviews, [
+      {'id': 5, 'decision': 'approve', 'ideal': 'الجو تمام الحمد لله'},
+    ]);
+    expect(find.text('الطقس اليوم مشمس'), findsNothing);
+    expect(find.text('معتمدة (1)'), findsOneWidget);
+  });
+
   testWidgets('owner chat examples can be paused', (tester) async {
     final api = _TeachingApi();
     await tester.pumpWidget(_app(api, 'ar'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('من كلامك'));
     await tester.tap(find.text('من كلامك'));
     await tester.pumpAndSettle();
     expect(find.text('شن الجو يا راجل'), findsOneWidget);

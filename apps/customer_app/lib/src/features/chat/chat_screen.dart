@@ -797,6 +797,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     try {
       await _api.rateMessage(conversation, id, rating);
       if (next == 'down') {
+        // Optional: what the reply should have been. It helps teach Libo.
+        final note = mounted ? await _askBadReplyNote() : null;
+        if (note != null && reply.rating == 'down') {
+          await _api.rateMessage(conversation, id, 'down', comment: note);
+        }
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(l10n.badReplyThanks)));
@@ -805,6 +810,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (mounted) setState(() => reply.rating = before);
       messenger.showSnackBar(SnackBar(content: Text(l10n.requestFailed)));
     }
+  }
+
+  Future<String?> _askBadReplyNote() async {
+    final note = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _BadReplyNoteSheet(),
+    );
+    final text = note?.trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 
   /// Send the last question again for a fresh answer.
@@ -2895,6 +2911,77 @@ class _ListeningPulseState extends State<ListeningPulse> {
         ),
         widget.child,
       ],
+    );
+  }
+}
+
+/// After a 👎: "what should the reply have been?" (optional). The answer
+/// reaches the owner's review and, once approved, teaches Libo.
+class _BadReplyNoteSheet extends StatefulWidget {
+  const _BadReplyNoteSheet();
+
+  @override
+  State<_BadReplyNoteSheet> createState() => _BadReplyNoteSheetState();
+}
+
+class _BadReplyNoteSheetState extends State<_BadReplyNoteSheet> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.badReplyNoteTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('bad-reply-note'),
+            controller: _note,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 1000,
+            decoration: InputDecoration(
+              hintText: l10n.badReplyNoteHint,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                key: const ValueKey('bad-reply-skip'),
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.badReplyNoteSkip),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                key: const ValueKey('bad-reply-send'),
+                onPressed: () => Navigator.pop(context, _note.text),
+                child: Text(l10n.badReplyNoteSend),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

@@ -147,3 +147,63 @@ class Pronunciation {
   final String spoken;
   final bool active;
 }
+
+/// A customer's 👍 / 👎 on one reply, waiting for (or past) the owner's review
+/// before it can train Libo.
+class RatedReply {
+  const RatedReply({
+    required this.id,
+    required this.rating,
+    required this.reply,
+    required this.status,
+    this.question,
+    this.comment,
+    this.idealReply,
+  });
+
+  factory RatedReply.fromJson(Map<String, dynamic> json) => RatedReply(
+    id: json['id'] as int,
+    rating: json['rating'] as String,
+    question: json['question'] as String?,
+    reply: json['reply'] as String? ?? '',
+    comment: json['comment'] as String?,
+    idealReply: json['ideal_reply'] as String?,
+    status: json['status'] as String,
+  );
+
+  final int id;
+  final String rating;
+  final String? question;
+  final String reply;
+  final String? comment;
+  final String? idealReply;
+  final String status;
+
+  bool get isDown => rating == 'down';
+}
+
+class RatedReplyPage {
+  const RatedReplyPage({
+    required this.items,
+    required this.pending,
+    required this.approved,
+    required this.rejected,
+  });
+
+  factory RatedReplyPage.fromJson(Map<String, dynamic> json) {
+    final meta = json['meta'] as Map<String, dynamic>;
+    return RatedReplyPage(
+      items: (json['data'] as List)
+          .map((row) => RatedReply.fromJson(row as Map<String, dynamic>))
+          .toList(),
+      pending: meta['pending'] as int,
+      approved: meta['approved'] as int,
+      rejected: meta['rejected'] as int,
+    );
+  }
+
+  final List<RatedReply> items;
+  final int pending;
+  final int approved;
+  final int rejected;
+}
