@@ -939,7 +939,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get dailyTrialReached =>
-      'You reached your daily request limit. It resets at midnight UTC.';
+      'You used today\'s free messages. They reset at midnight UTC, or invite a friend for free messages, or subscribe.';
 
   @override
   String get platformTrialReached =>
@@ -1746,11 +1746,11 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get inviteJoined =>
-      'Done! You\'ll both get the gift with your first plan.';
+      'Done! Free gift messages added 🎁 and your friend earns a share when you buy a plan.';
 
   @override
   String get inviteJoinedNote =>
-      'You joined with a friend\'s code; the gift comes with your first plan.';
+      'You joined with a friend\'s code and got free gift messages 🎁';
 
   @override
   String get inviteCodeUnknown => 'That code doesn\'t exist. Check it.';
@@ -2344,6 +2344,44 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get settingsHint => 'Language, look, Face ID';
+
+  @override
+  String inviteGiftIntro(int inviter, int friend) {
+    return 'Every friend who joins with your code and starts chatting gives you $inviter free messages, and they get $friend as a gift.';
+  }
+
+  @override
+  String get inviteBonusLeft => 'Your extra free messages';
+
+  @override
+  String inviteBonusStats(int friends, int messages) {
+    return 'Friends who chatted: $friends · Messages earned: $messages';
+  }
+
+  @override
+  String get inviteBonusNote =>
+      'Used after your free daily messages run out. They never expire.';
+
+  @override
+  String get inviteShare => 'Send the invite';
+
+  @override
+  String inviteShareLink(int friend, String link, String code) {
+    return 'Try ChatFlex, the AI that speaks Libyan 🐙 Join from this link and get $friend free messages: $link\nInvite code: $code';
+  }
+
+  @override
+  String get inviteWelcomeGift =>
+      'You joined with a friend\'s invite 🎁 Free gift messages added.';
+
+  @override
+  String get inviteForFreeMessages =>
+      'Not paying? Invite a friend for free messages 🎁';
+
+  @override
+  String dailyBonusCount(int count) {
+    return 'Plus $count extra free messages from invites';
+  }
 
   @override
   String get shopTitle => 'Shop assistant';

@@ -1751,7 +1751,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @dailyTrialReached.
   ///
   /// In en, this message translates to:
-  /// **'You reached your daily request limit. It resets at midnight UTC.'**
+  /// **'You used today\'s free messages. They reset at midnight UTC, or invite a friend for free messages, or subscribe.'**
   String get dailyTrialReached;
 
   /// No description provided for @platformTrialReached.
@@ -3160,13 +3160,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @inviteJoined.
   ///
   /// In en, this message translates to:
-  /// **'Done! You\'ll both get the gift with your first plan.'**
+  /// **'Done! Free gift messages added 🎁 and your friend earns a share when you buy a plan.'**
   String get inviteJoined;
 
   /// No description provided for @inviteJoinedNote.
   ///
   /// In en, this message translates to:
-  /// **'You joined with a friend\'s code; the gift comes with your first plan.'**
+  /// **'You joined with a friend\'s code and got free gift messages 🎁'**
   String get inviteJoinedNote;
 
   /// No description provided for @inviteCodeUnknown.
@@ -4266,6 +4266,60 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Language, look, Face ID'**
   String get settingsHint;
+
+  /// No description provided for @inviteGiftIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every friend who joins with your code and starts chatting gives you {inviter} free messages, and they get {friend} as a gift.'**
+  String inviteGiftIntro(int inviter, int friend);
+
+  /// No description provided for @inviteBonusLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Your extra free messages'**
+  String get inviteBonusLeft;
+
+  /// No description provided for @inviteBonusStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends who chatted: {friends} · Messages earned: {messages}'**
+  String inviteBonusStats(int friends, int messages);
+
+  /// No description provided for @inviteBonusNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used after your free daily messages run out. They never expire.'**
+  String get inviteBonusNote;
+
+  /// No description provided for @inviteShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the invite'**
+  String get inviteShare;
+
+  /// No description provided for @inviteShareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Try ChatFlex, the AI that speaks Libyan 🐙 Join from this link and get {friend} free messages: {link}\nInvite code: {code}'**
+  String inviteShareLink(int friend, String link, String code);
+
+  /// No description provided for @inviteWelcomeGift.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined with a friend\'s invite 🎁 Free gift messages added.'**
+  String get inviteWelcomeGift;
+
+  /// No description provided for @inviteForFreeMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paying? Invite a friend for free messages 🎁'**
+  String get inviteForFreeMessages;
+
+  /// No description provided for @dailyBonusCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus {count} extra free messages from invites'**
+  String dailyBonusCount(int count);
 
   /// No description provided for @shopTitle.
   ///
