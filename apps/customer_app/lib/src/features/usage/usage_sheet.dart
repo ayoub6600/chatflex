@@ -251,6 +251,17 @@ class _UsageSheetState extends State<UsageSheet> {
                           (data['daily_requests'] as Map)['limit'] as int,
                         ),
                       ),
+                    if ((data['daily_requests'] as Map)['applies'] == true &&
+                        (((data['daily_requests'] as Map)['bonus'] as num?) ??
+                                0) >
+                            0)
+                      Text(
+                        context.l10n.dailyBonusCount(
+                          ((data['daily_requests'] as Map)['bonus'] as num)
+                              .toInt(),
+                        ),
+                        key: const ValueKey('daily-bonus'),
+                      ),
                   ],
                   if (widget.wallet == null || widget.redeem == null) ...[
                     Divider(),

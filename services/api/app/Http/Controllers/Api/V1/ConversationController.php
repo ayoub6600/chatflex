@@ -17,6 +17,7 @@ use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Streaming\ReplyStream;
 use App\Domains\Ai\Tools\LibyanTools;
 use App\Domains\Ai\Vision\VisionRouter;
+use App\Domains\Billing\Referrals;
 use App\Domains\Billing\Wallet;
 use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Links\LinkedApps;
@@ -362,6 +363,10 @@ class ConversationController extends Controller
             return response()->json(['message' => 'The assistant could not complete this request.', 'status' => 'failed'], 503);
         }
 
+        if ($lessonCommand === null && ! $isOwner) {
+            // A friend who joined with an invite code just chatted for real: the inviter earns their gift.
+            rescue(fn () => app(Referrals::class)->activateIfDue($request->user()->id), report: true);
+        }
         if ($voiceMode) {
             $voice->record($request->user(), $data['content'], $reply['text']);
         }

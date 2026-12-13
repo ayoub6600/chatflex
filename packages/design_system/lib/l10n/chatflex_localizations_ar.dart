@@ -917,7 +917,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get dailyTrialReached =>
-      'وصلت لحد الطلبات اليومي لحسابك. يتجدد الحد عند منتصف الليل بتوقيت UTC.';
+      'كمّلت رسايلك المجانية اليوم. ترجع بعد نص الليل بتوقيت UTC، أو اعزم صاحب وخذ رسايل مجانية، أو اشترك.';
 
   @override
   String get platformTrialReached =>
@@ -1704,10 +1704,11 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get inviteJoin => 'ثبّت الكود';
 
   @override
-  String get inviteJoined => 'تمام! الهدية توصلكم مع أول باقة تشريها.';
+  String get inviteJoined =>
+      'تمام! خذيت رسايل مجانية هدية 🎁 وكل ما تشري باقة صاحبك ياخذ نصيبه.';
 
   @override
-  String get inviteJoinedNote => 'دخلت بكود صاحبك، والهدية توصلكم مع أول باقة.';
+  String get inviteJoinedNote => 'دخلت بكود صاحبك وخذيت رسايل مجانية هدية 🎁';
 
   @override
   String get inviteCodeUnknown => 'الكود هذا مش موجود. تأكد منه.';
@@ -2290,4 +2291,41 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get settingsHint => 'اللغة، الشكل، قفل الوجه';
+
+  @override
+  String inviteGiftIntro(int inviter, int friend) {
+    return 'كل صاحب يدخل بكودك ويبدا يدردش، تاخذ $inviter رسالة مجانية، وهو ياخذ $friend رسالة هدية.';
+  }
+
+  @override
+  String get inviteBonusLeft => 'رسايلك المجانية الزيادة';
+
+  @override
+  String inviteBonusStats(int friends, int messages) {
+    return 'صحابك اللي دردشوا: $friends · ربحت منهم $messages رسالة';
+  }
+
+  @override
+  String get inviteBonusNote =>
+      'تنصرف بعد ما تكمّل رسايلك المجانية اليومية، وما تنتهيش.';
+
+  @override
+  String get inviteShare => 'ابعت الدعوة لصحابك';
+
+  @override
+  String inviteShareLink(int friend, String link, String code) {
+    return 'جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 ادخل من الرابط وخذ $friend رسالة هدية: $link\nكود الدعوة: $code';
+  }
+
+  @override
+  String get inviteWelcomeGift => 'دخلت بدعوة صاحبك 🎁 خذيت رسايل مجانية هدية.';
+
+  @override
+  String get inviteForFreeMessages =>
+      'ما تبيش تدفع؟ اعزم صاحبك وخذ رسايل مجانية 🎁';
+
+  @override
+  String dailyBonusCount(int count) {
+    return 'وعندك $count رسالة مجانية زيادة من دعوة صحابك';
+  }
 }

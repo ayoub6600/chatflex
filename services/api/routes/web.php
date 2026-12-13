@@ -33,6 +33,11 @@ Route::get('/windows', function () {
     return response()->download($file, 'ChatFlex-Windows.zip');
 })->middleware('throttle:20,1');
 
+// A friend's invite link: opens the web app with the code, which it keeps and enters after sign-up.
+Route::get('/i/{code}', function (string $code) {
+    return redirect('/app/?ref='.rawurlencode(strtoupper($code)));
+})->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:60,1');
+
 // Public pages Google and Apple ask for (sign-in consent, App Store).
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');

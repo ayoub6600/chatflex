@@ -14,6 +14,11 @@ use Illuminate\Support\Facades\DB;
  * dinars with a line per friend. Earning only on real payments (not on sign-up) keeps
  * fake accounts from farming anything, and the owner never pays more than a slice of
  * money that actually came in.
+ *
+ * On top of that, inviting spreads the app with free extra messages: the friend gets a
+ * welcome gift on joining, and the inviter gets theirs once the friend really chats (a
+ * capped number of friends a month). Extra messages are only spent after the free daily
+ * quota runs out, and free customers only reach free models, so they cost nothing.
  */
 final class Referrals
 {
@@ -53,6 +58,16 @@ final class Referrals
         return max(0, min(5000, (int) round((float) config('chatflex.referral.percent', 1) * 100)));
     }
 
+    public static function friendMessages(): int
+    {
+        return max(0, min(1000, (int) config('chatflex.referral.friend_messages', 10)));
+    }
+
+    public static function inviterMessages(): int
+    {
+        return max(0, min(1000, (int) config('chatflex.referral.inviter_messages', 20)));
+    }
+
     public static function months(): int
     {
         return max(1, (int) config('chatflex.referral.months', 3));
@@ -70,8 +85,16 @@ final class Referrals
             ->get(['e.referred_id', 'u.name', DB::raw('count(*) as payments'), DB::raw('sum(e.amount_minor) as amount_minor')]);
         $friends = DB::table('referrals')->where('referrer_id', $userId)->get(['referred_id', 'created_at'])->keyBy('referred_id');
 
+        $code = $this->codeFor($userId);
+
         return [
-            'code' => $this->codeFor($userId),
+            'code' => $code,
+            'share_url' => url('/i/'.$code),
+            'bonus_messages' => (int) DB::table('users')->where('id', $userId)->value('bonus_messages'),
+            'friend_messages' => self::friendMessages(),
+            'inviter_messages' => self::inviterMessages(),
+            'activated' => DB::table('referrals')->where('referrer_id', $userId)->whereNotNull('activated_at')->count(),
+            'messages_earned' => (int) DB::table('referrals')->where('referrer_id', $userId)->sum('inviter_bonus'),
             'invited' => $friends->count(),
             'rewarded' => $earnings->count(),
             'percent' => self::percentBasisPoints() / 100,
@@ -121,16 +144,54 @@ final class Referrals
         if (! $this->canJoin($userId)) {
             return 'referral_closed';
         }
+        $gift = self::friendMessages();
         try {
-            DB::table('referrals')->insert([
-                'referrer_id' => $referrer, 'referred_id' => $userId, 'status' => 'pending',
-                'created_at' => now(), 'updated_at' => now(),
-            ]);
+            DB::transaction(function () use ($referrer, $userId, $gift) {
+                DB::table('referrals')->insert([
+                    'referrer_id' => $referrer, 'referred_id' => $userId, 'status' => 'pending',
+                    'friend_bonus' => $gift, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                if ($gift > 0) {
+                    DB::table('users')->where('id', $userId)->increment('bonus_messages', $gift);
+                }
+            });
         } catch (UniqueConstraintViolationException) {
             return 'referral_used';
         }
 
         return null;
+    }
+
+    /**
+     * After a friend's first real reply, the inviter gets their extra messages (once per friend,
+     * a capped number of friends a month). Cheap when there is nothing to do.
+     */
+    public function activateIfDue(int $userId): void
+    {
+        $referral = DB::table('referrals')->where('referred_id', $userId)->whereNull('activated_at')->first(['id', 'referrer_id']);
+        if (! $referral) {
+            return;
+        }
+        $rewardedThisMonth = DB::table('referrals')->where('referrer_id', $referral->referrer_id)
+            ->where('inviter_bonus', '>', 0)->where('activated_at', '>=', now()->subDays(30))->count();
+        $gift = $rewardedThisMonth < max(0, (int) config('chatflex.referral.monthly_rewarded_friends', 30)) ? self::inviterMessages() : 0;
+        $claimed = DB::transaction(function () use ($referral, $gift) {
+            $updated = DB::table('referrals')->where('id', $referral->id)->whereNull('activated_at')
+                ->update(['activated_at' => now(), 'inviter_bonus' => $gift, 'updated_at' => now()]);
+            if ($updated === 1 && $gift > 0) {
+                DB::table('users')->where('id', $referral->referrer_id)->increment('bonus_messages', $gift);
+            }
+
+            return $updated === 1;
+        });
+        if (! $claimed || $gift === 0) {
+            return;
+        }
+        $friend = $this->shortName((string) DB::table('users')->where('id', $userId)->value('name'));
+        app(PushNotifier::class)->notify((int) $referral->referrer_id, [
+            'ar' => ['ربحت رسايل مجانية 🎁', "{$friend} دخل بدعوتك وبدا يدردش. زدناك {$gift} رسالة."],
+            'en' => ['Free messages for you 🎁', "{$friend} joined with your invite. You got {$gift} extra messages."],
+        ], ['screen' => 'invite']);
     }
 
     /**
