@@ -5,6 +5,7 @@ namespace App\Domains\Inbox;
 use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Shop\ShopProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -33,6 +34,10 @@ final class ReplyDrafter
             .'اكتب بلهجة ليبية مهذبة وقصيرة، عن خدمات هذا النشاط فقط. لا تخترع أسعار أو مواعيد أو معلومات غير موجودة في المحادثة؛ '
             .'إذا ناقصك معلومة اترك مكانها بين قوسين [هكذا]. اكتب نص الرد فقط بدون شرح.'
             .($hint ? ' ملاحظة صاحب النشاط: '.mb_substr($hint, 0, 300) : '');
+        $brief = app(ShopProfile::class)->brief($user->id);
+        if ($brief !== '') {
+            $system .= "\n\nمعلومات النشاط (استعملها للأسعار والمواعيد):\n".$brief;
+        }
         $result = app(ProviderFactory::class)->single('openrouter_free', $runtime->snapshot())
             ->respond(new AiRequest(message: $last['content'], context: ['messages' => $messages, 'system' => $system]));
 

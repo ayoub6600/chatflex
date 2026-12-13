@@ -2344,4 +2344,118 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get settingsHint => 'Language, look, Face ID';
+
+  @override
+  String get shopTitle => 'Shop assistant';
+
+  @override
+  String get shopIntro =>
+      'Teach the assistant about your shop and it answers your customers on WhatsApp, Messenger and Instagram. Each reply uses one message from your plan.';
+
+  @override
+  String get shopAutoReply => 'Auto-reply to customers';
+
+  @override
+  String get shopAutoReplyHint =>
+      'When a customer needs you, the assistant pauses and notifies you. When you reply yourself it stays quiet for two hours.';
+
+  @override
+  String get shopInfo => 'Shop info';
+
+  @override
+  String get shopName => 'Shop name';
+
+  @override
+  String get shopAbout => 'What do you sell? (short)';
+
+  @override
+  String get shopHours => 'Opening hours';
+
+  @override
+  String get shopAddress => 'Address';
+
+  @override
+  String get shopDelivery => 'Delivery and its price';
+
+  @override
+  String get shopPayment => 'Payment methods';
+
+  @override
+  String get shopGreeting => 'Welcome message (optional)';
+
+  @override
+  String get shopNotes => 'Other notes for the assistant';
+
+  @override
+  String get shopSave => 'Save';
+
+  @override
+  String get shopSaved => 'Saved ✅';
+
+  @override
+  String get shopProducts => 'Products and prices';
+
+  @override
+  String get shopAddProduct => 'Add product';
+
+  @override
+  String get shopProductName => 'Product name';
+
+  @override
+  String get shopPrice => 'Price (LYD)';
+
+  @override
+  String get shopProductDetail => 'Details (optional)';
+
+  @override
+  String get shopAvailable => 'Available';
+
+  @override
+  String get shopFaqs => 'Customer questions';
+
+  @override
+  String get shopAddFaq => 'Add question';
+
+  @override
+  String get shopQuestion => 'Question';
+
+  @override
+  String get shopAnswer => 'Answer';
+
+  @override
+  String get shopDelete => 'Delete';
+
+  @override
+  String get shopTry => 'Try the assistant';
+
+  @override
+  String get shopTryHint => 'Ask something as a customer…';
+
+  @override
+  String get shopTryHandoff =>
+      'Here the assistant would hand the customer to you.';
+
+  @override
+  String get shopBotOn => 'Assistant on';
+
+  @override
+  String get shopBotPaused => 'Assistant paused';
+
+  @override
+  String get shopBotOff => 'Assistant off for this customer';
+
+  @override
+  String get shopNeedsHuman => 'Needs you';
+
+  @override
+  String get shopBotResume => 'Resume assistant';
+
+  @override
+  String get shopBotStop => 'Stop assistant';
+
+  @override
+  String get shopByBot => 'Assistant';
+
+  @override
+  String get shopOpen => 'Set up';
 }
