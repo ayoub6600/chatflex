@@ -4266,6 +4266,132 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Language, look, Face ID'**
   String get settingsHint;
+
+  /// No description provided for @feedbackTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer ratings'**
+  String get feedbackTab;
+
+  /// No description provided for @feedbackIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve good replies and write the right reply for bad ones. Only what you approve is used to train Libo.'**
+  String get feedbackIntro;
+
+  /// No description provided for @feedbackPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get feedbackPending;
+
+  /// No description provided for @feedbackApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get feedbackApproved;
+
+  /// No description provided for @feedbackRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get feedbackRejected;
+
+  /// No description provided for @noFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings here.'**
+  String get noFeedback;
+
+  /// No description provided for @feedbackCustomerAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer wrote'**
+  String get feedbackCustomerAsked;
+
+  /// No description provided for @feedbackAssistantSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant replied'**
+  String get feedbackAssistantSaid;
+
+  /// No description provided for @feedbackCustomerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer note: {note}'**
+  String feedbackCustomerNote(String note);
+
+  /// No description provided for @feedbackIdealLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The right reply (needed for 👎)'**
+  String get feedbackIdealLabel;
+
+  /// No description provided for @feedbackApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve for Libo'**
+  String get feedbackApprove;
+
+  /// No description provided for @feedbackReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get feedbackReject;
+
+  /// No description provided for @feedbackUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to review'**
+  String get feedbackUndo;
+
+  /// No description provided for @feedbackNeedsIdeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the right reply before approving a 👎.'**
+  String get feedbackNeedsIdeal;
+
+  /// No description provided for @feedbackDownloadSft.
+  ///
+  /// In en, this message translates to:
+  /// **'Download training examples'**
+  String get feedbackDownloadSft;
+
+  /// No description provided for @feedbackDownloadPreference.
+  ///
+  /// In en, this message translates to:
+  /// **'Download better/worse pairs'**
+  String get feedbackDownloadPreference;
+
+  /// No description provided for @feedbackDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {count} examples.'**
+  String feedbackDownloaded(int count);
+
+  /// No description provided for @badReplyNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should the reply have been?'**
+  String get badReplyNoteTitle;
+
+  /// No description provided for @badReplyNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the reply you expected, or what was wrong (optional)'**
+  String get badReplyNoteHint;
+
+  /// No description provided for @badReplyNoteSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get badReplyNoteSend;
+
+  /// No description provided for @badReplyNoteSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get badReplyNoteSkip;
 }
 
 class _ChatFlexLocalizationsDelegate

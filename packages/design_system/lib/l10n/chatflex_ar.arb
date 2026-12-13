@@ -1085,5 +1085,40 @@
   "paymentMethodsHint": "كروت الشحن، معاملات، LYPay",
   "usagePlanHint": "الرسايل الباقية وباقتك",
   "accountSection": "الحساب",
-  "settingsHint": "اللغة، الشكل، قفل الوجه"
+  "settingsHint": "اللغة، الشكل، قفل الوجه",
+  "feedbackTab": "تقييمات الزباين",
+  "feedbackIntro": "اعتمد الردود الباهية، واكتب الرد الصح للي غلط فيها. اللي تعتمده بس يتعلّم منه ليبو.",
+  "feedbackPending": "تستناك",
+  "feedbackApproved": "معتمدة",
+  "feedbackRejected": "مرفوضة",
+  "noFeedback": "ما فيش تقييمات هنا.",
+  "feedbackCustomerAsked": "الزبون كتب",
+  "feedbackAssistantSaid": "رد المساعد",
+  "feedbackCustomerNote": "ملاحظة الزبون: {note}",
+  "@feedbackCustomerNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackIdealLabel": "الرد الصح (لازم للـ 👎)",
+  "feedbackApprove": "اعتمده لليبو",
+  "feedbackReject": "ارفض",
+  "feedbackUndo": "رجّعه للمراجعة",
+  "feedbackNeedsIdeal": "اكتب الرد الصح قبل ما تعتمد رد عليه 👎.",
+  "feedbackDownloadSft": "نزّل أمثلة التدريب",
+  "feedbackDownloadPreference": "نزّل أزواج (الصح مقابل الغلط)",
+  "feedbackDownloaded": "تنزّل {count} مثال.",
+  "@feedbackDownloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badReplyNoteTitle": "شن كان المفروض يكون الرد؟",
+  "badReplyNoteHint": "اكتب الرد اللي كنت تستناه، ولا شن الغلط (اختياري)",
+  "badReplyNoteSend": "ابعث",
+  "badReplyNoteSkip": "تخطّى"
 }

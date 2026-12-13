@@ -1085,5 +1085,40 @@
   "paymentMethodsHint": "Recharge cards, Moamalat, LYPay",
   "usagePlanHint": "Messages left and your plan",
   "accountSection": "Account",
-  "settingsHint": "Language, look, Face ID"
+  "settingsHint": "Language, look, Face ID",
+  "feedbackTab": "Customer ratings",
+  "feedbackIntro": "Approve good replies and write the right reply for bad ones. Only what you approve is used to train Libo.",
+  "feedbackPending": "Waiting for you",
+  "feedbackApproved": "Approved",
+  "feedbackRejected": "Rejected",
+  "noFeedback": "No ratings here.",
+  "feedbackCustomerAsked": "Customer wrote",
+  "feedbackAssistantSaid": "Assistant replied",
+  "feedbackCustomerNote": "Customer note: {note}",
+  "@feedbackCustomerNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackIdealLabel": "The right reply (needed for 👎)",
+  "feedbackApprove": "Approve for Libo",
+  "feedbackReject": "Reject",
+  "feedbackUndo": "Back to review",
+  "feedbackNeedsIdeal": "Write the right reply before approving a 👎.",
+  "feedbackDownloadSft": "Download training examples",
+  "feedbackDownloadPreference": "Download better/worse pairs",
+  "feedbackDownloaded": "Downloaded {count} examples.",
+  "@feedbackDownloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badReplyNoteTitle": "What should the reply have been?",
+  "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
+  "badReplyNoteSend": "Send",
+  "badReplyNoteSkip": "Skip"
 }

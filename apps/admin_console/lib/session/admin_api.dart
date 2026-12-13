@@ -95,6 +95,37 @@ class AdminApi extends ChatFlexApiClient {
     return DialectLesson.fromJson(result.data!['data'] as Map<String, dynamic>);
   }
 
+  Future<RatedReplyPage> ratedReplies({String status = 'pending'}) async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/teaching/feedback',
+      queryParameters: {'status': status},
+    );
+    return RatedReplyPage.fromJson(result.data!);
+  }
+
+  /// [decision] is approve, reject or pending (back to review).
+  Future<void> reviewRatedReply(
+    int id, {
+    required String decision,
+    String? idealReply,
+  }) async {
+    final token = await _csrf();
+    await http.post<void>(
+      '/admin/api/teaching/feedback/$id/review',
+      data: {'decision': decision, 'ideal_reply': ?idealReply, '_token': token},
+    );
+  }
+
+  /// Approved examples as JSON Lines ([kind] is sft or preference).
+  Future<String> exportRatedReplies(String kind) async {
+    final result = await http.get<String>(
+      '/admin/api/teaching/feedback/export',
+      queryParameters: {'kind': kind},
+      options: Options(responseType: ResponseType.plain),
+    );
+    return result.data ?? '';
+  }
+
   Future<void> dismissEscalation(int id) async {
     final token = await _csrf();
     await http.post<void>(
