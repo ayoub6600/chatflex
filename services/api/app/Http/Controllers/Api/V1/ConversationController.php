@@ -345,7 +345,7 @@ class ConversationController extends Controller
                 }
                 $conversation->touch();
                 DB::table('conversation_requests')->where('id', $operationId)->update([
-                    'status' => 'completed', 'provider' => $provider->id(), 'user_message_id' => $userMessage->id,
+                    'status' => 'completed', 'provider' => mb_substr((string) ($result->usage['served_by'] ?? $provider->id()), 0, 32), 'user_message_id' => $userMessage->id,
                     'assistant_message_id' => $assistantMessage->id, 'updated_at' => now(),
                     'input_tokens' => $measured ? $input : null, 'output_tokens' => $measured ? $output : null,
                     'model_id' => mb_substr($result->model, 0, 160),

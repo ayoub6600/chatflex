@@ -66,14 +66,14 @@ final class OpenRouterFreeProvider implements AiProvider
                     'messages' => $messages,
                     'max_tokens' => max(1, min(2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
                     'provider' => ['max_price' => ['prompt' => 0, 'completion' => 0, 'request' => 0]],
-                ], 45, $firstToken);
+                ], 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
                 break;
             } catch (ConnectionException|RuntimeException $exception) {
                 app(ReplyStream::class)->reset();
                 Log::warning('OpenRouter free reply failed', ['attempt' => $attempt, 'error' => mb_substr($exception->getMessage(), 0, 200)]);
             }
             // Stop when out of tries, or when another try could keep the person waiting too long.
-            if ($attempt >= $attempts || microtime(true) - $started > $budget) {
+            if ($attempt >= $attempts || microtime(true) - $started > $budget - 1.0) {
                 throw new RuntimeException('Free provider could not complete the request.');
             }
         }
