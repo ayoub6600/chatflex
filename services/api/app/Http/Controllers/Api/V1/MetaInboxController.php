@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Inbox\MetaPages;
+use App\Domains\Shop\ShopAssistant;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,14 +42,15 @@ class MetaInboxController extends Controller
 
     public function conversations(Request $request, MetaPages $pages, string $channel): JsonResponse
     {
-        return response()->json(['data' => $pages->conversations($request->user(), $channel)]);
+        return response()->json(['data' => app(ShopAssistant::class)->decorate($request->user()->id, $channel, $pages->conversations($request->user(), $channel))]);
     }
 
     public function messages(Request $request, MetaPages $pages, string $channel, string $customer): JsonResponse
     {
         $response = $this->guard(fn () => $pages->messages($request->user(), $channel, $customer));
         if ($response->isOk()) {
-            $response->setData($response->getData(true) + ['open' => $pages->canReplyFree($request->user(), $channel, $customer)]);
+            $response->setData($response->getData(true) + ['open' => $pages->canReplyFree($request->user(), $channel, $customer)]
+                + app(ShopAssistant::class)->state($request->user()->id, $channel, $customer));
         }
 
         return $response;

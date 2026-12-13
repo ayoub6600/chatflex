@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SessionsController;
+use App\Http\Controllers\Api\V1\ShopController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
 use App\Http\Controllers\Api\V1\UsageController;
@@ -80,6 +81,14 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/desktop/jobs/{id}/step', [DesktopController::class, 'step'])->whereNumber('id')->middleware('throttle:120,1');
         Route::post('/desktop/jobs/cancel', [DesktopController::class, 'cancel'])->middleware('throttle:30,1');
         Route::post('/desktop/jobs/{id}/finish', [DesktopController::class, 'finish'])->whereNumber('id')->middleware('throttle:30,1');
+        // «مساعد المحل»: shop facts, products, Q&A and auto-replies on WhatsApp/Messenger/Instagram.
+        Route::get('/shop', [ShopController::class, 'show'])->middleware('throttle:120,1');
+        Route::patch('/shop', [ShopController::class, 'update'])->middleware('throttle:60,1');
+        Route::post('/shop/preview', [ShopController::class, 'preview'])->middleware('throttle:20,1');
+        Route::post('/shop/{kind}', [ShopController::class, 'addItem'])->whereIn('kind', ['products', 'faqs'])->middleware('throttle:120,1');
+        Route::patch('/shop/{kind}/{id}', [ShopController::class, 'updateItem'])->whereIn('kind', ['products', 'faqs'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::delete('/shop/{kind}/{id}', [ShopController::class, 'deleteItem'])->whereIn('kind', ['products', 'faqs'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::post('/shop/contacts/{channel}/{customer}/bot', [ShopController::class, 'bot'])->whereIn('channel', ['whatsapp', 'messenger', 'instagram'])->where('customer', '\d{3,40}')->middleware('throttle:60,1');
         Route::post('/whatsapp/number', [WhatsAppController::class, 'addNumber'])->middleware('throttle:5,10');
         Route::post('/whatsapp/number/verify', [WhatsAppController::class, 'verifyNumber'])->middleware('throttle:10,10');
         Route::get('/whatsapp/conversations', [WhatsAppController::class, 'conversations'])->middleware('throttle:120,1');

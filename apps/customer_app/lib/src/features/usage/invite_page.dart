@@ -1,18 +1,30 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+
+Future<void> _systemShare(String text, Rect? origin) => SharePlus.instance
+    .share(ShareParams(text: text, sharePositionOrigin: origin));
 
 /// What "invite a friend" needs from the server.
 class ReferralAccess {
-  const ReferralAccess({required this.load, required this.join});
+  const ReferralAccess({
+    required this.load,
+    required this.join,
+    this.share = _systemShare,
+  });
 
   final Future<Map<String, dynamic>> Function() load;
 
   /// Enters a friend's code. Returns null when it worked, or the error code.
   final Future<String?> Function(String code) join;
+
+  /// Opens the phone's share sheet; replaced in tests.
+  final Future<void> Function(String text, Rect? origin) share;
 }
 
-/// Your invite code to share, what your friends' subscriptions earned you
+/// Free extra messages for every friend who joins and chats (with a counter),
+/// your invite link to share, what your friends' subscriptions earned you
 /// (one line per friend), and a box to enter the code of the friend who
 /// invited you.
 class InvitePage extends StatefulWidget {
@@ -42,6 +54,18 @@ class _InvitePageState extends State<InvitePage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(context.l10n.copied)));
+  }
+
+  Future<void> _share(String text) async {
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    try {
+      await widget.access.share(text, origin);
+    } catch (_) {
+      await _copy(text);
+    }
   }
 
   Future<void> _join() async {
@@ -102,7 +126,13 @@ class _InvitePageState extends State<InvitePage> {
           final months = (info['months'] as num?)?.toInt() ?? 3;
           final earned = (info['earned_minor'] as num?)?.toInt() ?? 0;
           final earnings = (info['earnings'] as List?) ?? const [];
-          final message = l10n.inviteShareEarn(code);
+          final link = (info['share_url'] as String?) ?? '';
+          final friendGift = (info['friend_messages'] as num?)?.toInt() ?? 0;
+          final inviterGift = (info['inviter_messages'] as num?)?.toInt() ?? 0;
+          final bonus = (info['bonus_messages'] as num?)?.toInt() ?? 0;
+          final message = link.isEmpty
+              ? l10n.inviteShareEarn(code)
+              : l10n.inviteShareLink(friendGift, link, code);
           String dinars(int minor) =>
               '${(minor / 1000).toStringAsFixed(minor % 1000 == 0 ? 0 : 3)} د.ل';
           return ListView(
@@ -110,6 +140,56 @@ class _InvitePageState extends State<InvitePage> {
             children: [
               const Center(child: ChatFlexMark(size: 72)),
               const SizedBox(height: 12),
+              if (inviterGift > 0) ...[
+                Text(
+                  l10n.inviteGiftIntro(inviterGift, friendGift),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    height: 1.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                // How many free extra messages are waiting, and how they came.
+                GlassPanel(
+                  key: const ValueKey('invite-bonus'),
+                  borderRadius: BorderRadius.circular(22),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    children: [
+                      Text(
+                        l10n.inviteBonusLeft,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      Text(
+                        '$bonus',
+                        key: const ValueKey('invite-bonus-count'),
+                        style: theme.textTheme.displaySmall?.copyWith(
+                          fontWeight: FontWeight.w900,
+                          color: ChatFlexColors.orange,
+                        ),
+                      ),
+                      Text(
+                        l10n.inviteBonusStats(
+                          (info['activated'] as num?)?.toInt() ?? 0,
+                          (info['messages_earned'] as num?)?.toInt() ?? 0,
+                        ),
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        l10n.inviteBonusNote,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
               Text(
                 l10n.inviteEarnIntro(
                   percent == percent.roundToDouble()
@@ -139,10 +219,17 @@ class _InvitePageState extends State<InvitePage> {
                     ),
                     const SizedBox(height: 10),
                     FilledButton.icon(
-                      key: const ValueKey('invite-copy'),
+                      key: const ValueKey('invite-share'),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(48),
                       ),
+                      onPressed: () => _share(message),
+                      icon: const Icon(Icons.ios_share_rounded),
+                      label: Text(l10n.inviteShare),
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      key: const ValueKey('invite-copy'),
                       onPressed: () => _copy(message),
                       icon: const Icon(Icons.copy_rounded),
                       label: Text(l10n.inviteCopyMessage),

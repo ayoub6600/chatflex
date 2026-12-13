@@ -87,7 +87,13 @@ class _InboxPageState extends State<InboxPage> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: chat['open'] == true
+                    trailing: chat['needs_human'] == true
+                        ? Chip(
+                            key: ValueKey('inbox-needs-human-$customer'),
+                            label: Text(l10n.shopNeedsHuman),
+                            visualDensity: VisualDensity.compact,
+                          )
+                        : chat['open'] == true
                         ? null
                         : const Icon(Icons.lock_clock_outlined, size: 18),
                     onTap: () async {
@@ -137,6 +143,7 @@ class _InboxChatPageState extends State<InboxChatPage> {
   List<Map<String, dynamic>> _messages = const [];
   bool _open = true;
   bool _busy = false;
+  String _bot = 'disabled';
   bool _recording = false;
   bool _ogg = true;
   Timer? _poll;
@@ -166,6 +173,7 @@ class _InboxChatPageState extends State<InboxChatPage> {
       setState(() {
         _messages = (res['data'] as List<dynamic>).cast<Map<String, dynamic>>();
         _open = res['open'] != false;
+        _bot = res['bot'] is String ? res['bot'] as String : 'disabled';
       });
     } catch (_) {}
   }
@@ -201,6 +209,16 @@ class _InboxChatPageState extends State<InboxChatPage> {
       _text.clear();
     });
   }
+
+  /// The assistant on/off for this one customer.
+  Future<void> _toggleBot() => _guard(() async {
+    final state = await widget.api.shopSetBot(
+      widget.channel,
+      widget.customer,
+      _bot != 'on',
+    );
+    if (mounted) setState(() => _bot = '${state['bot']}');
+  });
 
   Future<void> _suggest() => _guard(() async {
     final draft = await widget.api.inboxSuggest(
@@ -304,7 +322,20 @@ class _InboxChatPageState extends State<InboxChatPage> {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       key: const ValueKey('inbox-chat-page'),
-      appBar: AppBar(title: Text(widget.name)),
+      appBar: AppBar(
+        title: Text(widget.name),
+        actions: [
+          if (_bot != 'disabled')
+            TextButton.icon(
+              key: const ValueKey('inbox-bot-toggle'),
+              onPressed: _busy ? null : _toggleBot,
+              icon: Icon(
+                _bot == 'on' ? Icons.smart_toy : Icons.smart_toy_outlined,
+              ),
+              label: Text(_bot == 'on' ? l10n.shopBotStop : l10n.shopBotResume),
+            ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -337,7 +368,19 @@ class _InboxChatPageState extends State<InboxChatPage> {
                           : scheme.surfaceContainerHighest,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Text(body),
+                    child: m['by_bot'] == true
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '🤖 ${l10n.shopByBot}',
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                              Text(body),
+                            ],
+                          )
+                        : Text(body),
                   ),
                 );
               },

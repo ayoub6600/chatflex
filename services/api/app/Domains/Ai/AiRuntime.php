@@ -60,6 +60,10 @@ final class AiRuntime
             DB::table('ai_daily_attempts')->insertOrIgnore(['day' => $day, 'scope' => $scope, 'scope_id' => $id, 'attempts' => 0]);
             $updated = DB::table('ai_daily_attempts')->where('day', $day)->where('scope', $scope)->where('scope_id', $id)
                 ->where('attempts', '<', $limit)->increment('attempts');
+            // Past the free daily quota, a free extra message earned by inviting friends is spent instead.
+            if ($updated !== 1 && $scope === 'account' && DB::table('users')->where('id', $id)->where('bonus_messages', '>', 0)->decrement('bonus_messages') === 1) {
+                continue;
+            }
             if ($updated !== 1) {
                 throw new AiAdmissionDenied($scope === 'platform' ? 'platform_daily_limit' : 'account_daily_limit', 429);
             }
@@ -77,7 +81,7 @@ final class AiRuntime
     {
         $profile = $this->snapshot();
         if (! $profile['storage_ready']) {
-            return ['available' => false, 'applies' => false, 'used' => null, 'limit' => null, 'resets_at' => null, 'timezone' => 'UTC'];
+            return ['available' => false, 'applies' => false, 'used' => null, 'limit' => null, 'bonus' => 0, 'resets_at' => null, 'timezone' => 'UTC'];
         }
 
         return [
@@ -85,6 +89,8 @@ final class AiRuntime
             'applies' => $profile['provider'] !== 'mock',
             'used' => $this->attempts('account', $userId),
             'limit' => $profile['account_daily_limit'],
+            // Extra messages from invites, spent after the daily quota.
+            'bonus' => (int) DB::table('users')->where('id', $userId)->value('bonus_messages'),
             'resets_at' => now('UTC')->startOfDay()->addDay()->toIso8601String(),
             'timezone' => 'UTC',
         ];

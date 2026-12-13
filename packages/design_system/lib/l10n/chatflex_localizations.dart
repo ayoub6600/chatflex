@@ -1751,7 +1751,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @dailyTrialReached.
   ///
   /// In en, this message translates to:
-  /// **'You reached your daily request limit. It resets at midnight UTC.'**
+  /// **'You used today\'s free messages. They reset at midnight UTC, or invite a friend for free messages, or subscribe.'**
   String get dailyTrialReached;
 
   /// No description provided for @platformTrialReached.
@@ -3160,13 +3160,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @inviteJoined.
   ///
   /// In en, this message translates to:
-  /// **'Done! You\'ll both get the gift with your first plan.'**
+  /// **'Done! Free gift messages added 🎁 and your friend earns a share when you buy a plan.'**
   String get inviteJoined;
 
   /// No description provided for @inviteJoinedNote.
   ///
   /// In en, this message translates to:
-  /// **'You joined with a friend\'s code; the gift comes with your first plan.'**
+  /// **'You joined with a friend\'s code and got free gift messages 🎁'**
   String get inviteJoinedNote;
 
   /// No description provided for @inviteCodeUnknown.
@@ -4266,6 +4266,282 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Language, look, Face ID'**
   String get settingsHint;
+
+  /// No description provided for @inviteGiftIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every friend who joins with your code and starts chatting gives you {inviter} free messages, and they get {friend} as a gift.'**
+  String inviteGiftIntro(int inviter, int friend);
+
+  /// No description provided for @inviteBonusLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Your extra free messages'**
+  String get inviteBonusLeft;
+
+  /// No description provided for @inviteBonusStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends who chatted: {friends} · Messages earned: {messages}'**
+  String inviteBonusStats(int friends, int messages);
+
+  /// No description provided for @inviteBonusNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used after your free daily messages run out. They never expire.'**
+  String get inviteBonusNote;
+
+  /// No description provided for @inviteShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the invite'**
+  String get inviteShare;
+
+  /// No description provided for @inviteShareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Try ChatFlex, the AI that speaks Libyan 🐙 Join from this link and get {friend} free messages: {link}\nInvite code: {code}'**
+  String inviteShareLink(int friend, String link, String code);
+
+  /// No description provided for @inviteWelcomeGift.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined with a friend\'s invite 🎁 Free gift messages added.'**
+  String get inviteWelcomeGift;
+
+  /// No description provided for @inviteForFreeMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paying? Invite a friend for free messages 🎁'**
+  String get inviteForFreeMessages;
+
+  /// No description provided for @dailyBonusCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus {count} extra free messages from invites'**
+  String dailyBonusCount(int count);
+
+  /// No description provided for @shopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop assistant'**
+  String get shopTitle;
+
+  /// No description provided for @shopIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach the assistant about your shop and it answers your customers on WhatsApp, Messenger and Instagram. Each reply uses one message from your plan.'**
+  String get shopIntro;
+
+  /// No description provided for @shopAutoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-reply to customers'**
+  String get shopAutoReply;
+
+  /// No description provided for @shopAutoReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When a customer needs you, the assistant pauses and notifies you. When you reply yourself it stays quiet for two hours.'**
+  String get shopAutoReplyHint;
+
+  /// No description provided for @shopInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop info'**
+  String get shopInfo;
+
+  /// No description provided for @shopName.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop name'**
+  String get shopName;
+
+  /// No description provided for @shopAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you sell? (short)'**
+  String get shopAbout;
+
+  /// No description provided for @shopHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours'**
+  String get shopHours;
+
+  /// No description provided for @shopAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get shopAddress;
+
+  /// No description provided for @shopDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery and its price'**
+  String get shopDelivery;
+
+  /// No description provided for @shopPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get shopPayment;
+
+  /// No description provided for @shopGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome message (optional)'**
+  String get shopGreeting;
+
+  /// No description provided for @shopNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Other notes for the assistant'**
+  String get shopNotes;
+
+  /// No description provided for @shopSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get shopSave;
+
+  /// No description provided for @shopSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved ✅'**
+  String get shopSaved;
+
+  /// No description provided for @shopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products and prices'**
+  String get shopProducts;
+
+  /// No description provided for @shopAddProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get shopAddProduct;
+
+  /// No description provided for @shopProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get shopProductName;
+
+  /// No description provided for @shopPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (LYD)'**
+  String get shopPrice;
+
+  /// No description provided for @shopProductDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get shopProductDetail;
+
+  /// No description provided for @shopAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get shopAvailable;
+
+  /// No description provided for @shopFaqs.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer questions'**
+  String get shopFaqs;
+
+  /// No description provided for @shopAddFaq.
+  ///
+  /// In en, this message translates to:
+  /// **'Add question'**
+  String get shopAddFaq;
+
+  /// No description provided for @shopQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get shopQuestion;
+
+  /// No description provided for @shopAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get shopAnswer;
+
+  /// No description provided for @shopDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get shopDelete;
+
+  /// No description provided for @shopTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the assistant'**
+  String get shopTry;
+
+  /// No description provided for @shopTryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask something as a customer…'**
+  String get shopTryHint;
+
+  /// No description provided for @shopTryHandoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Here the assistant would hand the customer to you.'**
+  String get shopTryHandoff;
+
+  /// No description provided for @shopBotOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant on'**
+  String get shopBotOn;
+
+  /// No description provided for @shopBotPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant paused'**
+  String get shopBotPaused;
+
+  /// No description provided for @shopBotOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant off for this customer'**
+  String get shopBotOff;
+
+  /// No description provided for @shopNeedsHuman.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you'**
+  String get shopNeedsHuman;
+
+  /// No description provided for @shopBotResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume assistant'**
+  String get shopBotResume;
+
+  /// No description provided for @shopBotStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop assistant'**
+  String get shopBotStop;
+
+  /// No description provided for @shopByBot.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get shopByBot;
+
+  /// No description provided for @shopOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get shopOpen;
 }
 
 class _ChatFlexLocalizationsDelegate
