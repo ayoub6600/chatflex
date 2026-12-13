@@ -137,6 +137,11 @@ return [
     'referral' => [
         'percent' => (float) env('CHATFLEX_REFERRAL_PERCENT', 1),
         'months' => (int) env('CHATFLEX_REFERRAL_MONTHS', 3),
+        // Free extra messages (on top of the 1% share): the friend on joining, the inviter once the friend really chats.
+        'friend_messages' => (int) env('CHATFLEX_REFERRAL_FRIEND_MESSAGES', 10),
+        'inviter_messages' => (int) env('CHATFLEX_REFERRAL_INVITER_MESSAGES', 20),
+        // At most this many friends a month earn the inviter messages, so fake accounts can't farm them.
+        'monthly_rewarded_friends' => (int) env('CHATFLEX_REFERRAL_MONTHLY_REWARDED_FRIENDS', 30),
     ],
     // Visitors chat without an account: free models only, capped per day for everyone.
     'guest' => [

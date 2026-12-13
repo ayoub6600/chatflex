@@ -376,7 +376,7 @@
   "keyPresenceNote": "حالة المفتاح تعني وجوده فقط؛ نجاح الربط يحتاج تجربة حقيقية. المفاتيح تُدار على السيرفر.",
   "dailyTrialRequests": "طلباتك اليوم",
   "dailyTrialInactive": "الحصة اليومية للمزوّد الحقيقي غير مفعّلة في المعاينة المحلية.",
-  "dailyTrialReached": "وصلت لحد الطلبات اليومي لحسابك. يتجدد الحد عند منتصف الليل بتوقيت UTC.",
+  "dailyTrialReached": "كمّلت رسايلك المجانية اليوم. ترجع بعد نص الليل بتوقيت UTC، أو اعزم صاحب وخذ رسايل مجانية، أو اشترك.",
   "platformTrialReached": "وصلت المنصة لحد التجربة اليومي. حاول بعد تجدد الحد عند منتصف الليل بتوقيت UTC.",
   "aiSettingsChanged": "تغيّرت إعدادات المساعد. أعد المحاولة بنفس الرسالة.",
   "integerRange": "أدخل عددًا من {min} إلى {max}.",
@@ -802,8 +802,8 @@
   "inviteStats": "صحابك اللي دخلوا: {invited} · اللي جابولك هدية: {rewarded}",
   "inviteEnterTitle": "عندك كود من صاحب؟",
   "inviteJoin": "ثبّت الكود",
-  "inviteJoined": "تمام! الهدية توصلكم مع أول باقة تشريها.",
-  "inviteJoinedNote": "دخلت بكود صاحبك، والهدية توصلكم مع أول باقة.",
+  "inviteJoined": "تمام! خذيت رسايل مجانية هدية 🎁 وكل ما تشري باقة صاحبك ياخذ نصيبه.",
+  "inviteJoinedNote": "دخلت بكود صاحبك وخذيت رسايل مجانية هدية 🎁",
   "inviteCodeUnknown": "الكود هذا مش موجود. تأكد منه.",
   "inviteCodeSelf": "ما تقدرش تستعمل كودك انت.",
   "inviteCodeClosed": "الكود يتحط بس في أول أيام الحساب وقبل أول باقة.",
@@ -1086,6 +1086,55 @@
   "usagePlanHint": "الرسايل الباقية وباقتك",
   "accountSection": "الحساب",
   "settingsHint": "اللغة، الشكل، قفل الوجه",
+  "inviteGiftIntro": "كل صاحب يدخل بكودك ويبدا يدردش، تاخذ {inviter} رسالة مجانية، وهو ياخذ {friend} رسالة هدية.",
+  "@inviteGiftIntro": {
+    "placeholders": {
+      "inviter": {
+        "type": "int"
+      },
+      "friend": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBonusLeft": "رسايلك المجانية الزيادة",
+  "inviteBonusStats": "صحابك اللي دردشوا: {friends} · ربحت منهم {messages} رسالة",
+  "@inviteBonusStats": {
+    "placeholders": {
+      "friends": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBonusNote": "تنصرف بعد ما تكمّل رسايلك المجانية اليومية، وما تنتهيش.",
+  "inviteShare": "ابعت الدعوة لصحابك",
+  "inviteShareLink": "جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 ادخل من الرابط وخذ {friend} رسالة هدية: {link}\nكود الدعوة: {code}",
+  "@inviteShareLink": {
+    "placeholders": {
+      "friend": {
+        "type": "int"
+      },
+      "link": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteWelcomeGift": "دخلت بدعوة صاحبك 🎁 خذيت رسايل مجانية هدية.",
+  "inviteForFreeMessages": "ما تبيش تدفع؟ اعزم صاحبك وخذ رسايل مجانية 🎁",
+  "dailyBonusCount": "وعندك {count} رسالة مجانية زيادة من دعوة صحابك",
+  "@dailyBonusCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "feedbackTab": "تقييمات الزباين",
   "feedbackIntro": "اعتمد الردود الباهية، واكتب الرد الصح للي غلط فيها. اللي تعتمده بس يتعلّم منه ليبو.",
   "feedbackPending": "تستناك",
