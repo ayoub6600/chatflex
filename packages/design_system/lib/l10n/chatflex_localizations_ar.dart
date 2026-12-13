@@ -2328,4 +2328,117 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String dailyBonusCount(int count) {
     return 'وعندك $count رسالة مجانية زيادة من دعوة صحابك';
   }
+
+  @override
+  String get shopTitle => 'مساعد المحل';
+
+  @override
+  String get shopIntro =>
+      'علّم المساعد على محلك، وهو يرد على زباينك في واتساب وماسنجر وإنستغرام بالليبي. كل رد يتخصم رسالة من باقتك.';
+
+  @override
+  String get shopAutoReply => 'الرد الآلي على الزباين';
+
+  @override
+  String get shopAutoReplyHint =>
+      'لما تحتاج إنت، المساعد يوقف مع الزبون ويبعتلك تنبيه. ولما ترد بنفسك يسكت ساعتين.';
+
+  @override
+  String get shopInfo => 'معلومات المحل';
+
+  @override
+  String get shopName => 'اسم المحل';
+
+  @override
+  String get shopAbout => 'شن تبيعوا؟ (وصف قصير)';
+
+  @override
+  String get shopHours => 'أوقات العمل';
+
+  @override
+  String get shopAddress => 'العنوان';
+
+  @override
+  String get shopDelivery => 'التوصيل وسعره';
+
+  @override
+  String get shopPayment => 'طرق الدفع';
+
+  @override
+  String get shopGreeting => 'رسالة الترحيب (اختيارية)';
+
+  @override
+  String get shopNotes => 'ملاحظات ثانية للمساعد';
+
+  @override
+  String get shopSave => 'احفظ';
+
+  @override
+  String get shopSaved => 'تحفظ ✅';
+
+  @override
+  String get shopProducts => 'المنتجات والأسعار';
+
+  @override
+  String get shopAddProduct => 'ضيف منتج';
+
+  @override
+  String get shopProductName => 'اسم المنتج';
+
+  @override
+  String get shopPrice => 'السعر بالدينار';
+
+  @override
+  String get shopProductDetail => 'تفاصيل (اختيارية)';
+
+  @override
+  String get shopAvailable => 'متوفر';
+
+  @override
+  String get shopFaqs => 'أسئلة الزباين';
+
+  @override
+  String get shopAddFaq => 'ضيف سؤال';
+
+  @override
+  String get shopQuestion => 'السؤال';
+
+  @override
+  String get shopAnswer => 'الجواب';
+
+  @override
+  String get shopDelete => 'امسح';
+
+  @override
+  String get shopTry => 'جرّب المساعد';
+
+  @override
+  String get shopTryHint => 'اكتب سؤال كأنك زبون…';
+
+  @override
+  String get shopTryHandoff => 'هنا المساعد بيحوّل الزبون ليك.';
+
+  @override
+  String get shopBotOn => 'المساعد يرد';
+
+  @override
+  String get shopBotPaused => 'المساعد واقف';
+
+  @override
+  String get shopBotOff => 'المساعد طافي مع الزبون هذا';
+
+  @override
+  String get shopNeedsHuman => 'يحتاجك';
+
+  @override
+  String get shopBotResume => 'رجّع المساعد';
+
+  @override
+  String get shopBotStop => 'وقّف المساعد';
+
+  @override
+  String get shopByBot => 'المساعد';
+
+  @override
+  String get shopOpen => 'جهّز';
 }

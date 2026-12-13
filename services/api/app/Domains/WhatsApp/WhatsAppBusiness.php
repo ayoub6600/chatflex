@@ -2,7 +2,9 @@
 
 namespace App\Domains\WhatsApp;
 
+use App\Domains\Billing\Units;
 use App\Domains\Inbox\ReplyDrafter;
+use App\Domains\Shop\ShopAssistant;
 use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\UploadedFile;
@@ -146,7 +148,7 @@ final class WhatsAppBusiness
                     if ($from === '' || DB::table('whatsapp_messages')->where('wamid', $m['id'] ?? '')->exists()) {
                         continue;
                     }
-                    DB::table('whatsapp_messages')->insert([
+                    $messageId = DB::table('whatsapp_messages')->insertGetId([
                         'whatsapp_account_id' => $account->id, 'wa_id' => mb_substr($from, 0, 32),
                         'contact_name' => is_string($names[$from] ?? null) ? mb_substr($names[$from], 0, 190) : null,
                         'direction' => 'in', 'type' => mb_substr($type, 0, 16),
@@ -154,6 +156,9 @@ final class WhatsAppBusiness
                         'wamid' => isset($m['id']) ? mb_substr((string) $m['id'], 0, 128) : null,
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
+                    if ($type === 'text') {
+                        app(ShopAssistant::class)->queue('whatsapp', (int) $account->user_id, mb_substr($from, 0, 32), $messageId);
+                    }
                 }
                 foreach ($value['statuses'] ?? [] as $s) {
                     if (isset($s['id'], $s['status'])) {
@@ -189,7 +194,8 @@ final class WhatsAppBusiness
 
         return DB::table('whatsapp_messages')->where('whatsapp_account_id', $account->id)->where('wa_id', $waId)
             ->orderByDesc('id')->limit(200)->get()->reverse()->values()
-            ->map(fn ($m) => ['id' => $m->id, 'direction' => $m->direction, 'type' => $m->type, 'body' => $m->body, 'status' => $m->status, 'at' => (string) $m->created_at])
+            ->map(fn ($m) => ['id' => $m->id, 'direction' => $m->direction, 'type' => $m->type, 'body' => $m->body, 'status' => $m->status,
+                'by_bot' => (bool) $m->by_bot, 'at' => (string) $m->created_at])
             ->all();
     }
 
@@ -201,11 +207,16 @@ final class WhatsAppBusiness
         return $account !== null && $this->windowOpen($account->id, $waId);
     }
 
-    public function sendText(User $user, string $waId, string $text): array
+    /** @param bool $byBot sent by the shop assistant; a reply typed by the merchant pauses the assistant for this customer */
+    public function sendText(User $user, string $waId, string $text, bool $byBot = false): array
     {
         $account = $this->requireOpen($user, $waId);
+        $sent = $this->send($account, $waId, 'text', ['text' => ['preview_url' => false, 'body' => $text]], $text, null, $byBot);
+        if (! $byBot) {
+            app(ShopAssistant::class)->humanReplied($user->id, 'whatsapp', $waId);
+        }
 
-        return $this->send($account, $waId, 'text', ['text' => ['preview_url' => false, 'body' => $text]], $text);
+        return $sent;
     }
 
     /** A voice note: OGG/OPUS shows in WhatsApp as a recorded voice message. */
@@ -220,6 +231,8 @@ final class WhatsAppBusiness
         if ($up->failed() || ! is_string($mediaId)) {
             throw new RuntimeException('upload_failed');
         }
+
+        app(ShopAssistant::class)->humanReplied($user->id, 'whatsapp', $waId);
 
         return $this->send($account, $waId, 'audio', ['audio' => ['id' => $mediaId] + ($ogg ? ['voice' => true] : [])], null, $mediaId);
     }
@@ -246,53 +259,20 @@ final class WhatsAppBusiness
     {
         $account = $this->requireAccount($user);
         $cost = max(1, (int) config('chatflex.whatsapp.template_units', 10));
-        $taken = DB::transaction(fn () => $this->charge($user->id, $cost));
+        $units = app(Units::class);
+        $taken = DB::transaction(fn () => $units->take($user->id, $cost, 'whatsapp_template'));
         $components = $params === [] ? [] : [['type' => 'body', 'parameters' => array_map(fn ($p) => ['type' => 'text', 'text' => $p], $params)]];
         try {
             return $this->send($account, $waId, 'template',
                 ['template' => ['name' => $template, 'language' => ['code' => $language]] + ($components ? ['components' => $components] : [])],
                 $template.($params ? ': '.implode(' | ', $params) : '')) + ['units' => $cost];
         } catch (RuntimeException $e) {
-            DB::transaction(function () use ($user, $taken) {
-                foreach ($taken as $subscriptionId => $units) {
-                    DB::table('subscriptions')->where('id', $subscriptionId)->increment('units_remaining', $units, ['updated_at' => now()]);
-                    DB::table('ledger_entries')->insert(['user_id' => $user->id, 'subscription_id' => $subscriptionId, 'kind' => 'refund',
-                        'units' => $units, 'reason' => 'whatsapp_template_failed', 'created_at' => now()]);
-                }
-            });
+            $units->refund($user->id, $taken, 'whatsapp_template_failed');
             throw $e;
         }
     }
 
-    /**
-     * Takes units from the subscriptions ending soonest. Must run inside a transaction.
-     *
-     * @return array<int, int> units taken per subscription id
-     */
-    private function charge(int $userId, int $units): array
-    {
-        $subscriptions = DB::table('subscriptions')->where('user_id', $userId)->where('ends_at', '>', now())
-            ->where('units_remaining', '>', 0)->orderBy('ends_at')->orderBy('id')->lockForUpdate()->get(['id', 'units_remaining']);
-        if ((int) $subscriptions->sum('units_remaining') < $units) {
-            throw new RuntimeException('no_balance');
-        }
-        $taken = [];
-        foreach ($subscriptions as $subscription) {
-            if ($units === 0) {
-                break;
-            }
-            $take = min($units, (int) $subscription->units_remaining);
-            DB::table('subscriptions')->where('id', $subscription->id)->decrement('units_remaining', $take, ['updated_at' => now()]);
-            DB::table('ledger_entries')->insert(['user_id' => $userId, 'subscription_id' => $subscription->id, 'kind' => 'consume',
-                'units' => -$take, 'reason' => 'whatsapp_template', 'created_at' => now()]);
-            $taken[$subscription->id] = $take;
-            $units -= $take;
-        }
-
-        return $taken;
-    }
-
-    private function send(object $account, string $waId, string $type, array $content, ?string $body, ?string $mediaId = null): array
+    private function send(object $account, string $waId, string $type, array $content, ?string $body, ?string $mediaId = null, bool $byBot = false): array
     {
         $res = $this->api()->post($this->graph("{$account->phone_number_id}/messages"),
             ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $waId, 'type' => $type] + $content);
@@ -303,11 +283,11 @@ final class WhatsAppBusiness
         }
         $id = DB::table('whatsapp_messages')->insertGetId([
             'whatsapp_account_id' => $account->id, 'wa_id' => $waId, 'direction' => 'out', 'type' => $type,
-            'body' => $body, 'media_id' => $mediaId, 'wamid' => mb_substr($wamid, 0, 128), 'status' => 'sent',
+            'body' => $body, 'media_id' => $mediaId, 'wamid' => mb_substr($wamid, 0, 128), 'status' => 'sent', 'by_bot' => $byBot,
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return ['id' => $id, 'direction' => 'out', 'type' => $type, 'body' => $body, 'status' => 'sent', 'at' => (string) now()];
+        return ['id' => $id, 'direction' => 'out', 'type' => $type, 'body' => $body, 'status' => 'sent', 'by_bot' => $byBot, 'at' => (string) now()];
     }
 
     private function account(User $user): ?object

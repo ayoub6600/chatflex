@@ -826,6 +826,73 @@ class ChatFlexApiClient {
     return (response.data!['data'] as Map<String, dynamic>)['text'] as String;
   }
 
+  /// «مساعد المحل»: the shop's info, products, Q&A and the auto-reply switch.
+  Future<Map<String, dynamic>> shopProfile() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/shop');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> shopSave(Map<String, dynamic> fields) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/api/v1/shop',
+      data: fields,
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// [kind] is `products` or `faqs`.
+  Future<Map<String, dynamic>> shopAddItem(
+    String kind,
+    Map<String, dynamic> item,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/shop/$kind',
+      data: item,
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> shopUpdateItem(
+    String kind,
+    int id,
+    Map<String, dynamic> item,
+  ) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/api/v1/shop/$kind/$id',
+      data: item,
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> shopDeleteItem(String kind, int id) async {
+    final response = await _dio.delete<Map<String, dynamic>>(
+      '/api/v1/shop/$kind/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// What the assistant would answer a customer; nothing is sent.
+  Future<Map<String, dynamic>> shopPreview(String message) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/shop/preview',
+      data: {'message': message},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Switches the assistant on or off for one customer.
+  Future<Map<String, dynamic>> shopSetBot(
+    String channel,
+    String customer,
+    bool on,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/shop/contacts/$channel/$customer/bot',
+      data: {'on': on},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   /// An approved template, for customers outside the free window. Paid from
   /// the shop's ChatFlex units.
   Future<Map<String, dynamic>> whatsappSendTemplate(
