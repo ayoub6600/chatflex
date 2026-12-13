@@ -57,7 +57,7 @@ class WebSearchTest extends TestCase
         Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), 'gemini-3.8-flash:generateContent')
             && $request->hasHeader('x-goog-api-key', 'gemini-key') && isset($request['tools'][0]['google_search']));
         Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), 'openrouter.ai')
-            && str_contains($request['messages'][0]['content'], '7.9 دينار'));
+            && str_contains(implode("\n", array_column(array_filter($request['messages'], fn ($m) => $m['role'] === 'system'), 'content')), '7.9 دينار'));
     }
 
     public function test_a_customer_on_the_free_key_is_not_searched_for(): void
