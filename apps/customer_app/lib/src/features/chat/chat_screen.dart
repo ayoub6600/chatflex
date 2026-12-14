@@ -18,6 +18,8 @@ import '../desktop/desktop_agent.dart';
 import '../market/market_page.dart';
 import '../stories/story_page.dart';
 import '../plugins/plugins_page.dart';
+import '../study/study_common.dart';
+import '../study/study_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
 import '../auth/devices_page.dart';
@@ -61,6 +63,8 @@ class _PendingText {
     this.conversationId, {
     this.voice = false,
     this.persona,
+    this.studySubject,
+    this.studyGrade,
     this.level,
     this.search = false,
     this.photo,
@@ -77,6 +81,8 @@ class _PendingText {
   final String? documentName;
   final String content;
   final String? persona;
+  final String? studySubject;
+  final String? studyGrade;
   final String? level;
   final bool search;
   final Uint8List? photo;
@@ -256,6 +262,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// «ابحث في الويب» is on for the next messages (from the + menu).
   bool _webSearch = false;
+
+  /// «وضع الدراسة» is on: replies follow the tutor rules for this subject.
+  StudyChatRequest? _study;
 
   /// The Libyan tools extension (dollar, prayer times, weather), on by default.
   bool _libyaTools = true;
@@ -737,9 +746,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (fromPhone) _offline = true;
       _conversationId = id;
       _loadingConversation = false;
-      _persona = ChatPersona.fromApi(
-        _history.where((chat) => chat['id'] == id).firstOrNull?['persona'],
-      );
+      final storedPersona = _history
+          .where((chat) => chat['id'] == id)
+          .firstOrNull?['persona'];
+      _persona = ChatPersona.fromApi(storedPersona);
+      // A study chat opens with the tutor on again.
+      _study = storedPersona == 'study'
+          ? _study ??
+                StudyChatRequest(
+                  subject: 'general',
+                  subjectName: tr(context, 'وضع الدراسة', 'Study mode'),
+                )
+          : null;
       _messages.clear();
       _answers.clear();
       _photos.clear();
@@ -998,6 +1016,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _newKey(),
         _conversationId,
         persona: _personaName,
+        studySubject: _study?.subject,
+        studyGrade: _study?.grade,
         level: _levelName,
         opener: _conversationId == null ? (_opener?['id'] as int?) : null,
         search: _webSearch && photo == null && document == null,
@@ -1207,6 +1227,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         requestKey: pending.messageKey,
         voice: pending.voice,
         persona: pending.persona,
+        studySubject: pending.studySubject,
+        studyGrade: pending.studyGrade,
         level: pending.level,
         opener: pending.opener,
         search: pending.search,
@@ -1406,6 +1428,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _conversationId,
       voice: true,
       persona: _personaName,
+      studySubject: _study?.subject,
+      studyGrade: _study?.grade,
       level: _levelName,
     );
     final generation = _generation;
@@ -1803,6 +1827,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _requestKey = null;
       _pendingText = null;
       _persona = ChatPersona.chat;
+      _study = null;
     });
     unawaited(_loadMemory());
   }
@@ -1847,8 +1872,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         child: PersonaSheet(
           selected: _persona,
           onPersona: (persona) {
-            if (persona == _persona) return;
-            setState(() => _persona = persona);
+            if (persona == _persona && _study == null) return;
+            setState(() => (_persona = persona, _study = null));
             final id = _conversationId;
             if (id == null) return;
             unawaited(
@@ -1909,7 +1934,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  String get _personaName => _persona.apiName;
+  String get _personaName => _study != null ? 'study' : _persona.apiName;
 
   String? get _levelName => _level == ReplyLevel.auto ? null : _level.apiName;
 
@@ -2042,6 +2067,25 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         ),
       ),
     );
+  }
+
+  /// «وضع الدراسة»: exams and summaries on their own screens; explaining
+  /// happens here in a new chat with the tutor rules on.
+  Future<void> _openStudy() async {
+    if (_user == null) return;
+    final request = await Navigator.of(context).push<StudyChatRequest>(
+      MaterialPageRoute(
+        builder: (_) => StudyPage(api: _api, onSubscribe: _subscribe),
+      ),
+    );
+    if (request == null || !mounted) return;
+    _newChat();
+    setState(() => _study = request);
+    final prompt = request.prompt;
+    if (prompt != null && prompt.isNotEmpty) {
+      _input.text = prompt;
+      await _send();
+    }
   }
 
   void _openMarket() {
@@ -2212,6 +2256,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           l10n.plusWebSearchDetail,
                           () => run(() => setState(() => _webSearch = true)),
                         ),
+                        if (_user != null)
+                          row(
+                            const ValueKey('attach-study'),
+                            Icons.school_rounded,
+                            tr(context, 'وضع الدراسة', 'Study mode'),
+                            tr(
+                              context,
+                              'شرح خطوة بخطوة، امتحانات تجريبية وملخصات الملازم.',
+                              'Step-by-step help, practice exams, note summaries.',
+                            ),
+                            () => run(_openStudy),
+                          ),
                         row(
                           const ValueKey('attach-market'),
                           Icons.query_stats_rounded,
@@ -2280,6 +2336,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         closeDrawer();
         _settings();
       },
+      onStudy: _user == null
+          ? null
+          : () {
+              closeDrawer();
+              _openStudy();
+            },
       onMarket: () {
         closeDrawer();
         _openMarket();
@@ -2909,6 +2971,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                             decoration: InputDecoration(
                                               hintText: _dictating
                                                   ? context.l10n.listeningStatus
+                                                  : _study != null
+                                                  ? tr(
+                                                      context,
+                                                      'صوّر المسألة ولا اكتب سؤالك في ${_study!.subjectName}…',
+                                                      'Snap or type your ${_study!.subjectName} question…',
+                                                    )
                                                   : context
                                                         .l10n
                                                         .messagePlaceholder,
@@ -2978,6 +3046,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                             ),
                                                           ),
                                                         ),
+                                                        if (_study != null)
+                                                          InputChip(
+                                                            key: const ValueKey(
+                                                              'study-chip',
+                                                            ),
+                                                            avatar: const Icon(
+                                                              Icons
+                                                                  .school_rounded,
+                                                              size: 16,
+                                                            ),
+                                                            label: Text(
+                                                              _study!
+                                                                  .subjectName,
+                                                            ),
+                                                            visualDensity:
+                                                                VisualDensity
+                                                                    .compact,
+                                                            onPressed:
+                                                                _openStudy,
+                                                            onDeleted: () =>
+                                                                setState(
+                                                                  () => _study =
+                                                                      null,
+                                                                ),
+                                                          ),
                                                         if (_webSearch)
                                                           InputChip(
                                                             key: const ValueKey(

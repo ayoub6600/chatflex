@@ -26,6 +26,7 @@ use App\Domains\Links\LinkedApps;
 use App\Domains\Memory\PersonalMemory;
 use App\Domains\Plugins\Plugins;
 use App\Domains\Shop\ShopDirectory;
+use App\Domains\Study\StudyCoach;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
 use App\Domains\Teaching\LibyanDialect;
@@ -149,6 +150,8 @@ class ConversationController extends Controller
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'document' => ['sometimes', 'file', 'max:'.self::DOCUMENT_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)], 'opener' => ['sometimes', 'integer', 'min:1'],
+            'study_subject' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::SUBJECTS))],
+            'study_grade' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::GRADES))],
             'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'],
             'lens' => ['sometimes', 'string', 'in:'.implode(',', PhotoLens::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
@@ -270,7 +273,7 @@ class ConversationController extends Controller
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($persona).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
                     'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));

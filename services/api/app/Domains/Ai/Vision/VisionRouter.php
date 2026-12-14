@@ -16,7 +16,7 @@ final class VisionRouter
 {
     public const SEEING = ['mock', 'openrouter_free', 'openai'];
 
-    public function for(AiProvider $chosen): ?AiProvider
+    public function for(AiProvider $chosen, ?int $outputTokens = null): ?AiProvider
     {
         // The local mock (tests, demos) answers photos itself.
         if ($chosen->id() === 'mock') {
@@ -25,7 +25,7 @@ final class VisionRouter
         $chain = [];
         $openRouter = config('chatflex.openrouter_free.api_key');
         if (is_string($openRouter) && $openRouter !== '') {
-            $chain[] = new OpenRouterFreeProvider((string) config('chatflex.openrouter_free.vision_model', 'openrouter/free'));
+            $chain[] = new OpenRouterFreeProvider((string) config('chatflex.openrouter_free.vision_model', 'openrouter/free'), $outputTokens);
         }
         $openAi = config('chatflex.openai.api_key');
         if (is_string($openAi) && $openAi !== '' && is_string(config('chatflex.openai.model'))) {

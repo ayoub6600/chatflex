@@ -19,6 +19,8 @@ class RatingApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
     int? opener,
     String? level,
     bool search = false,
