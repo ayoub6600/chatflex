@@ -2619,6 +2619,91 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get snapPaperQuestion => 'لخصلي الورقة هذي، وشن المطلوب مني؟';
 
   @override
+  String get storiesTitle => 'قصص الأطفال';
+
+  @override
+  String get storiesIntro =>
+      'قصة جديدة كل مرة بصوت ليبي حنون، وبطلها ولدك ولا بنتك باسمه.';
+
+  @override
+  String get storiesChildName => 'اسم الطفل';
+
+  @override
+  String get storiesAge => 'العمر';
+
+  @override
+  String get storiesAgeSmall => 'من 3 لـ 5';
+
+  @override
+  String get storiesAgeMiddle => 'من 6 لـ 8';
+
+  @override
+  String get storiesAgeBig => 'من 9 لـ 12';
+
+  @override
+  String get storiesTheme => 'على شن القصة؟';
+
+  @override
+  String get storyThemeSleep => 'قصة نوم';
+
+  @override
+  String get storyThemeCourage => 'الشجاعة';
+
+  @override
+  String get storyThemeHonesty => 'الصدق';
+
+  @override
+  String get storyThemeSharing => 'المشاركة';
+
+  @override
+  String get storyThemeClean => 'النظافة';
+
+  @override
+  String get storyThemeSpace => 'الفضاء';
+
+  @override
+  String get storyThemeSea => 'البحر';
+
+  @override
+  String get storyThemeDesert => 'الصحرا';
+
+  @override
+  String get storyThemeAnimals => 'الحيوانات';
+
+  @override
+  String get storiesLesson => 'حاجة تبيه يتعلمها (اختياري)';
+
+  @override
+  String get storiesTell => 'احكيلي القصة';
+
+  @override
+  String get storiesWriting => 'الأخطبوط يألّف في القصة…';
+
+  @override
+  String get storiesListen => 'اسمعها';
+
+  @override
+  String get storiesStop => 'وقّف';
+
+  @override
+  String get storiesAnother => 'قصة جديدة';
+
+  @override
+  String get storiesNameMissing => 'اكتب اسم الطفل الأول';
+
+  @override
+  String get storiesFailed => 'ما قدرناش نكتبوا القصة توا، جرّب بعد شوية.';
+
+  @override
+  String get storiesPhoneVoice =>
+      'الصوت الطبيعي مش متاح توا، نقراها بصوت التلفون.';
+
+  @override
+  String storiesConversationTitle(String name) {
+    return 'قصة $name';
+  }
+
+  @override
   String get marketTitle => 'سوق اليوم';
 
   @override

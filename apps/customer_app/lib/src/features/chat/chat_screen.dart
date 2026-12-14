@@ -16,6 +16,7 @@ import 'package:image_picker/image_picker.dart';
 import '../links/offer_card.dart';
 import '../desktop/desktop_agent.dart';
 import '../market/market_page.dart';
+import '../stories/story_page.dart';
 import '../plugins/plugins_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
@@ -1927,6 +1928,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _openStories() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => StoryPage.forApi(_api)));
+
   Future<void> _openPlugins() async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => PluginsPage(api: _api)));
@@ -2090,6 +2094,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           l10n.marketTitle,
                           l10n.marketSubtitle,
                           () => run(_openMarket),
+                        ),
+                        row(
+                          const ValueKey('attach-stories'),
+                          Icons.auto_stories_rounded,
+                          l10n.storiesTitle,
+                          l10n.storiesIntro,
+                          () => run(_openStories),
                         ),
                         row(
                           const ValueKey('attach-plugins'),

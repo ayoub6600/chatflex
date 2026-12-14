@@ -114,7 +114,7 @@ final class ChatterboxSpeech implements SpeechSynthesizer
                     ->acceptJson()->connectTimeout(5)->timeout((int) config('chatflex.speech.chatterbox.timeout', 90))
                     ->withOptions(['allow_redirects' => false])
                     ->post($server.'/synthesize', [
-                        'text' => $text, 'voice' => $this->voice(), 'tone' => in_array($tone, ['warm', 'happy', 'sad', 'calm'], true) ? $tone : 'warm',
+                        'text' => $text, 'voice' => $this->voice(), 'tone' => in_array($tone, ['warm', 'happy', 'sad', 'calm'], true) ? $tone : ($tone === 'story' ? 'calm' : 'warm'),
                     ]);
             } catch (ConnectionException $unreachable) {
                 Cache::put(self::busyKey($server), true, 60);

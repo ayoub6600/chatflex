@@ -141,6 +141,8 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/messages/{message}/speech', [SpeechController::class, 'render'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:40,1');
+        Route::post('/conversations/{conversation}/messages/{message}/story/{part}', [SpeechController::class, 'storyPart'])
+            ->whereNumber('conversation')->whereNumber('message')->whereNumber('part')->middleware('throttle:40,1');
     });
     Route::post('/demo/quotes', DemoQuoteController::class)->middleware('throttle:30,1');
     Route::post('/demo/invoices', [DemoInvoiceController::class, 'store'])->middleware('throttle:30,1');
