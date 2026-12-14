@@ -1630,7 +1630,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get personaTranslator => 'Translator';
 
   @override
-  String get personaTeacher => 'Teacher';
+  String get personaTeacher => 'Patient teacher';
 
   @override
   String get personaTrader => 'Trader';
@@ -1657,6 +1657,91 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get personaAndTemplates => 'Modes & templates';
+
+  @override
+  String get personaJoker => 'Libyan joker';
+
+  @override
+  String get personaJokerHint => 'Helpful, with a Libyan sense of humor';
+
+  @override
+  String get personaFormal => 'Formal';
+
+  @override
+  String get personaFormalHint => 'Polite, tidy wording for work and paperwork';
+
+  @override
+  String get personaSheikh => 'Kind elder';
+
+  @override
+  String get personaSheikhHint => 'Wisdom, Libyan proverbs and warm advice';
+
+  @override
+  String get personaPerChat =>
+      'Saved for this chat. Each chat can have its own personality.';
+
+  @override
+  String get memoryTitle => 'My memory';
+
+  @override
+  String get memoryIntro =>
+      'When it is on, the octopus remembers what you tell it about yourself (city, tastes, family names, coming events) and asks about them later, like a friend. Everything shows here and you can edit or delete it.';
+
+  @override
+  String get memoryToggle => 'Let the octopus remember me';
+
+  @override
+  String get memoryToggleHint =>
+      'Kept in your account only. Nobody else sees it.';
+
+  @override
+  String get memoryOff =>
+      'Memory is off: nothing new is saved and nothing below is used.';
+
+  @override
+  String get memoryEmpty =>
+      'It doesn\'t know anything about you yet. Tell it in a chat, or add something here.';
+
+  @override
+  String get memoryAdd => 'Add something';
+
+  @override
+  String get memoryAddHint =>
+      'For example: I live in Tripoli and take my coffee without sugar';
+
+  @override
+  String get memoryEdit => 'Edit';
+
+  @override
+  String get memoryDelete => 'Delete';
+
+  @override
+  String get memoryClear => 'Delete everything';
+
+  @override
+  String get memoryClearConfirm =>
+      'Delete everything the octopus knows about you? This can\'t be undone.';
+
+  @override
+  String memoryWillAsk(String question) {
+    return 'Will ask: $question';
+  }
+
+  @override
+  String get memoryRemembered =>
+      '🧠 Remembered. You\'ll find it in «My memory»';
+
+  @override
+  String get memoryLoadError =>
+      'Couldn\'t load your memory. Try again shortly.';
+
+  @override
+  String get memoryInvite => 'Want the octopus to remember you?';
+
+  @override
+  String memoryCount(int count, int max) {
+    return '$count of $max';
+  }
 
   @override
   String get recharge => 'Recharge';
