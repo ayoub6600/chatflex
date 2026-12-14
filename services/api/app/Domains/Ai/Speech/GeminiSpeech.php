@@ -44,6 +44,7 @@ final class GeminiSpeech implements SpeechSynthesizer
         'happy' => 'بفرحة وابتسامة، فرحان من قلبك للي تحكي معاه',
         'sad' => 'بهدوء وحنية، شوية أبطأ، زي صاحب يواسي صاحبه',
         'calm' => 'بهدوء وطمأنينة، على مهلك',
+        'story' => 'زي جدة حنونة تحكي قصة لطفل قبل النوم: على مهلك، بحنية ودهشة، وغيّر صوتك شوية مع كل شخصية',
     ];
 
     public function profile(): string
