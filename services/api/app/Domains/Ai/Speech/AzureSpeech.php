@@ -48,7 +48,7 @@ final class AzureSpeech implements SpeechSynthesizer
         [$rate, $pitch] = match ($tone) {
             'happy' => ['+4%', '+6%'],
             'sad' => ['-10%', '-6%'],
-            'calm' => ['-8%', '-2%'],
+            'calm', 'story' => ['-8%', '-2%'],
             default => ['-2%', '+0%'],
         };
         $voice = $this->voice();
