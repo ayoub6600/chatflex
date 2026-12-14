@@ -2653,6 +2653,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                     _conversationId!,
                                                     reply.id!,
                                                   ),
+                                                  board: _api.snakeBoard,
                                                   onDone: (content) => setState(
                                                     () => _answers[turn] =
                                                         _Reply.server(

@@ -108,6 +108,9 @@ class _ShopPageState extends State<ShopPage> {
     done: context.l10n.shopSaved,
   );
 
+  Future<void> _toggleListed(bool on) =>
+      _run(() => widget.api.shopSave({'listed': on}), keepFields: true);
+
   Future<void> _toggleAuto(bool on) =>
       _run(() => widget.api.shopSave({'auto_reply': on}), keepFields: true);
 
@@ -308,6 +311,18 @@ class _ShopPageState extends State<ShopPage> {
                     subtitle: Text(l10n.shopAutoReplyHint),
                     value: shop['auto_reply'] == true,
                     onChanged: _busy ? null : _toggleAuto,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
+                  child: SwitchListTile(
+                    key: const ValueKey('shop-listed'),
+                    title: const Text('اظهر منتجاتي في «وريني»'),
+                    subtitle: const Text(
+                      'لما حد يقول للأخطبوط «وريني» منتج عندك، يطلعله سعرك واسم محلك وعنوانه.',
+                    ),
+                    value: shop['listed'] == true,
+                    onChanged: _busy ? null : _toggleListed,
                   ),
                 ),
                 const SizedBox(height: 12),

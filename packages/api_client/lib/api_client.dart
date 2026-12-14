@@ -1095,6 +1095,25 @@ class ChatFlexApiClient {
     return content;
   }
 
+  /// «ألبومي»: every picture the octopus showed or drew, newest first.
+  Future<List<Map<String, dynamic>>> album() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/album');
+    final data = response.data?['data'];
+    return data is List ? data.whereType<Map<String, dynamic>>().toList() : [];
+  }
+
+  /// This week's snake board; with [score], saves it first (best one counts).
+  Future<Map<String, dynamic>> snakeBoard({int? score}) async {
+    final response = score == null
+        ? await _dio.get<Map<String, dynamic>>('/api/v1/games/snake')
+        : await _dio.post<Map<String, dynamic>>(
+            '/api/v1/games/snake',
+            data: {'score': score},
+          );
+    final data = response.data?['data'];
+    return data is Map<String, dynamic> ? data : const {};
+  }
+
   /// The saved reply read aloud. With [after], only what comes after that
   /// opening sentence (already played); empty when nothing is left.
   Future<Uint8List> speech(

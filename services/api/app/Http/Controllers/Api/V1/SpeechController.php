@@ -354,6 +354,8 @@ class SpeechController extends Controller
     /** Markdown symbols and links read badly aloud. */
     private function spoken(string $text): string
     {
+        // Pictures and notes for the app are seen, not read aloud.
+        $text = preg_replace('/!\[[^\]]*\]\([^)]+\)|\[\[[^\]]*\]\]/u', '', $text) ?? $text;
         $text = preg_replace('/\[([^\]]+)\]\([^)]+\)/u', '$1', $text) ?? $text;
         $text = preg_replace('/https?:\/\/\S+/u', '', $text) ?? $text;
         $text = preg_replace('/^\s*>+/mu', '', $text) ?? $text;
