@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\PicturesController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SessionsController;
@@ -127,6 +128,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
+        Route::get('/album', [PicturesController::class, 'album'])->middleware('throttle:30,1');
+        Route::get('/games/snake', [PicturesController::class, 'board'])->middleware('throttle:60,1');
+        Route::post('/games/snake', [PicturesController::class, 'score'])->middleware('throttle:20,1');
         Route::post('/conversations/{conversation}/messages/{message}/draw', [ConversationController::class, 'draw'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:10,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])

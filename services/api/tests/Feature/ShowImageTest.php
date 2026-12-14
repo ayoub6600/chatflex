@@ -40,8 +40,9 @@ class ShowImageTest extends TestCase
 
     public function test_the_marker_line_is_always_removed(): void
     {
-        $this->assertSame(['text' => 'باهي', 'query' => 'Tripoli'], ImageFinder::extract("باهي\n  [[SHOW]]: Tripoli"));
-        $this->assertSame(['text' => 'بلا صورة', 'query' => null], ImageFinder::extract('بلا صورة'));
+        $this->assertSame(['text' => 'باهي', 'queries' => ['Tripoli']], ImageFinder::extract("باهي\n  [[SHOW]]: Tripoli"));
+        $this->assertSame(['text' => 'بلا صورة', 'queries' => []], ImageFinder::extract('بلا صورة'));
+        $this->assertSame(['text' => 'قارن', 'queries' => ['A', 'B']], ImageFinder::extract("قارن\n[[SHOW]] A\n[[SHOW]] B\n[[SHOW]] C"));
     }
 
     public function test_with_a_brave_key_the_picture_comes_from_the_whole_web(): void
@@ -70,11 +71,12 @@ class ShowImageTest extends TestCase
 
         $reply = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", [
             'content' => 'اصنع لي صورة أخطبوط يشرب في الشاهي', 'request_key' => 'fc6d8f1e-6a51-4c55-9a51-4f1d2c3b4a16',
-        ])->assertCreated()->assertJsonPath('data.1.content', "تمام، قاعد نرسم 🎨\n\n[[DRAW:a cute orange octopus  drinking  tea]]")->json('data.1');
+        ])->assertCreated()->json('data.1');
+        $this->assertStringStartsWith("تمام، قاعد نرسم 🎨\n\n[[DRAW:", $reply['content']);
 
         $content = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$reply['id']}/draw")
             ->assertOk()->json('data.content');
-        $this->assertMatchesRegularExpression('#^تمام، قاعد نرسم 🎨\n\n!\[صورة من ChatFlex\]\(http\S+/api/v1/pictures/([a-z0-9]{40}\.png)\)$#u', $content);
+        $this->assertMatchesRegularExpression('#^تمام، قاعد نرسم 🎨\n\n!\[صورة من ChatFlex\]\(http\S+/api/v1/pictures/([a-z0-9]{40}\.png)\)\n\[\[DREW:\d+:a cute orange octopus  drinking  tea\]\]$#u', $content);
         preg_match('#pictures/(\S+)\)#', $content, $match);
         $this->get('/api/v1/pictures/'.$match[1])->assertOk()->assertHeader('Content-Type', 'image/png');
         Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), 'image.pollinations.ai/prompt/a%20cute%20orange%20octopus'));

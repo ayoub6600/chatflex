@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'pictures.dart';
+
 /// «اصنع لي صورة»: while the server draws the picture, the customer plays a
 /// small snake game, with how far along the drawing is (0–100) under it.
 ///
@@ -11,11 +13,19 @@ import 'package:flutter/material.dart';
 /// from the usual drawing time that slows down near the end and jumps to 100
 /// when the picture arrives.
 class DrawingCard extends StatefulWidget {
-  const DrawingCard({super.key, required this.draw, required this.onDone});
+  const DrawingCard({
+    super.key,
+    required this.draw,
+    required this.onDone,
+    this.board,
+  });
 
   /// Asks the server for the picture; returns the reply's new content.
   final Future<String> Function() draw;
   final ValueChanged<String> onDone;
+
+  /// This week's snake board; with a score, saves it first.
+  final Future<Map<String, dynamic>> Function({int? score})? board;
 
   @override
   State<DrawingCard> createState() => _DrawingCardState();
@@ -50,6 +60,7 @@ class _DrawingCardState extends State<DrawingCard> {
     try {
       final content = await widget.draw();
       if (!mounted) return;
+      _save(math.max(_best, _score));
       setState(() => _percent = 100);
       await Future<void>.delayed(const Duration(milliseconds: 350));
       if (mounted) widget.onDone(content);
@@ -67,6 +78,17 @@ class _DrawingCardState extends State<DrawingCard> {
     _heading = _nextHeading = const math.Point(1, 0);
     _score = 0;
     _placeFood();
+  }
+
+  int _saved = 0;
+
+  /// A new best of this round goes on the weekly board.
+  void _save(int score) {
+    if (score <= _saved || widget.board == null) return;
+    _saved = score;
+    unawaited(
+      widget.board!(score: score).catchError((_) => <String, dynamic>{}),
+    );
   }
 
   void _placeFood() {
@@ -89,6 +111,7 @@ class _DrawingCardState extends State<DrawingCard> {
         (head.y + _heading.y) % _cells,
       );
       if (_snake.contains(next)) {
+        _save(_score);
         _best = math.max(_best, _score);
         _restart();
         return;
@@ -187,6 +210,17 @@ class _DrawingCardState extends State<DrawingCard> {
                   '🍎 $_score${_best > 0 ? ' · $_best' : ''}',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+                if (widget.board != null)
+                  IconButton(
+                    key: const ValueKey('snake-board'),
+                    tooltip: 'أبطال الدودة',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () {
+                      _save(math.max(_best, _score));
+                      showSnakeBoard(context, widget.board!());
+                    },
+                    icon: const Text('🏆', style: TextStyle(fontSize: 18)),
+                  ),
               ],
             ),
             const SizedBox(height: 6),

@@ -132,6 +132,8 @@ return [
     // per-server limit), or Gemini's image model once billing is on (CHATFLEX_IMAGE_GEMINI=true).
     'images' => [
         'daily_per_user' => (int) env('CHATFLEX_IMAGE_DAILY_PER_USER', 5),
+        // Free messages for last week's best snake player (the game played while a picture is drawn).
+        'snake_prize' => (int) env('CHATFLEX_SNAKE_PRIZE', 50),
         'pollinations_key' => env('CHATFLEX_POLLINATIONS_KEY'),
         'gemini' => (bool) env('CHATFLEX_IMAGE_GEMINI', false),
         'gemini_model' => env('CHATFLEX_IMAGE_GEMINI_MODEL', 'gemini-3.1-flash-image'),
