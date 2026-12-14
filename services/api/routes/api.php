@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Ai\Images\ImageDrawer;
 use App\Http\Controllers\Api\V1\AccountRecoveryController;
 use App\Http\Controllers\Api\V1\AppErrorController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\DesktopController;
+use App\Http\Controllers\Api\V1\DrawingController;
 use App\Http\Controllers\Api\V1\GuestChatController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LinkController;
@@ -54,6 +56,8 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
     Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
+    Route::get('/drawings/{token}', [DrawingController::class, 'show'])->where('token', ImageDrawer::TOKEN_PATTERN)->middleware('throttle:120,1');
+    Route::get('/drawings/{token}/status', [DrawingController::class, 'status'])->where('token', ImageDrawer::TOKEN_PATTERN)->middleware('throttle:240,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
         Route::post('/auth/social', [SocialAuthController::class, 'authenticate'])->middleware('throttle:10,1');
         Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');

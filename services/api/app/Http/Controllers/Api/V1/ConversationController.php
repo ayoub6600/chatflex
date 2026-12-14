@@ -8,6 +8,7 @@ use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Files\DocumentReader;
+use App\Domains\Ai\Images\ImageDrawer;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\ReplyLevels;
@@ -134,7 +135,7 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, LibyanTools $tools, LinkedApps $links, Plugins $plugins): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, LibyanTools $tools, LinkedApps $links, Plugins $plugins, ImageDrawer $drawer): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
@@ -252,7 +253,7 @@ class ConversationController extends Controller
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction().($drawer->enabled() ? ImageDrawer::instruction() : '').self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
                     'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));
@@ -273,9 +274,20 @@ class ConversationController extends Controller
             }
             // «ورّيني»: a picture under the reply, with the octopus pointing at it in the app.
             $shown = null;
+            $drawing = null;
             if (! $reply['escalate']) {
                 ['text' => $reply['text'], 'query' => $showQuery] = ImageFinder::extract($reply['text']);
                 $shown = $showQuery !== null && ! $voiceMode ? $images->find($showQuery) : null;
+                // «ارسملي صورة»: the card goes out now and the picture is drawn after the response.
+                ['text' => $reply['text'], 'prompt' => $drawPrompt] = ImageDrawer::extract($reply['text']);
+                if ($drawPrompt !== null && ! $voiceMode && $drawer->enabled()) {
+                    if ($drawer->allow($request->user())) {
+                        $drawing = $drawer->start($drawPrompt);
+                        dispatch(fn () => app(ImageDrawer::class)->draw($drawing))->afterResponse();
+                    } else {
+                        $reply['text'] .= "\n\n(وصلت لحد الرسم اليوم 🎨، نرجعو نرسمو غدوة.)";
+                    }
+                }
                 if ($reply['text'] === '') {
                     $reply['text'] = '👇';
                 }
@@ -314,6 +326,9 @@ class ConversationController extends Controller
             }
             if ($shown !== null) {
                 $reply['text'] .= ImageFinder::markdown($shown);
+            }
+            if ($drawing !== null) {
+                $reply['text'] .= ImageDrawer::markdown($drawing);
             }
             $input = $result->usage['input_tokens'] ?? null;
             $output = $result->usage['output_tokens'] ?? null;

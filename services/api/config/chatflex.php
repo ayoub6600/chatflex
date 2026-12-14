@@ -120,6 +120,20 @@ return [
         'app_id' => env('CHATFLEX_META_APP_ID'),
         'signup_config_id' => env('CHATFLEX_WHATSAPP_SIGNUP_CONFIG_ID'),
     ],
+    // «ارسملي صورة»: free Pollinations drawing by default; set a token for higher limits.
+    'drawing' => [
+        'enabled' => (bool) env('CHATFLEX_DRAWING_ENABLED', true),
+        'endpoint' => env('CHATFLEX_DRAWING_ENDPOINT', 'https://image.pollinations.ai/prompt'),
+        'model' => env('CHATFLEX_DRAWING_MODEL', 'flux'),
+        'token' => env('CHATFLEX_DRAWING_TOKEN', ''),
+        'size' => (int) env('CHATFLEX_DRAWING_SIZE', 1024),
+        'timeout' => (int) env('CHATFLEX_DRAWING_TIMEOUT', 90),
+        'daily_limit' => (int) env('CHATFLEX_DRAWING_DAILY_LIMIT', 15),
+    ],
+    // «ورّيني»: optional Brave image search first (real product photos); free Wikimedia and Openverse after it.
+    'image_search' => [
+        'brave_key' => env('CHATFLEX_BRAVE_SEARCH_KEY', ''),
+    ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),

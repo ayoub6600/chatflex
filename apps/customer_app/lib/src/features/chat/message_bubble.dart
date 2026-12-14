@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'drawing_picture.dart';
+
 /// One chat bubble. The octopus and its replies always sit on the LEFT and the
 /// customer's messages on the RIGHT, whatever the language direction, like
 /// every familiar messenger. Text inside a bubble keeps its own direction.
@@ -89,10 +91,13 @@ class MessageBubble extends StatelessWidget {
           else
             LinkText(shown, style: const TextStyle(height: 1.55)),
           for (final picture in pictures)
-            ShownPicture(
-              title: picture.group(1) ?? '',
-              url: Uri.parse(picture.group(2)!),
-            ),
+            if (DrawingPicture.isDrawing(Uri.parse(picture.group(2)!)))
+              DrawingPicture(url: Uri.parse(picture.group(2)!))
+            else
+              ShownPicture(
+                title: picture.group(1) ?? '',
+                url: Uri.parse(picture.group(2)!),
+              ),
           ...extras,
         ],
       ),
