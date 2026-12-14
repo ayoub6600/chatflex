@@ -28,6 +28,9 @@ class SpeechController extends Controller
 {
     public const MAX_CHARACTERS = 1600;
 
+    /** One story part stays well under a TTS call's ~80 seconds of audio. */
+    public const STORY_PART_CHARACTERS = 650;
+
     public function configuration(Request $request, SpeechFactory $factory, VoiceAllowance $allowance): JsonResponse
     {
         $speech = $this->speech($factory, $allowance->tier($request->user()));
@@ -173,9 +176,131 @@ class SpeechController extends Controller
         ]);
     }
 
+    /**
+     * «قصص الأطفال»: a story is longer than one voice call can say, so it is read in
+     * parts the app plays one after another. Each part is kept encrypted for 15 minutes
+     * so replaying a story doesn't spend the free voice quota again.
+     */
+    public function storyPart(Request $request, int $conversation, int $message, int $part, SpeechFactory $factory, Pronouncer $pronouncer, VoiceAllowance $allowance): Response
+    {
+        $owned = Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at')->findOrFail($conversation);
+        $story = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
+        if (array_diff(array_keys($request->all()), ['consent_version'])) {
+            throw ValidationException::withMessages(['speech' => 'Unexpected speech field.']);
+        }
+        $request->validate(['consent_version' => ['required', 'integer', 'in:1']]);
+        $speech = $this->speech($factory, $allowance->tier($request->user()));
+        if ($speech === null) {
+            return $this->error('speech_unavailable', 503);
+        }
+        if (mb_strlen($story->content) > self::MAX_CHARACTERS) {
+            return $this->error('speech_text_too_long', 422);
+        }
+        // The title and each paragraph end with a pause, so the voice doesn't run them together.
+        $paced = preg_replace('/(?<![.!?؟…،:])[ \t]*\n/u', ".\n", trim($story->content)) ?? $story->content;
+        $parts = self::storyParts($this->spoken($paced));
+        if ($part < 0 || $part >= count($parts)) {
+            return $this->error('story_part_missing', 404);
+        }
+        $key = 'story-speech:'.$story->id.':'.$part.':'.hash('sha256', $speech->profile().'+p'.$pronouncer->version()."\n".$parts[$part]);
+        $cached = Cache::get($key);
+        if (is_string($cached)) {
+            try {
+                $audio = Crypt::decryptString($cached);
+            } catch (\Throwable) {
+                $audio = null;
+            }
+        }
+        $fresh = ! isset($audio);
+        if ($fresh) {
+            $denied = $this->admit($request->user()->id);
+            if ($denied !== null) {
+                return $denied;
+            }
+            try {
+                $audio = $speech->render($pronouncer->apply($parts[$part]), 'story');
+            } catch (\Throwable) {
+                return $this->error('speech_failed', 503);
+            }
+            Cache::put($key, Crypt::encryptString($audio), now()->addMinutes(15));
+        }
+
+        return response($audio, 200, [
+            'Content-Type' => $speech->mimeType(), 'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff', 'X-Chatflex-Speech-Replayed' => $fresh ? 'false' : 'true',
+            'X-Chatflex-Story-Parts' => (string) count($parts),
+        ]);
+    }
+
+    /**
+     * Splits story text at sentence ends into parts of at most STORY_PART_CHARACTERS.
+     *
+     * @return list<string>
+     */
+    public static function storyParts(string $text): array
+    {
+        $sentences = preg_split('/(?<=[.!?؟…])\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $parts = [];
+        $current = '';
+        foreach ($sentences as $sentence) {
+            // A run-on sentence longer than a part is cut at a space.
+            while (mb_strlen($sentence) > self::STORY_PART_CHARACTERS) {
+                $cut = mb_strrpos(mb_substr($sentence, 0, self::STORY_PART_CHARACTERS), ' ') ?: self::STORY_PART_CHARACTERS;
+                if ($current !== '') {
+                    $parts[] = $current;
+                    $current = '';
+                }
+                $parts[] = trim(mb_substr($sentence, 0, $cut));
+                $sentence = trim(mb_substr($sentence, $cut));
+            }
+            if ($current !== '' && mb_strlen($current) + 1 + mb_strlen($sentence) > self::STORY_PART_CHARACTERS) {
+                $parts[] = $current;
+                $current = '';
+            }
+            $current = $current === '' ? $sentence : $current.' '.$sentence;
+        }
+        if ($current !== '') {
+            $parts[] = $current;
+        }
+
+        return $parts;
+    }
+
+    /** The same platform and per-account daily voice limits a reply uses. */
+    private function admit(int $userId): ?JsonResponse
+    {
+        try {
+            DB::transaction(function () use ($userId): void {
+                if (! DB::table('speech_budget_lock')->where('id', 1)->lockForUpdate()->first()) {
+                    throw new AiAdmissionDenied('speech_unavailable', 503);
+                }
+                $day = now('UTC')->toDateString();
+                foreach ([['platform', 0, (int) config('chatflex.speech.platform_daily_limit')], ['account', $userId, (int) config('chatflex.speech.account_daily_limit')]] as [$scope, $id, $limit]) {
+                    DB::table('speech_daily_attempts')->insertOrIgnore(['day' => $day, 'scope' => $scope, 'scope_id' => $id, 'attempts' => 0]);
+                    $updated = DB::table('speech_daily_attempts')->where('day', $day)->where('scope', $scope)->where('scope_id', $id)
+                        ->where('attempts', '<', max(0, min(100000, $limit)))->increment('attempts');
+                    if ($updated !== 1) {
+                        throw new AiAdmissionDenied('speech_'.$scope.'_limit', 429);
+                    }
+                }
+            });
+        } catch (AiAdmissionDenied $denied) {
+            $response = $this->error($denied->reason, $denied->status);
+            if ($denied->status === 429) {
+                $response->headers->set('Retry-After', (string) max(1, (int) ceil(now('UTC')->diffInSeconds(now('UTC')->startOfDay()->addDay(), absolute: true))));
+            }
+
+            return $response;
+        }
+
+        return null;
+    }
+
     /** Markdown symbols and links read badly aloud. */
     private function spoken(string $text): string
     {
+        // Pictures and notes for the app are seen, not read aloud.
+        $text = preg_replace('/!\[[^\]]*\]\([^)]+\)|\[\[[^\]]*\]\]/u', '', $text) ?? $text;
         $text = preg_replace('/\[([^\]]+)\]\([^)]+\)/u', '$1', $text) ?? $text;
         $text = preg_replace('/https?:\/\/\S+/u', '', $text) ?? $text;
         $text = preg_replace('/^\s*>+/mu', '', $text) ?? $text;

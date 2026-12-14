@@ -53,12 +53,14 @@ class HistoryApi extends FakeChatApi {
     String? persona,
     String? studySubject,
     String? studyGrade,
+    int? opener,
     String? level,
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
     void Function(String text)? onText,
   }) async {
@@ -71,7 +73,12 @@ class HistoryApi extends FakeChatApi {
   }
 
   @override
-  Future<void> updateConversation(int id, {String? title, bool? pinned}) async {
+  Future<void> updateConversation(
+    int id, {
+    String? title,
+    bool? pinned,
+    String? persona,
+  }) async {
     calls.add(['update', id, ?title, ?pinned].join(' '));
     chats = [
       for (final chat in chats)

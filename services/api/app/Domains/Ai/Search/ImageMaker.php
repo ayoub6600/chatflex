@@ -1,0 +1,279 @@
+<?php
+
+namespace App\Domains\Ai\Search;
+
+use App\Models\Message;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Throwable;
+
+/**
+ * «اصنع لي صورة» and friends. The assistant ends its reply with one marker line:
+ *
+ *  - [[DRAW]] description          one picture
+ *  - [[DRAW4]] description         four small options to pick from
+ *  - [[EDIT]] full new description the last picture again, changed (same seed, so it stays close)
+ *  - [[AD]] square|story | headline | line | background   a shop ad; the app writes the Arabic on it
+ *  - [[RESTYLE]] style             the photo the customer just sent, redrawn in that style
+ *
+ * The saved reply keeps a [[DRAW:…]] job; the app asks draw() for it while the customer plays
+ * snake, and the job is replaced by the pictures and a hidden [[DREW:seed:description]] note
+ * that lets a later «عدّلها» start from the same picture.
+ */
+final class ImageMaker
+{
+    public const PENDING = '/\n*\[\[DRAW:([A-Za-z0-9_\-]{1,1400})\]\]/u';
+
+    private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,400})\]\]/u';
+
+    private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
+
+    private const SIZES = ['square' => [768, 768], 'story' => [432, 768]];
+
+    /** English for Libyan things the drawing model would otherwise get wrong. */
+    private const LIBYAN = 'Libyan things, described in English for the picture: شاهي = Libyan red tea poured from high into small glasses with thick foam, peanuts on the side; '
+        .'بازين = barley dough dome in red tomato-lamb sauce with eggs and potatoes, eaten by hand from one big plate; كسكسي = couscous with lamb and chickpeas; '
+        .'سفنز = round fried dough rings; عصبان = stuffed lamb sausage; مبكبكة = pasta in spicy red sauce; '
+        .'جرد = long white wool wrap over the shoulder; كبوس = red felt cap; فرملة = embroidered vest; رداء = women\'s silk wrap with gold; '
+        .'سوق الجمعة / المدينة القديمة = whitewashed old Tripoli medina alleys, arches, blue doors; قلعة طرابلس الحمراء = the Red Castle (Assaraya al-Hamra) of Tripoli by the sea; '
+        .'لبدة = Leptis Magna Roman ruins; غدامس = Ghadames old mud-brick town with white roofs; أكاكوس = Acacus desert rock arches; '
+        .'بنغازي = Benghazi corniche and lighthouse. Faces and streets look North African and Mediterranean, never Gulf or Egyptian.';
+
+    public static function instruction(): string
+    {
+        return "\nالرسم: أنت فعلا تقدر ترسم وتصمم صور. لو الشخص طلب تصنعله أو ترسمله صورة (مش صورة حقيقية من النت)، قوله جملة قصيرة إنك قاعد ترسم، وفي آخر ردك سطر وحده واحد فقط من هذول:\n"
+            ."[[DRAW]] وصف الصورة بالإنجليزي بالتفصيل (الشي، الألوان، الستايل، الإضاءة، الزاوية)\n"
+            ."[[DRAW4]] نفس الشي لكن لما يطلب اختيارات أو أكثر من شكل\n"
+            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في [[DREW:…]]) مع التعديل\n"
+            ."[[AD]] square أو story | العنوان بالعربي (قصير) | سطر ثاني بالعربي (سعر، تخفيض، رقم) | وصف الخلفية بالإنجليزي بدون كتابة: لما يطلب إعلان أو تصميم لمحل أو منتج (story لما يقول ستوري)\n"
+            ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)\n"
+            .self::LIBYAN."\n";
+    }
+
+    /**
+     * Turns the marker line into a [[DRAW:job]] the app draws from.
+     *
+     * @param  callable(): ?string  $photo  saves the photo sent with this message and gives its picture name
+     */
+    public function extract(string $reply, int $conversationId, callable $photo): string
+    {
+        $job = null;
+        $kept = [];
+        foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
+            $trimmed = ltrim($line);
+            $marker = null;
+            foreach (self::MARKERS as $candidate) {
+                if (str_starts_with($trimmed, $candidate)) {
+                    $marker = $candidate;
+                    break;
+                }
+            }
+            if ($marker === null) {
+                $kept[] = $line;
+
+                continue;
+            }
+            $words = trim(str_replace(['[', ']'], ' ', mb_substr($trimmed, mb_strlen($marker))), " :：-\t");
+            $job ??= $words === '' ? null : $this->job($marker, $words, $conversationId, $photo);
+        }
+        $text = trim(implode("\n", $kept));
+        if ($job === null) {
+            return $text;
+        }
+
+        return ($text === '' ? '🎨' : $text)."\n\n[[DRAW:".rtrim(strtr(base64_encode((string) json_encode($job, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=').']]';
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function job(string $marker, string $words, int $conversationId, callable $photo): ?array
+    {
+        $seed = random_int(1, 999999);
+        [$width, $height] = self::SIZES['square'];
+        $job = ['n' => 1];
+        if ($marker === '[[DRAW4]]') {
+            $job['n'] = 4;
+        } elseif ($marker === '[[EDIT]]') {
+            $last = Message::where('conversation_id', $conversationId)->where('role', 'assistant')
+                ->where('content', 'like', '%[[DREW:%')->latest('id')->value('content');
+            if (is_string($last) && preg_match(self::DREW, $last, $match) === 1) {
+                $seed = (int) $match[1];
+            }
+        } elseif ($marker === '[[AD]]') {
+            $parts = array_map('trim', explode('|', $words));
+            if (count($parts) < 4) {
+                return null;
+            }
+            [$width, $height] = self::SIZES[strtolower($parts[0])] ?? self::SIZES['square'];
+            $job['ad'] = ['h' => mb_substr($parts[1], 0, 60), 's' => mb_substr($parts[2], 0, 80)];
+            $words = $parts[3].', advertising background, clean empty space for text at the bottom, no text, no letters, no logos';
+        } elseif ($marker === '[[RESTYLE]]') {
+            $source = $photo();
+            if ($source === null) {
+                return null;
+            }
+            $job['src'] = $source;
+            $words = 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
+        }
+
+        return $job + ['p' => mb_substr($words, 0, 400), 'seed' => $seed, 'w' => $width, 'h' => $height];
+    }
+
+    /** @return array<string, mixed>|null */
+    public static function decode(string $encoded): ?array
+    {
+        $job = json_decode((string) base64_decode(strtr($encoded, '-_', '+/'), true), true);
+
+        return is_array($job) && is_string($job['p'] ?? null) ? $job : null;
+    }
+
+    /** Pictures this person may still make today (the owner has no limit). */
+    public function allowed(int $userId, bool $isAdmin): bool
+    {
+        if ($isAdmin) {
+            return true;
+        }
+        $key = 'draw:'.$userId.':'.now('UTC')->format('Y-m-d');
+        Cache::add($key, 0, now()->addDays(2));
+
+        return Cache::increment($key) <= (int) config('chatflex.images.daily_per_user');
+    }
+
+    /** Four options need more than the free per-server allowance. */
+    public static function canDrawMany(): bool
+    {
+        return config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+    }
+
+    /** Redrawing someone's photo needs a model that reads pictures. */
+    public static function canRestyle(): bool
+    {
+        return self::canDrawMany();
+    }
+
+    /**
+     * Draws the job; returns the reply text that replaces it.
+     *
+     * @param  array<string, mixed>  $job
+     */
+    public function finish(array $job, string $url): string
+    {
+        $prompt = (string) $job['p'];
+        $seed = (int) ($job['seed'] ?? random_int(1, 999999));
+        if (isset($job['src']) && ! self::canRestyle()) {
+            return "\n\n(تحويل الصور يحتاج تفعيل خدمة الرسم المدفوعة أو مفتاح Pollinations، قول لصاحب ChatFlex 🙏)";
+        }
+        $count = ($job['n'] ?? 1) === 4 && self::canDrawMany() ? 4 : 1;
+        $size = $count === 4 ? [512, 512] : [(int) ($job['w'] ?? 768), (int) ($job['h'] ?? 768)];
+        $source = isset($job['src']) && is_string($job['src']) ? $job['src'] : null;
+        $names = [];
+        $started = microtime(true);
+        for ($i = 0; $i < $count && microtime(true) - $started < 75; $i++) {
+            $name = $this->draw($prompt, $seed + $i, $size, $source);
+            if ($name !== null) {
+                $names[] = $name;
+            }
+        }
+        if ($names === []) {
+            return "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)";
+        }
+        $title = isset($job['ad']) ? 'AD::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['h']).'::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['s']) : 'صورة من ChatFlex';
+        $pictures = implode('', array_map(fn ($name) => "\n\n![".$title.']('.$url.$name.')', $names));
+        $note = ($job['n'] ?? 1) === 4 && $count === 1 ? "\n\n(رسمتلك وحدة؛ الأربع اختيارات تحتاج تفعيل الرسم الكامل.)" : '';
+
+        return $pictures.$note."\n[[DREW:".$seed.':'.str_replace([']', "\n"], ' ', $prompt).']]';
+    }
+
+    /**
+     * Makes one picture and keeps it; returns its file name under generated/.
+     *
+     * @param  array{0: int, 1: int}  $size
+     */
+    public function draw(string $prompt, int $seed, array $size = [768, 768], ?string $source = null): ?string
+    {
+        $image = (config('chatflex.images.gemini') ? $this->gemini($prompt, $source) : null) ?? $this->pollinations($prompt, $seed, $size, $source);
+        if ($image === null) {
+            return null;
+        }
+
+        return self::keep($image['bytes'], $image['extension']);
+    }
+
+    public static function keep(string $bytes, string $extension): string
+    {
+        $name = Str::lower(Str::random(40)).'.'.$extension;
+        Storage::disk('local')->put('generated/'.$name, $bytes);
+
+        return $name;
+    }
+
+    /**
+     * @param  array{0: int, 1: int}  $size
+     * @return array{bytes: string, extension: string}|null
+     */
+    private function pollinations(string $prompt, int $seed, array $size, ?string $source): ?array
+    {
+        $key = trim((string) config('chatflex.images.pollinations_key', ''));
+        $query = ['width' => $size[0], 'height' => $size[1], 'seed' => $seed, 'safe' => 'true', 'nologo' => 'true'];
+        if ($source !== null) {
+            if ($key === '') {
+                return null;
+            }
+            $query += ['model' => 'kontext', 'image' => url('/api/v1/pictures/'.$source)];
+        }
+        try {
+            $request = Http::connectTimeout(5)->timeout(90);
+            if ($key !== '') {
+                $request = $request->withToken($key);
+            }
+            $response = $request->get('https://image.pollinations.ai/prompt/'.rawurlencode($prompt), $query);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $response->successful() ? self::checked($response->body()) : null;
+    }
+
+    /** @return array{bytes: string, extension: string}|null */
+    private function gemini(string $prompt, ?string $source): ?array
+    {
+        $key = trim((string) config('chatflex.speech.gemini.key', ''));
+        if ($key === '') {
+            return null;
+        }
+        $parts = [['text' => $prompt]];
+        if ($source !== null && Storage::disk('local')->exists('generated/'.$source)) {
+            $bytes = (string) Storage::disk('local')->get('generated/'.$source);
+            $parts[] = ['inlineData' => ['mimeType' => (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes), 'data' => base64_encode($bytes)]];
+        }
+        try {
+            $response = Http::withHeaders(['x-goog-api-key' => $key])->acceptJson()->asJson()->connectTimeout(5)->timeout(90)
+                ->post(config('chatflex.live.base_url').'/v1beta/models/'.config('chatflex.images.gemini_model').':generateContent', [
+                    'contents' => [['role' => 'user', 'parts' => $parts]],
+                    'generationConfig' => ['responseModalities' => ['IMAGE']],
+                ]);
+        } catch (Throwable) {
+            return null;
+        }
+        foreach ((array) $response->json('candidates.0.content.parts', []) as $part) {
+            $data = $part['inlineData']['data'] ?? null;
+            if (is_string($data)) {
+                return self::checked((string) base64_decode($data, true));
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{bytes: string, extension: string}|null */
+    private static function checked(string $bytes): ?array
+    {
+        $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+        $mime = $bytes === '' ? null : (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+
+        return isset($types[$mime]) && strlen($bytes) < 12 * 1024 * 1024 ? ['bytes' => $bytes, 'extension' => $types[$mime]] : null;
+    }
+}

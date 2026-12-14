@@ -5,6 +5,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import '../study/study_common.dart';
+import 'pictures.dart';
 
 /// The chats panel: new chat, search right in the panel, the chats (pull
 /// down to refresh), the wallet, and the account at the bottom.
@@ -26,6 +27,7 @@ class ChatSidebar extends StatefulWidget {
     required this.onAccount,
     required this.onSettings,
     this.onStudy,
+    this.onMarket,
   });
 
   final ChatFlexApiClient api;
@@ -47,6 +49,9 @@ class ChatSidebar extends StatefulWidget {
 
   /// «وضع الدراسة»; null hides it (visitors).
   final VoidCallback? onStudy;
+
+  /// Opens «سوق اليوم» (dollar, gold, fuel).
+  final VoidCallback? onMarket;
 
   @override
   State<ChatSidebar> createState() => _ChatSidebarState();
@@ -230,7 +235,32 @@ class _ChatSidebarState extends State<ChatSidebar> {
                   ),
                 ),
               ),
+              if (widget.onMarket != null)
+                ListTile(
+                  key: const ValueKey('sidebar-market'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.query_stats_rounded,
+                    color: ChatFlexColors.orange,
+                  ),
+                  title: Text(
+                    l10n.marketTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onMarket,
+                ),
               if (signedIn) _wallet(context),
+              if (signedIn)
+                ListTile(
+                  key: const ValueKey('album-button'),
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('ألبومي'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => AlbumPage(api: widget.api),
+                    ),
+                  ),
+                ),
               const Divider(height: 1),
               _account(context),
             ],

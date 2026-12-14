@@ -77,6 +77,28 @@ class LiveCallTest extends TestCase
         $this->postJson('/api/v1/live/sessions', ['voice' => 'SomeoneElse'])->assertUnprocessable();
     }
 
+    public function test_interpreter_mode_locks_a_translator_prompt_for_the_picked_language(): void
+    {
+        Http::fake([self::AUTH_URL => Http::response(['name' => 'auth_tokens/interpreter'])]);
+        $owner = $this->owner();
+        $this->withToken($owner->createToken('t')->plainTextToken);
+
+        $response = $this->postJson('/api/v1/live/sessions', ['translate' => 'tr', 'voice' => 'Puck'])->assertCreated()
+            ->assertJsonPath('data.setup.inputAudioTranscription.languageCodes', ['ar', 'tr'])
+            ->assertJsonPath('data.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName', 'Puck');
+        $prompt = $response->json('data.setup.systemInstruction.parts.0.text');
+        $this->assertStringContainsString('interpreter', $prompt);
+        $this->assertStringContainsString('Turkish', $prompt);
+        $this->assertStringContainsString('never answer questions yourself', $prompt);
+        // The interpreter only translates: no owner tools in the middle of someone else's conversation.
+        $this->assertNull($response->json('data.setup.tools'));
+        $this->postJson('/api/v1/live/sessions', ['translate' => 'xx'])->assertUnprocessable();
+        // A normal call keeps the octopus and its tools.
+        $this->postJson('/api/v1/live/sessions')->assertCreated()
+            ->assertJsonPath('data.setup.inputAudioTranscription.languageCodes', ['ar', 'en'])
+            ->assertJsonPath('data.setup.tools.0.functionDeclarations.0.name', 'remember');
+    }
+
     public function test_google_refusing_voice_detection_gets_a_second_token_without_it(): void
     {
         Http::fake([self::AUTH_URL => Http::sequence()->push(['error' => ['message' => 'bad field']], 400)->push(['name' => 'auth_tokens/two'])]);
