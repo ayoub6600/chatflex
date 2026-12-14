@@ -154,6 +154,10 @@ return [
     ],
     // «اصنع لي صورة»: Pollinations (free, no key needed; a free key from enter.pollinations.ai lifts the
     // per-server limit), or Gemini's image model once billing is on (CHATFLEX_IMAGE_GEMINI=true).
+    // «ديرلي PDF / باوربوينت / محاكي»: files made from the chat, per customer per day (the owner has no limit).
+    'files' => [
+        'daily_per_user' => (int) env('CHATFLEX_FILES_DAILY_PER_USER', 10),
+    ],
     'images' => [
         'daily_per_user' => (int) env('CHATFLEX_IMAGE_DAILY_PER_USER', 5),
         // Free messages for last week's best snake player (the game played while a picture is drawn).

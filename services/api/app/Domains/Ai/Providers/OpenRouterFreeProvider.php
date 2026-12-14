@@ -70,9 +70,9 @@ final class OpenRouterFreeProvider implements AiProvider
                 $reply = OpenAiChat::call('https://openrouter.ai/api/v1/chat/completions', $key, [
                     'model' => $model,
                     'messages' => $messages,
-                    'max_tokens' => max(1, min(2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
+                    'max_tokens' => max(1, min(isset($request->context['file']) ? 8192 : 2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
                     'provider' => ['max_price' => ['prompt' => 0, 'completion' => 0, 'request' => 0]],
-                ], 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
+                ], isset($request->context['file']) ? 120 : 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
                 break;
             } catch (ConnectionException|RuntimeException $exception) {
                 app(ReplyStream::class)->reset();

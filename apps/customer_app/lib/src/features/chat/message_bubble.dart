@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
@@ -49,6 +50,21 @@ class MessageBubble extends StatelessWidget {
 
   /// `[[DRAW:…]]` in a reply: a picture the octopus is still drawing.
   static final drawing = RegExp(r'\n*\[\[DRAW:[^\]\n]*\]\]');
+
+  /// Whether the pending `[[DRAW:…]]` job is a file (PDF, slides, a page…)
+  /// rather than a picture.
+  static bool makesFile(String content) {
+    final match = RegExp(r'\[\[DRAW:([A-Za-z0-9_\-]+)\]\]').firstMatch(content);
+    if (match == null) return false;
+    try {
+      final job = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(match.group(1)!))),
+      );
+      return job is Map && job['file'] is String;
+    } on FormatException {
+      return false;
+    }
+  }
 
   /// `[[DREW:…]]` and other notes kept in a reply for the octopus, not shown.
   static final _notes = RegExp(r'\n*\[\[[A-Z]+:[^\]\n]*\]\]');

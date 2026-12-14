@@ -48,6 +48,7 @@ Route::prefix('v1')->group(function (): void {
     })->middleware('throttle:60,1');
     Route::get('/health', HealthController::class);
     Route::get('/pictures/{name}', [ConversationController::class, 'picture'])->middleware('throttle:240,1');
+    Route::get('/files/{name}', [ConversationController::class, 'file'])->middleware('throttle:120,1');
     Route::get('/models', ModelCatalogController::class);
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
     Route::get('/market', [MarketController::class, 'show'])->middleware('throttle:60,1');
