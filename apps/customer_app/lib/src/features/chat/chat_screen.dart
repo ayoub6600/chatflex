@@ -22,6 +22,7 @@ import '../auth/devices_page.dart';
 import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
+import 'dictation_bar.dart';
 import '../voice/natural_voice.dart';
 import '../notifications/push_registration.dart';
 import '../share/shared_inbox.dart';
@@ -748,6 +749,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   bool _dictating = false;
   double _dictationLevel = 0;
+  String _dictationBefore = '';
 
   /// The reply being read aloud by the phone voice, if any.
   int? _readingAloud;
@@ -856,6 +858,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           (locales.isEmpty ? null : locales.first);
       if (locale == null) throw const VoiceDeviceFailure(VoiceProblem.language);
       if (!mounted) return;
+      _dictationBefore = _input.text;
       final before = _input.text.trimRight();
       final base = before.isEmpty ? '' : '$before ';
       setState(() {
@@ -891,6 +894,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         SnackBar(content: Text(l10n.voicePermissionError)),
       );
     }
+  }
+
+  /// ✕ while talking: stop and put the box back as it was.
+  void _cancelDictation() {
+    if (!_dictating) return;
+    unawaited(_dictationDevice.cancelListening());
+    final text = _dictationBefore;
+    setState(() {
+      _dictating = false;
+      _input.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    });
   }
 
   Future<void> _send() async {
@@ -2595,9 +2612,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               context,
                                             ),
                                             decoration: InputDecoration(
-                                              hintText: context
-                                                  .l10n
-                                                  .messagePlaceholder,
+                                              hintText: _dictating
+                                                  ? context.l10n.listeningStatus
+                                                  : context
+                                                        .l10n
+                                                        .messagePlaceholder,
                                               filled: false,
                                               border: InputBorder.none,
                                               enabledBorder: InputBorder.none,
@@ -2609,82 +2628,91 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   ),
                                             ),
                                           ),
-                                          Row(
-                                            textDirection: TextDirection.ltr,
-                                            children: [
-                                              IconButton(
-                                                tooltip:
-                                                    context.l10n.addAttachment,
-                                                onPressed: _attachments,
-                                                onLongPress: _attachments,
-                                                icon: Icon(
-                                                  Icons
-                                                      .add_circle_outline_rounded,
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Align(
-                                                  alignment:
-                                                      Alignment.centerLeft,
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Flexible(
-                                                        child: TextButton.icon(
-                                                          key: const ValueKey(
-                                                            'level-button',
-                                                          ),
-                                                          onPressed:
-                                                              _openLevels,
-                                                          icon: Icon(
-                                                            _level.icon,
-                                                            size: 16,
-                                                          ),
-                                                          label: Text(
-                                                            _level.label(
-                                                              context.l10n,
-                                                            ),
-                                                            maxLines: 1,
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      if (_webSearch)
-                                                        InputChip(
-                                                          key: const ValueKey(
-                                                            'search-chip',
-                                                          ),
-                                                          avatar: const Icon(
-                                                            Icons
-                                                                .travel_explore_rounded,
-                                                            size: 16,
-                                                          ),
-                                                          label: Text(
-                                                            context
-                                                                .l10n
-                                                                .searchChip,
-                                                          ),
-                                                          visualDensity:
-                                                              VisualDensity
-                                                                  .compact,
-                                                          onDeleted: () =>
-                                                              setState(
-                                                                () =>
-                                                                    _webSearch =
-                                                                        false,
-                                                              ),
-                                                        ),
-                                                    ],
+                                          if (_dictating)
+                                            DictationBar(
+                                              level: _dictationLevel,
+                                              cancelTooltip:
+                                                  context.l10n.cancel,
+                                              doneTooltip:
+                                                  context.l10n.stopDictation,
+                                              onCancel: _cancelDictation,
+                                              onDone: _toggleDictation,
+                                            )
+                                          else
+                                            Row(
+                                              textDirection: TextDirection.ltr,
+                                              children: [
+                                                IconButton(
+                                                  tooltip: context
+                                                      .l10n
+                                                      .addAttachment,
+                                                  onPressed: _attachments,
+                                                  onLongPress: _attachments,
+                                                  icon: Icon(
+                                                    Icons
+                                                        .add_circle_outline_rounded,
                                                   ),
                                                 ),
-                                              ),
-                                              ListeningPulse(
-                                                on: _dictating,
-                                                level: _dictationLevel,
-                                                child: IconButton(
+                                                Expanded(
+                                                  child: Align(
+                                                    alignment:
+                                                        Alignment.centerLeft,
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Flexible(
+                                                          child: TextButton.icon(
+                                                            key: const ValueKey(
+                                                              'level-button',
+                                                            ),
+                                                            onPressed:
+                                                                _openLevels,
+                                                            icon: Icon(
+                                                              _level.icon,
+                                                              size: 16,
+                                                            ),
+                                                            label: Text(
+                                                              _level.label(
+                                                                context.l10n,
+                                                              ),
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        if (_webSearch)
+                                                          InputChip(
+                                                            key: const ValueKey(
+                                                              'search-chip',
+                                                            ),
+                                                            avatar: const Icon(
+                                                              Icons
+                                                                  .travel_explore_rounded,
+                                                              size: 16,
+                                                            ),
+                                                            label: Text(
+                                                              context
+                                                                  .l10n
+                                                                  .searchChip,
+                                                            ),
+                                                            visualDensity:
+                                                                VisualDensity
+                                                                    .compact,
+                                                            onDeleted: () =>
+                                                                setState(
+                                                                  () =>
+                                                                      _webSearch =
+                                                                          false,
+                                                                ),
+                                                          ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                                IconButton(
                                                   key: const ValueKey(
                                                     'dictation-button',
                                                   ),
@@ -2721,51 +2749,52 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                               .mic_none_rounded,
                                                   ),
                                                 ),
-                                              ),
-                                              IconButton(
-                                                tooltip: context
-                                                    .l10n
-                                                    .voiceConversation,
-                                                onPressed:
-                                                    _busy ||
-                                                        _loadingConversation ||
-                                                        _pendingText != null ||
-                                                        _image != null
-                                                    ? null
-                                                    : _openVoice,
-                                                style: IconButton.styleFrom(
-                                                  backgroundColor:
-                                                      ChatFlexColors.orange
-                                                          .withValues(
-                                                            alpha: .12,
-                                                          ),
-                                                  foregroundColor:
-                                                      ChatFlexColors.orange,
+                                                IconButton(
+                                                  tooltip: context
+                                                      .l10n
+                                                      .voiceConversation,
+                                                  onPressed:
+                                                      _busy ||
+                                                          _loadingConversation ||
+                                                          _pendingText !=
+                                                              null ||
+                                                          _image != null
+                                                      ? null
+                                                      : _openVoice,
+                                                  style: IconButton.styleFrom(
+                                                    backgroundColor:
+                                                        ChatFlexColors.orange
+                                                            .withValues(
+                                                              alpha: .12,
+                                                            ),
+                                                    foregroundColor:
+                                                        ChatFlexColors.orange,
+                                                  ),
+                                                  icon: Icon(
+                                                    Icons.graphic_eq_rounded,
+                                                  ),
                                                 ),
-                                                icon: Icon(
-                                                  Icons.graphic_eq_rounded,
+                                                SizedBox(width: 6),
+                                                IconButton.filled(
+                                                  tooltip: context.l10n.send,
+                                                  onPressed:
+                                                      _busy ||
+                                                          _loadingConversation
+                                                      ? null
+                                                      : _send,
+                                                  style: IconButton.styleFrom(
+                                                    backgroundColor:
+                                                        ChatFlexColors
+                                                            .orangeStrong,
+                                                    foregroundColor:
+                                                        Colors.white,
+                                                  ),
+                                                  icon: Icon(
+                                                    Icons.arrow_upward_rounded,
+                                                  ),
                                                 ),
-                                              ),
-                                              SizedBox(width: 6),
-                                              IconButton.filled(
-                                                tooltip: context.l10n.send,
-                                                onPressed:
-                                                    _busy ||
-                                                        _loadingConversation
-                                                    ? null
-                                                    : _send,
-                                                style: IconButton.styleFrom(
-                                                  backgroundColor:
-                                                      ChatFlexColors
-                                                          .orangeStrong,
-                                                  foregroundColor: Colors.white,
-                                                ),
-                                                icon: Icon(
-                                                  Icons.arrow_upward_rounded,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
+                                              ],
+                                            ),
                                         ],
                                       ),
                                     ),
@@ -2843,76 +2872,6 @@ class _RenameDialogState extends State<_RenameDialog> {
       ),
     ],
   );
-}
-
-/// While listening: a thin line next to the mic that swells with the voice,
-/// like Claude's voice input (flat when quiet).
-class ListeningPulse extends StatefulWidget {
-  const ListeningPulse({
-    super.key,
-    required this.on,
-    required this.child,
-    this.level = 0,
-  });
-
-  final bool on;
-  final Widget child;
-
-  /// Mic loudness, 0 to 1.
-  final double level;
-
-  @override
-  State<ListeningPulse> createState() => _ListeningPulseState();
-}
-
-class _ListeningPulseState extends State<ListeningPulse> {
-  static const _bars = 18;
-  final _levels = List<double>.filled(_bars, 0, growable: true);
-
-  @override
-  void didUpdateWidget(ListeningPulse old) {
-    super.didUpdateWidget(old);
-    if (!widget.on) {
-      _levels.fillRange(0, _bars, 0);
-    } else if (widget.level != old.level) {
-      _levels
-        ..removeAt(0)
-        ..add(widget.level.clamp(0.0, 1.0));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.on) return widget.child;
-    final color = Theme.of(context).colorScheme.onSurface;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          key: const ValueKey('listening-wave'),
-          width: 64,
-          height: 28,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            textDirection: TextDirection.ltr,
-            children: [
-              for (final level in _levels)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  width: 2,
-                  height: 2 + 24 * level,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: .75),
-                    borderRadius: BorderRadius.circular(1),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        widget.child,
-      ],
-    );
-  }
 }
 
 /// After a 👎: "what should the reply have been?" (optional). The answer
