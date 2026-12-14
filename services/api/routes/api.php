@@ -120,6 +120,7 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/conversations/{id}', [ConversationController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
         Route::post('/conversations/{id}/messages', [ConversationController::class, 'message'])->whereNumber('id')->middleware('throttle:30,1');
         Route::post('/conversations/{id}/messages/stream', [ConversationController::class, 'stream'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/conversations/{id}/offline-sync', [ConversationController::class, 'offlineSync'])->whereNumber('id')->middleware('throttle:60,1');
         Route::get('/voice/config', [SpeechController::class, 'configuration'])->middleware('throttle:60,1');
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');
         Route::get('/live/config', [LiveCallController::class, 'configuration'])->middleware('throttle:60,1');

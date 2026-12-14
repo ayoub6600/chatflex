@@ -2584,4 +2584,75 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get badReplyNoteSkip => 'Skip';
+
+  @override
+  String get offlineModeTitle => 'Offline mode';
+
+  @override
+  String get offlineModeHint =>
+      'A small Libo on your phone answers when the internet drops';
+
+  @override
+  String get offlineSmall => 'Small and fast';
+
+  @override
+  String offlineSmallHint(String size) {
+    return '$size GB, downloads by itself on Wi-Fi';
+  }
+
+  @override
+  String get offlineLarge => 'Stronger and smarter';
+
+  @override
+  String offlineLargeHint(String size) {
+    return '$size GB, better answers, uses more battery';
+  }
+
+  @override
+  String get offlineLargeUnsupported => 'Needs a newer phone';
+
+  @override
+  String offlineDownloading(String percent) {
+    return 'Downloading… $percent%';
+  }
+
+  @override
+  String get offlineReady =>
+      'Ready. If the internet drops, Libo answers from your phone.';
+
+  @override
+  String get offlineWaitingWifi =>
+      'Downloads by itself as soon as you\'re on Wi-Fi.';
+
+  @override
+  String get offlineDownloadNow => 'Download now';
+
+  @override
+  String get offlineFailed => 'The download didn\'t finish.';
+
+  @override
+  String get offlineUnsupported =>
+      'Your phone doesn\'t have enough memory for offline mode.';
+
+  @override
+  String get offlineOff =>
+      'Off. Turn it on so Libo can answer without internet.';
+
+  @override
+  String get offlineTurnOff => 'Turn off and free the space';
+
+  @override
+  String get offlineTurnOn => 'Turn on';
+
+  @override
+  String get offlineReplyBadge => 'Offline reply';
+
+  @override
+  String get offlineAnswerOnline => 'Answer online';
+
+  @override
+  String get offlineBanner => 'No internet: Libo is answering from your phone.';
+
+  @override
+  String get offlineSynced => 'Offline replies were saved to your account.';
 }

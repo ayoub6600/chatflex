@@ -120,7 +120,7 @@ class ConversationController extends Controller
     {
         $conversation = $this->owned($request, $id);
 
-        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction']);
+        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction', 'on_device']);
         $ratings = DB::table('message_feedback')->whereIn('message_id', $messages->pluck('id'))->pluck('rating', 'message_id');
         $messages->each(function ($message) use ($ratings): void {
             $rating = $ratings[$message->id] ?? null;
@@ -377,6 +377,52 @@ class ConversationController extends Controller
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
             'replayed' => false, 'mood' => $mood, 'level' => $level,
             'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== [], 'quote' => $quote]], 201);
+    }
+
+    /**
+     * Saves a question the phone answered by itself with no internet (the small on-device model).
+     * No AI call and nothing is charged; the same request key replays the saved pair.
+     */
+    public function offlineSync(Request $request, int $id): JsonResponse
+    {
+        $conversation = $this->owned($request, $id);
+        $data = $request->validate(['content' => ['required', 'string', 'max:2000'], 'reply' => ['required', 'string', 'max:8000'],
+            'request_key' => ['required', 'uuid'], 'model' => ['sometimes', 'string', 'max:80']]);
+        $key = strtolower($data['request_key']);
+        $hash = hash('sha256', "offline\0".$data['content']."\0".$data['reply']);
+        $existing = DB::table('conversation_requests')->where('conversation_id', $conversation->id)->where('request_key', $key)->first();
+        if ($existing !== null) {
+            if (! hash_equals($existing->content_hash, $hash) || $existing->status !== 'completed') {
+                return response()->json(['message' => 'Request key already used for different content.'], 409);
+            }
+            $pair = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'on_device']);
+
+            return response()->json(['data' => $pair->toArray(), 'meta' => ['replayed' => true]]);
+        }
+        try {
+            $pair = DB::transaction(function () use ($conversation, $data, $key, $hash) {
+                $operationId = DB::table('conversation_requests')->insertGetId([
+                    'conversation_id' => $conversation->id, 'request_key' => $key, 'content_hash' => $hash,
+                    'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $user = $conversation->messages()->create(['role' => 'user', 'content' => $data['content']]);
+                $assistant = $conversation->messages()->create(['role' => 'assistant', 'content' => $data['reply']]);
+                $assistant->forceFill(['on_device' => true])->save();
+                $conversation->touch();
+                DB::table('conversation_requests')->where('id', $operationId)->update([
+                    'status' => 'completed', 'provider' => 'on_device', 'user_message_id' => $user->id,
+                    'assistant_message_id' => $assistant->id, 'model_id' => mb_substr($data['model'] ?? 'on_device', 0, 160), 'updated_at' => now(),
+                ]);
+
+                return [$user->only(['id', 'role', 'content', 'created_at']) + ['on_device' => false],
+                    $assistant->only(['id', 'role', 'content', 'created_at']) + ['on_device' => true]];
+            });
+        } catch (QueryException $e) {
+            // Two syncs of the same message raced: the first one saved it.
+            return response()->json(['message' => 'Already syncing.', 'status' => 'pending'], 409);
+        }
+
+        return response()->json(['data' => $pair, 'meta' => ['replayed' => false]], 201);
     }
 
     public const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉', '👏'];

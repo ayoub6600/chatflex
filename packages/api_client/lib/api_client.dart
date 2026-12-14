@@ -431,6 +431,28 @@ class ChatFlexApiClient {
     return (response.data!['data'] as Map<String, dynamic>)['id'] as int;
   }
 
+  /// Saves a question the phone answered by itself with no internet.
+  /// Nothing is charged; the same [requestKey] is safe to send again.
+  Future<List<Map<String, dynamic>>> syncOfflineReply(
+    int id, {
+    required String content,
+    required String reply,
+    required String requestKey,
+    required String model,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$id/offline-sync',
+      data: {
+        'content': content,
+        'reply': reply,
+        'request_key': requestKey,
+        'model': model,
+      },
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
   Future<List<Map<String, dynamic>>> conversationMessages(int id) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/conversations/$id',

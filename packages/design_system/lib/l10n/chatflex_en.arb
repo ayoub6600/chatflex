@@ -1211,5 +1211,46 @@
   "badReplyNoteTitle": "What should the reply have been?",
   "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
   "badReplyNoteSend": "Send",
-  "badReplyNoteSkip": "Skip"
+  "badReplyNoteSkip": "Skip",
+  "offlineModeTitle": "Offline mode",
+  "offlineModeHint": "A small Libo on your phone answers when the internet drops",
+  "offlineSmall": "Small and fast",
+  "offlineSmallHint": "{size} GB, downloads by itself on Wi-Fi",
+  "@offlineSmallHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineLarge": "Stronger and smarter",
+  "offlineLargeHint": "{size} GB, better answers, uses more battery",
+  "@offlineLargeHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineLargeUnsupported": "Needs a newer phone",
+  "offlineDownloading": "Downloading… {percent}%",
+  "@offlineDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineReady": "Ready. If the internet drops, Libo answers from your phone.",
+  "offlineWaitingWifi": "Downloads by itself as soon as you're on Wi-Fi.",
+  "offlineDownloadNow": "Download now",
+  "offlineFailed": "The download didn't finish.",
+  "offlineUnsupported": "Your phone doesn't have enough memory for offline mode.",
+  "offlineOff": "Off. Turn it on so Libo can answer without internet.",
+  "offlineTurnOff": "Turn off and free the space",
+  "offlineTurnOn": "Turn on",
+  "offlineReplyBadge": "Offline reply",
+  "offlineAnswerOnline": "Answer online",
+  "offlineBanner": "No internet: Libo is answering from your phone.",
+  "offlineSynced": "Offline replies were saved to your account."
 }
