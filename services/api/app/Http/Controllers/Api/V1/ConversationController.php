@@ -16,6 +16,7 @@ use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Streaming\ReplyStream;
 use App\Domains\Ai\Tools\LibyanTools;
+use App\Domains\Ai\Vision\PhotoLens;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Referrals;
 use App\Domains\Billing\Wallet;
@@ -140,7 +141,8 @@ class ConversationController extends Controller
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'document' => ['sometimes', 'file', 'max:'.self::DOCUMENT_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)],
-            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean']]);
+            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'],
+            'lens' => ['sometimes', 'string', 'in:'.implode(',', PhotoLens::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
         $image = $this->photo($request);
         if ($image === false) {
@@ -254,7 +256,7 @@ class ConversationController extends Controller
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
                         .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
-                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
+                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));
             }
             // «لايك» or «قلب» on the customer's message, like a friend would, when it fits.

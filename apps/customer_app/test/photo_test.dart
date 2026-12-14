@@ -53,4 +53,42 @@ void main() {
     expect(find.byKey(const ValueKey('photo-preview')), findsNothing);
     expect(find.byType(Image), findsWidgets);
   });
+  testWidgets('«صوّر وافهم» sends the kind of photo and a fitting question', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = FakeChatApi();
+    final asked = <bool>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(
+          api: api,
+          pickPhoto: (camera) async {
+            asked.add(camera);
+            return (bytes: _png, name: 'photo.png');
+          },
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('starter-snap')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('snap-sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('snap-invoice')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('snap-camera')));
+    await tester.pumpAndSettle();
+    expect(asked, [true]);
+    expect(find.textContaining('فاتورة:'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('إرسال'));
+    await tester.pumpAndSettle();
+    expect(api.photos.single, _png);
+    expect(api.lenses.single, 'invoice');
+    expect(find.textContaining('راجعلي الفاتورة'), findsWidgets);
+  });
 }
