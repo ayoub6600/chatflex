@@ -3,6 +3,7 @@
 namespace App\Domains\Ai\Tools;
 
 use App\Domains\Billing\ExchangeRate;
+use App\Domains\Market\MarketPrices;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Throwable;
@@ -41,7 +42,11 @@ final class LibyanTools
 
     private const WEATHER = '/(طقس|الطقس|الجو |الجو$|جو اليوم|الحرار[ةه]|درج[ةه] الحرار[ةه]|مطر|أمطار|امطار|رياح|غبر[ةه]|قبلي|weather)/iu';
 
-    public function __construct(private readonly ExchangeRate $rates) {}
+    private const GOLD = '/(ذهب|الذهب|عيار|\bgold\b)/iu';
+
+    private const FUEL = '/(بنزين|البنزين|نافط[ةه]|النافط[ةه]|ديزل|الديزل|محروقات|المحروقات|وقود|الوقود|\bfuel\b|\bpetrol\b|\bdiesel\b)/iu';
+
+    public function __construct(private readonly ExchangeRate $rates, private readonly MarketPrices $market) {}
 
     /**
      * Facts for this message, as lines for the assistant, or null when it asks for none of them.
@@ -56,6 +61,12 @@ final class LibyanTools
         $lines = [];
         if (preg_match(self::DOLLAR, $message)) {
             $lines[] = $this->dollar();
+        }
+        if (preg_match(self::GOLD, $message)) {
+            $lines[] = $this->gold();
+        }
+        if (preg_match(self::FUEL, $message)) {
+            $lines[] = $this->fuel();
         }
         if (preg_match(self::PRAYER, $message)) {
             $lines[] = $this->prayers($city);
@@ -95,6 +106,26 @@ final class LibyanTools
 
         return 'سعر الدولار في السوق الموازي الليبي: '.$rate['market'].' دينار للدولار (آخر تحديث '
             .now()->parse($when)->timezone('Africa/Tripoli')->format('Y-m-d H:i').' بتوقيت ليبيا). السعر الرسمي في المصرف المركزي يختلف.';
+    }
+
+    private function gold(): ?string
+    {
+        $values = $this->market->values();
+        $parts = [];
+        foreach (MarketPrices::KARATS as $item => $karat) {
+            if ($values[$item] !== null) {
+                $parts[] = "عيار {$karat}: ".ExchangeRate::format($values[$item]).' دينار';
+            }
+        }
+
+        return $parts === [] ? null : 'سعر جرام الذهب في ليبيا تقريبًا (محسوب من السعر العالمي وسعر الدولار في السوق الموازي، والمصنعية زايدة): '.implode('، ', $parts).'.';
+    }
+
+    private function fuel(): ?string
+    {
+        $parts = array_map(fn ($row) => $row['name_ar'].' '.ExchangeRate::format((int) $row['price_milli']).' دينار لكل '.$row['unit_ar'], MarketPrices::fuel());
+
+        return $parts === [] ? null : 'أسعار المحروقات الرسمية في ليبيا (شركة البريقة، سعر الدولة في المحطات): '.implode('، ', $parts).'.';
     }
 
     /** @param array{0: string, 1: string, 2: float, 3: float} $city */

@@ -2669,4 +2669,312 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get badReplyNoteSkip => 'Skip';
+
+  @override
+  String get translateChip => 'Interpreter';
+
+  @override
+  String get translateTitle => 'Live interpreter';
+
+  @override
+  String get translatePickTitle => 'Translate with which language?';
+
+  @override
+  String get translatePickHint =>
+      'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.';
+
+  @override
+  String translateMode(String language) {
+    return 'Live interpreter · Libyan ⇄ $language';
+  }
+
+  @override
+  String get translateExit => 'Back to normal voice chat';
+
+  @override
+  String get translateChange => 'Change language';
+
+  @override
+  String get translateListening => 'Listening… either of you can talk';
+
+  @override
+  String get translateSpeaking => 'Translating…';
+
+  @override
+  String get snapTitle => 'Snap & understand';
+
+  @override
+  String get snapMenuDetail =>
+      'Invoice, medicine, car fault, menu… snap it and we explain';
+
+  @override
+  String get snapIntro =>
+      'Pick what you\'re snapping; we read the text and tell you what matters.';
+
+  @override
+  String get snapAny => 'Anything';
+
+  @override
+  String get snapInvoice => 'Invoice';
+
+  @override
+  String get snapMedicine => 'Medicine';
+
+  @override
+  String get snapCar => 'Car';
+
+  @override
+  String get snapMenu => 'Menu';
+
+  @override
+  String get snapPaper => 'Paper';
+
+  @override
+  String get snapTakePhoto => 'Take photo';
+
+  @override
+  String get snapFromPhotos => 'Choose from photos';
+
+  @override
+  String snapReadyHint(String kind) {
+    return '$kind: ask something specific, or just send it';
+  }
+
+  @override
+  String get snapAnyQuestion => 'What is this? Explain what matters';
+
+  @override
+  String get snapInvoiceQuestion =>
+      'Check this invoice: items, total, and any mistakes?';
+
+  @override
+  String get snapMedicineQuestion =>
+      'What is this medicine for, and what are the warnings?';
+
+  @override
+  String get snapCarQuestion =>
+      'What does this mean on my car? Can I keep driving?';
+
+  @override
+  String get snapMenuQuestion => 'What should I order from this menu?';
+
+  @override
+  String get snapPaperQuestion => 'Summarise this paper. What do I need to do?';
+
+  @override
+  String get storiesTitle => 'Kids\' stories';
+
+  @override
+  String get storiesIntro =>
+      'A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.';
+
+  @override
+  String get storiesChildName => 'Child\'s name';
+
+  @override
+  String get storiesAge => 'Age';
+
+  @override
+  String get storiesAgeSmall => '3 to 5';
+
+  @override
+  String get storiesAgeMiddle => '6 to 8';
+
+  @override
+  String get storiesAgeBig => '9 to 12';
+
+  @override
+  String get storiesTheme => 'What is it about?';
+
+  @override
+  String get storyThemeSleep => 'Bedtime';
+
+  @override
+  String get storyThemeCourage => 'Courage';
+
+  @override
+  String get storyThemeHonesty => 'Honesty';
+
+  @override
+  String get storyThemeSharing => 'Sharing';
+
+  @override
+  String get storyThemeClean => 'Keeping clean';
+
+  @override
+  String get storyThemeSpace => 'Space';
+
+  @override
+  String get storyThemeSea => 'The sea';
+
+  @override
+  String get storyThemeDesert => 'The desert';
+
+  @override
+  String get storyThemeAnimals => 'Animals';
+
+  @override
+  String get storiesLesson => 'Something to learn (optional)';
+
+  @override
+  String get storiesTell => 'Tell the story';
+
+  @override
+  String get storiesWriting => 'The octopus is writing the story…';
+
+  @override
+  String get storiesListen => 'Listen';
+
+  @override
+  String get storiesStop => 'Stop';
+
+  @override
+  String get storiesAnother => 'New story';
+
+  @override
+  String get storiesNameMissing => 'Type the child\'s name first';
+
+  @override
+  String get storiesFailed =>
+      'We couldn\'t write the story right now. Try again shortly.';
+
+  @override
+  String get storiesPhoneVoice =>
+      'The natural voice isn\'t available right now, so the phone\'s voice will read it.';
+
+  @override
+  String storiesConversationTitle(String name) {
+    return '$name\'s story';
+  }
+
+  @override
+  String get marketTitle => 'Today\'s market';
+
+  @override
+  String get marketSubtitle =>
+      'Dollar, gold and fuel, with an alert when a price hits your number';
+
+  @override
+  String get marketDollar => 'Dollar (parallel market)';
+
+  @override
+  String get marketCash => 'Cash';
+
+  @override
+  String get marketBank => 'Cheques';
+
+  @override
+  String get marketPerDollar => 'LYD per dollar';
+
+  @override
+  String get marketWeek => 'Last 7 days';
+
+  @override
+  String get marketGold => 'Gold (per gram)';
+
+  @override
+  String marketKarat(String karat) {
+    return '${karat}K';
+  }
+
+  @override
+  String marketGoldNote(String ounce) {
+    return 'Approximate, from the world price (\$$ounce/oz) and the dollar rate, without workmanship';
+  }
+
+  @override
+  String get marketFuel => 'Fuel';
+
+  @override
+  String get marketFuelNote => 'State price at Brega stations';
+
+  @override
+  String marketPerUnit(String unit) {
+    return 'LYD / $unit';
+  }
+
+  @override
+  String marketUpdated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get marketUnavailable => 'Not available now';
+
+  @override
+  String get marketLoadFailed =>
+      'Couldn\'t load prices. Pull down to try again.';
+
+  @override
+  String get marketAlerts => 'My alerts';
+
+  @override
+  String get marketAlertsEmpty =>
+      'Set an alert and get a notification when a price reaches your number.';
+
+  @override
+  String get marketAlertsSignIn => 'Sign in to set alerts.';
+
+  @override
+  String get marketAddAlert => 'New alert';
+
+  @override
+  String get marketAlertItem => 'For what?';
+
+  @override
+  String get marketAlertThreshold => 'Tell me when it reaches';
+
+  @override
+  String marketAlertNow(String price) {
+    return 'Now: $price';
+  }
+
+  @override
+  String get marketAlertSave => 'Set alert';
+
+  @override
+  String marketAlertAbove(String price) {
+    return 'When it rises to $price';
+  }
+
+  @override
+  String marketAlertBelow(String price) {
+    return 'When it falls to $price';
+  }
+
+  @override
+  String marketAlertFired(String price) {
+    return 'Reached $price ✓';
+  }
+
+  @override
+  String get marketAlertRearm => 'Turn on again';
+
+  @override
+  String get marketAlertDelete => 'Delete';
+
+  @override
+  String get marketAlertSame =>
+      'That\'s today\'s price; pick a higher or lower number.';
+
+  @override
+  String get marketAlertTooMany =>
+      'You have the maximum of 10 alerts. Delete one first.';
+
+  @override
+  String get marketAlertInvalid => 'Type a valid number, e.g. 11.5';
+
+  @override
+  String get marketAlertFailed => 'Couldn\'t set the alert, try again.';
+
+  @override
+  String get marketItemUsd => 'Dollar';
+
+  @override
+  String marketItemGold(String karat) {
+    return 'Gold ${karat}K';
+  }
+
+  @override
+  String get marketAskChat => 'Ask the octopus about the market';
 }

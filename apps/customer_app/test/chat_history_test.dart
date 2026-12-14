@@ -58,6 +58,7 @@ class HistoryApi extends FakeChatApi {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
     void Function(String text)? onText,
   }) async {

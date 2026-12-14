@@ -40,6 +40,7 @@ class FakeChatApi extends ChatFlexApiClient {
   }
 
   final photos = <Uint8List?>[];
+  final lenses = <String?>[];
   Completer<List<Map<String, dynamic>>>? delayedRefresh;
   final requests = <int, Completer<List<Map<String, dynamic>>>>{};
 
@@ -96,6 +97,7 @@ class FakeChatApi extends ChatFlexApiClient {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
     void Function(String text)? onText,
   }) async {
@@ -105,6 +107,7 @@ class FakeChatApi extends ChatFlexApiClient {
     searches.add(search);
     this.tools.add(tools);
     photos.add(photo);
+    lenses.add(lens);
     if (voice && voiceLimit) {
       final options = RequestOptions(path: '/messages');
       throw DioException(

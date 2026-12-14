@@ -216,6 +216,46 @@ class ChatFlexApiClient {
     return (response.data!['data'] as List).cast<Map<String, dynamic>>();
   }
 
+  /// «سوق اليوم»: dollar, gold per gram and fuel prices (no sign-in needed).
+  Future<Map<String, dynamic>> market() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/market');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The customer's price alerts, newest first.
+  Future<List<Map<String, dynamic>>> priceAlerts() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// "Tell me when [item] reaches [threshold]" (item: usd, gold24, gold21,
+  /// gold18). Throws [DioException] 422 with `same_as_now`,
+  /// `too_many_alerts`, `invalid_price` or `price_unavailable`.
+  Future<Map<String, dynamic>> addPriceAlert(
+    String item,
+    String threshold,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+      data: {'item': item, 'threshold': threshold},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Turns a fired alert on again.
+  Future<Map<String, dynamic>> rearmPriceAlert(int id) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts/$id/rearm',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> deletePriceAlert(int id) async {
+    await _dio.delete<void>('/api/v1/market/alerts/$id');
+  }
+
   Future<Map<String, dynamic>> wallet() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/billing/wallet',
@@ -258,11 +298,16 @@ class ChatFlexApiClient {
   }
 
   /// A locked single-use token for one live call: session_id, token, ws_url,
-  /// setup (send it to Google exactly as is) and max_seconds.
-  Future<Map<String, dynamic>> startLiveCall({String? voice}) async {
+  /// setup (send it to Google exactly as is) and max_seconds. With
+  /// [translate] (a language code such as `tr`) the octopus is a live
+  /// interpreter between Libyan Arabic and that language.
+  Future<Map<String, dynamic>> startLiveCall({
+    String? voice,
+    String? translate,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
-      data: {'voice': ?voice},
+      data: {'voice': ?voice, 'translate': ?translate},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }
@@ -508,11 +553,13 @@ class ChatFlexApiClient {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
     int? opener,
     void Function(String text)? onText,
   }) async {
     final fields = <String, dynamic>{
+      if (photo != null) 'lens': ?lens,
       if (search) 'search': true,
       if (!tools) 'tools': false,
       'content': content,
@@ -1035,6 +1082,19 @@ class ChatFlexApiClient {
     );
   }
 
+  /// «اصنع لي صورة»: draws the picture a reply promised; returns the reply's
+  /// new content with the picture (or a short note when it could not draw).
+  Future<String> drawImage(int conversationId, int messageId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/draw',
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    final data = response.data?['data'];
+    final content = data is Map<String, dynamic> ? data['content'] : null;
+    if (content is! String) throw StateError('No content');
+    return content;
+  }
+
   Future<Uint8List> speech(int conversationId, int messageId) async {
     if (!secureAuthenticationTransport) throw StateError('HTTPS required');
     final response = await _dio.post<List<int>>(
@@ -1043,6 +1103,25 @@ class ChatFlexApiClient {
       options: Options(responseType: ResponseType.bytes),
     );
     return _wav(response);
+  }
+
+  /// One part of a kids' story read in the storyteller voice, and how many
+  /// parts the whole story has.
+  Future<({Uint8List audio, int parts})> storySpeech(
+    int conversationId,
+    int messageId,
+    int part,
+  ) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/story/$part',
+      data: {'consent_version': 1},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    final parts = int.tryParse(
+      response.headers.value('x-chatflex-story-parts') ?? '',
+    );
+    return (audio: _wav(response), parts: parts ?? 1);
   }
 
   Future<Uint8List> greetingSpeech() async {

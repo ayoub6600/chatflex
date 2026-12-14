@@ -12,10 +12,12 @@ use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\ReplyLevels;
 use App\Domains\Ai\Search\ImageFinder;
+use App\Domains\Ai\Search\ImageMaker;
 use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Streaming\ReplyStream;
 use App\Domains\Ai\Tools\LibyanTools;
+use App\Domains\Ai\Vision\PhotoLens;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Referrals;
 use App\Domains\Billing\Wallet;
@@ -34,6 +36,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -145,7 +148,8 @@ class ConversationController extends Controller
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'document' => ['sometimes', 'file', 'max:'.self::DOCUMENT_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)], 'opener' => ['sometimes', 'integer', 'min:1'],
-            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean']]);
+            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'],
+            'lens' => ['sometimes', 'string', 'in:'.implode(',', PhotoLens::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
         $image = $this->photo($request);
         if ($image === false) {
@@ -265,9 +269,9 @@ class ConversationController extends Controller
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($persona).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($persona).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction().ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
-                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
+                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));
             }
             // «لايك» or «قلب» on the customer's message, like a friend would, when it fits.
@@ -294,6 +298,8 @@ class ConversationController extends Controller
             if (! $reply['escalate']) {
                 ['text' => $reply['text'], 'query' => $showQuery] = ImageFinder::extract($reply['text']);
                 $shown = $showQuery !== null && ! $voiceMode ? $images->find($showQuery) : null;
+                // «اصنع لي صورة»: the app draws it from the [[DRAW:…]] marker while the customer plays.
+                $reply['text'] = $voiceMode ? (string) preg_replace('/^\s*\[\[DRAW\]\].*$/mu', '', $reply['text']) : ImageMaker::extract($reply['text']);
                 if ($reply['text'] === '') {
                     $reply['text'] = '👇';
                 }
@@ -434,6 +440,45 @@ class ConversationController extends Controller
 
     private const VOICE_STYLE = "\nهذي مكالمة صوتية: ردك بيتقرا بصوت عالي. رد بجملتين أو ثلاث قصار، بكلام طبيعي كأنك تحكي مع صاحبك بالليبي، "
         ."بدون قوائم أو رموز أو روابط أو إيموجي. خلي نبرتك تناسب إحساس الزبون: افرح معاه لو فرحان، وكون حنين لو زعلان. ولو يحتاج تفاصيل كثيرة، قوله إنك تقدر تكتبهاله في الدردشة.\n";
+
+    /**
+     * «اصنع لي صورة»: makes the picture a reply promised and puts it in place of its [[DRAW:…]] marker.
+     */
+    public function draw(Request $request, int $conversation, int $message, ImageMaker $maker): JsonResponse
+    {
+        $owned = $this->owned($request, $conversation);
+        $row = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
+        $lock = Cache::lock('draw-message:'.$row->id, 120);
+        abort_unless($lock->get(), 409, 'Already drawing.');
+        try {
+            $row->refresh();
+            if (preg_match(ImageMaker::PENDING, (string) $row->content, $match) === 1) {
+                $user = $request->user();
+                $name = $maker->allowed((int) $user->id, (bool) $user->is_admin) ? $maker->draw(trim($match[1])) : false;
+                $replacement = match (true) {
+                    $name === false => "\n\n(خلصت صور اليوم 🎨 ترجع تقدر ترسم بكرة.)",
+                    $name === null => "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)",
+                    default => "\n\n![صورة من ChatFlex](".url('/api/v1/pictures/'.$name).')',
+                };
+                $row->forceFill(['content' => str_replace($match[0], $replacement, (string) $row->content)])->save();
+            }
+        } finally {
+            $lock->release();
+        }
+
+        return response()->json(['data' => ['id' => $row->id, 'content' => $row->content]]);
+    }
+
+    /** A picture ChatFlex drew; the long random name is the only key. */
+    public function picture(string $name): Response
+    {
+        abort_unless(preg_match('/^[a-z0-9]{40}\.(jpg|png|webp)$/', $name) === 1 && Storage::disk('local')->exists('generated/'.$name), 404);
+        $types = ['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
+
+        return response(Storage::disk('local')->get('generated/'.$name), 200, [
+            'Content-Type' => $types[pathinfo($name, PATHINFO_EXTENSION)], 'Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
 
     /** The photo a customer sent with one of their messages. */
     public function image(Request $request, int $conversation, int $message): Response

@@ -88,6 +88,20 @@ return [
     'tools' => [
         'enabled' => (bool) env('CHATFLEX_TOOLS_ENABLED', true),
     ],
+    // «سوق اليوم»: dollar (our Telegram feed), gold (world price, free, no key) and Brega fuel prices.
+    'market' => [
+        'enabled' => (bool) env('CHATFLEX_MARKET_ENABLED', true),
+        'gold_url' => env('CHATFLEX_GOLD_URL', 'https://api.gold-api.com/price/XAU'),
+        'gold_refresh_minutes' => (int) env('CHATFLEX_GOLD_REFRESH_MINUTES', 10),
+        // Libyan shops sell above the world price; the owner can add a percentage here.
+        'gold_premium_percent' => (float) env('CHATFLEX_GOLD_PREMIUM_PERCENT', 0),
+        // State prices (thousandths of a dinar). Change here when Brega's prices change.
+        'fuel' => [
+            ['code' => 'petrol', 'name_ar' => 'بنزين', 'name_en' => 'Petrol', 'unit_ar' => 'لتر', 'unit_en' => 'liter', 'price_milli' => (int) env('CHATFLEX_FUEL_PETROL_MILLI', 150)],
+            ['code' => 'diesel', 'name_ar' => 'نافطة (ديزل)', 'name_en' => 'Diesel', 'unit_ar' => 'لتر', 'unit_en' => 'liter', 'price_milli' => (int) env('CHATFLEX_FUEL_DIESEL_MILLI', 150)],
+            ['code' => 'gas', 'name_ar' => 'كوشة غاز', 'name_en' => 'Gas cylinder', 'unit_ar' => 'أسطوانة', 'unit_en' => 'cylinder', 'price_milli' => (int) env('CHATFLEX_FUEL_GAS_MILLI', 0)],
+        ],
+    ],
     // Plugins that use the customer's own account (OAuth): each shows "soon" until its keys are set.
     'plugins' => [
         'google' => [
@@ -125,6 +139,16 @@ return [
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),
         // Google gives 5,000 free searches a month; stay under it.
         'monthly_limit' => (int) env('CHATFLEX_SEARCH_MONTHLY_LIMIT', 4500),
+        // «ورّيني»: real pictures from the whole web (Brave gives about 1,000 free searches a month).
+        'brave_key' => env('CHATFLEX_BRAVE_SEARCH_KEY'),
+    ],
+    // «اصنع لي صورة»: Pollinations (free, no key needed; a free key from enter.pollinations.ai lifts the
+    // per-server limit), or Gemini's image model once billing is on (CHATFLEX_IMAGE_GEMINI=true).
+    'images' => [
+        'daily_per_user' => (int) env('CHATFLEX_IMAGE_DAILY_PER_USER', 5),
+        'pollinations_key' => env('CHATFLEX_POLLINATIONS_KEY'),
+        'gemini' => (bool) env('CHATFLEX_IMAGE_GEMINI', false),
+        'gemini_model' => env('CHATFLEX_IMAGE_GEMINI_MODEL', 'gemini-3.1-flash-image'),
     ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.

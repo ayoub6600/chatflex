@@ -47,9 +47,14 @@ class LiveCallController extends Controller
             || $everyone >= (int) config('chatflex.live.global_daily_sessions')) {
             return $this->error('live_daily_limit', 429);
         }
-        $voice = $request->validate(['voice' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::VOICES))]])['voice'] ?? null;
+        $data = $request->validate([
+            'voice' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::VOICES))],
+            // Interpreter mode: the other person's language.
+            'translate' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::LANGUAGES))],
+        ]);
+        $voice = $data['voice'] ?? null;
         $seconds = $this->maxSeconds($user, $allowance);
-        $minted = $live->token($user, $seconds, $voice);
+        $minted = $live->token($user, $seconds, $voice, $data['translate'] ?? null);
         if ($minted['token'] === null) {
             return $this->error('live_token_failed', 502);
         }

@@ -35,3 +35,4 @@ Schedule::command('chatflex:speech-prune')->everyFiveMinutes()->withoutOverlappi
 Schedule::command('plans:remind')->hourly()->withoutOverlapping();
 Schedule::command('moamalat:reconcile')->everyTwoMinutes()->withoutOverlapping(10);
 Schedule::command('rates:lyd')->everyMinute()->withoutOverlapping(2);
+Schedule::command('market:watch')->everyMinute()->withoutOverlapping(2);
