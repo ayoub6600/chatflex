@@ -23,6 +23,7 @@ class QuizFlow extends StatefulWidget {
     this.simulator = false,
     this.noteId,
     this.noteTitle,
+    this.bankPaperId,
     this.existingId,
     this.onSubscribe,
   });
@@ -36,6 +37,9 @@ class QuizFlow extends StatefulWidget {
   final bool simulator;
   final int? noteId;
   final String? noteTitle;
+
+  /// «امتحان على نمطه»: new questions in the style of a real past paper.
+  final int? bankPaperId;
   final int? existingId;
   final VoidCallback? onSubscribe;
   final void Function(StudyChatRequest request) onExplain;
@@ -63,7 +67,9 @@ class _QuizFlowState extends State<QuizFlow> {
     super.initState();
     if (widget.existingId != null) {
       _open(widget.existingId!);
-    } else if (widget.mistakes || widget.noteId != null) {
+    } else if (widget.mistakes ||
+        widget.noteId != null ||
+        widget.bankPaperId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
   }
@@ -92,6 +98,7 @@ class _QuizFlowState extends State<QuizFlow> {
     if (!widget.simulator &&
         !widget.mistakes &&
         widget.noteId == null &&
+        widget.bankPaperId == null &&
         _topic.text.trim().length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -115,6 +122,7 @@ class _QuizFlowState extends State<QuizFlow> {
           grade: widget.grade,
           topic: _topic.text,
           noteId: widget.noteId,
+          bankPaperId: widget.bankPaperId,
           mistakes: widget.mistakes,
           difficulty: _difficulty,
           count: _count,

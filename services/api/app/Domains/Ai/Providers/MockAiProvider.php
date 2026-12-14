@@ -60,6 +60,10 @@ final class MockAiProvider implements AiProvider
             return new AiResult(text: "SCORE: 7\nVERDICT: الفكرة صح لكن فيه غلطة في الحساب.\nSTEP: ✅ نقل الحد الثابت صح\nSTEP: ❌ قسمت على 3 بدل 2\nSOLUTION: 2x + 3 = 7\nSOLUTION: 2x = 4\nSOLUTION: x = 2\nTIP: راجع القسمة في آخر خطوة.",
                 model: 'chatflex-balanced', usage: ['billable' => false]);
         }
+        if (($request->context['study'] ?? null) === 'bank') {
+            return new AiResult(text: "Q: أوجد قيمة x إذا كان 2x + 3 = 7 (5 درجات)\nQ: عرّف السرعة واذكر وحدتها.\nQ: اكتب قانون نيوتن الثاني ووضّح رموزه.",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
         if (($request->context['study'] ?? null) === 'plan') {
             return new AiResult(text: "LESSON: math | المتتابعات\nLESSON: math | النهايات\nLESSON: math | التفاضل\nLESSON: physics | الحركة\nLESSON: physics | القوى",
                 model: 'chatflex-balanced', usage: ['billable' => false]);

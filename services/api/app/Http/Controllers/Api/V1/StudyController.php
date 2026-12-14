@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Files\DocumentReader;
+use App\Domains\Study\LectureTranscriber;
+use App\Domains\Study\StudyBank;
 use App\Domains\Study\StudyCoach;
 use App\Domains\Study\StudyTools;
 use App\Http\Controllers\Controller;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use RuntimeException;
@@ -28,6 +31,11 @@ final class StudyController extends Controller
         'marking_unreadable' => ['ما قدرناش نصحح المرة هذي. جرّب مرة ثانية.', 503],
         'plan_dates' => ['تاريخ الامتحان لازم يكون بعد اليوم وفي خلال 120 يوم.', 422],
         'plan_failed' => ['ما قدرناش نجهز الخطة توا. جرّب بعد شوية.', 503],
+        'lecture_unavailable' => ['تلخيص المحاضرات الصوتية مش متاح توا. ابعت ملزمة الدكتور كصور ولا PDF.', 503],
+        'lecture_unreadable' => ['ما قدرناش نسمع المحاضرة. سجّل قريب من الدكتور وجرّب مرة ثانية.', 422],
+        'lecture_too_long' => ['المحاضرة أطول من المسموح للحساب المجاني. اشترك باش تلخّص المحاضرات الطويلة، ولا قصّها.', 402],
+        'lecture_daily_limit' => ['وصلت حد المحاضرات لليوم. كمّل بكرة.', 429],
+        'bank_unreadable' => ['ما قدرناش نقرا أسئلة الورقة. صوّرها بوضوح ولا الصق النص.', 422],
     ];
 
     private const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -63,7 +71,11 @@ final class StudyController extends Controller
                     'today' => StudyTools::today($plan)],
             'papers' => DB::table('study_reviews')->where('user_id', $userId)->latest('id')->limit(10)->get(['id', 'subject', 'result', 'created_at'])
                 ->map(fn ($r) => ['id' => $r->id, 'subject' => $r->subject, 'score' => json_decode($r->result, true)['score'] ?? null, 'created_at' => $r->created_at]),
-            'notes' => DB::table('study_notes')->where('user_id', $userId)->latest('id')->limit(20)->get(['id', 'subject', 'title', 'created_at']),
+            'notes' => DB::table('study_notes')->where('user_id', $userId)->latest('id')->limit(20)->get(['id', 'subject', 'title', 'kind', 'created_at']),
+            'is_owner' => (bool) $request->user()->is_admin,
+            'bank_papers' => DB::table('study_bank_papers')->where('status', 'published')->count(),
+            'tutor_status' => DB::table('study_tutors')->where('user_id', $userId)->value('status'),
+            'lectures' => app(LectureTranscriber::class)->available($request->user()),
             'quizzes' => (clone $quizzes)->latest('id')->limit(20)->get(['id', 'subject', 'topic', 'difficulty', 'mode', 'score', 'total', 'finished_at', 'created_at']),
         ]]);
     }
@@ -74,17 +86,22 @@ final class StudyController extends Controller
         $data = $request->validate([
             'subject' => ['required', Rule::in(array_keys(StudyCoach::SUBJECTS))],
             'grade' => ['nullable', Rule::in(array_keys(StudyCoach::GRADES))],
-            'topic' => [Rule::requiredIf(fn () => ! $request->filled('note_id') && ! $request->boolean('mistakes') && $request->input('mode') !== 'exam'), 'nullable', 'string', 'max:300'],
+            'topic' => [Rule::requiredIf(fn () => ! $request->filled('note_id') && ! $request->filled('bank_paper_id') && ! $request->boolean('mistakes') && $request->input('mode') !== 'exam'), 'nullable', 'string', 'max:300'],
             'note_id' => ['nullable', 'integer'],
             'mistakes' => ['sometimes', 'boolean'],
             'difficulty' => ['sometimes', Rule::in(array_keys(StudyCoach::DIFFICULTIES))],
             'count' => ['sometimes', 'integer', Rule::in(StudyCoach::COUNTS)],
             'mode' => ['sometimes', Rule::in(['practice', 'exam'])],
+            'bank_paper_id' => ['nullable', 'integer'],
         ]);
         $user = $request->user();
         $simulator = ($data['mode'] ?? 'practice') === 'exam';
         $note = isset($data['note_id']) ? DB::table('study_notes')->where('user_id', $user->id)->find($data['note_id']) : null;
         if (isset($data['note_id']) && $note === null) {
+            abort(404);
+        }
+        $bank = isset($data['bank_paper_id']) ? DB::table('study_bank_papers')->where('status', 'published')->find($data['bank_paper_id']) : null;
+        if (isset($data['bank_paper_id']) && $bank === null) {
             abort(404);
         }
         $mistakes = ($data['mistakes'] ?? false) ? $coach->recentMistakes($user->id, $data['subject']) : [];
@@ -98,15 +115,21 @@ final class StudyController extends Controller
             'source' => $note === null ? null : $this->noteSource($note), 'mistakes' => $mistakes,
         ];
 
+        if ($bank !== null) {
+            // «امتحان على نمطه»: new questions in the style of a real past paper (never the paper's own answers).
+            $ask['difficulty'] = 'exam';
+            $ask['topic'] = 'على نمط '.$bank->title;
+            $ask['source'] = StudyBank::asSource($bank)."\n\nاكتب أسئلة جديدة بنفس أفكار ومستوى وصياغة الورقة هذي، مش نفس الأسئلة.";
+        }
         if ($simulator) {
             $ask['difficulty'] = 'exam';
             $ask['topic'] = trim((string) ($data['topic'] ?? '')) ?: ($note?->title ?? 'المنهج كامل');
         }
 
-        return $this->paid($request, 'study_quiz', function (bool $paid) use ($coach, $ask, $user, $note, $simulator) {
+        return $this->paid($request, 'study_quiz', function (bool $paid) use ($coach, $ask, $user, $note, $simulator, $bank) {
             $quiz = $simulator ? app(StudyTools::class)->writeExam($ask, $paid) : $coach->writeQuiz($ask, $paid);
             $id = DB::table('study_quizzes')->insertGetId([
-                'user_id' => $user->id, 'note_id' => $note?->id, 'subject' => $ask['subject'], 'grade' => $ask['grade'],
+                'user_id' => $user->id, 'note_id' => $note?->id, 'bank_paper_id' => $bank?->id, 'subject' => $ask['subject'], 'grade' => $ask['grade'],
                 'mode' => $simulator ? 'exam' : 'practice', 'time_limit' => $simulator ? StudyTools::EXAM_SECONDS : null,
                 'topic' => $quiz['title'], 'difficulty' => $ask['difficulty'], 'questions' => json_encode($quiz['questions'], JSON_UNESCAPED_UNICODE),
                 'total' => count($quiz['questions']), 'created_at' => now(), 'updated_at' => now(),
@@ -191,6 +214,72 @@ final class StudyController extends Controller
 
             return $this->notePayload(DB::table('study_notes')->find($id));
         });
+    }
+
+    /**
+     * «لخّصلي المحاضرة»: a recorded lecture becomes a summary with cards, like a ملزمة.
+     * One message for each started block of minutes; free accounts only short lectures.
+     */
+    public function createLecture(Request $request, StudyCoach $coach, LectureTranscriber $transcriber): JsonResponse
+    {
+        $data = $request->validate([
+            'subject' => ['required', Rule::in(array_keys(StudyCoach::SUBJECTS))],
+            'seconds' => ['required', 'integer', 'min:10', 'max:10800'],
+            'audio' => ['required', 'file', 'max:'.intdiv(LectureTranscriber::MAX_BYTES, 1024)],
+        ]);
+        $user = $request->user();
+        if (! $transcriber->available($user)) {
+            return $this->error('lecture_unavailable');
+        }
+        $bytes = (string) file_get_contents($request->file('audio')->getRealPath());
+        $mime = (string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+        if (! str_starts_with($mime, 'audio/') && ! in_array($mime, ['video/mp4', 'video/3gpp', 'application/ogg', 'video/webm'], true)) {
+            return response()->json(['code' => 'audio_invalid', 'message' => 'الملف لازم يكون تسجيل صوتي (m4a ولا mp3 ولا wav).'], 422);
+        }
+        $day = 'study-lectures:'.$user->id.':'.now('Africa/Tripoli')->toDateString();
+        Cache::add($day, 0, now()->addDays(2));
+        if (! $user->is_admin && (int) Cache::get($day) >= (int) config('chatflex.study.lectures_per_day')) {
+            return $this->error('lecture_daily_limit');
+        }
+        $minutes = (int) ceil($data['seconds'] / 60);
+        $units = max(1, (int) ceil($minutes / max(1, (int) config('chatflex.study.lecture_block_minutes'))));
+        $balance = (int) DB::table('subscriptions')->where('user_id', $user->id)->where('ends_at', '>', now())->sum('units_remaining');
+        if (! $user->is_admin && $balance < $units && $minutes > (int) config('chatflex.study.free_lecture_minutes')) {
+            return $this->error('lecture_too_long');
+        }
+        try {
+            $charge = $coach->charge($user, 'study_lecture', $units);
+        } catch (AiAdmissionDenied $denied) {
+            return response()->json(['code' => $denied->reason, 'upgrade' => true, 'message' => 'خلصت رسائلك لليوم. اشترك ولا اعزم صاحبك باش تكمّل المذاكرة.'], $denied->status);
+        }
+        if (! $charge['paid'] && $minutes > (int) config('chatflex.study.free_lecture_minutes')) {
+            $coach->refund($user, $charge, 'study_lecture_failed');
+
+            return $this->error('lecture_too_long');
+        }
+        Cache::increment($day);
+        try {
+            $heard = $transcriber->transcribe($user, $bytes, $mime, 'lecture.'.($request->file('audio')->getClientOriginalExtension() ?: 'm4a'));
+            $made = $coach->summarize($data['subject'], 'uni', [], "تفريغ محاضرة جامعية مسجّلة:\n".$heard['text'], $charge['paid']);
+            $id = DB::table('study_notes')->insertGetId([
+                'user_id' => $user->id, 'subject' => $data['subject'], 'grade' => 'uni', 'title' => $made['title'], 'kind' => 'lecture',
+                'audio_seconds' => $heard['seconds'] ?? $data['seconds'],
+                'source_text' => $made['source'], 'summary' => json_encode($made['summary'], JSON_UNESCAPED_UNICODE),
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+            app(StudyTools::class)->addCards($user->id, $id, $data['subject'], $made['summary']['cards']);
+
+            return response()->json(['data' => $this->notePayload(DB::table('study_notes')->find($id))], 201);
+        } catch (Throwable $e) {
+            $coach->refund($user, $charge, 'study_lecture_failed');
+            Cache::decrement($day);
+            $known = $e instanceof RuntimeException && isset(self::ERRORS[$e->getMessage()]);
+            if (! $known) {
+                report($e);
+            }
+
+            return $this->error($known ? $e->getMessage() : 'summary_unreadable');
+        }
     }
 
     public function showNote(Request $request, int $id): JsonResponse
@@ -421,6 +510,6 @@ final class StudyController extends Controller
     private function notePayload(object $note): array
     {
         return ['id' => $note->id, 'subject' => $note->subject, 'grade' => $note->grade, 'title' => $note->title,
-            'created_at' => $note->created_at] + (json_decode($note->summary, true) ?: []);
+            'kind' => $note->kind ?? 'notes', 'audio_seconds' => $note->audio_seconds ?? null, 'created_at' => $note->created_at] + (json_decode($note->summary, true) ?: []);
     }
 }

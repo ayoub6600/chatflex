@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:api_client/api_client.dart';
 import 'package:chatflex_customer/src/features/study/note_screen.dart';
+import 'package:chatflex_customer/src/features/study/study_bank.dart';
+import 'package:chatflex_customer/src/features/study/study_tutors.dart';
 import 'package:chatflex_customer/src/features/study/study_common.dart';
 import 'package:chatflex_customer/src/features/study/study_page.dart';
 import 'package:chatflex_customer/src/features/study/study_social.dart';
@@ -22,6 +24,59 @@ class _StudyApi extends ChatFlexApiClient {
   Map<String, dynamic>? quizAsk;
   List<int?>? submitted;
   Map<String, dynamic>? noteAsk;
+  final calls = <String>[];
+  final bodies = <String, Object?>{};
+
+  @override
+  Future<dynamic> study(String method, String path, {Object? body}) async {
+    calls.add('$method $path');
+    bodies['$method $path'] = body;
+    if (path == '/bank/3') {
+      return {
+        'id': 3,
+        'subject': 'math',
+        'grade': 'sec3',
+        'title': 'الرياضيات – الشهادة الثانوية 2024 الدور الأول',
+        'source': 'نسخة الوزارة',
+        'questions': ['أوجد قيمة x إذا كان 2x + 3 = 7', 'عرّف السرعة'],
+      };
+    }
+    if (path.startsWith('/tutors?')) {
+      return {
+        'cities': ['طرابلس'],
+        'tutors': [
+          {
+            'id': 5,
+            'name': 'أستاذ محمد',
+            'bio': 'مدرّس رياضيات من 10 سنين.',
+            'subjects': ['math', 'physics'],
+            'grades': ['sec3'],
+            'city': 'طرابلس',
+            'price_lyd': 40,
+            'online': true,
+            'in_person': false,
+            'lessons': 12,
+            'rating': 4.8,
+            'ratings': 9,
+          },
+        ],
+      };
+    }
+    if (path == '/bookings' && method == 'GET') {
+      return [
+        {
+          'id': 8,
+          'subject': 'math',
+          'minutes': 60,
+          'price_lyd': 40,
+          'status': 'accepted',
+          'rating': null,
+          'tutor': {'id': 5, 'name': 'أستاذ محمد', 'phone': '+218911234567'},
+        },
+      ];
+    }
+    return {'id': 1};
+  }
 
   static const _questions = [
     {
@@ -56,6 +111,7 @@ class _StudyApi extends ChatFlexApiClient {
     String? grade,
     String? topic,
     int? noteId,
+    int? bankPaperId,
     bool mistakes = false,
     String difficulty = 'medium',
     int count = 10,
@@ -63,6 +119,7 @@ class _StudyApi extends ChatFlexApiClient {
   }) async {
     quizAsk = {
       if (simulator) 'mode': 'exam',
+      'bank_paper_id': ?bankPaperId,
       'subject': subject,
       'grade': grade,
       'topic': topic,
@@ -489,6 +546,59 @@ void main() {
     expect(find.text('محمد'), findsOneWidget);
     expect(find.text('72%'), findsOneWidget);
   });
+  testWidgets(
+    'a real past paper: solve a question with the tutor, or practise in its style',
+    (tester) async {
+      _tall(tester);
+      final api = _StudyApi();
+      StudyChatRequest? asked;
+      await tester.pumpWidget(
+        _app(
+          BankPaperScreen(api: api, paperId: 3, onExplain: (r) => asked = r),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('المصدر: نسخة الوزارة'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('bank-solve-1')));
+      expect(asked?.subject, 'math');
+      expect(asked?.prompt, contains('عرّف السرعة'));
+
+      await tester.tap(find.byKey(const ValueKey('bank-practice')));
+      await tester.pumpAndSettle();
+      expect(api.quizAsk?['bank_paper_id'], 3);
+    },
+  );
+
+  testWidgets(
+    'a student asks a rated teacher for a lesson and sees the number once accepted',
+    (tester) async {
+      _tall(tester);
+      final api = _StudyApi();
+      await tester.pumpWidget(
+        _app(TutorsScreen(api: api, grade: 'sec3', subject: 'math')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('أستاذ محمد'), findsOneWidget);
+      expect(find.textContaining('★ 4.8'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('tutor-book-5')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('booking-message')),
+        'نبي نراجع التكامل',
+      );
+      await tester.tap(find.byKey(const ValueKey('booking-send')));
+      await tester.pumpAndSettle();
+      final body = api.bodies['POST /tutors/5/bookings'] as Map;
+      expect(body['subject'], 'math');
+      expect(body['message'], 'نبي نراجع التكامل');
+      expect(body['minutes'], 60);
+
+      await tester.tap(find.byKey(const ValueKey('tutors-my-lessons')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('lesson-whatsapp-8')), findsOneWidget);
+    },
+  );
 }
 
 class _FakeVoice implements VoiceDevice {

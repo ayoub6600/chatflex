@@ -4,8 +4,11 @@ import 'package:flutter/material.dart';
 
 import 'note_screen.dart';
 import 'quiz_screen.dart';
+import 'study_bank.dart';
 import 'study_social.dart';
 import 'study_tools.dart';
+import 'study_tutors.dart';
+import 'study_uni.dart';
 import 'study_voice.dart';
 import 'study_common.dart';
 
@@ -259,6 +262,58 @@ class _StudyPageState extends State<StudyPage> {
       }
     }
   }
+
+  void _bank() => _open(
+    BankScreen(
+      api: widget.api,
+      grade: _grade,
+      onSubscribe: widget.onSubscribe,
+      onExplain: _backToChat,
+    ),
+  );
+
+  void _tutors() => _open(
+    TutorsScreen(
+      api: widget.api,
+      grade: _grade,
+      subject: _subject == 'general' ? null : _subject,
+    ),
+  );
+
+  void _lecture() {
+    if (_data?['lectures'] == false) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              context,
+              'تلخيص المحاضرات الصوتية مش متاح توا. صوّر ملزمة الدكتور ولخّصها.',
+              'Lecture audio is not available yet. Summarize the notes instead.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    _open(
+      LectureScreen(
+        api: widget.api,
+        subject: _subject,
+        onSubscribe: widget.onSubscribe,
+        onExplain: _backToChat,
+      ),
+    );
+  }
+
+  /// «مساعد البحوث»: the tutor in the chat as a research supervisor.
+  void _research() => Navigator.pop(
+    context,
+    StudyChatRequest(
+      subject: 'research',
+      subjectName: StudySubject.of('research').name(context),
+      grade: 'uni',
+    ),
+  );
 
   void _plan() => _open(
     PlanScreen(api: widget.api, grade: _grade, onSubscribe: widget.onSubscribe),
@@ -783,6 +838,74 @@ class _StudyPageState extends State<StudyPage> {
           ),
           _parents,
         ),
+        action(
+          const ValueKey('study-bank'),
+          Icons.inventory_2_rounded,
+          const Color(0xFF7C3AED),
+          tr(context, 'بنك امتحانات الشهادة', 'Past exam bank'),
+          tr(
+            context,
+            'امتحانات السنين اللي فاتت، وحلّها معانا سؤال بسؤال.',
+            'Real past papers, solved question by question.',
+          ),
+          _bank,
+        ),
+        action(
+          const ValueKey('study-tutors'),
+          Icons.co_present_rounded,
+          const Color(0xFF059669),
+          tr(context, 'مدرّسين ليبيين', 'Libyan teachers'),
+          tr(
+            context,
+            'احجز درس خصوصي مع مدرّس موثوق ومقيّم.',
+            'Book a lesson with a rated teacher.',
+          ),
+          _tutors,
+        ),
+        if (_grade == 'uni') ...[
+          action(
+            const ValueKey('study-lecture'),
+            Icons.record_voice_over_rounded,
+            const Color(0xFF2563EB),
+            tr(context, 'لخّصلي المحاضرة', 'Summarize a lecture'),
+            tr(
+              context,
+              'سجّل كلام الدكتور وخذ ملخص وبطاقات.',
+              'Record the lecture, get a summary and cards.',
+            ),
+            _lecture,
+          ),
+          action(
+            const ValueKey('study-research'),
+            Icons.science_rounded,
+            const Color(0xFF4F46E5),
+            tr(context, 'مساعد البحوث', 'Research helper'),
+            tr(
+              context,
+              'العنوان والخطة والمنهجية، بدون مراجع مخترعة.',
+              'Topic, outline, method, no made-up sources.',
+            ),
+            _research,
+          ),
+        ],
+        if (_data?['is_owner'] == true) ...[
+          action(
+            const ValueKey('study-owner-bank'),
+            Icons.admin_panel_settings_rounded,
+            const Color(0xFF475569),
+            tr(context, 'إدارة بنك الامتحانات', 'Manage exam bank'),
+            tr(context, 'زيد أوراق وراجعها.', 'Add and check papers.'),
+            () => _open(OwnerBankScreen(api: widget.api)),
+          ),
+          action(
+            const ValueKey('study-owner-tutors'),
+            Icons.verified_user_rounded,
+            const Color(0xFF475569),
+            tr(context, 'إدارة المدرّسين', 'Manage teachers'),
+            tr(context, 'اقبل المدرّسين والعمولة.', 'Approve, commission.'),
+            () => _open(OwnerTutorsScreen(api: widget.api)),
+          ),
+        ],
         action(
           const ValueKey('study-mistakes'),
           Icons.replay_rounded,

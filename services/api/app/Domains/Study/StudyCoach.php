@@ -26,7 +26,7 @@ final class StudyCoach
         'math' => 'الرياضيات', 'physics' => 'الفيزياء', 'chemistry' => 'الكيمياء', 'biology' => 'الأحياء',
         'arabic' => 'اللغة العربية', 'english' => 'اللغة الإنجليزية', 'islamic' => 'التربية الإسلامية',
         'history' => 'التاريخ', 'geography' => 'الجغرافيا', 'computer' => 'الحاسوب', 'economics' => 'الاقتصاد والمحاسبة',
-        'statistics' => 'الإحصاء', 'medicine' => 'الطب والعلوم الصحية', 'engineering' => 'الهندسة', 'law' => 'القانون', 'general' => 'مادة ثانية',
+        'statistics' => 'الإحصاء', 'medicine' => 'الطب والعلوم الصحية', 'engineering' => 'الهندسة', 'law' => 'القانون', 'research' => 'البحث العلمي ومشروع التخرج', 'general' => 'مادة ثانية',
     ];
 
     public const GRADES = [
@@ -66,8 +66,18 @@ final class StudyCoach
             ."\n- في الآخر اسأله سؤال صغير واحد يتأكد بيه إنه فهم، أو اقترح عليه الخطوة الجاية."
             ."\n- لو الصورة مش واضحة أو السؤال ناقص، قوله شنو اللي ناقص بدل ما تخمّن."
             ."\n- شجّعه بكلمة حلوة من غير مبالغة. لو لقيت غلطة في حله، وضّحها بلطف وقوله ليش."
-            ."\n- ما تخترعش معلومات ولا أرقام صفحات ولا أسئلة امتحانات سابقة بالسنة؛ لو مش متأكد قول.\n";
+            ."\n- ما تخترعش معلومات ولا أرقام صفحات ولا أسئلة امتحانات سابقة بالسنة؛ لو مش متأكد قول.\n"
+            .($subject === 'research' ? self::RESEARCH : '');
     }
+
+    /** «مساعد البحوث» for university students: guides their own research, never invents sources. */
+    private const RESEARCH = "\nالطالب توا يشتغل على بحث أو مشروع تخرج. دورك مشرف مساعد:"
+        ."\n- ساعده يختار عنوان محدد وقابل للتنفيذ، ويكتب مشكلة البحث وأسئلته وأهدافه."
+        ."\n- اقترح هيكل البحث (المقدمة، المشكلة، الأهداف، الدراسات السابقة، المنهجية، النتائج، الخاتمة والتوصيات) حسب تخصصه."
+        ."\n- اقترح كلمات بحث بالعربي والإنجليزي لـ Google Scholar والمكتبات، وكيف يقيّم المصدر."
+        ."\n- ممنوع تخترع مراجع ولا أسماء باحثين ولا سنوات ولا DOI. لو طلب مراجع، قوله يدوّر بالكلمات اللي اقترحتها، "
+        .'وعلّمه كيف يكتب المرجع بنمط APA من بيانات المصدر اللي لقاه هو.'
+        ."\n- راجع اللي يكتبه هو وحسّن صياغته ومنطقه، لكن ما تكتبش البحث كامل باش يسلّمه باسمه؛ ذكّره بالأمانة العلمية بلطف.\n";
 
     /**
      * Takes one message from the person's balance: a paid unit if they have one, else the free daily quota.
@@ -76,9 +86,9 @@ final class StudyCoach
      *
      * @throws AiAdmissionDenied
      */
-    public function charge(User $user, string $reason): array
+    public function charge(User $user, string $reason, int $units = 1): array
     {
-        return DB::transaction(function () use ($user, $reason) {
+        return DB::transaction(function () use ($user, $reason, $units) {
             $provider = (string) $this->runtime->snapshot()['provider'];
             if ($user->is_admin) {
                 $this->runtime->admit($user->id, $provider, skipAccountLimit: true);
@@ -86,7 +96,7 @@ final class StudyCoach
                 return ['taken' => [], 'paid' => true];
             }
             try {
-                $taken = $this->units->take($user->id, 1, $reason);
+                $taken = $this->units->take($user->id, max(1, $units), $reason);
             } catch (RuntimeException) {
                 $this->runtime->admit($user->id, $provider);
 
