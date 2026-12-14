@@ -125,6 +125,16 @@ return [
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),
         // Google gives 5,000 free searches a month; stay under it.
         'monthly_limit' => (int) env('CHATFLEX_SEARCH_MONTHLY_LIMIT', 4500),
+        // «ورّيني»: real pictures from the whole web (Brave gives about 1,000 free searches a month).
+        'brave_key' => env('CHATFLEX_BRAVE_SEARCH_KEY'),
+    ],
+    // «اصنع لي صورة»: Pollinations (free, no key needed; a free key from enter.pollinations.ai lifts the
+    // per-server limit), or Gemini's image model once billing is on (CHATFLEX_IMAGE_GEMINI=true).
+    'images' => [
+        'daily_per_user' => (int) env('CHATFLEX_IMAGE_DAILY_PER_USER', 5),
+        'pollinations_key' => env('CHATFLEX_POLLINATIONS_KEY'),
+        'gemini' => (bool) env('CHATFLEX_IMAGE_GEMINI', false),
+        'gemini_model' => env('CHATFLEX_IMAGE_GEMINI_MODEL', 'gemini-3.1-flash-image'),
     ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.

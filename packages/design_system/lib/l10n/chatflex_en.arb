@@ -1212,6 +1212,22 @@
   "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
   "badReplyNoteSend": "Send",
   "badReplyNoteSkip": "Skip",
+  "translateChip": "Interpreter",
+  "translateTitle": "Live interpreter",
+  "translatePickTitle": "Translate with which language?",
+  "translatePickHint": "Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.",
+  "translateMode": "Live interpreter · Libyan ⇄ {language}",
+  "@translateMode": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "translateExit": "Back to normal voice chat",
+  "translateChange": "Change language",
+  "translateListening": "Listening… either of you can talk",
+  "translateSpeaking": "Translating…",
   "snapTitle": "Snap & understand",
   "snapMenuDetail": "Invoice, medicine, car fault, menu… snap it and we explain",
   "snapIntro": "Pick what you're snapping; we read the text and tell you what matters.",

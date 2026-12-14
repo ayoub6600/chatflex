@@ -2528,6 +2528,36 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get badReplyNoteSkip => 'تخطّى';
 
   @override
+  String get translateChip => 'ترجمان';
+
+  @override
+  String get translateTitle => 'ترجمان فوري';
+
+  @override
+  String get translatePickTitle => 'مع شن لغة تبي نترجم؟';
+
+  @override
+  String get translatePickHint =>
+      'احكي بالليبي والأخطبوط ينطقها للطرف الثاني بلغته، ولما يرد يترجملك بالليبي. حط التلفون بيناتكم.';
+
+  @override
+  String translateMode(String language) {
+    return 'ترجمان فوري · ليبي ⇄ $language';
+  }
+
+  @override
+  String get translateExit => 'رجّع المحادثة العادية';
+
+  @override
+  String get translateChange => 'غيّر اللغة';
+
+  @override
+  String get translateListening => 'نسمع… احكي انت ولا هو';
+
+  @override
+  String get translateSpeaking => 'نترجم…';
+
+  @override
   String get snapTitle => 'صوّر وافهم';
 
   @override

@@ -4699,6 +4699,60 @@ abstract class ChatFlexLocalizations {
   /// **'Skip'**
   String get badReplyNoteSkip;
 
+  /// No description provided for @translateChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Interpreter'**
+  String get translateChip;
+
+  /// No description provided for @translateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live interpreter'**
+  String get translateTitle;
+
+  /// No description provided for @translatePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate with which language?'**
+  String get translatePickTitle;
+
+  /// No description provided for @translatePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.'**
+  String get translatePickHint;
+
+  /// No description provided for @translateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Live interpreter · Libyan ⇄ {language}'**
+  String translateMode(String language);
+
+  /// No description provided for @translateExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to normal voice chat'**
+  String get translateExit;
+
+  /// No description provided for @translateChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change language'**
+  String get translateChange;
+
+  /// No description provided for @translateListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… either of you can talk'**
+  String get translateListening;
+
+  /// No description provided for @translateSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating…'**
+  String get translateSpeaking;
+
   /// No description provided for @snapTitle.
   ///
   /// In en, this message translates to:
