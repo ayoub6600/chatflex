@@ -1212,6 +1212,47 @@
   "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
   "badReplyNoteSend": "Send",
   "badReplyNoteSkip": "Skip",
+  "translateChip": "Interpreter",
+  "translateTitle": "Live interpreter",
+  "translatePickTitle": "Translate with which language?",
+  "translatePickHint": "Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.",
+  "translateMode": "Live interpreter · Libyan ⇄ {language}",
+  "@translateMode": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "translateExit": "Back to normal voice chat",
+  "translateChange": "Change language",
+  "translateListening": "Listening… either of you can talk",
+  "translateSpeaking": "Translating…",
+  "snapTitle": "Snap & understand",
+  "snapMenuDetail": "Invoice, medicine, car fault, menu… snap it and we explain",
+  "snapIntro": "Pick what you're snapping; we read the text and tell you what matters.",
+  "snapAny": "Anything",
+  "snapInvoice": "Invoice",
+  "snapMedicine": "Medicine",
+  "snapCar": "Car",
+  "snapMenu": "Menu",
+  "snapPaper": "Paper",
+  "snapTakePhoto": "Take photo",
+  "snapFromPhotos": "Choose from photos",
+  "snapReadyHint": "{kind}: ask something specific, or just send it",
+  "snapAnyQuestion": "What is this? Explain what matters",
+  "snapInvoiceQuestion": "Check this invoice: items, total, and any mistakes?",
+  "snapMedicineQuestion": "What is this medicine for, and what are the warnings?",
+  "snapCarQuestion": "What does this mean on my car? Can I keep driving?",
+  "snapMenuQuestion": "What should I order from this menu?",
+  "snapPaperQuestion": "Summarise this paper. What do I need to do?",
+  "@snapReadyHint": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
   "marketTitle": "Today's market",
   "marketSubtitle": "Dollar, gold and fuel, with an alert when a price hits your number",
   "marketDollar": "Dollar (parallel market)",

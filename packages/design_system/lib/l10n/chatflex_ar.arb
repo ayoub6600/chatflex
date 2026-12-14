@@ -1212,6 +1212,33 @@
   "badReplyNoteHint": "اكتب الرد اللي كنت تستناه، ولا شن الغلط (اختياري)",
   "badReplyNoteSend": "ابعث",
   "badReplyNoteSkip": "تخطّى",
+  "translateChip": "ترجمان",
+  "translateTitle": "ترجمان فوري",
+  "translatePickTitle": "مع شن لغة تبي نترجم؟",
+  "translatePickHint": "احكي بالليبي والأخطبوط ينطقها للطرف الثاني بلغته، ولما يرد يترجملك بالليبي. حط التلفون بيناتكم.",
+  "translateMode": "ترجمان فوري · ليبي ⇄ {language}",
+  "translateExit": "رجّع المحادثة العادية",
+  "translateChange": "غيّر اللغة",
+  "translateListening": "نسمع… احكي انت ولا هو",
+  "translateSpeaking": "نترجم…",
+  "snapTitle": "صوّر وافهم",
+  "snapMenuDetail": "فاتورة، دواء، عطل سيارة، منيو… صوّرها ونفهمهالك",
+  "snapIntro": "اختار شن بتصوّر، ونقرالك المكتوب ونقولك اللي يهمك بالليبي.",
+  "snapAny": "أي حاجة",
+  "snapInvoice": "فاتورة",
+  "snapMedicine": "دواء",
+  "snapCar": "سيارة",
+  "snapMenu": "منيو",
+  "snapPaper": "ورقة",
+  "snapTakePhoto": "صوّر توا",
+  "snapFromPhotos": "اختار من الصور",
+  "snapReadyHint": "{kind}: اسأل على حاجة معينة، ولا ابعتها كيف ما هي",
+  "snapAnyQuestion": "شن هذا؟ فهّمني اللي يهمني فيه",
+  "snapInvoiceQuestion": "راجعلي الفاتورة هذي: الأصناف والمجموع، وفيه غلط ولا لا؟",
+  "snapMedicineQuestion": "شن هو الدواء هذا ولشن يستعملوه؟ وشن التحذيرات؟",
+  "snapCarQuestion": "شن معناها الحاجة هذي في السيارة؟ نكمل نسوق ولا نوقف؟",
+  "snapMenuQuestion": "شن تنصحني نطلب من المنيو هذا؟",
+  "snapPaperQuestion": "لخصلي الورقة هذي، وشن المطلوب مني؟",
   "marketTitle": "سوق اليوم",
   "marketSubtitle": "الدولار والذهب والمحروقات، ونبهك لما السعر يوصل رقمك",
   "marketDollar": "الدولار في السوق",
@@ -1307,6 +1334,20 @@
   "@marketItemGold": {
     "placeholders": {
       "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateMode": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "@snapReadyHint": {
+    "placeholders": {
+      "kind": {
         "type": "String"
       }
     }

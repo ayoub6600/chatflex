@@ -2586,6 +2586,97 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get badReplyNoteSkip => 'Skip';
 
   @override
+  String get translateChip => 'Interpreter';
+
+  @override
+  String get translateTitle => 'Live interpreter';
+
+  @override
+  String get translatePickTitle => 'Translate with which language?';
+
+  @override
+  String get translatePickHint =>
+      'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.';
+
+  @override
+  String translateMode(String language) {
+    return 'Live interpreter · Libyan ⇄ $language';
+  }
+
+  @override
+  String get translateExit => 'Back to normal voice chat';
+
+  @override
+  String get translateChange => 'Change language';
+
+  @override
+  String get translateListening => 'Listening… either of you can talk';
+
+  @override
+  String get translateSpeaking => 'Translating…';
+
+  @override
+  String get snapTitle => 'Snap & understand';
+
+  @override
+  String get snapMenuDetail =>
+      'Invoice, medicine, car fault, menu… snap it and we explain';
+
+  @override
+  String get snapIntro =>
+      'Pick what you\'re snapping; we read the text and tell you what matters.';
+
+  @override
+  String get snapAny => 'Anything';
+
+  @override
+  String get snapInvoice => 'Invoice';
+
+  @override
+  String get snapMedicine => 'Medicine';
+
+  @override
+  String get snapCar => 'Car';
+
+  @override
+  String get snapMenu => 'Menu';
+
+  @override
+  String get snapPaper => 'Paper';
+
+  @override
+  String get snapTakePhoto => 'Take photo';
+
+  @override
+  String get snapFromPhotos => 'Choose from photos';
+
+  @override
+  String snapReadyHint(String kind) {
+    return '$kind: ask something specific, or just send it';
+  }
+
+  @override
+  String get snapAnyQuestion => 'What is this? Explain what matters';
+
+  @override
+  String get snapInvoiceQuestion =>
+      'Check this invoice: items, total, and any mistakes?';
+
+  @override
+  String get snapMedicineQuestion =>
+      'What is this medicine for, and what are the warnings?';
+
+  @override
+  String get snapCarQuestion =>
+      'What does this mean on my car? Can I keep driving?';
+
+  @override
+  String get snapMenuQuestion => 'What should I order from this menu?';
+
+  @override
+  String get snapPaperQuestion => 'Summarise this paper. What do I need to do?';
+
+  @override
   String get marketTitle => 'Today\'s market';
 
   @override

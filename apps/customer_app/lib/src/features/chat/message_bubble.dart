@@ -45,6 +45,9 @@ class MessageBubble extends StatelessWidget {
   /// A photo shown above the text (customer messages).
   final Widget? image;
 
+  /// `[[DRAW:…]]` in a reply: a picture the octopus is still drawing.
+  static final drawing = RegExp(r'\n*\[\[DRAW:[^\]\n]*\]\]');
+
   /// `![title](https://…)` lines in a reply: pictures the octopus shows.
   static final _picture = RegExp(
     r'\n*!\[([^\]\n]{0,120})\]\((https://[^\s)]+)\)',
@@ -56,9 +59,10 @@ class MessageBubble extends StatelessWidget {
     final pictures = fromUser
         ? const <RegExpMatch>[]
         : _picture.allMatches(text).toList();
+    final cleaned = fromUser ? text : text.replaceAll(drawing, '').trimRight();
     final shown = pictures.isEmpty
-        ? text
-        : text.replaceAll(_picture, '').trimRight();
+        ? cleaned
+        : cleaned.replaceAll(_picture, '').trimRight();
     final bubble = Container(
       constraints: const BoxConstraints(maxWidth: 560),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
