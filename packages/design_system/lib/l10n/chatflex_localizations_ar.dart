@@ -1592,7 +1592,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get personaTranslator => 'مترجم';
 
   @override
-  String get personaTeacher => 'معلّم';
+  String get personaTeacher => 'معلّم صبور';
 
   @override
   String get personaTrader => 'تاجر';
@@ -1617,6 +1617,87 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get personaAndTemplates => 'الأوضاع والقوالب';
+
+  @override
+  String get personaJoker => 'مزّاح ليبي';
+
+  @override
+  String get personaJokerHint => 'يضحكك ويفيدك، بالنكتة الليبية';
+
+  @override
+  String get personaFormal => 'رسمي';
+
+  @override
+  String get personaFormalHint => 'كلام مهذب ومرتب للشغل والمعاملات';
+
+  @override
+  String get personaSheikh => 'شيخ طيب';
+
+  @override
+  String get personaSheikhHint => 'حكمة وأمثال ليبية ونصيحة بمحبة';
+
+  @override
+  String get personaPerChat =>
+      'الشخصية تتحفظ للمحادثة هذي، وكل محادثة تقدر تعطيها شخصية.';
+
+  @override
+  String get memoryTitle => 'ذاكرتي';
+
+  @override
+  String get memoryIntro =>
+      'لما تفعّلها، الأخطبوط يتذكر اللي تقوله عن روحك (مدينتك، ذوقك، أسماء عيلتك، مناسباتك) ويسألك عليهم بعدين كيف صاحب. كل شي يبان هنا وتقدر تعدله أو تمسحه.';
+
+  @override
+  String get memoryToggle => 'خلي الأخطبوط يتذكرني';
+
+  @override
+  String get memoryToggleHint => 'تتحفظ في حسابك بس، وما يشوفهاش حد غيرك.';
+
+  @override
+  String get memoryOff =>
+      'الذاكرة طافية: ما يتحفظ شي جديد، واللي فوق ما يتستعملش.';
+
+  @override
+  String get memoryEmpty =>
+      'ما يعرف عليك حتى حاجة لين توا. احكيله عن روحك في الدردشة، أو زيد هنا.';
+
+  @override
+  String get memoryAdd => 'زيد حاجة';
+
+  @override
+  String get memoryAddHint => 'مثلاً: ساكن في طرابلس، ونحب القهوة بدون سكر';
+
+  @override
+  String get memoryEdit => 'عدّل';
+
+  @override
+  String get memoryDelete => 'امسح';
+
+  @override
+  String get memoryClear => 'امسح كل شي';
+
+  @override
+  String get memoryClearConfirm =>
+      'تمسح كل اللي يعرفه الأخطبوط عليك؟ ما يرجعش.';
+
+  @override
+  String memoryWillAsk(String question) {
+    return 'بيسألك: $question';
+  }
+
+  @override
+  String get memoryRemembered => '🧠 تذكرتها، تلقاها في «ذاكرتي»';
+
+  @override
+  String get memoryLoadError => 'ما قدرناش نجيبو الذاكرة، جرّب بعد شوية.';
+
+  @override
+  String get memoryInvite => 'تبي الأخطبوط يتذكرك؟';
+
+  @override
+  String memoryCount(int count, int max) {
+    return '$count من $max';
+  }
 
   @override
   String get recharge => 'اشحن';

@@ -452,12 +452,55 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
-  /// Renames and/or pins a chat.
-  Future<void> updateConversation(int id, {String? title, bool? pinned}) async {
+  /// Renames, pins or changes the octopus personality of a chat.
+  Future<void> updateConversation(
+    int id, {
+    String? title,
+    bool? pinned,
+    String? persona,
+  }) async {
     await _dio.patch<Map<String, dynamic>>(
       '/api/v1/conversations/$id',
-      data: {'title': ?title, 'pinned': ?pinned},
+      data: {'title': ?title, 'pinned': ?pinned, 'persona': ?persona},
     );
+  }
+
+  /// The reply saved something to «ذاكرتي»: the app shows a small note.
+  static void _markRemembered(
+    List<Map<String, dynamic>> messages,
+    Object? meta,
+  ) {
+    final saved = meta is Map ? meta['remembered'] : null;
+    if (saved is int && saved > 0 && messages.isNotEmpty) {
+      messages.last = {...messages.last, 'remembered': saved};
+    }
+  }
+
+  /// «ذاكرتي»: whether long memory is on, what the octopus knows, and a
+  /// warm question waiting for the next new chat (`opener`).
+  Future<Map<String, dynamic>> memory() => _memory(_dio.get('/api/v1/memory'));
+
+  Future<Map<String, dynamic>> setMemoryEnabled(bool enabled) =>
+      _memory(_dio.patch('/api/v1/memory', data: {'enabled': enabled}));
+
+  Future<Map<String, dynamic>> addMemory(String content) =>
+      _memory(_dio.post('/api/v1/memory/items', data: {'content': content}));
+
+  Future<Map<String, dynamic>> editMemory(int id, String content) => _memory(
+    _dio.patch('/api/v1/memory/items/$id', data: {'content': content}),
+  );
+
+  Future<Map<String, dynamic>> deleteMemory(int id) =>
+      _memory(_dio.delete('/api/v1/memory/items/$id'));
+
+  Future<Map<String, dynamic>> clearMemory() =>
+      _memory(_dio.delete('/api/v1/memory/items'));
+
+  Future<Map<String, dynamic>> _memory(
+    Future<Response<dynamic>> request,
+  ) async {
+    final response = await request;
+    return ((response.data as Map)['data'] as Map).cast<String, dynamic>();
   }
 
   /// Removes a chat from the list.
@@ -534,6 +577,7 @@ class ChatFlexApiClient {
     String? documentName,
     String? lens,
     bool tools = true,
+    int? opener,
     void Function(String text)? onText,
   }) async {
     final fields = <String, dynamic>{
@@ -545,6 +589,7 @@ class ChatFlexApiClient {
       if (voice) 'mode': 'voice',
       'persona': ?persona,
       'level': ?level,
+      'opener': ?opener,
     };
     if (onText != null && photo == null && document == null) {
       final streamed = await _streamMessage(id, fields, onText);
@@ -570,6 +615,7 @@ class ChatFlexApiClient {
         .toList();
     // An order a linked app prepared, waiting for the person's «تأكيد».
     final meta = response.data!['meta'];
+    _markRemembered(messages, meta);
     final quote = meta is Map ? meta['quote'] : null;
     if (quote is Map && messages.isNotEmpty) {
       messages.last = {
@@ -660,6 +706,7 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>()
         .toList();
     final meta = map['meta'];
+    _markRemembered(messages, meta);
     final quote = meta is Map ? meta['quote'] : null;
     if (quote is Map && messages.isNotEmpty) {
       messages.last = {
