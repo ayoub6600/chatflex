@@ -51,6 +51,8 @@ class HistoryApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
     String? level,
     bool search = false,
     Uint8List? photo,

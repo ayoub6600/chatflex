@@ -459,6 +459,8 @@ class ChatFlexApiClient {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
     String? level,
     bool search = false,
     Uint8List? photo,
@@ -475,6 +477,8 @@ class ChatFlexApiClient {
       'request_key': requestKey,
       if (voice) 'mode': 'voice',
       'persona': ?persona,
+      'study_subject': ?studySubject,
+      'study_grade': ?studyGrade,
       'level': ?level,
     };
     if (onText != null && photo == null && document == null) {
@@ -824,6 +828,100 @@ class ChatFlexApiClient {
       data: {if (hint != null && hint.isNotEmpty) 'hint': hint},
     );
     return (response.data!['data'] as Map<String, dynamic>)['text'] as String;
+  }
+
+  /// «وضع الدراسة»: subjects, the student's numbers, recent summaries and exams.
+  Future<Map<String, dynamic>> studyOverview() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/study');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// A new practice exam on [topic], on a summary ([noteId]) or on past
+  /// [mistakes]. The right answers come only after [studySubmitQuiz].
+  Future<Map<String, dynamic>> studyCreateQuiz({
+    required String subject,
+    String? grade,
+    String? topic,
+    int? noteId,
+    bool mistakes = false,
+    String difficulty = 'medium',
+    int count = 10,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/quizzes',
+      data: {
+        'subject': subject,
+        'grade': ?grade,
+        if (topic != null && topic.trim().isNotEmpty) 'topic': topic.trim(),
+        'note_id': ?noteId,
+        if (mistakes) 'mistakes': true,
+        'difficulty': difficulty,
+        'count': count,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 120)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyQuiz(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/quizzes/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studySubmitQuiz(
+    int id,
+    List<int?> answers, {
+    int? seconds,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/quizzes/$id/answers',
+      data: {'answers': answers, 'seconds': ?seconds},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «لخّصلي الملزمة»: photos of pages (up to 6), a PDF/Word file, or text.
+  Future<Map<String, dynamic>> studyCreateNote({
+    required String subject,
+    String? grade,
+    List<Uint8List> photos = const [],
+    String? text,
+    Uint8List? document,
+    String? documentName,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/notes',
+      data: FormData.fromMap({
+        'subject': subject,
+        'grade': ?grade,
+        if (text != null && text.trim().isNotEmpty) 'text': text.trim(),
+        for (var i = 0; i < photos.length; i++)
+          'photos[$i]': MultipartFile.fromBytes(
+            photos[i],
+            filename: 'page${i + 1}.jpg',
+          ),
+        if (document != null)
+          'document': MultipartFile.fromBytes(
+            document,
+            filename: documentName ?? 'file.pdf',
+          ),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyNote(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/notes/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> studyDeleteNote(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/notes/$id');
   }
 
   /// «مساعد المحل»: the shop's info, products, Q&A and the auto-reply switch.
