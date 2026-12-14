@@ -45,7 +45,7 @@ class OwnerLearningTest extends TestCase
 
         $this->send($customerToken, $customerChat, 'أنا حزين اليوم، الخدمة كانت زينة بس 😢')->assertCreated()->assertJsonPath('meta.mood', 'sad');
         Http::assertSent(function ($request) {
-            $system = $request['messages'][0]['content'];
+            $system = implode("\n", array_column(array_filter($request['messages'], fn ($m) => $m['role'] === 'system'), 'content'));
 
             return str_contains($system, 'ما تتكلمش في السياسة أبداً')
                 && str_contains($system, '«والله الخدمة اليوم كانت زينة برشا»')
@@ -69,7 +69,7 @@ class OwnerLearningTest extends TestCase
         $this->send($ownerToken, $ownerChat, 'تذكر ديما تطبيق مشوار لتوصيل الركاب في مصراتة وقول مميزاته')->assertCreated()
             ->assertJsonPath('meta.learned', true)->assertJsonPath('data.1.content', 'باهي، حفظتها ✅');
         $this->assertDatabaseHas('dialect_lessons', ['source' => 'knowledge', 'created_by' => $owner->id, 'active' => true]);
-        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], '[[REMEMBER]]'));
+        Http::assertSent(fn ($request) => str_contains(implode("\n", array_column(array_filter($request['messages'], fn ($m) => $m['role'] === 'system'), 'content')), '[[REMEMBER]]'));
 
         // A new chat with another person: the memory is there, the owner-only instruction is not.
         $this->send($customerToken, $customerChat, 'نبي تاكسي في مصراتة')->assertCreated()->assertJsonPath('data.1.content', 'جرب تطبيق مشوار 🚕');

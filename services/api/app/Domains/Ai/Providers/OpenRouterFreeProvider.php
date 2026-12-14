@@ -50,6 +50,10 @@ final class OpenRouterFreeProvider implements AiProvider
         if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
             array_unshift($messages, ['role' => 'system', 'content' => $request->context['system']]);
         }
+        // Per-message notes go right before the question, after the cacheable fixed prefix.
+        if (is_string($request->context['system_tail'] ?? null) && trim($request->context['system_tail']) !== '') {
+            array_splice($messages, count($messages) - 1, 0, [['role' => 'system', 'content' => $request->context['system_tail']]]);
+        }
         // The free router hands each call to whichever free model is up, and about half of them
         // fail fast: try a few times (another model each time) before giving up.
         $attempts = max(1, (int) config('chatflex.openrouter_free.attempts', 3));
