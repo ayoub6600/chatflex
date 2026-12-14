@@ -4,6 +4,8 @@ import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'pictures.dart';
+
 /// The chats panel: new chat, search right in the panel, the chats (pull
 /// down to refresh), the wallet, and the account at the bottom.
 class ChatSidebar extends StatefulWidget {
@@ -216,6 +218,17 @@ class _ChatSidebarState extends State<ChatSidebar> {
                   onTap: widget.onMarket,
                 ),
               if (signedIn) _wallet(context),
+              if (signedIn)
+                ListTile(
+                  key: const ValueKey('album-button'),
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('ألبومي'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => AlbumPage(api: widget.api),
+                    ),
+                  ),
+                ),
               const Divider(height: 1),
               _account(context),
             ],

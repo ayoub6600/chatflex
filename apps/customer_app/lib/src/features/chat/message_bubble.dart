@@ -5,6 +5,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'pictures.dart';
+
 /// One chat bubble. The octopus and its replies always sit on the LEFT and the
 /// customer's messages on the RIGHT, whatever the language direction, like
 /// every familiar messenger. Text inside a bubble keeps its own direction.
@@ -48,9 +50,12 @@ class MessageBubble extends StatelessWidget {
   /// `[[DRAW:…]]` in a reply: a picture the octopus is still drawing.
   static final drawing = RegExp(r'\n*\[\[DRAW:[^\]\n]*\]\]');
 
+  /// `[[DREW:…]]` and other notes kept in a reply for the octopus, not shown.
+  static final _notes = RegExp(r'\n*\[\[[A-Z]+:[^\]\n]*\]\]');
+
   /// `![title](https://…)` lines in a reply: pictures the octopus shows.
   static final _picture = RegExp(
-    r'\n*!\[([^\]\n]{0,120})\]\((https://[^\s)]+)\)',
+    r'\n*!\[([^\]\n]{0,300})\]\((https://[^\s)]+)\)',
   );
 
   @override
@@ -59,7 +64,7 @@ class MessageBubble extends StatelessWidget {
     final pictures = fromUser
         ? const <RegExpMatch>[]
         : _picture.allMatches(text).toList();
-    final cleaned = fromUser ? text : text.replaceAll(drawing, '').trimRight();
+    final cleaned = fromUser ? text : text.replaceAll(_notes, '').trimRight();
     final shown = pictures.isEmpty
         ? cleaned
         : cleaned.replaceAll(_picture, '').trimRight();
@@ -92,10 +97,15 @@ class MessageBubble extends StatelessWidget {
             Semantics(label: text, child: const TypingDots())
           else
             LinkText(shown, style: const TextStyle(height: 1.55)),
-          for (final picture in pictures)
-            ShownPicture(
-              title: picture.group(1) ?? '',
-              url: Uri.parse(picture.group(2)!),
+          if (pictures.isNotEmpty)
+            PictureGallery(
+              pictures: [
+                for (final picture in pictures)
+                  (
+                    title: picture.group(1) ?? '',
+                    url: Uri.parse(picture.group(2)!),
+                  ),
+              ],
             ),
           ...extras,
         ],
@@ -341,24 +351,7 @@ class ShownPicture extends StatelessWidget {
   final String title;
   final Uri url;
 
-  void _open(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (context) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
-            backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          body: Center(
-            child: InteractiveViewer(child: Image.network(url.toString())),
-          ),
-        ),
-      ),
-    );
-  }
+  void _open(BuildContext context) => openPicture(context, title, url);
 
   @override
   Widget build(BuildContext context) {

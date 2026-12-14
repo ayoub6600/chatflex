@@ -20,7 +20,7 @@ final class ShopProfile
     public function show(User $user): array
     {
         $row = DB::table('shop_profiles')->where('user_id', $user->id)->first();
-        $profile = ['auto_reply' => (bool) ($row->auto_reply ?? false)];
+        $profile = ['auto_reply' => (bool) ($row->auto_reply ?? false), 'listed' => (bool) ($row->listed ?? false)];
         foreach (self::FIELDS as $field) {
             $profile[$field] = $row->{$field} ?? null;
         }
@@ -46,6 +46,9 @@ final class ShopProfile
             if ($values['auto_reply'] && ! $this->ready($user, $values)) {
                 throw new RuntimeException('not_ready');
             }
+        }
+        if (array_key_exists('listed', $data)) {
+            $values['listed'] = (bool) $data['listed'];
         }
         $exists = DB::table('shop_profiles')->where('user_id', $user->id)->exists();
         $values['updated_at'] = now();
