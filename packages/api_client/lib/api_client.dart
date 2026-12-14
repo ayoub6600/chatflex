@@ -216,6 +216,46 @@ class ChatFlexApiClient {
     return (response.data!['data'] as List).cast<Map<String, dynamic>>();
   }
 
+  /// «سوق اليوم»: dollar, gold per gram and fuel prices (no sign-in needed).
+  Future<Map<String, dynamic>> market() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/market');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The customer's price alerts, newest first.
+  Future<List<Map<String, dynamic>>> priceAlerts() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// "Tell me when [item] reaches [threshold]" (item: usd, gold24, gold21,
+  /// gold18). Throws [DioException] 422 with `same_as_now`,
+  /// `too_many_alerts`, `invalid_price` or `price_unavailable`.
+  Future<Map<String, dynamic>> addPriceAlert(
+    String item,
+    String threshold,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+      data: {'item': item, 'threshold': threshold},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Turns a fired alert on again.
+  Future<Map<String, dynamic>> rearmPriceAlert(int id) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts/$id/rearm',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> deletePriceAlert(int id) async {
+    await _dio.delete<void>('/api/v1/market/alerts/$id');
+  }
+
   Future<Map<String, dynamic>> wallet() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/billing/wallet',
