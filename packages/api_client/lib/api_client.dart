@@ -216,6 +216,46 @@ class ChatFlexApiClient {
     return (response.data!['data'] as List).cast<Map<String, dynamic>>();
   }
 
+  /// «سوق اليوم»: dollar, gold per gram and fuel prices (no sign-in needed).
+  Future<Map<String, dynamic>> market() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/market');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The customer's price alerts, newest first.
+  Future<List<Map<String, dynamic>>> priceAlerts() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// "Tell me when [item] reaches [threshold]" (item: usd, gold24, gold21,
+  /// gold18). Throws [DioException] 422 with `same_as_now`,
+  /// `too_many_alerts`, `invalid_price` or `price_unavailable`.
+  Future<Map<String, dynamic>> addPriceAlert(
+    String item,
+    String threshold,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+      data: {'item': item, 'threshold': threshold},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Turns a fired alert on again.
+  Future<Map<String, dynamic>> rearmPriceAlert(int id) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts/$id/rearm',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> deletePriceAlert(int id) async {
+    await _dio.delete<void>('/api/v1/market/alerts/$id');
+  }
+
   Future<Map<String, dynamic>> wallet() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/billing/wallet',
@@ -412,12 +452,55 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
-  /// Renames and/or pins a chat.
-  Future<void> updateConversation(int id, {String? title, bool? pinned}) async {
+  /// Renames, pins or changes the octopus personality of a chat.
+  Future<void> updateConversation(
+    int id, {
+    String? title,
+    bool? pinned,
+    String? persona,
+  }) async {
     await _dio.patch<Map<String, dynamic>>(
       '/api/v1/conversations/$id',
-      data: {'title': ?title, 'pinned': ?pinned},
+      data: {'title': ?title, 'pinned': ?pinned, 'persona': ?persona},
     );
+  }
+
+  /// The reply saved something to «ذاكرتي»: the app shows a small note.
+  static void _markRemembered(
+    List<Map<String, dynamic>> messages,
+    Object? meta,
+  ) {
+    final saved = meta is Map ? meta['remembered'] : null;
+    if (saved is int && saved > 0 && messages.isNotEmpty) {
+      messages.last = {...messages.last, 'remembered': saved};
+    }
+  }
+
+  /// «ذاكرتي»: whether long memory is on, what the octopus knows, and a
+  /// warm question waiting for the next new chat (`opener`).
+  Future<Map<String, dynamic>> memory() => _memory(_dio.get('/api/v1/memory'));
+
+  Future<Map<String, dynamic>> setMemoryEnabled(bool enabled) =>
+      _memory(_dio.patch('/api/v1/memory', data: {'enabled': enabled}));
+
+  Future<Map<String, dynamic>> addMemory(String content) =>
+      _memory(_dio.post('/api/v1/memory/items', data: {'content': content}));
+
+  Future<Map<String, dynamic>> editMemory(int id, String content) => _memory(
+    _dio.patch('/api/v1/memory/items/$id', data: {'content': content}),
+  );
+
+  Future<Map<String, dynamic>> deleteMemory(int id) =>
+      _memory(_dio.delete('/api/v1/memory/items/$id'));
+
+  Future<Map<String, dynamic>> clearMemory() =>
+      _memory(_dio.delete('/api/v1/memory/items'));
+
+  Future<Map<String, dynamic>> _memory(
+    Future<Response<dynamic>> request,
+  ) async {
+    final response = await request;
+    return ((response.data as Map)['data'] as Map).cast<String, dynamic>();
   }
 
   /// Removes a chat from the list.
@@ -470,10 +553,13 @@ class ChatFlexApiClient {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
+    int? opener,
     void Function(String text)? onText,
   }) async {
     final fields = <String, dynamic>{
+      if (photo != null) 'lens': ?lens,
       if (search) 'search': true,
       if (!tools) 'tools': false,
       'content': content,
@@ -481,6 +567,7 @@ class ChatFlexApiClient {
       if (voice) 'mode': 'voice',
       'persona': ?persona,
       'level': ?level,
+      'opener': ?opener,
     };
     if (onText != null && photo == null && document == null) {
       final streamed = await _streamMessage(id, fields, onText);
@@ -506,6 +593,7 @@ class ChatFlexApiClient {
         .toList();
     // An order a linked app prepared, waiting for the person's «تأكيد».
     final meta = response.data!['meta'];
+    _markRemembered(messages, meta);
     final quote = meta is Map ? meta['quote'] : null;
     if (quote is Map && messages.isNotEmpty) {
       messages.last = {
@@ -596,6 +684,7 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>()
         .toList();
     final meta = map['meta'];
+    _markRemembered(messages, meta);
     final quote = meta is Map ? meta['quote'] : null;
     if (quote is Map && messages.isNotEmpty) {
       messages.last = {
@@ -1033,6 +1122,25 @@ class ChatFlexApiClient {
       options: Options(responseType: ResponseType.bytes),
     );
     return _wav(response);
+  }
+
+  /// One part of a kids' story read in the storyteller voice, and how many
+  /// parts the whole story has.
+  Future<({Uint8List audio, int parts})> storySpeech(
+    int conversationId,
+    int messageId,
+    int part,
+  ) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/story/$part',
+      data: {'consent_version': 1},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    final parts = int.tryParse(
+      response.headers.value('x-chatflex-story-parts') ?? '',
+    );
+    return (audio: _wav(response), parts: parts ?? 1);
   }
 
   Future<Uint8List> greetingSpeech() async {

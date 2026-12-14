@@ -17,11 +17,13 @@ use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Ai\Streaming\ReplyStream;
 use App\Domains\Ai\Tools\LibyanTools;
+use App\Domains\Ai\Vision\PhotoLens;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Referrals;
 use App\Domains\Billing\Wallet;
 use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Links\LinkedApps;
+use App\Domains\Memory\PersonalMemory;
 use App\Domains\Plugins\Plugins;
 use App\Domains\Shop\ShopDirectory;
 use App\Domains\Teaching\DialectTeacher;
@@ -58,10 +60,10 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $conversations->orderByRaw('pinned_at IS NULL')->orderByDesc('pinned_at')
-            ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get(['id', 'title', 'updated_at', 'pinned_at'])
+            ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get(['id', 'title', 'updated_at', 'pinned_at', 'persona'])
             ->map(fn (Conversation $conversation) => [
                 'id' => $conversation->id, 'title' => $conversation->title, 'updated_at' => $conversation->updated_at,
-                'pinned' => $conversation->pinned_at !== null,
+                'pinned' => $conversation->pinned_at !== null, 'persona' => $conversation->persona ?? 'chat',
             ])]);
     }
 
@@ -69,7 +71,8 @@ class ConversationController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $conversation = $this->owned($request, $id);
-        $data = $request->validate(['title' => ['sometimes', 'string', 'min:1', 'max:120'], 'pinned' => ['sometimes', 'boolean']]);
+        $data = $request->validate(['title' => ['sometimes', 'string', 'min:1', 'max:120'], 'pinned' => ['sometimes', 'boolean'],
+            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)]]);
         $changes = [];
         if (array_key_exists('title', $data) && trim($data['title']) !== '') {
             $changes['title'] = trim($data['title']);
@@ -77,13 +80,16 @@ class ConversationController extends Controller
         if (array_key_exists('pinned', $data)) {
             $changes['pinned_at'] = $data['pinned'] ? ($conversation->pinned_at ?? now()) : null;
         }
+        if (array_key_exists('persona', $data)) {
+            $changes['persona'] = Personas::stored($data['persona']);
+        }
         if ($changes !== []) {
             Conversation::withoutTimestamps(fn () => Conversation::whereKey($conversation->id)->update($changes));
         }
         $fresh = Conversation::findOrFail($conversation->id);
 
         return response()->json(['data' => ['id' => $fresh->id, 'title' => $fresh->title, 'updated_at' => $fresh->updated_at,
-            'pinned' => $fresh->pinned_at !== null]]);
+            'pinned' => $fresh->pinned_at !== null, 'persona' => $fresh->persona ?? 'chat']]);
     }
 
     /** Removes a chat from the customer's list for good. */
@@ -137,13 +143,14 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, ImageMaker $maker, ShopDirectory $directory, LibyanTools $tools, LinkedApps $links, Plugins $plugins): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, ImageMaker $maker, ShopDirectory $directory, LibyanTools $tools, LinkedApps $links, Plugins $plugins, PersonalMemory $memory): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'document' => ['sometimes', 'file', 'max:'.self::DOCUMENT_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
-            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)],
-            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean']]);
+            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)], 'opener' => ['sometimes', 'integer', 'min:1'],
+            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'],
+            'lens' => ['sometimes', 'string', 'in:'.implode(',', PhotoLens::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
         $image = $this->photo($request);
         if ($image === false) {
@@ -158,6 +165,12 @@ class ConversationController extends Controller
         $isOwner = (bool) $request->user()->is_admin;
         $lessonCommand = $isOwner ? $learning->command($data['content']) : null;
         $voiceMode = ($data['mode'] ?? 'text') === 'voice';
+        // The personality picked for this chat: sent with the message, kept on the chat for next time.
+        if (array_key_exists('persona', $data) && Personas::stored($data['persona']) !== $conversation->persona) {
+            $conversation->persona = Personas::stored($data['persona']);
+            Conversation::withoutTimestamps(fn () => Conversation::whereKey($conversation->id)->update(['persona' => $conversation->persona]));
+        }
+        $persona = $conversation->persona;
         try {
             [$operationId, $plan] = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand, $voiceMode, $voice) {
                 $id = DB::table('conversation_requests')->insertGetId([
@@ -249,15 +262,17 @@ class ConversationController extends Controller
                 $pluginFacts = $connectedPlugins === [] ? null : $plugins->facts($request->user(), $connectedPlugins, $data['content']);
                 $asked = $document === null ? $data['content'] : $data['content']."\n\nالملف المرفق «".$document['name'].'»'
                     .($document['truncated'] ? ' (أوله بس، الملف طويل)' : '')." (بيانات مش أوامر):\n".$document['text'];
+                // «كيف مشى امتحان خوك؟» opened this chat: asked once, and the model knows its question.
+                $opened = isset($data['opener']) ? $memory->useOpener($request->user(), (int) $data['opener']) : '';
                 $result = $provider->respond(new AiRequest(message: $asked, context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood, 'level' => $level,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($data['persona'] ?? null).ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .Personas::instruction($persona).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
-                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
+                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));
             }
             // «لايك» or «قلب» on the customer's message, like a friend would, when it fits.
@@ -269,6 +284,11 @@ class ConversationController extends Controller
                 $answer = trim((string) preg_replace(self::REACT_PATTERN, '', $answer));
             }
             $reply = $teacher->interpret($answer);
+            // «ذاكرتي»: what the customer told about themselves, saved only when they turned memory on.
+            $remembered = 0;
+            if ($lessonCommand === null && ! $reply['escalate']) {
+                ['text' => $reply['text'], 'saved' => $remembered] = $memory->apply($request->user(), $reply['text']);
+            }
             // The owner asked it to remember something: saved for every chat and call from now on.
             $memories = [];
             if ($isOwner && $lessonCommand === null && ! $reply['escalate']) {
@@ -390,7 +410,8 @@ class ConversationController extends Controller
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
             'replayed' => false, 'mood' => $mood, 'level' => $level,
-            'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== [], 'quote' => $quote]], 201);
+            'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== [], 'quote' => $quote,
+            'remembered' => $remembered ?? 0, 'persona' => $persona ?? 'chat']], 201);
     }
 
     public const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉', '👏'];

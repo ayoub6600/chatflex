@@ -768,7 +768,7 @@
   "askAgain": "Ask again",
   "personaChat": "Chat",
   "personaTranslator": "Translator",
-  "personaTeacher": "Teacher",
+  "personaTeacher": "Patient teacher",
   "personaTrader": "Trader",
   "personaChatHint": "Your everyday helper",
   "personaTranslatorHint": "Translates between Libyan Arabic and English",
@@ -777,6 +777,32 @@
   "personaTitle": "Pick a helper",
   "templatesTitle": "Ready templates",
   "personaAndTemplates": "Modes & templates",
+  "personaJoker": "Libyan joker",
+  "personaJokerHint": "Helpful, with a Libyan sense of humor",
+  "personaFormal": "Formal",
+  "personaFormalHint": "Polite, tidy wording for work and paperwork",
+  "personaSheikh": "Kind elder",
+  "personaSheikhHint": "Wisdom, Libyan proverbs and warm advice",
+  "personaPerChat": "Saved for this chat. Each chat can have its own personality.",
+  "memoryTitle": "My memory",
+  "memoryIntro": "When it is on, the octopus remembers what you tell it about yourself (city, tastes, family names, coming events) and asks about them later, like a friend. Everything shows here and you can edit or delete it.",
+  "memoryToggle": "Let the octopus remember me",
+  "memoryToggleHint": "Kept in your account only. Nobody else sees it.",
+  "memoryOff": "Memory is off: nothing new is saved and nothing below is used.",
+  "memoryEmpty": "It doesn't know anything about you yet. Tell it in a chat, or add something here.",
+  "memoryAdd": "Add something",
+  "memoryAddHint": "For example: I live in Tripoli and take my coffee without sugar",
+  "memoryEdit": "Edit",
+  "memoryDelete": "Delete",
+  "memoryClear": "Delete everything",
+  "memoryClearConfirm": "Delete everything the octopus knows about you? This can't be undone.",
+  "memoryWillAsk": "Will ask: {question}",
+  "@memoryWillAsk": {"placeholders": {"question": {"type": "String"}}},
+  "memoryRemembered": "🧠 Remembered. You'll find it in «My memory»",
+  "memoryLoadError": "Couldn't load your memory. Try again shortly.",
+  "memoryInvite": "Want the octopus to remember you?",
+  "memoryCount": "{count} of {max}",
+  "@memoryCount": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
   "recharge": "Recharge",
   "walletWithBalance": "Wallet · {count}",
   "@walletWithBalance": {
@@ -1227,5 +1253,163 @@
   "translateExit": "Back to normal voice chat",
   "translateChange": "Change language",
   "translateListening": "Listening… either of you can talk",
-  "translateSpeaking": "Translating…"
+  "translateSpeaking": "Translating…",
+  "snapTitle": "Snap & understand",
+  "snapMenuDetail": "Invoice, medicine, car fault, menu… snap it and we explain",
+  "snapIntro": "Pick what you're snapping; we read the text and tell you what matters.",
+  "snapAny": "Anything",
+  "snapInvoice": "Invoice",
+  "snapMedicine": "Medicine",
+  "snapCar": "Car",
+  "snapMenu": "Menu",
+  "snapPaper": "Paper",
+  "snapTakePhoto": "Take photo",
+  "snapFromPhotos": "Choose from photos",
+  "snapReadyHint": "{kind}: ask something specific, or just send it",
+  "snapAnyQuestion": "What is this? Explain what matters",
+  "snapInvoiceQuestion": "Check this invoice: items, total, and any mistakes?",
+  "snapMedicineQuestion": "What is this medicine for, and what are the warnings?",
+  "snapCarQuestion": "What does this mean on my car? Can I keep driving?",
+  "snapMenuQuestion": "What should I order from this menu?",
+  "snapPaperQuestion": "Summarise this paper. What do I need to do?",
+  "@snapReadyHint": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "storiesTitle": "Kids' stories",
+  "storiesIntro": "A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.",
+  "storiesChildName": "Child's name",
+  "storiesAge": "Age",
+  "storiesAgeSmall": "3 to 5",
+  "storiesAgeMiddle": "6 to 8",
+  "storiesAgeBig": "9 to 12",
+  "storiesTheme": "What is it about?",
+  "storyThemeSleep": "Bedtime",
+  "storyThemeCourage": "Courage",
+  "storyThemeHonesty": "Honesty",
+  "storyThemeSharing": "Sharing",
+  "storyThemeClean": "Keeping clean",
+  "storyThemeSpace": "Space",
+  "storyThemeSea": "The sea",
+  "storyThemeDesert": "The desert",
+  "storyThemeAnimals": "Animals",
+  "storiesLesson": "Something to learn (optional)",
+  "storiesTell": "Tell the story",
+  "storiesWriting": "The octopus is writing the story…",
+  "storiesListen": "Listen",
+  "storiesStop": "Stop",
+  "storiesAnother": "New story",
+  "storiesNameMissing": "Type the child's name first",
+  "storiesFailed": "We couldn't write the story right now. Try again shortly.",
+  "storiesPhoneVoice": "The natural voice isn't available right now, so the phone's voice will read it.",
+  "storiesConversationTitle": "{name}'s story",
+  "@storiesConversationTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "marketTitle": "Today's market",
+  "marketSubtitle": "Dollar, gold and fuel, with an alert when a price hits your number",
+  "marketDollar": "Dollar (parallel market)",
+  "marketCash": "Cash",
+  "marketBank": "Cheques",
+  "marketPerDollar": "LYD per dollar",
+  "marketWeek": "Last 7 days",
+  "marketGold": "Gold (per gram)",
+  "marketKarat": "{karat}K",
+  "@marketKarat": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "marketGoldNote": "Approximate, from the world price (${ounce}/oz) and the dollar rate, without workmanship",
+  "@marketGoldNote": {
+    "placeholders": {
+      "ounce": {
+        "type": "String"
+      }
+    }
+  },
+  "marketFuel": "Fuel",
+  "marketFuelNote": "State price at Brega stations",
+  "marketPerUnit": "LYD / {unit}",
+  "@marketPerUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "marketUpdated": "Updated {time}",
+  "@marketUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "marketUnavailable": "Not available now",
+  "marketLoadFailed": "Couldn't load prices. Pull down to try again.",
+  "marketAlerts": "My alerts",
+  "marketAlertsEmpty": "Set an alert and get a notification when a price reaches your number.",
+  "marketAlertsSignIn": "Sign in to set alerts.",
+  "marketAddAlert": "New alert",
+  "marketAlertItem": "For what?",
+  "marketAlertThreshold": "Tell me when it reaches",
+  "marketAlertNow": "Now: {price}",
+  "@marketAlertNow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertSave": "Set alert",
+  "marketAlertAbove": "When it rises to {price}",
+  "@marketAlertAbove": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertBelow": "When it falls to {price}",
+  "@marketAlertBelow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertFired": "Reached {price} ✓",
+  "@marketAlertFired": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertRearm": "Turn on again",
+  "marketAlertDelete": "Delete",
+  "marketAlertSame": "That's today's price; pick a higher or lower number.",
+  "marketAlertTooMany": "You have the maximum of 10 alerts. Delete one first.",
+  "marketAlertInvalid": "Type a valid number, e.g. 11.5",
+  "marketAlertFailed": "Couldn't set the alert, try again.",
+  "marketItemUsd": "Dollar",
+  "marketItemGold": "Gold {karat}K",
+  "@marketItemGold": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAskChat": "Ask the octopus about the market"
 }
