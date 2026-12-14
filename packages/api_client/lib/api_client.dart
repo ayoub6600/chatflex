@@ -547,6 +547,8 @@ class ChatFlexApiClient {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
     String? level,
     bool search = false,
     Uint8List? photo,
@@ -566,6 +568,8 @@ class ChatFlexApiClient {
       'request_key': requestKey,
       if (voice) 'mode': 'voice',
       'persona': ?persona,
+      'study_subject': ?studySubject,
+      'study_grade': ?studyGrade,
       'level': ?level,
       'opener': ?opener,
     };
@@ -920,6 +924,100 @@ class ChatFlexApiClient {
     return (response.data!['data'] as Map<String, dynamic>)['text'] as String;
   }
 
+  /// «وضع الدراسة»: subjects, the student's numbers, recent summaries and exams.
+  Future<Map<String, dynamic>> studyOverview() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/study');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// A new practice exam on [topic], on a summary ([noteId]) or on past
+  /// [mistakes]. The right answers come only after [studySubmitQuiz].
+  Future<Map<String, dynamic>> studyCreateQuiz({
+    required String subject,
+    String? grade,
+    String? topic,
+    int? noteId,
+    bool mistakes = false,
+    String difficulty = 'medium',
+    int count = 10,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/quizzes',
+      data: {
+        'subject': subject,
+        'grade': ?grade,
+        if (topic != null && topic.trim().isNotEmpty) 'topic': topic.trim(),
+        'note_id': ?noteId,
+        if (mistakes) 'mistakes': true,
+        'difficulty': difficulty,
+        'count': count,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 120)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyQuiz(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/quizzes/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studySubmitQuiz(
+    int id,
+    List<int?> answers, {
+    int? seconds,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/quizzes/$id/answers',
+      data: {'answers': answers, 'seconds': ?seconds},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «لخّصلي الملزمة»: photos of pages (up to 6), a PDF/Word file, or text.
+  Future<Map<String, dynamic>> studyCreateNote({
+    required String subject,
+    String? grade,
+    List<Uint8List> photos = const [],
+    String? text,
+    Uint8List? document,
+    String? documentName,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/notes',
+      data: FormData.fromMap({
+        'subject': subject,
+        'grade': ?grade,
+        if (text != null && text.trim().isNotEmpty) 'text': text.trim(),
+        for (var i = 0; i < photos.length; i++)
+          'photos[$i]': MultipartFile.fromBytes(
+            photos[i],
+            filename: 'page${i + 1}.jpg',
+          ),
+        if (document != null)
+          'document': MultipartFile.fromBytes(
+            document,
+            filename: documentName ?? 'file.pdf',
+          ),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyNote(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/notes/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> studyDeleteNote(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/notes/$id');
+  }
+
   /// «مساعد المحل»: the shop's info, products, Q&A and the auto-reply switch.
   Future<Map<String, dynamic>> shopProfile() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/shop');
@@ -1111,13 +1209,52 @@ class ChatFlexApiClient {
     return content;
   }
 
-  Future<Uint8List> speech(int conversationId, int messageId) async {
+  /// «ألبومي»: every picture the octopus showed or drew, newest first.
+  Future<List<Map<String, dynamic>>> album() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/album');
+    final data = response.data?['data'];
+    return data is List ? data.whereType<Map<String, dynamic>>().toList() : [];
+  }
+
+  /// This week's snake board; with [score], saves it first (best one counts).
+  Future<Map<String, dynamic>> snakeBoard({int? score}) async {
+    final response = score == null
+        ? await _dio.get<Map<String, dynamic>>('/api/v1/games/snake')
+        : await _dio.post<Map<String, dynamic>>(
+            '/api/v1/games/snake',
+            data: {'score': score},
+          );
+    final data = response.data?['data'];
+    return data is Map<String, dynamic> ? data : const {};
+  }
+
+  /// The saved reply read aloud. With [after], only what comes after that
+  /// opening sentence (already played); empty when nothing is left.
+  Future<Uint8List> speech(
+    int conversationId,
+    int messageId, {
+    String? after,
+  }) async {
     if (!secureAuthenticationTransport) throw StateError('HTTPS required');
     final response = await _dio.post<List<int>>(
       '/api/v1/conversations/$conversationId/messages/$messageId/speech',
-      data: {'consent_version': 1},
+      data: {'consent_version': 1, 'after': ?after},
       options: Options(responseType: ResponseType.bytes),
     );
+    if (after != null && response.statusCode == 204) return Uint8List(0);
+    return _wav(response);
+  }
+
+  /// The opening sentence of a voice reply that is still being written, so
+  /// the voice starts talking right away.
+  Future<Uint8List> speechPreview(int conversationId, String text) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/speech/preview',
+      data: {'consent_version': 1, 'text': text},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    if (response.statusCode == 204) return Uint8List(0);
     return _wav(response);
   }
 

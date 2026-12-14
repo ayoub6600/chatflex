@@ -67,16 +67,28 @@ List<double> speechEnvelope(Uint8List wav, {int stepMs = 20}) {
 
 /// The natural server voice for replies, with the phone's voice as a fallback
 /// so a conversation never goes silent.
-class NaturalVoice implements VoiceDevice {
+class NaturalVoice implements VoiceDevice, EarlySpeech {
   NaturalVoice({
     required this.recognizer,
     required this.render,
     required this.playback,
     this.greetingAudio,
     this.fallback,
+    this.preview,
+    this.renderRest,
   });
   final VoiceDevice recognizer;
   final Future<Uint8List> Function() render;
+
+  /// The opening sentence of a reply still being written.
+  final Future<Uint8List> Function(String sentence)? preview;
+
+  /// The saved reply without the opening sentence already played (empty when
+  /// nothing is left).
+  final Future<Uint8List> Function(String after)? renderRest;
+  Future<bool>? _early;
+  String? _earlyText;
+  int _earlyGeneration = 0;
   final Future<Uint8List> Function()? greetingAudio;
   final SpeechPlayback playback;
   final VoiceDevice? fallback;
@@ -171,12 +183,72 @@ class NaturalVoice implements VoiceDevice {
   }
 
   @override
+  bool startEarly(String sentence, void Function() onStarted) {
+    final load = preview;
+    if (_disposed || load == null || renderRest == null) return false;
+    final generation = ++_generation;
+    _earlyText = sentence;
+    _earlyGeneration = generation;
+    _early = () async {
+      try {
+        final bytes = await load(sentence);
+        if (_disposed || generation != _generation || bytes.isEmpty) {
+          return false;
+        }
+        await playback.play(bytes, () {
+          if (!_disposed && generation == _generation) onStarted();
+        });
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }();
+    return true;
+  }
+
+  @override
+  Future<void> speakAfterEarly(
+    String answer,
+    String language,
+    void Function() onStarted,
+  ) async {
+    final early = _early;
+    final sentence = _earlyText;
+    final generation = _earlyGeneration;
+    _early = null;
+    _earlyText = null;
+    final rest = renderRest;
+    if (early == null || sentence == null || rest == null) {
+      return speak(answer, language, onStarted);
+    }
+    // Fetch the rest while the opening sentence is still playing.
+    final restAudio = rest(sentence)..ignore();
+    final played = await early;
+    if (_disposed || generation != _generation) return;
+    if (!played) return speak(answer, language, onStarted);
+    final remainder = answer.startsWith(sentence)
+        ? answer.substring(sentence.length).trim()
+        : answer;
+    Uint8List bytes;
+    try {
+      bytes = await restAudio;
+    } catch (_) {
+      if (_disposed || generation != _generation || remainder.isEmpty) return;
+      return _fallbackSpeak(remainder, language, () {});
+    }
+    if (_disposed || generation != _generation || bytes.isEmpty) return;
+    await playback.play(bytes, () {});
+  }
+
+  @override
   double get mouth =>
       _fallbackSpeaking ? (fallback?.mouth ?? 0) : playback.mouth;
 
   @override
   Future<void> stopSpeaking() async {
     _generation++;
+    _early = null;
+    _earlyText = null;
     await Future.wait([
       playback.stop(),
       if (fallback != null) fallback!.stopSpeaking(),

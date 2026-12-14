@@ -19,12 +19,14 @@ use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\PicturesController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SessionsController;
 use App\Http\Controllers\Api\V1\ShopController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
+use App\Http\Controllers\Api\V1\StudyController;
 use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\MoamalatCheckoutController;
@@ -91,6 +93,14 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/desktop/jobs/{id}/step', [DesktopController::class, 'step'])->whereNumber('id')->middleware('throttle:120,1');
         Route::post('/desktop/jobs/cancel', [DesktopController::class, 'cancel'])->middleware('throttle:30,1');
         Route::post('/desktop/jobs/{id}/finish', [DesktopController::class, 'finish'])->whereNumber('id')->middleware('throttle:30,1');
+        // «وضع الدراسة»: practice exams and summaries of notes for students.
+        Route::get('/study', [StudyController::class, 'overview'])->middleware('throttle:120,1');
+        Route::post('/study/quizzes', [StudyController::class, 'createQuiz'])->middleware('throttle:10,1');
+        Route::get('/study/quizzes/{id}', [StudyController::class, 'showQuiz'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::post('/study/quizzes/{id}/answers', [StudyController::class, 'submitQuiz'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/study/notes', [StudyController::class, 'createNote'])->middleware('throttle:6,1');
+        Route::get('/study/notes/{id}', [StudyController::class, 'showNote'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::delete('/study/notes/{id}', [StudyController::class, 'deleteNote'])->whereNumber('id')->middleware('throttle:60,1');
         // «مساعد المحل»: shop facts, products, Q&A and auto-replies on WhatsApp/Messenger/Instagram.
         Route::get('/shop', [ShopController::class, 'show'])->middleware('throttle:120,1');
         Route::patch('/shop', [ShopController::class, 'update'])->middleware('throttle:60,1');
@@ -142,6 +152,9 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
+        Route::get('/album', [PicturesController::class, 'album'])->middleware('throttle:30,1');
+        Route::get('/games/snake', [PicturesController::class, 'board'])->middleware('throttle:60,1');
+        Route::post('/games/snake', [PicturesController::class, 'score'])->middleware('throttle:20,1');
         Route::post('/conversations/{conversation}/messages/{message}/draw', [ConversationController::class, 'draw'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:10,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])
@@ -150,6 +163,8 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/messages/{message}/speech', [SpeechController::class, 'render'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:40,1');
+        Route::post('/conversations/{conversation}/speech/preview', [SpeechController::class, 'preview'])
+            ->whereNumber('conversation')->middleware('throttle:40,1');
         Route::post('/conversations/{conversation}/messages/{message}/story/{part}', [SpeechController::class, 'storyPart'])
             ->whereNumber('conversation')->whereNumber('message')->whereNumber('part')->middleware('throttle:40,1');
     });

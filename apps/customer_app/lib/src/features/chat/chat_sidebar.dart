@@ -4,6 +4,9 @@ import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../study/study_common.dart';
+import 'pictures.dart';
+
 /// The chats panel: new chat, search right in the panel, the chats (pull
 /// down to refresh), the wallet, and the account at the bottom.
 class ChatSidebar extends StatefulWidget {
@@ -23,6 +26,7 @@ class ChatSidebar extends StatefulWidget {
     required this.onWallet,
     required this.onAccount,
     required this.onSettings,
+    this.onStudy,
     this.onMarket,
   });
 
@@ -42,6 +46,9 @@ class ChatSidebar extends StatefulWidget {
   final VoidCallback onWallet;
   final VoidCallback onAccount;
   final VoidCallback onSettings;
+
+  /// «وضع الدراسة»; null hides it (visitors).
+  final VoidCallback? onStudy;
 
   /// Opens «سوق اليوم» (dollar, gold, fuel).
   final VoidCallback? onMarket;
@@ -167,6 +174,33 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     ),
                   ),
                 ),
+              if (widget.onStudy != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+                  child: ListTile(
+                    key: const ValueKey('sidebar-study'),
+                    dense: true,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    leading: const Icon(
+                      Icons.school_rounded,
+                      color: ChatFlexColors.orange,
+                    ),
+                    title: Text(
+                      tr(context, 'وضع الدراسة', 'Study mode'),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      tr(
+                        context,
+                        'شرح، امتحانات وملخصات',
+                        'Explain, exams, summaries',
+                      ),
+                    ),
+                    onTap: widget.onStudy,
+                  ),
+                ),
               if (_searching)
                 const LinearProgressIndicator(minHeight: 2)
               else
@@ -216,6 +250,17 @@ class _ChatSidebarState extends State<ChatSidebar> {
                   onTap: widget.onMarket,
                 ),
               if (signedIn) _wallet(context),
+              if (signedIn)
+                ListTile(
+                  key: const ValueKey('album-button'),
+                  leading: const Icon(Icons.photo_library_outlined),
+                  title: const Text('ألبومي'),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => AlbumPage(api: widget.api),
+                    ),
+                  ),
+                ),
               const Divider(height: 1),
               _account(context),
             ],

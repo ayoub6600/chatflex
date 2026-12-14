@@ -46,6 +46,24 @@ final class MockAiProvider implements AiProvider
                 usage: ['billable' => false],
             );
         }
+        // Study mode works locally too: a small sample exam or summary.
+        if (($request->context['study'] ?? null) === 'quiz') {
+            return new AiResult(text: implode("\n", [
+                '{"q":"كم يساوي 3 × 4؟","choices":["7","12","34","1"],"answer":1,"explain":"3 مضروبة في 4 تساوي 12."}',
+                '{"q":"الماء يغلي عند 100 درجة مئوية عند مستوى سطح البحر.","choices":["صح","غلط"],"answer":0,"explain":"صح، عند الضغط الجوي العادي."}',
+                '{"q":"عاصمة ليبيا هي:","choices":["بنغازي","مصراتة","طرابلس","سبها"],"answer":2,"explain":"طرابلس هي العاصمة."}',
+                '{"q":"وحدة قياس القوة هي:","choices":["الجول","النيوتن","الواط","الباسكال"],"answer":1,"explain":"القوة تقاس بالنيوتن."}',
+                '{"q":"الجذر التربيعي لـ 81 هو:","choices":["8","9","7","81"],"answer":1,"explain":"9 × 9 = 81."}',
+            ]), model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (($request->context['study'] ?? null) === 'summary') {
+            return new AiResult(text: "TITLE: درس تجريبي\nSUMMARY: ملخص تجريبي محلي للدرس.\nPOINT: أول نقطة مهمة\nPOINT: ثاني نقطة مهمة\nTERM: السرعة = المسافة مقسومة على الزمن\nCARD: شن وحدة السرعة؟ || متر في الثانية\nTIP: ركّز على القوانين.",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (is_array($request->context['images'] ?? null)) {
+            return new AiResult(text: 'رد تجريبي محلي: قريت '.count($request->context['images']).' صفحات. القانون: السرعة = المسافة ÷ الزمن، ووحدتها متر في الثانية.',
+                model: $request->model ?? 'chatflex-balanced', usage: ['billable' => false]);
+        }
         if (is_array($request->context['image'] ?? null)) {
             return new AiResult(text: 'رد تجريبي محلي: شفت الصورة ('.$request->context['image']['mime'].'). '.$request->message,
                 model: $request->model ?? 'chatflex-balanced', usage: ['billable' => false]);
