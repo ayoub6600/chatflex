@@ -80,8 +80,8 @@ return [
         'attempts' => (int) env('CHATFLEX_OPENROUTER_ATTEMPTS', 3),
         // Live (streamed) replies: seconds a free model gets to start writing, and to finish trying,
         // before the fallback provider (DeepSeek) answers instead.
-        'first_token_seconds' => (float) env('CHATFLEX_FREE_FIRST_TOKEN_SECONDS', 5),
-        'budget_seconds' => (float) env('CHATFLEX_FREE_BUDGET_SECONDS', 9),
+        'first_token_seconds' => (float) env('CHATFLEX_FREE_FIRST_TOKEN_SECONDS', 2),
+        'budget_seconds' => (float) env('CHATFLEX_FREE_BUDGET_SECONDS', 3),
     ],
     // «ابحث في الويب»: Gemini grounding with Google Search on the voice key (same free-tier rules as live).
     // Extensions: the Libyan tools (dollar, prayer times, weather) need no key.
