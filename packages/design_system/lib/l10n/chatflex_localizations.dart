@@ -2956,7 +2956,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @personaTeacher.
   ///
   /// In en, this message translates to:
-  /// **'Teacher'**
+  /// **'Patient teacher'**
   String get personaTeacher;
 
   /// No description provided for @personaTrader.
@@ -3006,6 +3006,150 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Modes & templates'**
   String get personaAndTemplates;
+
+  /// No description provided for @personaJoker.
+  ///
+  /// In en, this message translates to:
+  /// **'Libyan joker'**
+  String get personaJoker;
+
+  /// No description provided for @personaJokerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Helpful, with a Libyan sense of humor'**
+  String get personaJokerHint;
+
+  /// No description provided for @personaFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get personaFormal;
+
+  /// No description provided for @personaFormalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Polite, tidy wording for work and paperwork'**
+  String get personaFormalHint;
+
+  /// No description provided for @personaSheikh.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind elder'**
+  String get personaSheikh;
+
+  /// No description provided for @personaSheikhHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisdom, Libyan proverbs and warm advice'**
+  String get personaSheikhHint;
+
+  /// No description provided for @personaPerChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for this chat. Each chat can have its own personality.'**
+  String get personaPerChat;
+
+  /// No description provided for @memoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My memory'**
+  String get memoryTitle;
+
+  /// No description provided for @memoryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'When it is on, the octopus remembers what you tell it about yourself (city, tastes, family names, coming events) and asks about them later, like a friend. Everything shows here and you can edit or delete it.'**
+  String get memoryIntro;
+
+  /// No description provided for @memoryToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the octopus remember me'**
+  String get memoryToggle;
+
+  /// No description provided for @memoryToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept in your account only. Nobody else sees it.'**
+  String get memoryToggleHint;
+
+  /// No description provided for @memoryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is off: nothing new is saved and nothing below is used.'**
+  String get memoryOff;
+
+  /// No description provided for @memoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'It doesn\'t know anything about you yet. Tell it in a chat, or add something here.'**
+  String get memoryEmpty;
+
+  /// No description provided for @memoryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add something'**
+  String get memoryAdd;
+
+  /// No description provided for @memoryAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: I live in Tripoli and take my coffee without sugar'**
+  String get memoryAddHint;
+
+  /// No description provided for @memoryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get memoryEdit;
+
+  /// No description provided for @memoryDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get memoryDelete;
+
+  /// No description provided for @memoryClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything'**
+  String get memoryClear;
+
+  /// No description provided for @memoryClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything the octopus knows about you? This can\'t be undone.'**
+  String get memoryClearConfirm;
+
+  /// No description provided for @memoryWillAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Will ask: {question}'**
+  String memoryWillAsk(String question);
+
+  /// No description provided for @memoryRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'🧠 Remembered. You\'ll find it in «My memory»'**
+  String get memoryRemembered;
+
+  /// No description provided for @memoryLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your memory. Try again shortly.'**
+  String get memoryLoadError;
+
+  /// No description provided for @memoryInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Want the octopus to remember you?'**
+  String get memoryInvite;
+
+  /// No description provided for @memoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String memoryCount(int count, int max);
 
   /// No description provided for @recharge.
   ///
@@ -5022,6 +5166,222 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'{name}\'s story'**
   String storiesConversationTitle(String name);
+
+  /// No description provided for @marketTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s market'**
+  String get marketTitle;
+
+  /// No description provided for @marketSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar, gold and fuel, with an alert when a price hits your number'**
+  String get marketSubtitle;
+
+  /// No description provided for @marketDollar.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar (parallel market)'**
+  String get marketDollar;
+
+  /// No description provided for @marketCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get marketCash;
+
+  /// No description provided for @marketBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheques'**
+  String get marketBank;
+
+  /// No description provided for @marketPerDollar.
+  ///
+  /// In en, this message translates to:
+  /// **'LYD per dollar'**
+  String get marketPerDollar;
+
+  /// No description provided for @marketWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get marketWeek;
+
+  /// No description provided for @marketGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold (per gram)'**
+  String get marketGold;
+
+  /// No description provided for @marketKarat.
+  ///
+  /// In en, this message translates to:
+  /// **'{karat}K'**
+  String marketKarat(String karat);
+
+  /// No description provided for @marketGoldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate, from the world price (\${ounce}/oz) and the dollar rate, without workmanship'**
+  String marketGoldNote(String ounce);
+
+  /// No description provided for @marketFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get marketFuel;
+
+  /// No description provided for @marketFuelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'State price at Brega stations'**
+  String get marketFuelNote;
+
+  /// No description provided for @marketPerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'LYD / {unit}'**
+  String marketPerUnit(String unit);
+
+  /// No description provided for @marketUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String marketUpdated(String time);
+
+  /// No description provided for @marketUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available now'**
+  String get marketUnavailable;
+
+  /// No description provided for @marketLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load prices. Pull down to try again.'**
+  String get marketLoadFailed;
+
+  /// No description provided for @marketAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'My alerts'**
+  String get marketAlerts;
+
+  /// No description provided for @marketAlertsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an alert and get a notification when a price reaches your number.'**
+  String get marketAlertsEmpty;
+
+  /// No description provided for @marketAlertsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to set alerts.'**
+  String get marketAlertsSignIn;
+
+  /// No description provided for @marketAddAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'New alert'**
+  String get marketAddAlert;
+
+  /// No description provided for @marketAlertItem.
+  ///
+  /// In en, this message translates to:
+  /// **'For what?'**
+  String get marketAlertItem;
+
+  /// No description provided for @marketAlertThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when it reaches'**
+  String get marketAlertThreshold;
+
+  /// No description provided for @marketAlertNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {price}'**
+  String marketAlertNow(String price);
+
+  /// No description provided for @marketAlertSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Set alert'**
+  String get marketAlertSave;
+
+  /// No description provided for @marketAlertAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'When it rises to {price}'**
+  String marketAlertAbove(String price);
+
+  /// No description provided for @marketAlertBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'When it falls to {price}'**
+  String marketAlertBelow(String price);
+
+  /// No description provided for @marketAlertFired.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached {price} ✓'**
+  String marketAlertFired(String price);
+
+  /// No description provided for @marketAlertRearm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on again'**
+  String get marketAlertRearm;
+
+  /// No description provided for @marketAlertDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get marketAlertDelete;
+
+  /// No description provided for @marketAlertSame.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s today\'s price; pick a higher or lower number.'**
+  String get marketAlertSame;
+
+  /// No description provided for @marketAlertTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the maximum of 10 alerts. Delete one first.'**
+  String get marketAlertTooMany;
+
+  /// No description provided for @marketAlertInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a valid number, e.g. 11.5'**
+  String get marketAlertInvalid;
+
+  /// No description provided for @marketAlertFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t set the alert, try again.'**
+  String get marketAlertFailed;
+
+  /// No description provided for @marketItemUsd.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar'**
+  String get marketItemUsd;
+
+  /// No description provided for @marketItemGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold {karat}K'**
+  String marketItemGold(String karat);
+
+  /// No description provided for @marketAskChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the octopus about the market'**
+  String get marketAskChat;
 }
 
 class _ChatFlexLocalizationsDelegate

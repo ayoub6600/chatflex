@@ -768,7 +768,7 @@
   "askAgain": "اسأل مرة ثانية",
   "personaChat": "دردشة",
   "personaTranslator": "مترجم",
-  "personaTeacher": "معلّم",
+  "personaTeacher": "معلّم صبور",
   "personaTrader": "تاجر",
   "personaChatHint": "صاحبك اللي يفهمك في أي حاجة",
   "personaTranslatorHint": "يترجم بين الليبي والإنجليزي ويشرح",
@@ -777,6 +777,30 @@
   "personaTitle": "شن تبي الأخطبوط يكون؟",
   "templatesTitle": "قوالب جاهزة",
   "personaAndTemplates": "الأوضاع والقوالب",
+  "personaJoker": "مزّاح ليبي",
+  "personaJokerHint": "يضحكك ويفيدك، بالنكتة الليبية",
+  "personaFormal": "رسمي",
+  "personaFormalHint": "كلام مهذب ومرتب للشغل والمعاملات",
+  "personaSheikh": "شيخ طيب",
+  "personaSheikhHint": "حكمة وأمثال ليبية ونصيحة بمحبة",
+  "personaPerChat": "الشخصية تتحفظ للمحادثة هذي، وكل محادثة تقدر تعطيها شخصية.",
+  "memoryTitle": "ذاكرتي",
+  "memoryIntro": "لما تفعّلها، الأخطبوط يتذكر اللي تقوله عن روحك (مدينتك، ذوقك، أسماء عيلتك، مناسباتك) ويسألك عليهم بعدين كيف صاحب. كل شي يبان هنا وتقدر تعدله أو تمسحه.",
+  "memoryToggle": "خلي الأخطبوط يتذكرني",
+  "memoryToggleHint": "تتحفظ في حسابك بس، وما يشوفهاش حد غيرك.",
+  "memoryOff": "الذاكرة طافية: ما يتحفظ شي جديد، واللي فوق ما يتستعملش.",
+  "memoryEmpty": "ما يعرف عليك حتى حاجة لين توا. احكيله عن روحك في الدردشة، أو زيد هنا.",
+  "memoryAdd": "زيد حاجة",
+  "memoryAddHint": "مثلاً: ساكن في طرابلس، ونحب القهوة بدون سكر",
+  "memoryEdit": "عدّل",
+  "memoryDelete": "امسح",
+  "memoryClear": "امسح كل شي",
+  "memoryClearConfirm": "تمسح كل اللي يعرفه الأخطبوط عليك؟ ما يرجعش.",
+  "memoryWillAsk": "بيسألك: {question}",
+  "memoryRemembered": "🧠 تذكرتها، تلقاها في «ذاكرتي»",
+  "memoryLoadError": "ما قدرناش نجيبو الذاكرة، جرّب بعد شوية.",
+  "memoryInvite": "تبي الأخطبوط يتذكرك؟",
+  "memoryCount": "{count} من {max}",
   "recharge": "اشحن",
   "walletWithBalance": "المحفظة · {count}",
   "balanceLow": "باقيلك {count} رسالة بس. اشحن باش ما تتقطعش.",
@@ -1265,5 +1289,125 @@
   "storiesNameMissing": "اكتب اسم الطفل الأول",
   "storiesFailed": "ما قدرناش نكتبوا القصة توا، جرّب بعد شوية.",
   "storiesPhoneVoice": "الصوت الطبيعي مش متاح توا، نقراها بصوت التلفون.",
-  "storiesConversationTitle": "قصة {name}"
+  "storiesConversationTitle": "قصة {name}",
+  "marketTitle": "سوق اليوم",
+  "marketSubtitle": "الدولار والذهب والمحروقات، ونبهك لما السعر يوصل رقمك",
+  "marketDollar": "الدولار في السوق",
+  "marketCash": "كاش",
+  "marketBank": "صكوك",
+  "marketPerDollar": "دينار للدولار",
+  "marketWeek": "آخر 7 أيام",
+  "marketGold": "الذهب (للجرام)",
+  "marketKarat": "عيار {karat}",
+  "marketGoldNote": "تقريبي من السعر العالمي ({ounce}$ للأونصة) وسعر الدولار، بدون مصنعية",
+  "marketFuel": "المحروقات",
+  "marketFuelNote": "سعر الدولة في محطات البريقة",
+  "marketPerUnit": "دينار / {unit}",
+  "marketUpdated": "آخر تحديث {time}",
+  "marketUnavailable": "مش متوفر توا",
+  "marketLoadFailed": "ما قدرناش نجيبو الأسعار. اسحب لتحت باش تعاود.",
+  "marketAlerts": "تنبيهاتي",
+  "marketAlertsEmpty": "حط تنبيه وأنا نبعتلك إشعار لما السعر يوصل الرقم اللي تبيه.",
+  "marketAlertsSignIn": "سجّل دخول باش تحط تنبيهات.",
+  "marketAddAlert": "تنبيه جديد",
+  "marketAlertItem": "على شنو؟",
+  "marketAlertThreshold": "نبهني لما يوصل",
+  "marketAlertNow": "السعر توا: {price}",
+  "marketAlertSave": "حط التنبيه",
+  "marketAlertAbove": "لما يطلع لـ {price}",
+  "marketAlertBelow": "لما ينزل لـ {price}",
+  "marketAlertFired": "وصل {price} ✓",
+  "marketAlertRearm": "شغّله مرة ثانية",
+  "marketAlertDelete": "امسح",
+  "marketAlertSame": "هذا هو السعر توا، حط رقم أعلى أو أقل.",
+  "marketAlertTooMany": "وصلت لأقصى عدد تنبيهات (10). امسح واحد قبل.",
+  "marketAlertInvalid": "اكتب رقم صحيح، مثلا 11.5",
+  "marketAlertFailed": "ما تحطش التنبيه، جرب مرة ثانية.",
+  "marketItemUsd": "الدولار",
+  "marketItemGold": "ذهب عيار {karat}",
+  "marketAskChat": "اسأل الأخطبوط عن السوق",
+  "@marketKarat": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketGoldNote": {
+    "placeholders": {
+      "ounce": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketPerUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertNow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertAbove": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertBelow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertFired": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketItemGold": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateMode": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "@snapReadyHint": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "@storiesConversationTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

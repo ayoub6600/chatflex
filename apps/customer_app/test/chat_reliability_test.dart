@@ -90,6 +90,7 @@ class FakeChatApi extends ChatFlexApiClient {
     required String requestKey,
     bool voice = false,
     String? persona,
+    int? opener,
     String? level,
     bool search = false,
     Uint8List? photo,

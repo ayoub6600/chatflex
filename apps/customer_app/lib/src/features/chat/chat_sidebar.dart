@@ -23,6 +23,7 @@ class ChatSidebar extends StatefulWidget {
     required this.onWallet,
     required this.onAccount,
     required this.onSettings,
+    this.onMarket,
   });
 
   final ChatFlexApiClient api;
@@ -41,6 +42,9 @@ class ChatSidebar extends StatefulWidget {
   final VoidCallback onWallet;
   final VoidCallback onAccount;
   final VoidCallback onSettings;
+
+  /// Opens «سوق اليوم» (dollar, gold, fuel).
+  final VoidCallback? onMarket;
 
   @override
   State<ChatSidebar> createState() => _ChatSidebarState();
@@ -197,6 +201,20 @@ class _ChatSidebarState extends State<ChatSidebar> {
                   ),
                 ),
               ),
+              if (widget.onMarket != null)
+                ListTile(
+                  key: const ValueKey('sidebar-market'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.query_stats_rounded,
+                    color: ChatFlexColors.orange,
+                  ),
+                  title: Text(
+                    l10n.marketTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onMarket,
+                ),
               if (signedIn) _wallet(context),
               const Divider(height: 1),
               _account(context),

@@ -51,6 +51,7 @@ class HistoryApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    int? opener,
     String? level,
     bool search = false,
     Uint8List? photo,
@@ -70,7 +71,12 @@ class HistoryApi extends FakeChatApi {
   }
 
   @override
-  Future<void> updateConversation(int id, {String? title, bool? pinned}) async {
+  Future<void> updateConversation(
+    int id, {
+    String? title,
+    bool? pinned,
+    String? persona,
+  }) async {
     calls.add(['update', id, ?title, ?pinned].join(' '));
     chats = [
       for (final chat in chats)

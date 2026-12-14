@@ -88,6 +88,20 @@ return [
     'tools' => [
         'enabled' => (bool) env('CHATFLEX_TOOLS_ENABLED', true),
     ],
+    // «سوق اليوم»: dollar (our Telegram feed), gold (world price, free, no key) and Brega fuel prices.
+    'market' => [
+        'enabled' => (bool) env('CHATFLEX_MARKET_ENABLED', true),
+        'gold_url' => env('CHATFLEX_GOLD_URL', 'https://api.gold-api.com/price/XAU'),
+        'gold_refresh_minutes' => (int) env('CHATFLEX_GOLD_REFRESH_MINUTES', 10),
+        // Libyan shops sell above the world price; the owner can add a percentage here.
+        'gold_premium_percent' => (float) env('CHATFLEX_GOLD_PREMIUM_PERCENT', 0),
+        // State prices (thousandths of a dinar). Change here when Brega's prices change.
+        'fuel' => [
+            ['code' => 'petrol', 'name_ar' => 'بنزين', 'name_en' => 'Petrol', 'unit_ar' => 'لتر', 'unit_en' => 'liter', 'price_milli' => (int) env('CHATFLEX_FUEL_PETROL_MILLI', 150)],
+            ['code' => 'diesel', 'name_ar' => 'نافطة (ديزل)', 'name_en' => 'Diesel', 'unit_ar' => 'لتر', 'unit_en' => 'liter', 'price_milli' => (int) env('CHATFLEX_FUEL_DIESEL_MILLI', 150)],
+            ['code' => 'gas', 'name_ar' => 'كوشة غاز', 'name_en' => 'Gas cylinder', 'unit_ar' => 'أسطوانة', 'unit_en' => 'cylinder', 'price_milli' => (int) env('CHATFLEX_FUEL_GAS_MILLI', 0)],
+        ],
+    ],
     // Plugins that use the customer's own account (OAuth): each shows "soon" until its keys are set.
     'plugins' => [
         'google' => [
