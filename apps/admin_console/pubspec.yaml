@@ -39,6 +39,7 @@ dependencies:
   flutter_riverpod: ^3.5.0
   go_router: ^18.1.5
   dio: ^5.11.1
+  web: ^1.1.0
   design_system:
     path: ../../packages/design_system
   shared_models:

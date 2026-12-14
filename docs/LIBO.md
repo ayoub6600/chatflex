@@ -19,6 +19,20 @@ Every text passes `App\Domains\Libo\PiiScrubber` (phones, emails, links, long nu
 in anonymized form. The export files contain user-derived text: never commit them, keep them off the public web root,
 and delete them after training.
 
+## Customer ratings (👍 / 👎) as training data
+
+Every 👍 / 👎 a customer gives a reply lands in the owner console, Teaching → «تقييمات الزباين». After a 👎 the app
+asks (optionally) what the reply should have been; that note is shown to the owner. The owner then:
+
+- approves a 👍 as a good example (optionally editing the reply first),
+- writes the right reply for a 👎 and approves it, or
+- rejects it (never used).
+
+Only approved rows are training data (`App\Domains\Libo\FeedbackDataset`): an `sft` chat example with the right
+reply, and a `preference` pair (chosen = right reply, rejected = what the assistant said) whenever they differ.
+A changed rating or note sends the row back to review. Download both files (scrubbed JSONL) from the console
+buttons, or with `php artisan libo:export --with-customer-text`.
+
 ## Other apps (Taxista, Otlop, FaceCar)
 
 The owner approved (Dec 5 2026) using all text from these apps: rider/driver chats, support chats, complaints,

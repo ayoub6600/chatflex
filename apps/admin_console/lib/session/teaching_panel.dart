@@ -3,8 +3,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import 'admin_api.dart';
+import 'save_file_stub.dart' if (dart.library.js_interop) 'save_file_web.dart';
 
-enum _TeachingView { questions, lessons, samples, pronunciation }
+enum _TeachingView { questions, feedback, lessons, samples, pronunciation }
 
 /// Owner console page for teaching the assistant the Libyan dialect and
 /// answering the questions it escalated because it did not understand.
@@ -18,6 +19,9 @@ class TeachingPanel extends StatefulWidget {
 class _TeachingPanelState extends State<TeachingPanel> {
   _TeachingView _view = _TeachingView.questions;
   EscalationPage? _questions;
+  RatedReplyPage? _feedback;
+  String _feedbackStatus = 'pending';
+  final _idealReplies = <int, TextEditingController>{};
   List<DialectLesson>? _lessons;
   List<StyleSample>? _samples;
   List<Pronunciation>? _pronunciations;
@@ -46,6 +50,7 @@ class _TeachingPanelState extends State<TeachingPanel> {
         widget.api.lessons(),
         widget.api.styleSamples(),
         widget.api.pronunciations(),
+        widget.api.ratedReplies(status: _feedbackStatus),
       ]);
       if (!mounted) return;
       setState(() {
@@ -53,6 +58,16 @@ class _TeachingPanelState extends State<TeachingPanel> {
         _lessons = results[1] as List<DialectLesson>;
         _samples = results[2] as List<StyleSample>;
         _pronunciations = results[3] as List<Pronunciation>;
+        _feedback = results[4] as RatedReplyPage;
+        for (final controller in _idealReplies.values) {
+          controller.dispose();
+        }
+        _idealReplies
+          ..clear()
+          ..addAll({
+            for (final item in _feedback!.items)
+              item.id: TextEditingController(text: item.idealReply ?? ''),
+          });
       });
     } catch (_) {
       if (mounted) setState(() => _loadFailed = true);
@@ -120,6 +135,9 @@ class _TeachingPanelState extends State<TeachingPanel> {
   @override
   void dispose() {
     _tryText.dispose();
+    for (final controller in _idealReplies.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -194,6 +212,15 @@ class _TeachingPanelState extends State<TeachingPanel> {
                 label: Text(l10n.pendingQuestions),
               ),
               ButtonSegment(
+                value: _TeachingView.feedback,
+                icon: Badge(
+                  isLabelVisible: (_feedback?.pending ?? 0) > 0,
+                  label: Text('${_feedback?.pending ?? 0}'),
+                  child: const Icon(Icons.thumbs_up_down_outlined),
+                ),
+                label: Text(l10n.feedbackTab),
+              ),
+              ButtonSegment(
                 value: _TeachingView.lessons,
                 icon: const Icon(Icons.school_outlined),
                 label: Text(l10n.lessonsTab),
@@ -239,6 +266,7 @@ class _TeachingPanelState extends State<TeachingPanel> {
         if (!_loading && !_loadFailed)
           ...switch (_view) {
             _TeachingView.questions => _questionList(context),
+            _TeachingView.feedback => _feedbackList(context),
             _TeachingView.lessons => _lessonList(context),
             _TeachingView.samples => _sampleList(context),
             _TeachingView.pronunciation => _pronunciationList(context),
@@ -302,6 +330,184 @@ class _TeachingPanelState extends State<TeachingPanel> {
                             ),
                       child: Text(l10n.dismissQuestion),
                     ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Future<void> _review(RatedReply item, String decision) async {
+    final ideal = _idealReplies[item.id]?.text.trim() ?? '';
+    final l10n = context.l10n;
+    if (decision == 'approve' && item.isDown && ideal.isEmpty) {
+      setState(() {
+        _notice = l10n.feedbackNeedsIdeal;
+        _noticeIsError = true;
+      });
+      return;
+    }
+    await _run(
+      () => widget.api.reviewRatedReply(
+        item.id,
+        decision: decision,
+        idealReply: ideal.isEmpty ? null : ideal,
+      ),
+      l10n.answerSaved,
+    );
+  }
+
+  Future<void> _download(String kind) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    final l10n = context.l10n;
+    try {
+      final text = await widget.api.exportRatedReplies(kind);
+      final date = DateTime.now().toIso8601String().substring(0, 10);
+      await saveTextFile('libo-$kind-$date.jsonl', text);
+      final count = text.split('\n').where((l) => l.trim().isNotEmpty).length;
+      _notice = l10n.feedbackDownloaded(count);
+      _noticeIsError = false;
+    } catch (_) {
+      _notice = l10n.teachingLoadError;
+      _noticeIsError = true;
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  List<Widget> _feedbackList(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final page = _feedback;
+    final items = page?.items ?? const <RatedReply>[];
+    return [
+      Text(l10n.feedbackIntro),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final (status, label, count) in [
+            ('pending', l10n.feedbackPending, page?.pending ?? 0),
+            ('approved', l10n.feedbackApproved, page?.approved ?? 0),
+            ('rejected', l10n.feedbackRejected, page?.rejected ?? 0),
+          ])
+            ChoiceChip(
+              label: Text('$label ($count)'),
+              selected: _feedbackStatus == status,
+              onSelected: _busy || _loading
+                  ? null
+                  : (_) {
+                      setState(() => _feedbackStatus = status);
+                      _load();
+                    },
+            ),
+          OutlinedButton.icon(
+            onPressed: _busy || (page?.approved ?? 0) == 0
+                ? null
+                : () => _download('sft'),
+            icon: const Icon(Icons.download_outlined),
+            label: Text(l10n.feedbackDownloadSft),
+          ),
+          TextButton.icon(
+            onPressed: _busy || (page?.approved ?? 0) == 0
+                ? null
+                : () => _download('preference'),
+            icon: const Icon(Icons.compare_arrows),
+            label: Text(l10n.feedbackDownloadPreference),
+          ),
+        ],
+      ),
+      const SizedBox(height: 12),
+      if (items.isEmpty) Text(l10n.noFeedback),
+      for (final item in items)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      item.isDown ? '👎' : '👍',
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.feedbackCustomerAsked,
+                      style: theme.textTheme.labelMedium,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                SelectableText(
+                  item.question ?? '—',
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  l10n.feedbackAssistantSaid,
+                  style: theme.textTheme.labelMedium,
+                ),
+                const SizedBox(height: 4),
+                SelectableText(item.reply),
+                if (item.comment != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.feedbackCustomerNote(item.comment!),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                TextField(
+                  key: ValueKey('ideal-${item.id}'),
+                  controller: _idealReplies[item.id],
+                  minLines: 1,
+                  maxLines: 5,
+                  maxLength: 4000,
+                  decoration: InputDecoration(
+                    labelText: l10n.feedbackIdealLabel,
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (item.status != 'approved')
+                      FilledButton.icon(
+                        onPressed: _busy
+                            ? null
+                            : () => _review(item, 'approve'),
+                        icon: const Icon(Icons.check),
+                        label: Text(l10n.feedbackApprove),
+                      )
+                    else
+                      FilledButton.tonalIcon(
+                        onPressed: _busy
+                            ? null
+                            : () => _review(item, 'approve'),
+                        icon: const Icon(Icons.save_outlined),
+                        label: Text(l10n.saveAnswer),
+                      ),
+                    if (item.status != 'rejected')
+                      TextButton(
+                        onPressed: _busy ? null : () => _review(item, 'reject'),
+                        child: Text(l10n.feedbackReject),
+                      ),
+                    if (item.status != 'pending')
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => _review(item, 'pending'),
+                        child: Text(l10n.feedbackUndo),
+                      ),
                   ],
                 ),
               ],

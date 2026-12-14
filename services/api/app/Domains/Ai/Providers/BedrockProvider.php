@@ -70,7 +70,7 @@ final class BedrockProvider implements AiProvider
             'inferenceConfig' => ['maxTokens' => max(1, min(2048, $this->configuredOutputTokens ?? 512))],
         ];
         if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
-            $body['system'] = [['text' => $request->context['system']]];
+            $body['system'] = [['text' => $request->context['system'].($request->context['system_tail'] ?? '')]];
         }
         $url = "https://bedrock-runtime.{$region}.amazonaws.com/model/".rawurlencode($model).'/converse';
         $response = Http::withToken($key)->acceptJson()->timeout(45)->post($url, $body);

@@ -51,7 +51,7 @@ class LibyanToolsTest extends TestCase
             if (! str_contains($request->url(), 'openrouter.ai')) {
                 return false;
             }
-            $system = $request['messages'][0]['content'];
+            $system = implode("\n", array_column(array_filter($request['messages'], fn ($m) => $m['role'] === 'system'), 'content'));
 
             return str_contains($system, '11.25 دينار') && str_contains($system, 'المغرب 17:14') && str_contains($system, 'الطقس في بنغازي توا: مغيّم، 17°');
         });

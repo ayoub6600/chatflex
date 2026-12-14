@@ -40,6 +40,7 @@ Route::prefix('v1')->group(function (): void {
             ->header('Cache-Control', 'no-store');
     })->middleware('throttle:60,1');
     Route::get('/health', HealthController::class);
+    Route::get('/pictures/{name}', [ConversationController::class, 'picture'])->middleware('throttle:240,1');
     Route::get('/models', ModelCatalogController::class);
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
     // A visitor chats before signing up (free models, nothing saved).
@@ -48,6 +49,8 @@ Route::prefix('v1')->group(function (): void {
     // Meta's webhook for merchants' hosted WhatsApp numbers (signed with the app secret).
     Route::get('/whatsapp/webhook', [WhatsAppController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/whatsapp/webhook', [WhatsAppController::class, 'receive'])->middleware('throttle:600,1');
+    // «يخدم في الزوز»: the Embedded Signup page posts Meta's code here (the signed state names the merchant).
+    Route::post('/whatsapp/connect', [WhatsAppController::class, 'connect'])->middleware('throttle:10,1');
     Route::get('/meta/webhook', [MetaInboxController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
@@ -124,6 +127,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
+        Route::post('/conversations/{conversation}/messages/{message}/draw', [ConversationController::class, 'draw'])
+            ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:10,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:120,1');
         Route::post('/conversations/{conversation}/messages/{message}/feedback', [MessageFeedbackController::class, 'store'])

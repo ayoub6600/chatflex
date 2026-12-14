@@ -979,12 +979,26 @@ class ChatFlexApiClient {
   Future<void> rateMessage(
     int conversationId,
     int messageId,
-    String rating,
-  ) async {
+    String rating, {
+    String? comment,
+  }) async {
     await _dio.post<Map<String, dynamic>>(
       '/api/v1/conversations/$conversationId/messages/$messageId/feedback',
-      data: {'rating': rating},
+      data: {'rating': rating, 'comment': ?comment},
     );
+  }
+
+  /// «اصنع لي صورة»: draws the picture a reply promised; returns the reply's
+  /// new content with the picture (or a short note when it could not draw).
+  Future<String> drawImage(int conversationId, int messageId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/draw',
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    final data = response.data?['data'];
+    final content = data is Map<String, dynamic> ? data['content'] : null;
+    if (content is! String) throw StateError('No content');
+    return content;
   }
 
   /// The saved reply read aloud. With [after], only what comes after that

@@ -2183,6 +2183,22 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
       'استعمل رقم مش مفتوح في تطبيق واتساب على أي تلفون. ميتا تبعتله كود برسالة ولا مكالمة.';
 
   @override
+  String get waCoexistTitle => 'رقمك في واتساب بزنس؟ خلّيه يخدم في الزوز';
+
+  @override
+  String get waCoexistDetail =>
+      'رقمك يقعد شغال في تطبيق واتساب بزنس على تليفونك زي ما هو، ومساعد المحل يرد على الزباين معاك. تمسح كود من ميتا في التطبيق وخلاص، من غير كود برسالة.';
+
+  @override
+  String get waCoexistButton => 'اربط رقم واتساب بزنس';
+
+  @override
+  String get waCoexistHint => 'كمّل في صفحة ميتا، وبعدها ارجع لشات فلكس.';
+
+  @override
+  String get waNewNumberTitle => 'ولا اربط رقم جديد ما فيهش واتساب';
+
+  @override
   String get waCountryCode => 'رمز الدولة';
 
   @override
@@ -2441,4 +2457,73 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get shopOpen => 'جهّز';
+
+  @override
+  String get feedbackTab => 'تقييمات الزباين';
+
+  @override
+  String get feedbackIntro =>
+      'اعتمد الردود الباهية، واكتب الرد الصح للي غلط فيها. اللي تعتمده بس يتعلّم منه ليبو.';
+
+  @override
+  String get feedbackPending => 'تستناك';
+
+  @override
+  String get feedbackApproved => 'معتمدة';
+
+  @override
+  String get feedbackRejected => 'مرفوضة';
+
+  @override
+  String get noFeedback => 'ما فيش تقييمات هنا.';
+
+  @override
+  String get feedbackCustomerAsked => 'الزبون كتب';
+
+  @override
+  String get feedbackAssistantSaid => 'رد المساعد';
+
+  @override
+  String feedbackCustomerNote(String note) {
+    return 'ملاحظة الزبون: $note';
+  }
+
+  @override
+  String get feedbackIdealLabel => 'الرد الصح (لازم للـ 👎)';
+
+  @override
+  String get feedbackApprove => 'اعتمده لليبو';
+
+  @override
+  String get feedbackReject => 'ارفض';
+
+  @override
+  String get feedbackUndo => 'رجّعه للمراجعة';
+
+  @override
+  String get feedbackNeedsIdeal => 'اكتب الرد الصح قبل ما تعتمد رد عليه 👎.';
+
+  @override
+  String get feedbackDownloadSft => 'نزّل أمثلة التدريب';
+
+  @override
+  String get feedbackDownloadPreference => 'نزّل أزواج (الصح مقابل الغلط)';
+
+  @override
+  String feedbackDownloaded(int count) {
+    return 'تنزّل $count مثال.';
+  }
+
+  @override
+  String get badReplyNoteTitle => 'شن كان المفروض يكون الرد؟';
+
+  @override
+  String get badReplyNoteHint =>
+      'اكتب الرد اللي كنت تستناه، ولا شن الغلط (اختياري)';
+
+  @override
+  String get badReplyNoteSend => 'ابعث';
+
+  @override
+  String get badReplyNoteSkip => 'تخطّى';
 }

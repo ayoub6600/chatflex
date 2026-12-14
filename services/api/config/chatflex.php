@@ -80,8 +80,8 @@ return [
         'attempts' => (int) env('CHATFLEX_OPENROUTER_ATTEMPTS', 3),
         // Live (streamed) replies: seconds a free model gets to start writing, and to finish trying,
         // before the fallback provider (DeepSeek) answers instead.
-        'first_token_seconds' => (float) env('CHATFLEX_FREE_FIRST_TOKEN_SECONDS', 5),
-        'budget_seconds' => (float) env('CHATFLEX_FREE_BUDGET_SECONDS', 9),
+        'first_token_seconds' => (float) env('CHATFLEX_FREE_FIRST_TOKEN_SECONDS', 2),
+        'budget_seconds' => (float) env('CHATFLEX_FREE_BUDGET_SECONDS', 3),
     ],
     // «ابحث في الويب»: Gemini grounding with Google Search on the voice key (same free-tier rules as live).
     // Extensions: the Libyan tools (dollar, prayer times, weather) need no key.
@@ -115,12 +115,26 @@ return [
         'verify_token' => env('CHATFLEX_META_WEBHOOK_VERIFY_TOKEN'),
         'graph_version' => env('CHATFLEX_META_GRAPH_VERSION', 'v21.0'),
         'template_units' => (int) env('CHATFLEX_WHATSAPP_TEMPLATE_UNITS', 10),
+        // «يخدم في الزوز»: Meta's Embedded Signup for a number that stays in the WhatsApp Business app
+        // (coexistence). The configuration ID comes from Facebook Login for Business in the Meta app.
+        'app_id' => env('CHATFLEX_META_APP_ID'),
+        'signup_config_id' => env('CHATFLEX_WHATSAPP_SIGNUP_CONFIG_ID'),
     ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),
         // Google gives 5,000 free searches a month; stay under it.
         'monthly_limit' => (int) env('CHATFLEX_SEARCH_MONTHLY_LIMIT', 4500),
+        // «ورّيني»: real pictures from the whole web (Brave gives about 1,000 free searches a month).
+        'brave_key' => env('CHATFLEX_BRAVE_SEARCH_KEY'),
+    ],
+    // «اصنع لي صورة»: Pollinations (free, no key needed; a free key from enter.pollinations.ai lifts the
+    // per-server limit), or Gemini's image model once billing is on (CHATFLEX_IMAGE_GEMINI=true).
+    'images' => [
+        'daily_per_user' => (int) env('CHATFLEX_IMAGE_DAILY_PER_USER', 5),
+        'pollinations_key' => env('CHATFLEX_POLLINATIONS_KEY'),
+        'gemini' => (bool) env('CHATFLEX_IMAGE_GEMINI', false),
+        'gemini_model' => env('CHATFLEX_IMAGE_GEMINI_MODEL', 'gemini-3.1-flash-image'),
     ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.

@@ -1,0 +1,275 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+
+/// «اصنع لي صورة»: while the server draws the picture, the customer plays a
+/// small snake game, with how far along the drawing is (0–100) under it.
+///
+/// The server does not report its progress, so the number is an estimate
+/// from the usual drawing time that slows down near the end and jumps to 100
+/// when the picture arrives.
+class DrawingCard extends StatefulWidget {
+  const DrawingCard({super.key, required this.draw, required this.onDone});
+
+  /// Asks the server for the picture; returns the reply's new content.
+  final Future<String> Function() draw;
+  final ValueChanged<String> onDone;
+
+  @override
+  State<DrawingCard> createState() => _DrawingCardState();
+}
+
+class _DrawingCardState extends State<DrawingCard> {
+  static const _cells = 14;
+  static const _usualSeconds = 20.0;
+
+  final _random = math.Random();
+  final _clock = Stopwatch()..start();
+  Timer? _tick;
+  List<math.Point<int>> _snake = [];
+  math.Point<int> _heading = const math.Point(1, 0);
+  math.Point<int> _nextHeading = const math.Point(1, 0);
+  late math.Point<int> _food;
+  int _score = 0;
+  int _best = 0;
+  double _percent = 0;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _restart();
+    _tick = Timer.periodic(const Duration(milliseconds: 160), (_) => _step());
+    unawaited(_run());
+  }
+
+  Future<void> _run() async {
+    setState(() => _failed = false);
+    try {
+      final content = await widget.draw();
+      if (!mounted) return;
+      setState(() => _percent = 100);
+      await Future<void>.delayed(const Duration(milliseconds: 350));
+      if (mounted) widget.onDone(content);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  void _restart() {
+    _snake = [
+      const math.Point(5, 7),
+      const math.Point(4, 7),
+      const math.Point(3, 7),
+    ];
+    _heading = _nextHeading = const math.Point(1, 0);
+    _score = 0;
+    _placeFood();
+  }
+
+  void _placeFood() {
+    do {
+      _food = math.Point(_random.nextInt(_cells), _random.nextInt(_cells));
+    } while (_snake.contains(_food));
+  }
+
+  void _step() {
+    if (!mounted) return;
+    final seconds = _clock.elapsedMilliseconds / 1000;
+    setState(() {
+      if (_percent < 100) {
+        _percent = 95 * (1 - math.exp(-seconds / (_usualSeconds / 2.2)));
+      }
+      _heading = _nextHeading;
+      final head = _snake.first;
+      final next = math.Point(
+        (head.x + _heading.x) % _cells,
+        (head.y + _heading.y) % _cells,
+      );
+      if (_snake.contains(next)) {
+        _best = math.max(_best, _score);
+        _restart();
+        return;
+      }
+      _snake = [next, ..._snake];
+      if (next == _food) {
+        _score++;
+        _placeFood();
+      } else {
+        _snake.removeLast();
+      }
+    });
+  }
+
+  void _turn(math.Point<int> to) {
+    // No turning straight back into itself.
+    if (to.x == -_heading.x && to.y == -_heading.y) return;
+    _nextHeading = to;
+  }
+
+  void _swipe(DragEndDetails details) {
+    final v = details.velocity.pixelsPerSecond;
+    if (v.distance < 80) return;
+    _turn(
+      v.dx.abs() > v.dy.abs()
+          ? math.Point(v.dx > 0 ? 1 : -1, 0)
+          : math.Point(0, v.dy > 0 ? 1 : -1),
+    );
+  }
+
+  /// A tap turns toward the side of the board that was tapped.
+  void _tap(TapUpDetails details, double size) {
+    final p = details.localPosition - Offset(size / 2, size / 2);
+    _turn(
+      p.dx.abs() > p.dy.abs()
+          ? math.Point(p.dx > 0 ? 1 : -1, 0)
+          : math.Point(0, p.dy > 0 ? 1 : -1),
+    );
+  }
+
+  @override
+  void dispose() {
+    _tick?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final shown = _percent.floor().clamp(0, 100);
+    return Padding(
+      key: const ValueKey('drawing-card'),
+      padding: const EdgeInsets.only(top: 10),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 280),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final size = constraints.maxWidth;
+                return GestureDetector(
+                  onPanEnd: _swipe,
+                  onTapUp: (details) => _tap(details, size),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: SizedBox.square(
+                      dimension: size,
+                      child: CustomPaint(
+                        painter: _BoardPainter(
+                          cells: _cells,
+                          snake: _snake,
+                          food: _food,
+                          background: scheme.surfaceContainerHighest,
+                          grid: Colors.white.withValues(alpha: .04),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _failed
+                        ? 'ما قدرتش نوصل للسيرفر'
+                        : 'قاعد نرسم… العب الدودة لين نكمّل 🐍',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                Text(
+                  '🍎 $_score${_best > 0 ? ' · $_best' : ''}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            if (_failed)
+              TextButton(onPressed: _run, child: const Text('جرّب مرة ثانية'))
+            else
+              Row(
+                textDirection: TextDirection.ltr,
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: _percent / 100,
+                        minHeight: 8,
+                        color: ChatFlexColors.orange,
+                        backgroundColor: scheme.surfaceContainerHighest,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  SizedBox(
+                    width: 44,
+                    child: Text(
+                      '$shown%',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BoardPainter extends CustomPainter {
+  _BoardPainter({
+    required this.cells,
+    required this.snake,
+    required this.food,
+    required this.background,
+    required this.grid,
+  });
+
+  final int cells;
+  final List<math.Point<int>> snake;
+  final math.Point<int> food;
+  final Color background;
+  final Color grid;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cell = size.width / cells;
+    canvas.drawRect(Offset.zero & size, Paint()..color = background);
+    final line = Paint()..color = grid;
+    for (var i = 1; i < cells; i++) {
+      canvas.drawLine(Offset(i * cell, 0), Offset(i * cell, size.height), line);
+      canvas.drawLine(Offset(0, i * cell), Offset(size.width, i * cell), line);
+    }
+    canvas.drawCircle(
+      Offset((food.x + .5) * cell, (food.y + .5) * cell),
+      cell * .36,
+      Paint()..color = const Color(0xFFE5484D),
+    );
+    for (var i = snake.length - 1; i >= 0; i--) {
+      final part = snake[i];
+      final fade = 1 - (i / math.max(snake.length, 1)) * .55;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(part.x * cell, part.y * cell, cell, cell).deflate(1.5),
+          Radius.circular(cell * (i == 0 ? .45 : .3)),
+        ),
+        Paint()..color = ChatFlexColors.orange.withValues(alpha: fade),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BoardPainter oldDelegate) => true;
+}

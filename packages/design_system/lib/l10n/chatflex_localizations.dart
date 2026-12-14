@@ -81,7 +81,8 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -89,7 +90,9 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4051,6 +4054,36 @@ abstract class ChatFlexLocalizations {
   /// **'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.'**
   String get waLinkIntro;
 
+  /// No description provided for @waCoexistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Number in WhatsApp Business? Keep it working in both'**
+  String get waCoexistTitle;
+
+  /// No description provided for @waCoexistDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number keeps working in the WhatsApp Business app on your phone, and the shop assistant answers customers with you. Just scan Meta\'s code in the app, no SMS code needed.'**
+  String get waCoexistDetail;
+
+  /// No description provided for @waCoexistButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my WhatsApp Business number'**
+  String get waCoexistButton;
+
+  /// No description provided for @waCoexistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish on Meta\'s page, then come back to ChatFlex.'**
+  String get waCoexistHint;
+
+  /// No description provided for @waNewNumberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Or link a new number without WhatsApp'**
+  String get waNewNumberTitle;
+
   /// No description provided for @waCountryCode.
   ///
   /// In en, this message translates to:
@@ -4542,6 +4575,132 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Set up'**
   String get shopOpen;
+
+  /// No description provided for @feedbackTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer ratings'**
+  String get feedbackTab;
+
+  /// No description provided for @feedbackIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve good replies and write the right reply for bad ones. Only what you approve is used to train Libo.'**
+  String get feedbackIntro;
+
+  /// No description provided for @feedbackPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get feedbackPending;
+
+  /// No description provided for @feedbackApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get feedbackApproved;
+
+  /// No description provided for @feedbackRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get feedbackRejected;
+
+  /// No description provided for @noFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings here.'**
+  String get noFeedback;
+
+  /// No description provided for @feedbackCustomerAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer wrote'**
+  String get feedbackCustomerAsked;
+
+  /// No description provided for @feedbackAssistantSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant replied'**
+  String get feedbackAssistantSaid;
+
+  /// No description provided for @feedbackCustomerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer note: {note}'**
+  String feedbackCustomerNote(String note);
+
+  /// No description provided for @feedbackIdealLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The right reply (needed for 👎)'**
+  String get feedbackIdealLabel;
+
+  /// No description provided for @feedbackApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve for Libo'**
+  String get feedbackApprove;
+
+  /// No description provided for @feedbackReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get feedbackReject;
+
+  /// No description provided for @feedbackUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to review'**
+  String get feedbackUndo;
+
+  /// No description provided for @feedbackNeedsIdeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the right reply before approving a 👎.'**
+  String get feedbackNeedsIdeal;
+
+  /// No description provided for @feedbackDownloadSft.
+  ///
+  /// In en, this message translates to:
+  /// **'Download training examples'**
+  String get feedbackDownloadSft;
+
+  /// No description provided for @feedbackDownloadPreference.
+  ///
+  /// In en, this message translates to:
+  /// **'Download better/worse pairs'**
+  String get feedbackDownloadPreference;
+
+  /// No description provided for @feedbackDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {count} examples.'**
+  String feedbackDownloaded(int count);
+
+  /// No description provided for @badReplyNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should the reply have been?'**
+  String get badReplyNoteTitle;
+
+  /// No description provided for @badReplyNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the reply you expected, or what was wrong (optional)'**
+  String get badReplyNoteHint;
+
+  /// No description provided for @badReplyNoteSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get badReplyNoteSend;
+
+  /// No description provided for @badReplyNoteSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get badReplyNoteSkip;
 }
 
 class _ChatFlexLocalizationsDelegate

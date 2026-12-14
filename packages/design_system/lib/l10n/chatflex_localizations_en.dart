@@ -2235,6 +2235,24 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
       'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.';
 
   @override
+  String get waCoexistTitle =>
+      'Number in WhatsApp Business? Keep it working in both';
+
+  @override
+  String get waCoexistDetail =>
+      'Your number keeps working in the WhatsApp Business app on your phone, and the shop assistant answers customers with you. Just scan Meta\'s code in the app, no SMS code needed.';
+
+  @override
+  String get waCoexistButton => 'Link my WhatsApp Business number';
+
+  @override
+  String get waCoexistHint =>
+      'Finish on Meta\'s page, then come back to ChatFlex.';
+
+  @override
+  String get waNewNumberTitle => 'Or link a new number without WhatsApp';
+
+  @override
   String get waCountryCode => 'Country code';
 
   @override
@@ -2496,4 +2514,74 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get shopOpen => 'Set up';
+
+  @override
+  String get feedbackTab => 'Customer ratings';
+
+  @override
+  String get feedbackIntro =>
+      'Approve good replies and write the right reply for bad ones. Only what you approve is used to train Libo.';
+
+  @override
+  String get feedbackPending => 'Waiting for you';
+
+  @override
+  String get feedbackApproved => 'Approved';
+
+  @override
+  String get feedbackRejected => 'Rejected';
+
+  @override
+  String get noFeedback => 'No ratings here.';
+
+  @override
+  String get feedbackCustomerAsked => 'Customer wrote';
+
+  @override
+  String get feedbackAssistantSaid => 'Assistant replied';
+
+  @override
+  String feedbackCustomerNote(String note) {
+    return 'Customer note: $note';
+  }
+
+  @override
+  String get feedbackIdealLabel => 'The right reply (needed for 👎)';
+
+  @override
+  String get feedbackApprove => 'Approve for Libo';
+
+  @override
+  String get feedbackReject => 'Reject';
+
+  @override
+  String get feedbackUndo => 'Back to review';
+
+  @override
+  String get feedbackNeedsIdeal =>
+      'Write the right reply before approving a 👎.';
+
+  @override
+  String get feedbackDownloadSft => 'Download training examples';
+
+  @override
+  String get feedbackDownloadPreference => 'Download better/worse pairs';
+
+  @override
+  String feedbackDownloaded(int count) {
+    return 'Downloaded $count examples.';
+  }
+
+  @override
+  String get badReplyNoteTitle => 'What should the reply have been?';
+
+  @override
+  String get badReplyNoteHint =>
+      'Write the reply you expected, or what was wrong (optional)';
+
+  @override
+  String get badReplyNoteSend => 'Send';
+
+  @override
+  String get badReplyNoteSkip => 'Skip';
 }

@@ -1050,6 +1050,11 @@
   "waOpenInbox": "Chats",
   "waLinkTitle": "Link WhatsApp",
   "waLinkIntro": "Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.",
+  "waCoexistTitle": "Number in WhatsApp Business? Keep it working in both",
+  "waCoexistDetail": "Your number keeps working in the WhatsApp Business app on your phone, and the shop assistant answers customers with you. Just scan Meta's code in the app, no SMS code needed.",
+  "waCoexistButton": "Link my WhatsApp Business number",
+  "waCoexistHint": "Finish on Meta's page, then come back to ChatFlex.",
+  "waNewNumberTitle": "Or link a new number without WhatsApp",
   "waCountryCode": "Country code",
   "waNumber": "Number",
   "waBusinessName": "Business name (as customers will see it)",
@@ -1171,5 +1176,40 @@
   "shopBotResume": "Resume assistant",
   "shopBotStop": "Stop assistant",
   "shopByBot": "Assistant",
-  "shopOpen": "Set up"
+  "shopOpen": "Set up",
+  "feedbackTab": "Customer ratings",
+  "feedbackIntro": "Approve good replies and write the right reply for bad ones. Only what you approve is used to train Libo.",
+  "feedbackPending": "Waiting for you",
+  "feedbackApproved": "Approved",
+  "feedbackRejected": "Rejected",
+  "noFeedback": "No ratings here.",
+  "feedbackCustomerAsked": "Customer wrote",
+  "feedbackAssistantSaid": "Assistant replied",
+  "feedbackCustomerNote": "Customer note: {note}",
+  "@feedbackCustomerNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackIdealLabel": "The right reply (needed for 👎)",
+  "feedbackApprove": "Approve for Libo",
+  "feedbackReject": "Reject",
+  "feedbackUndo": "Back to review",
+  "feedbackNeedsIdeal": "Write the right reply before approving a 👎.",
+  "feedbackDownloadSft": "Download training examples",
+  "feedbackDownloadPreference": "Download better/worse pairs",
+  "feedbackDownloaded": "Downloaded {count} examples.",
+  "@feedbackDownloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badReplyNoteTitle": "What should the reply have been?",
+  "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
+  "badReplyNoteSend": "Send",
+  "badReplyNoteSkip": "Skip"
 }

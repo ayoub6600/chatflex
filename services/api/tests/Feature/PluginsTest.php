@@ -66,7 +66,7 @@ class PluginsTest extends TestCase
 
         $this->assertStringContainsString('ضفت «الطبيب» يوم 2026-12-08 الساعة 10:00', $reply);
         $this->assertStringNotContainsString('[[CAL_ADD', $reply);
-        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains($r['messages'][0]['content'], 'اجتماع الفريق'));
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains(implode("\n", array_column(array_filter($r['messages'], fn ($m) => $m['role'] === 'system'), 'content')), 'اجتماع الفريق'));
         Http::assertSent(fn (ClientRequest $r) => $r->method() === 'POST' && str_contains($r->url(), 'calendar/v3') && $r['start']['timeZone'] === 'Africa/Tripoli' && $r->hasHeader('Authorization', 'Bearer g-access'));
     }
 
