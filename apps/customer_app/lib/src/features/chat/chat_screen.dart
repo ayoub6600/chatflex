@@ -40,6 +40,7 @@ import '../voice/live/live_call_screen.dart';
 import '../voice/live/voice_choice.dart';
 import 'chat_cache.dart';
 import 'chat_sidebar.dart';
+import 'drawing_card.dart';
 import 'message_bubble.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
@@ -2362,6 +2363,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         : null,
                                                   ),
                                             extras: [
+                                              if (reply.id != null &&
+                                                  !reply.live &&
+                                                  _conversationId != null &&
+                                                  MessageBubble.drawing
+                                                      .hasMatch(
+                                                        reply.content ?? '',
+                                                      ))
+                                                DrawingCard(
+                                                  key: ValueKey(
+                                                    'draw-${reply.id}',
+                                                  ),
+                                                  draw: () => _api.drawImage(
+                                                    _conversationId!,
+                                                    reply.id!,
+                                                  ),
+                                                  onDone: (content) => setState(
+                                                    () => _answers[turn] =
+                                                        _Reply.server(
+                                                          content,
+                                                          id: reply.id,
+                                                          rating: reply.rating,
+                                                          quote: reply.quote,
+                                                        ),
+                                                  ),
+                                                ),
                                               if (reply.quote != null)
                                                 OfferCard(
                                                   api: _api,
