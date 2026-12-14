@@ -247,6 +247,44 @@ class ConsoleText {
   String get errorIgnore => _('تجاهل', 'Ignore');
   String get errorReopen => _('افتح من جديد', 'Reopen');
   String get errorNote => _('السبب والحل', 'Cause and fix');
+  String get tabUnmet => _('طلبات ما تنفذتش', 'Unmet requests');
+  String get unmetOpen => _('تستنى', 'Waiting');
+  String get unmetSolved => _('اتعلّمها', 'Taught');
+  String get unmetDismissed => _('مش حنديروها', 'Won\'t do');
+  String get unmetKinds => _('أنواع الطلبات', 'Kinds');
+  String get unmetToday => _('آخر 24 ساعة', 'Last 24 h');
+  String get unmetAnsweredAgain =>
+      _('زباين رجعلهم برد جديد', 'Customers answered again');
+  String get noUnmet => _(
+    'ما فيش طلبات تستنى. المساعد قدر على كل شي. 👌',
+    'Nothing waiting. The assistant handled everything. 👌',
+  );
+  String unmetCount(int times, int customers) =>
+      _('$times مرة · $customers زبون', '$times times · $customers customers');
+  String get unmetNeed => _('شن كان ناقصه', 'What it was missing');
+  String get unmetTeach => _('علّمه كيف ينفذها', 'Teach it how');
+  String get unmetTeachHint => _(
+    'اكتب كيف يتعامل مع الطلب هذا بأحسن طريقة (رابط، خطوات، رقم، بديل…). يتطبق على كل المحادثات من توا.',
+    'Write the best way to handle this request (a link, steps, a number, an alternative…). It applies to every chat from now on.',
+  );
+  String get unmetHow => _('الطريقة', 'How');
+  String get unmetAnswerTitle => _('نرجعوا للزباين؟', 'Answer the customers?');
+  String unmetAnswerBody(int customers) => _(
+    'المساعد يرجع للزباين اللي طلبوها ($customers زبون، آخر 30 يوم) ويرد عليهم من جديد بالطريقة اللي علّمتها، ويوصلهم إشعار.',
+    'The assistant goes back to the customers who asked ($customers, last 30 days) with a new answer and a notification.',
+  );
+  String get unmetAnswerYes => _('رجعلهم', 'Answer them');
+  String get unmetAnswerNo => _('لا، بس علّمه', 'Just teach it');
+  String unmetSolvedNotice(int solved, int retrying) => _(
+    'تمام ✅ اتعلّمها. $retrying زبون بيوصله رد جديد.',
+    'Done ✅ Taught. $retrying customers will get a new answer.',
+  );
+  String get unmetDismiss => _('مش حنديروها', 'Won\'t do');
+  String get unmetReopen => _('رجّعها للقائمة', 'Back to the list');
+  String get unmetRetrySent => _('وصله رد جديد', 'Answered again');
+  String get unmetRetryStill => _('حاول وما قدرش', 'Tried, still couldn\'t');
+  String get unmetRetryQueued => _('قاعد يرد…', 'Answering…');
+  String get unmetRetryFailed => _('فشل الرد', 'Answer failed');
   String get errorFirstSeen => _('أول مرة', 'First seen');
   String get errorLastSeen => _('آخر مرة', 'Last seen');
   String get activityTitle => _('سجل العمليات', 'Activity log');

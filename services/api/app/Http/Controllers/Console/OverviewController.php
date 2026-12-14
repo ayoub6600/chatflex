@@ -61,6 +61,7 @@ class OverviewController extends ConsoleController
             'teaching' => [
                 'pending_escalations' => DB::table('ai_escalations')->where('status', 'pending')->count(),
                 'active_lessons' => DB::table('dialect_lessons')->where('active', true)->count(),
+                'unmet_open' => DB::table('unmet_requests')->where('status', 'open')->count(),
             ],
             'ai' => [
                 'provider' => $runtimeSnapshot['provider'],
