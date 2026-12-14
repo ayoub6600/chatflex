@@ -1211,5 +1211,21 @@
   "badReplyNoteTitle": "What should the reply have been?",
   "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
   "badReplyNoteSend": "Send",
-  "badReplyNoteSkip": "Skip"
+  "badReplyNoteSkip": "Skip",
+  "translateChip": "Interpreter",
+  "translateTitle": "Live interpreter",
+  "translatePickTitle": "Translate with which language?",
+  "translatePickHint": "Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.",
+  "translateMode": "Live interpreter · Libyan ⇄ {language}",
+  "@translateMode": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "translateExit": "Back to normal voice chat",
+  "translateChange": "Change language",
+  "translateListening": "Listening… either of you can talk",
+  "translateSpeaking": "Translating…"
 }

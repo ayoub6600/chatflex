@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'live_call.dart';
 import 'live_camera.dart';
 import 'screen_share.dart';
+import 'translate_language.dart';
 import 'voice_choice.dart';
 
 /// Voice chat (Gemini Live) like ChatGPT's: the octopus talking with its
@@ -17,6 +18,7 @@ class LiveCallScreen extends StatefulWidget {
     super.key,
     required this.call,
     required this.voice,
+    this.translate,
     this.screen,
   });
 
@@ -25,9 +27,13 @@ class LiveCallScreen extends StatefulWidget {
   /// Screen sharing (iPhone); none on other platforms or in tests.
   final ScreenShare? screen;
 
-  /// The voice in use. Picking another closes this screen with it, and the
-  /// chat opens a fresh voice chat in that voice.
+  /// The voice in use. Picking another closes this screen with a
+  /// [LiveRestart], and the chat opens a fresh voice chat in that voice.
   final LiveVoice voice;
+
+  /// Interpreter mode's language, or null for the normal voice chat.
+  /// Switching it also closes this screen with a [LiveRestart].
+  final TranslateLanguage? translate;
 
   @override
   State<LiveCallScreen> createState() => _LiveCallScreenState();
@@ -111,8 +117,35 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     await saveLiveVoice(picked);
     if (_left || !mounted) return;
     _left = true;
+    await _restart(LiveRestart(picked, translate: widget.translate));
+  }
+
+  /// Interpreter mode: pick the other person's language (or another one).
+  Future<void> _pickLanguage() async {
+    final picked = await pickTranslateLanguage(
+      context,
+      current: widget.translate,
+    );
+    if (picked == null || picked.code == widget.translate?.code || !mounted) {
+      return;
+    }
+    await saveTranslateLanguage(picked);
+    if (_left || !mounted) return;
+    _left = true;
+    await _restart(LiveRestart(widget.voice, translate: picked));
+  }
+
+  /// Back from the interpreter to the normal voice chat.
+  Future<void> _exitTranslate() async {
+    if (_left || !mounted) return;
+    _left = true;
+    await _restart(LiveRestart(widget.voice));
+  }
+
+  Future<void> _restart(LiveRestart next) async {
+    if (_sharing) unawaited(_screen?.pick());
     await call.hangUp();
-    if (mounted) Navigator.of(context).pop(picked);
+    if (mounted) Navigator.of(context).pop(next);
   }
 
   /// The camera is open: the octopus sees what is in front of the person.
@@ -135,10 +168,14 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     LiveCallState.ended => l10n.liveEnded,
     LiveCallState.talking =>
       call.speaking
-          ? l10n.liveSpeaking
+          ? (widget.translate != null
+                ? l10n.translateSpeaking
+                : l10n.liveSpeaking)
           : call.muted
           ? l10n.liveMuted
-          : l10n.liveListening,
+          : (widget.translate != null
+                ? l10n.translateListening
+                : l10n.liveListening),
   };
 
   @override
@@ -157,7 +194,30 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       for (final line in call.lines)
         if (line.text.trim().isNotEmpty) line,
     ];
+    final translate = widget.translate;
     final recent = lines.skip(lines.length > 6 ? lines.length - 6 : 0).toList();
+    Widget chip({
+      required Key key,
+      required String tooltip,
+      required IconData icon,
+      required String label,
+      required VoidCallback onPressed,
+      bool active = false,
+    }) => ActionChip(
+      key: key,
+      tooltip: tooltip,
+      avatar: Icon(
+        icon,
+        size: 18,
+        color: active ? ChatFlexColors.carbon : ivory,
+      ),
+      label: Text(label),
+      labelStyle: TextStyle(color: active ? ChatFlexColors.carbon : ivory),
+      backgroundColor: active ? ivory : Colors.white.withValues(alpha: .1),
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      onPressed: onPressed,
+    );
     return Material(
       key: const ValueKey('live-call'),
       color: ChatFlexColors.carbon,
@@ -167,27 +227,48 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Text(
-                l10n.liveCallMode,
+                translate == null
+                    ? l10n.liveCallMode
+                    : l10n.translateMode(translate.label),
                 key: const ValueKey('live-mode'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: ivory.withValues(alpha: .55)),
               ),
             ),
             const SizedBox(height: 8),
-            ActionChip(
-              key: const ValueKey('live-voice'),
-              tooltip: l10n.voiceChange,
-              avatar: const Icon(
-                Icons.record_voice_over_rounded,
-                size: 18,
-                color: ivory,
-              ),
-              label: Text(widget.voice.label(l10n)),
-              labelStyle: const TextStyle(color: ivory),
-              backgroundColor: Colors.white.withValues(alpha: .1),
-              side: BorderSide.none,
-              shape: const StadiumBorder(),
-              onPressed: _changeVoice,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                chip(
+                  key: const ValueKey('live-voice'),
+                  tooltip: l10n.voiceChange,
+                  icon: Icons.record_voice_over_rounded,
+                  label: widget.voice.label(l10n),
+                  onPressed: _changeVoice,
+                ),
+                chip(
+                  key: const ValueKey('live-translate'),
+                  tooltip: translate == null
+                      ? l10n.translateTitle
+                      : l10n.translateChange,
+                  icon: Icons.translate_rounded,
+                  label: translate == null
+                      ? l10n.translateChip
+                      : translate.label,
+                  active: translate != null,
+                  onPressed: _pickLanguage,
+                ),
+                if (translate != null)
+                  chip(
+                    key: const ValueKey('live-translate-exit'),
+                    tooltip: l10n.translateExit,
+                    icon: Icons.close_rounded,
+                    label: l10n.translateExit,
+                    onPressed: _exitTranslate,
+                  ),
+              ],
             ),
             Expanded(
               flex: 5,
@@ -265,7 +346,13 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   children: [
                     for (final line in recent.reversed)
-                      _Bubble(text: line.text, mine: line.role == 'user'),
+                      _Bubble(
+                        text: line.text,
+                        mine: line.role == 'user',
+                        // The translation, big enough for the other person
+                        // to read across the table.
+                        large: translate != null && line.role != 'user',
+                      ),
                   ],
                 ),
               ),
@@ -330,10 +417,11 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
 
 /// One line of the voice chat: the octopus on the left, the person on the right.
 class _Bubble extends StatelessWidget {
-  const _Bubble({required this.text, required this.mine});
+  const _Bubble({required this.text, required this.mine, this.large = false});
 
   final String text;
   final bool mine;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
@@ -353,7 +441,12 @@ class _Bubble extends StatelessWidget {
         ),
         child: Text(
           text.trim(),
-          style: const TextStyle(color: ChatFlexColors.warmIvory, height: 1.45),
+          style: TextStyle(
+            color: ChatFlexColors.warmIvory,
+            height: 1.45,
+            fontSize: large ? 21 : null,
+            fontWeight: large ? FontWeight.w600 : null,
+          ),
         ),
       ),
     );

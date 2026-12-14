@@ -81,8 +81,7 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4701,6 +4698,60 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Skip'**
   String get badReplyNoteSkip;
+
+  /// No description provided for @translateChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Interpreter'**
+  String get translateChip;
+
+  /// No description provided for @translateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live interpreter'**
+  String get translateTitle;
+
+  /// No description provided for @translatePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate with which language?'**
+  String get translatePickTitle;
+
+  /// No description provided for @translatePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.'**
+  String get translatePickHint;
+
+  /// No description provided for @translateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Live interpreter · Libyan ⇄ {language}'**
+  String translateMode(String language);
+
+  /// No description provided for @translateExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to normal voice chat'**
+  String get translateExit;
+
+  /// No description provided for @translateChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change language'**
+  String get translateChange;
+
+  /// No description provided for @translateListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… either of you can talk'**
+  String get translateListening;
+
+  /// No description provided for @translateSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating…'**
+  String get translateSpeaking;
 }
 
 class _ChatFlexLocalizationsDelegate

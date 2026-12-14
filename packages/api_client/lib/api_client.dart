@@ -258,11 +258,16 @@ class ChatFlexApiClient {
   }
 
   /// A locked single-use token for one live call: session_id, token, ws_url,
-  /// setup (send it to Google exactly as is) and max_seconds.
-  Future<Map<String, dynamic>> startLiveCall({String? voice}) async {
+  /// setup (send it to Google exactly as is) and max_seconds. With
+  /// [translate] (a language code such as `tr`) the octopus is a live
+  /// interpreter between Libyan Arabic and that language.
+  Future<Map<String, dynamic>> startLiveCall({
+    String? voice,
+    String? translate,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
-      data: {'voice': ?voice},
+      data: {'voice': ?voice, 'translate': ?translate},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }
