@@ -48,6 +48,8 @@ Route::prefix('v1')->group(function (): void {
     // Meta's webhook for merchants' hosted WhatsApp numbers (signed with the app secret).
     Route::get('/whatsapp/webhook', [WhatsAppController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/whatsapp/webhook', [WhatsAppController::class, 'receive'])->middleware('throttle:600,1');
+    // «يخدم في الزوز»: the Embedded Signup page posts Meta's code here (the signed state names the merchant).
+    Route::post('/whatsapp/connect', [WhatsAppController::class, 'connect'])->middleware('throttle:10,1');
     Route::get('/meta/webhook', [MetaInboxController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');

@@ -2,12 +2,13 @@
 
 use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminBillingController;
+use App\Http\Controllers\AdminLiboFeedbackController;
 use App\Http\Controllers\AdminPronunciationController;
 use App\Http\Controllers\AdminSessionController;
-use App\Http\Controllers\AdminLiboFeedbackController;
 use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\Console\ActivityController;
 use App\Http\Controllers\Console\ConversationsController;
 use App\Http\Controllers\Console\ErrorsController;
@@ -42,6 +43,9 @@ Route::get('/i/{code}', function (string $code) {
 // Public pages Google and Apple ask for (sign-in consent, App Store).
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
+
+// Meta's Embedded Signup for a number that stays in the WhatsApp Business app («يخدم في الزوز»).
+Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectPage'])->name('whatsapp.connect')->middleware('throttle:20,1');
 
 Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () {
     Route::get('/auth/csrf', [AdminSessionController::class, 'csrf'])->middleware('throttle:60,1');
