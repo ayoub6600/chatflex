@@ -27,30 +27,35 @@ final class ImageFinder
     public static function instruction(): string
     {
         return "\nلو الشخص طلب يشوف صورة حقيقية لحاجة (منتج بالماركة والموديل، مكان، حيوان، أكلة، شخص مشهور، أي شي)، جاوبه عادي واكتب في آخر ردك سطر وحده يبدأ بـ "
-            .self::MARKER." وبعده كلمات بحث قصيرة ودقيقة بالإنجليزي للصورة (مثلا: iPhone 17 Pro Max orange). ما تقولش إنك ما تقدرش تجيب صور. لو طلب رابط أو تطبيق تعرفه من المعلومات، حط الرابط كامل يبدأ بـ https.\n";
+            .self::MARKER." وبعده كلمات بحث قصيرة ودقيقة بالإنجليزي للصورة (مثلا: iPhone 17 Pro Max orange). ما تقولش إنك ما تقدرش تجيب صور.\n"
+            .'لو طلب يقارن بين حاجتين (مثلا «قارنلي بين سامسونج S26 وآيفون 17»)، اكتب سطرين '
+            .self::MARKER." واحد لكل حاجة، وقبلهم الفروقات المهمة كنقاط قصيرة بالشكل هذا: «• الشاشة: … مقابل …».\n"
+            ."لو طلب رابط أو تطبيق تعرفه من المعلومات، حط الرابط كامل يبدأ بـ https.\n";
     }
 
     /**
-     * Pulls the [[SHOW]] line out of a reply.
+     * Pulls the [[SHOW]] lines (at most two, to compare) out of a reply.
      *
-     * @return array{text: string, query: ?string}
+     * @return array{text: string, queries: list<string>}
      */
     public static function extract(string $reply): array
     {
-        $query = null;
+        $queries = [];
         $kept = [];
         foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
             $trimmed = ltrim($line);
             if (str_starts_with($trimmed, self::MARKER)) {
                 $words = trim(mb_substr($trimmed, mb_strlen(self::MARKER)), " :：-\t");
-                $query ??= $words === '' ? null : mb_substr($words, 0, 100);
+                if ($words !== '' && count($queries) < 2) {
+                    $queries[] = mb_substr($words, 0, 100);
+                }
 
                 continue;
             }
             $kept[] = $line;
         }
 
-        return ['text' => trim(implode("\n", $kept)), 'query' => $query];
+        return ['text' => trim(implode("\n", $kept)), 'queries' => $queries];
     }
 
     /** @return array{title: string, url: string}|null */

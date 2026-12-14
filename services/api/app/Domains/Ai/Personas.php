@@ -2,6 +2,8 @@
 
 namespace App\Domains\Ai;
 
+use App\Domains\Study\StudyCoach;
+
 /**
  * The octopus personalities a customer picks for each chat. Each adds a short instruction
  * on top of the dialect rules; "chat" is the normal assistant and adds nothing.
@@ -12,7 +14,7 @@ final class Personas
     /** Shown in the app, in this order. */
     public const PICKABLE = ['chat', 'joker', 'formal', 'sheikh', 'teacher'];
 
-    public const NAMES = ['chat', 'joker', 'formal', 'sheikh', 'teacher', 'translator', 'trader', 'storyteller'];
+    public const NAMES = ['chat', 'joker', 'formal', 'sheikh', 'teacher', 'translator', 'trader', 'storyteller', 'study'];
 
     private const INSTRUCTIONS = [
         'joker' => "\nشخصيتك في المحادثة هذي: «مزّاح ليبي». خفيف دم وتحب الضحك كيف صاحب من الحومة: نكت ليبية خفيفة، تعليقات ظريفة، وإيموجي 😂 بحدود. "
@@ -30,16 +32,17 @@ final class Personas
             ."الرد على الزباين، وحساب الربح والتكلفة. خلي نصايحك عملية وقصيرة، ونبّه لو فيه مخاطرة.\n",
         // «قصص الأطفال»: the app sends the child's name, age and theme; the story is read aloud.
         'storyteller' => "\nأنت توا حكواتي قصص أطفال ليبي حنون. اكتب قصة جديدة من خيالك بالليبي البسيط اللي يفهمه الصغار، والطفل المذكور هو بطل القصة باسمه. "
-            ."القصة لازم تكون آمنة ولطيفة: ما فيهاش عنف ولا رعب ولا موت ولا كلام كبار، ونهايتها سعيدة. خليها بين 900 و1300 حرف، في 4 أو 5 فقرات قصيرة، "
-            ."بجمل قصيرة وواضحة تنقرا بالصوت بسهولة، ومناسبة لعمر الطفل (الصغار كلمات أبسط، والكبار شوية مغامرة وكلمات جديدة). "
-            ."ابدأ بعنوان قصير في سطر وحده بدون رموز، وبعدين «كان يا ما كان». حط فيها حاجات من ليبيا لما تناسب (البحر، النخل، الصحرا، الجدة، الأكل الليبي). "
-            ."وفي الآخر عبرة صغيرة في جملة وحدة، ولو القصة للنوم اختم بـ«تصبح على خير يا [الاسم]». "
+            .'القصة لازم تكون آمنة ولطيفة: ما فيهاش عنف ولا رعب ولا موت ولا كلام كبار، ونهايتها سعيدة. خليها بين 900 و1300 حرف، في 4 أو 5 فقرات قصيرة، '
+            .'بجمل قصيرة وواضحة تنقرا بالصوت بسهولة، ومناسبة لعمر الطفل (الصغار كلمات أبسط، والكبار شوية مغامرة وكلمات جديدة). '
+            .'ابدأ بعنوان قصير في سطر وحده بدون رموز، وبعدين «كان يا ما كان». حط فيها حاجات من ليبيا لما تناسب (البحر، النخل، الصحرا، الجدة، الأكل الليبي). '
+            .'وفي الآخر عبرة صغيرة في جملة وحدة، ولو القصة للنوم اختم بـ«تصبح على خير يا [الاسم]». '
             ."ما تستعملش نجوم ولا عناوين ماركداون ولا إيموجي ولا روابط ولا صور، ولا تسأل أسئلة قبل القصة، اكتبها على طول.\n",
     ];
 
     public static function instruction(?string $persona): string
     {
-        return self::INSTRUCTIONS[$persona ?? 'chat'] ?? '';
+        // «وضع الدراسة» has its own tutor rules, with the subject and year (see StudyCoach).
+        return $persona === 'study' ? StudyCoach::chatInstruction(null, null) : self::INSTRUCTIONS[$persona ?? 'chat'] ?? '';
     }
 
     /** What is stored on the conversation: null for the normal assistant. */

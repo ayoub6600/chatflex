@@ -4153,6 +4153,54 @@ abstract class ChatFlexLocalizations {
   /// **'Couldn\'t save it.'**
   String get offerSaveFailed;
 
+  /// No description provided for @offerStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: {status}'**
+  String offerStatus(String status);
+
+  /// No description provided for @offerRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get offerRefresh;
+
+  /// No description provided for @offerCancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get offerCancelOrder;
+
+  /// No description provided for @offerCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this order?'**
+  String get offerCancelAsk;
+
+  /// No description provided for @offerCancelYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, cancel'**
+  String get offerCancelYes;
+
+  /// No description provided for @offerCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get offerCancelled;
+
+  /// No description provided for @offerExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer expired. Ask again for a fresh price.'**
+  String get offerExpired;
+
+  /// No description provided for @offerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done ✅'**
+  String get offerDone;
+
   /// No description provided for @offerHome.
   ///
   /// In en, this message translates to:

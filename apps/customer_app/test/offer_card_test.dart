@@ -42,6 +42,33 @@ class _TaxiApi extends ChatFlexApiClient {
   }
 }
 
+class _FoodApi extends ChatFlexApiClient {
+  _FoodApi() : super(baseUrl: 'https://example.test');
+
+  int cancelled = 0;
+
+  @override
+  Future<Map<String, dynamic>> orderStatus(int quote) async => {
+    'order_id': 'o9',
+    'status': 'on_the_way',
+    'status_ar': 'السايق في الطريق',
+    'can_cancel': true,
+    'active': true,
+  };
+
+  @override
+  Future<Map<String, dynamic>> cancelOrder(int quote) async {
+    cancelled++;
+    return {
+      'order_id': 'o9',
+      'status': 'cancelled',
+      'status_ar': '',
+      'can_cancel': false,
+      'active': false,
+    };
+  }
+}
+
 const _taxi = <String, dynamic>{
   'id': 1,
   'app': 'taxista',
@@ -149,5 +176,50 @@ void main() {
       find.text('فتح العداد 5 د.ل، وبعدها 1.5 د.ل للكيلو'),
       findsOneWidget,
     );
+  });
+
+  testWidgets(
+    'a reopened order shows its status, refreshes and can be cancelled',
+    (tester) async {
+      final api = _FoodApi();
+      await _show(tester, api, {
+        'id': 5,
+        'app': 'otlop',
+        'app_name': 'أطلب',
+        'summary': 'بيتزا من مطعم الريف',
+        'lines': [],
+        'total_minor': 30000,
+        'payment': 'كاش',
+        'state': 'ordered',
+        'order': {
+          'order_id': 'o9',
+          'status': 'preparing',
+          'status_ar': 'المطعم يجهز فيه',
+          'can_cancel': true,
+          'active': true,
+        },
+      });
+
+      expect(find.byKey(const ValueKey('offer-confirm')), findsNothing);
+      expect(find.text('الحالة: المطعم يجهز فيه'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('offer-refresh')));
+      await tester.pump();
+      expect(find.text('الحالة: السايق في الطريق'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('offer-cancel')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('offer-cancel-yes')));
+      await tester.pumpAndSettle();
+      expect(api.cancelled, 1);
+      expect(find.text('الحالة: تلغى الطلب'), findsOneWidget);
+      expect(find.byKey(const ValueKey('offer-cancel')), findsNothing);
+    },
+  );
+
+  testWidgets('an expired offer cannot be confirmed', (tester) async {
+    await _show(tester, _TaxiApi(), {..._taxi, 'state': 'expired'});
+    expect(find.byKey(const ValueKey('offer-confirm')), findsNothing);
+    expect(find.byKey(const ValueKey('offer-expired')), findsOneWidget);
   });
 }

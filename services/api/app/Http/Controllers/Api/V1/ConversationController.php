@@ -25,6 +25,8 @@ use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Links\LinkedApps;
 use App\Domains\Memory\PersonalMemory;
 use App\Domains\Plugins\Plugins;
+use App\Domains\Shop\ShopDirectory;
+use App\Domains\Study\StudyCoach;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
 use App\Domains\Teaching\LibyanDialect;
@@ -130,7 +132,12 @@ class ConversationController extends Controller
 
         $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction', 'on_device']);
         $ratings = DB::table('message_feedback')->whereIn('message_id', $messages->pluck('id'))->pluck('rating', 'message_id');
-        $messages->each(function ($message) use ($ratings): void {
+        // Offer cards from our linked apps come back with the order's last known status.
+        $cards = app(LinkedApps::class)->cardsFor($request->user(), $messages->where('role', 'assistant')->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+        $messages->each(function ($message) use ($ratings, $cards): void {
+            if (isset($cards[$message->id])) {
+                $message->setAttribute('quote', $cards[$message->id]);
+            }
             $rating = $ratings[$message->id] ?? null;
             $message->setAttribute('rating', $rating === null ? null : ((int) $rating > 0 ? 'up' : 'down'));
             $message->setAttribute('has_image', $message->image_path !== null);
@@ -142,12 +149,14 @@ class ConversationController extends Controller
     }
 
     public function message(Request $request, int $id, AiProvider $provider, AiRuntime $runtime, DialectTeacher $teacher, Wallet $wallet,
-        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, LibyanTools $tools, LinkedApps $links, Plugins $plugins, PersonalMemory $memory): JsonResponse
+        OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, ImageMaker $maker, ShopDirectory $directory, LibyanTools $tools, LinkedApps $links, Plugins $plugins, PersonalMemory $memory): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'document' => ['sometimes', 'file', 'max:'.self::DOCUMENT_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)], 'opener' => ['sometimes', 'integer', 'min:1'],
+            'study_subject' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::SUBJECTS))],
+            'study_grade' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::GRADES))],
             'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'],
             'lens' => ['sometimes', 'string', 'in:'.implode(',', PhotoLens::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
@@ -269,7 +278,7 @@ class ConversationController extends Controller
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .Personas::instruction($persona).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).(! $voiceMode ? ImageFinder::instruction().ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
                     'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));
@@ -294,12 +303,20 @@ class ConversationController extends Controller
                 ['memories' => $memories, 'text' => $reply['text']] = $teacher->extractMemories($reply['text']);
             }
             // «ورّيني»: a picture under the reply, with the octopus pointing at it in the app.
-            $shown = null;
+            // Two pictures side by side when comparing, and Libyan shops' prices for a product.
+            $shown = [];
+            $offers = [];
             if (! $reply['escalate']) {
-                ['text' => $reply['text'], 'query' => $showQuery] = ImageFinder::extract($reply['text']);
-                $shown = $showQuery !== null && ! $voiceMode ? $images->find($showQuery) : null;
+                ['text' => $reply['text'], 'queries' => $showQueries] = ImageFinder::extract($reply['text']);
+                foreach ($showQueries as $showQuery) {
+                    if (($found = $images->find($showQuery)) !== null) {
+                        $shown[] = $found;
+                    }
+                }
+                $offers = $showQueries === [] ? [] : $directory->offers($data['content'], $showQueries);
                 // «اصنع لي صورة»: the app draws it from the [[DRAW:…]] marker while the customer plays.
-                $reply['text'] = $voiceMode ? (string) preg_replace('/^\s*\[\[DRAW\]\].*$/mu', '', $reply['text']) : ImageMaker::extract($reply['text']);
+                $reply['text'] = $voiceMode ? (string) preg_replace('/^\s*\[\[(DRAW4?|EDIT|AD|RESTYLE)\]\].*$/mu', '', $reply['text'])
+                    : $maker->extract($reply['text'], $conversation->id, fn () => $image === null ? null : ImageMaker::keep($image['bytes'], $image['extension']));
                 if ($reply['text'] === '') {
                     $reply['text'] = '👇';
                 }
@@ -336,14 +353,15 @@ class ConversationController extends Controller
             if ($searched !== null && ! $reply['escalate']) {
                 $reply['text'] .= WebSearch::footer($searched);
             }
-            if ($shown !== null) {
-                $reply['text'] .= ImageFinder::markdown($shown);
+            $reply['text'] .= ShopDirectory::text($offers);
+            foreach ($shown as $picture) {
+                $reply['text'] .= ImageFinder::markdown($picture);
             }
             $input = $result->usage['input_tokens'] ?? null;
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'reaction' => $reaction,
                     'content' => $document === null ? $data['content'] : $data['content']."\n📎 ".$document['name']]);
                 if ($image !== null) {
@@ -360,6 +378,9 @@ class ConversationController extends Controller
                     $learning->teach($ownerId, ['phrase' => DialectTeacher::KNOWLEDGE_PHRASE, 'guidance' => $memory, 'source' => DialectTeacher::KNOWLEDGE]);
                 }
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
+                if ($quote !== null) {
+                    $links->attach($quote['id'], $assistantMessage->id);
+                }
                 // Rude messages from customers also reach the owner, so their answer becomes the rule for next time.
                 $abusive = $mood === 'abusive' && $ownerId === null;
                 if ($reply['escalate'] || $abusive) {
@@ -500,11 +521,11 @@ class ConversationController extends Controller
             $row->refresh();
             if (preg_match(ImageMaker::PENDING, (string) $row->content, $match) === 1) {
                 $user = $request->user();
-                $name = $maker->allowed((int) $user->id, (bool) $user->is_admin) ? $maker->draw(trim($match[1])) : false;
+                $job = ImageMaker::decode($match[1]);
                 $replacement = match (true) {
-                    $name === false => "\n\n(خلصت صور اليوم 🎨 ترجع تقدر ترسم بكرة.)",
-                    $name === null => "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)",
-                    default => "\n\n![صورة من ChatFlex](".url('/api/v1/pictures/'.$name).')',
+                    $job === null => '',
+                    ! $maker->allowed((int) $user->id, (bool) $user->is_admin) => "\n\n(خلصت صور اليوم 🎨 ترجع تقدر ترسم بكرة.)",
+                    default => $maker->finish($job, url('/api/v1/pictures').'/'),
                 };
                 $row->forceFill(['content' => str_replace($match[0], $replacement, (string) $row->content)])->save();
             }
