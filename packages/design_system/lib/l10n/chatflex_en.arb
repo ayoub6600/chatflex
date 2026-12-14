@@ -1211,5 +1211,104 @@
   "badReplyNoteTitle": "What should the reply have been?",
   "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
   "badReplyNoteSend": "Send",
-  "badReplyNoteSkip": "Skip"
+  "badReplyNoteSkip": "Skip",
+  "marketTitle": "Today's market",
+  "marketSubtitle": "Dollar, gold and fuel, with an alert when a price hits your number",
+  "marketDollar": "Dollar (parallel market)",
+  "marketCash": "Cash",
+  "marketBank": "Cheques",
+  "marketPerDollar": "LYD per dollar",
+  "marketWeek": "Last 7 days",
+  "marketGold": "Gold (per gram)",
+  "marketKarat": "{karat}K",
+  "@marketKarat": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "marketGoldNote": "Approximate, from the world price (${ounce}/oz) and the dollar rate, without workmanship",
+  "@marketGoldNote": {
+    "placeholders": {
+      "ounce": {
+        "type": "String"
+      }
+    }
+  },
+  "marketFuel": "Fuel",
+  "marketFuelNote": "State price at Brega stations",
+  "marketPerUnit": "LYD / {unit}",
+  "@marketPerUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "marketUpdated": "Updated {time}",
+  "@marketUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "marketUnavailable": "Not available now",
+  "marketLoadFailed": "Couldn't load prices. Pull down to try again.",
+  "marketAlerts": "My alerts",
+  "marketAlertsEmpty": "Set an alert and get a notification when a price reaches your number.",
+  "marketAlertsSignIn": "Sign in to set alerts.",
+  "marketAddAlert": "New alert",
+  "marketAlertItem": "For what?",
+  "marketAlertThreshold": "Tell me when it reaches",
+  "marketAlertNow": "Now: {price}",
+  "@marketAlertNow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertSave": "Set alert",
+  "marketAlertAbove": "When it rises to {price}",
+  "@marketAlertAbove": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertBelow": "When it falls to {price}",
+  "@marketAlertBelow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertFired": "Reached {price} ✓",
+  "@marketAlertFired": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAlertRearm": "Turn on again",
+  "marketAlertDelete": "Delete",
+  "marketAlertSame": "That's today's price; pick a higher or lower number.",
+  "marketAlertTooMany": "You have the maximum of 10 alerts. Delete one first.",
+  "marketAlertInvalid": "Type a valid number, e.g. 11.5",
+  "marketAlertFailed": "Couldn't set the alert, try again.",
+  "marketItemUsd": "Dollar",
+  "marketItemGold": "Gold {karat}K",
+  "@marketItemGold": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "marketAskChat": "Ask the octopus about the market"
 }

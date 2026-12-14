@@ -2584,4 +2584,135 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get badReplyNoteSkip => 'Skip';
+
+  @override
+  String get marketTitle => 'Today\'s market';
+
+  @override
+  String get marketSubtitle =>
+      'Dollar, gold and fuel, with an alert when a price hits your number';
+
+  @override
+  String get marketDollar => 'Dollar (parallel market)';
+
+  @override
+  String get marketCash => 'Cash';
+
+  @override
+  String get marketBank => 'Cheques';
+
+  @override
+  String get marketPerDollar => 'LYD per dollar';
+
+  @override
+  String get marketWeek => 'Last 7 days';
+
+  @override
+  String get marketGold => 'Gold (per gram)';
+
+  @override
+  String marketKarat(String karat) {
+    return '${karat}K';
+  }
+
+  @override
+  String marketGoldNote(String ounce) {
+    return 'Approximate, from the world price (\$$ounce/oz) and the dollar rate, without workmanship';
+  }
+
+  @override
+  String get marketFuel => 'Fuel';
+
+  @override
+  String get marketFuelNote => 'State price at Brega stations';
+
+  @override
+  String marketPerUnit(String unit) {
+    return 'LYD / $unit';
+  }
+
+  @override
+  String marketUpdated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get marketUnavailable => 'Not available now';
+
+  @override
+  String get marketLoadFailed =>
+      'Couldn\'t load prices. Pull down to try again.';
+
+  @override
+  String get marketAlerts => 'My alerts';
+
+  @override
+  String get marketAlertsEmpty =>
+      'Set an alert and get a notification when a price reaches your number.';
+
+  @override
+  String get marketAlertsSignIn => 'Sign in to set alerts.';
+
+  @override
+  String get marketAddAlert => 'New alert';
+
+  @override
+  String get marketAlertItem => 'For what?';
+
+  @override
+  String get marketAlertThreshold => 'Tell me when it reaches';
+
+  @override
+  String marketAlertNow(String price) {
+    return 'Now: $price';
+  }
+
+  @override
+  String get marketAlertSave => 'Set alert';
+
+  @override
+  String marketAlertAbove(String price) {
+    return 'When it rises to $price';
+  }
+
+  @override
+  String marketAlertBelow(String price) {
+    return 'When it falls to $price';
+  }
+
+  @override
+  String marketAlertFired(String price) {
+    return 'Reached $price ✓';
+  }
+
+  @override
+  String get marketAlertRearm => 'Turn on again';
+
+  @override
+  String get marketAlertDelete => 'Delete';
+
+  @override
+  String get marketAlertSame =>
+      'That\'s today\'s price; pick a higher or lower number.';
+
+  @override
+  String get marketAlertTooMany =>
+      'You have the maximum of 10 alerts. Delete one first.';
+
+  @override
+  String get marketAlertInvalid => 'Type a valid number, e.g. 11.5';
+
+  @override
+  String get marketAlertFailed => 'Couldn\'t set the alert, try again.';
+
+  @override
+  String get marketItemUsd => 'Dollar';
+
+  @override
+  String marketItemGold(String karat) {
+    return 'Gold ${karat}K';
+  }
+
+  @override
+  String get marketAskChat => 'Ask the octopus about the market';
 }

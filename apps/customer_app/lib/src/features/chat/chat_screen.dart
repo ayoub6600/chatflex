@@ -15,6 +15,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../links/offer_card.dart';
 import '../desktop/desktop_agent.dart';
+import '../market/market_page.dart';
 import '../plugins/plugins_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
@@ -344,6 +345,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _wallet();
     } else if (data['screen'] == 'invite') {
       _invite();
+    } else if (data['screen'] == 'market') {
+      _openMarket();
     }
   }
 
@@ -1892,6 +1895,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _openMarket() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MarketPage(api: _api, signedIn: _user != null),
+      ),
+    );
+  }
+
   Future<void> _openPlugins() async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => PluginsPage(api: _api)));
@@ -2023,6 +2034,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           () => run(() => setState(() => _webSearch = true)),
                         ),
                         row(
+                          const ValueKey('attach-market'),
+                          Icons.query_stats_rounded,
+                          l10n.marketTitle,
+                          l10n.marketSubtitle,
+                          () => run(_openMarket),
+                        ),
+                        row(
                           const ValueKey('attach-plugins'),
                           Icons.extension_outlined,
                           l10n.plusPlugins,
@@ -2075,6 +2093,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       onSettings: () {
         closeDrawer();
         _settings();
+      },
+      onMarket: () {
+        closeDrawer();
+        _openMarket();
       },
     );
   }

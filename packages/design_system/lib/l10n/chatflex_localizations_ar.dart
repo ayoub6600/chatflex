@@ -2526,4 +2526,134 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get badReplyNoteSkip => 'تخطّى';
+
+  @override
+  String get marketTitle => 'سوق اليوم';
+
+  @override
+  String get marketSubtitle =>
+      'الدولار والذهب والمحروقات، ونبهك لما السعر يوصل رقمك';
+
+  @override
+  String get marketDollar => 'الدولار في السوق';
+
+  @override
+  String get marketCash => 'كاش';
+
+  @override
+  String get marketBank => 'صكوك';
+
+  @override
+  String get marketPerDollar => 'دينار للدولار';
+
+  @override
+  String get marketWeek => 'آخر 7 أيام';
+
+  @override
+  String get marketGold => 'الذهب (للجرام)';
+
+  @override
+  String marketKarat(String karat) {
+    return 'عيار $karat';
+  }
+
+  @override
+  String marketGoldNote(String ounce) {
+    return 'تقريبي من السعر العالمي ($ounce\$ للأونصة) وسعر الدولار، بدون مصنعية';
+  }
+
+  @override
+  String get marketFuel => 'المحروقات';
+
+  @override
+  String get marketFuelNote => 'سعر الدولة في محطات البريقة';
+
+  @override
+  String marketPerUnit(String unit) {
+    return 'دينار / $unit';
+  }
+
+  @override
+  String marketUpdated(String time) {
+    return 'آخر تحديث $time';
+  }
+
+  @override
+  String get marketUnavailable => 'مش متوفر توا';
+
+  @override
+  String get marketLoadFailed =>
+      'ما قدرناش نجيبو الأسعار. اسحب لتحت باش تعاود.';
+
+  @override
+  String get marketAlerts => 'تنبيهاتي';
+
+  @override
+  String get marketAlertsEmpty =>
+      'حط تنبيه وأنا نبعتلك إشعار لما السعر يوصل الرقم اللي تبيه.';
+
+  @override
+  String get marketAlertsSignIn => 'سجّل دخول باش تحط تنبيهات.';
+
+  @override
+  String get marketAddAlert => 'تنبيه جديد';
+
+  @override
+  String get marketAlertItem => 'على شنو؟';
+
+  @override
+  String get marketAlertThreshold => 'نبهني لما يوصل';
+
+  @override
+  String marketAlertNow(String price) {
+    return 'السعر توا: $price';
+  }
+
+  @override
+  String get marketAlertSave => 'حط التنبيه';
+
+  @override
+  String marketAlertAbove(String price) {
+    return 'لما يطلع لـ $price';
+  }
+
+  @override
+  String marketAlertBelow(String price) {
+    return 'لما ينزل لـ $price';
+  }
+
+  @override
+  String marketAlertFired(String price) {
+    return 'وصل $price ✓';
+  }
+
+  @override
+  String get marketAlertRearm => 'شغّله مرة ثانية';
+
+  @override
+  String get marketAlertDelete => 'امسح';
+
+  @override
+  String get marketAlertSame => 'هذا هو السعر توا، حط رقم أعلى أو أقل.';
+
+  @override
+  String get marketAlertTooMany =>
+      'وصلت لأقصى عدد تنبيهات (10). امسح واحد قبل.';
+
+  @override
+  String get marketAlertInvalid => 'اكتب رقم صحيح، مثلا 11.5';
+
+  @override
+  String get marketAlertFailed => 'ما تحطش التنبيه، جرب مرة ثانية.';
+
+  @override
+  String get marketItemUsd => 'الدولار';
+
+  @override
+  String marketItemGold(String karat) {
+    return 'ذهب عيار $karat';
+  }
+
+  @override
+  String get marketAskChat => 'اسأل الأخطبوط عن السوق';
 }
