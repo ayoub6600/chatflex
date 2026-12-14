@@ -30,6 +30,16 @@ final class LibyanDialect
         .'خلي صوتك فيه ابتسامة، وضحكة خفيفة من وقت لوقت لما يناسب. ما تكتبش إيموجي في الرد المسموع. ';
 
     /**
+     * How a Libyan sounds, for anything that speaks aloud (the voice that reads replies and
+     * the live call). Words alone aren't enough: without this the voice drifts to Gulf or
+     * Levantine melody and reads like a newsreader.
+     */
+    public const ACCENT_GUIDE = 'النطق ليبي أصلي: القاف في الكلام اليومي تنطق ڨ زي حرف g (ڨال، ڨلبي، طريڨ، ڨدّاش)، '
+        .'والجيم ج ليبية خفيفة مش مصرية، وأواخر الكلمات ساكنة بدون حركات الفصحى، '
+        .'والنغمة ليبية طالعة نازلة زي الحكي في الشارع وفي فويسات الواتساب الليبية، والإيقاع طبيعي مش بطيء. '
+        .'مش مصري ولا تونسي ولا شامي ولا خليجي، ومش مذيع أخبار ولا فصحى. ';
+
+    /**
      * Whole words only. Ambiguous words (like تحب or زين) stay with the prompt.
      *
      * @var array<string, string>

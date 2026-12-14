@@ -57,6 +57,31 @@ abstract interface class VoiceDevice {
   double get mouth;
 }
 
+/// A voice that can start talking at the reply's first sentence while the
+/// rest is still being written, then carry on with the rest.
+abstract interface class EarlySpeech {
+  /// Starts reading [sentence] out loud. False when it can't (then the reply
+  /// plays whole, as usual).
+  bool startEarly(String sentence, void Function() onStarted);
+
+  /// After the opening sentence: plays the rest of [answer].
+  Future<void> speakAfterEarly(
+    String answer,
+    String language,
+    void Function() onStarted,
+  );
+}
+
+/// The reply's first full sentence once the model has moved past it, or null
+/// while it is still being written. Short openings ("باهي.") wait for more.
+String? firstSpokenSentence(String text, {int maxLength = 240}) {
+  final end = RegExp(r'[.!?؟…\n](?=\s)').firstMatch(text);
+  if (end == null) return null;
+  final sentence = text.substring(0, end.end).trim();
+  if (sentence.length < 12 || sentence.length > maxLength) return null;
+  return sentence;
+}
+
 class VoiceDeviceFailure implements Exception {
   const VoiceDeviceFailure(this.problem);
   final VoiceProblem problem;
@@ -94,6 +119,7 @@ class VoiceSession extends ChangeNotifier {
   Future<void>? _closing;
   bool _deliveryBlocked = false;
   String _language = 'ar';
+  bool _early = false;
 
   static const _maxSilentTurns = 2;
 
@@ -107,6 +133,19 @@ class VoiceSession extends ChangeNotifier {
       ].contains(phase);
   bool get closed => _closed;
   bool _current(int turn) => !_closed && _turn == turn;
+
+  /// The reply's opening sentence arrived while the rest is still being
+  /// written: start saying it now instead of waiting for the whole answer.
+  void earlySentence(String sentence) {
+    final voice = device;
+    if (_closed || _early || phase != VoicePhase.thinking) return;
+    if (voice is! EarlySpeech) return;
+    final turn = _turn;
+    _early = (voice as EarlySpeech).startEarly(sentence, () {
+      if (_current(turn)) _change(VoicePhase.speaking);
+    });
+  }
+
   void _change(VoicePhase value) {
     if (_closed) return;
     phase = value;
@@ -262,6 +301,7 @@ class VoiceSession extends ChangeNotifier {
       return;
     }
     _submitted = true;
+    _early = false;
     level = 0;
     _change(VoicePhase.thinking);
     try {
@@ -276,9 +316,21 @@ class VoiceSession extends ChangeNotifier {
         return;
       }
       reply = answer;
-      await device.speak(answer, _replyLanguage(answer), () {
+      void started() {
         if (_current(turn)) _change(VoicePhase.speaking);
-      });
+      }
+
+      final voice = device;
+      if (_early && voice is EarlySpeech) {
+        _early = false;
+        await (voice as EarlySpeech).speakAfterEarly(
+          answer,
+          _replyLanguage(answer),
+          started,
+        );
+      } else {
+        await device.speak(answer, _replyLanguage(answer), started);
+      }
       if (_current(turn)) await _afterReply();
     } catch (error) {
       if (!_current(turn)) return;

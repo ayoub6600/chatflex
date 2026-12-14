@@ -1114,13 +1114,33 @@ class ChatFlexApiClient {
     return data is Map<String, dynamic> ? data : const {};
   }
 
-  Future<Uint8List> speech(int conversationId, int messageId) async {
+  /// The saved reply read aloud. With [after], only what comes after that
+  /// opening sentence (already played); empty when nothing is left.
+  Future<Uint8List> speech(
+    int conversationId,
+    int messageId, {
+    String? after,
+  }) async {
     if (!secureAuthenticationTransport) throw StateError('HTTPS required');
     final response = await _dio.post<List<int>>(
       '/api/v1/conversations/$conversationId/messages/$messageId/speech',
-      data: {'consent_version': 1},
+      data: {'consent_version': 1, 'after': ?after},
       options: Options(responseType: ResponseType.bytes),
     );
+    if (after != null && response.statusCode == 204) return Uint8List(0);
+    return _wav(response);
+  }
+
+  /// The opening sentence of a voice reply that is still being written, so
+  /// the voice starts talking right away.
+  Future<Uint8List> speechPreview(int conversationId, String text) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/speech/preview',
+      data: {'consent_version': 1, 'text': text},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    if (response.statusCode == 204) return Uint8List(0);
     return _wav(response);
   }
 

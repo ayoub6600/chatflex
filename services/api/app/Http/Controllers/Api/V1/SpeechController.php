@@ -11,6 +11,7 @@ use App\Domains\Ai\Speech\SpeechFactory;
 use App\Domains\Ai\Speech\SpeechSynthesizer;
 use App\Domains\Ai\Speech\SpeechTone;
 use App\Domains\Ai\Speech\VoiceAllowance;
+use App\Domains\Teaching\LibyanDialect;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -27,6 +28,9 @@ use Symfony\Component\HttpFoundation\Response;
 class SpeechController extends Controller
 {
     public const MAX_CHARACTERS = 1600;
+
+    /** The opening sentence of a voice reply, read before the rest is written. */
+    public const PREVIEW_CHARACTERS = 240;
 
     /** One story part stays well under a TTS call's ~80 seconds of audio. */
     public const STORY_PART_CHARACTERS = 650;
@@ -90,10 +94,10 @@ class SpeechController extends Controller
     {
         $owned = Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at')->findOrFail($conversation);
         $reply = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
-        if (array_diff(array_keys($request->all()), ['consent_version'])) {
+        if (array_diff(array_keys($request->all()), ['consent_version', 'after'])) {
             throw ValidationException::withMessages(['speech' => 'Unexpected speech field.']);
         }
-        $request->validate(['consent_version' => ['required', 'integer', 'in:1']]);
+        $request->validate(['consent_version' => ['required', 'integer', 'in:1'], 'after' => ['sometimes', 'string', 'max:'.self::PREVIEW_CHARACTERS]]);
         $speech = $this->speech($factory, $allowance->tier($request->user()));
         if ($speech === null) {
             return $this->error('speech_unavailable', 503);
@@ -101,7 +105,21 @@ class SpeechController extends Controller
         if (mb_strlen($reply->content) > self::MAX_CHARACTERS) {
             return $this->error('speech_text_too_long', 422);
         }
-        $hash = hash('sha256', $reply->content);
+        // The app already played the opening sentence (preview) while the reply was still
+        // being written; only the rest is read now. The opening must really be the reply's.
+        $spoken = $this->spoken($reply->content);
+        // Streamed text hasn't had the last dialect pass yet; the saved reply has.
+        $after = $request->has('after') ? $this->spoken(LibyanDialect::fix((string) $request->input('after'))) : '';
+        if ($after !== '') {
+            if (! str_starts_with($spoken, $after)) {
+                return $this->error('speech_content_changed', 409);
+            }
+            $spoken = trim(mb_substr($spoken, mb_strlen($after)));
+            if ($spoken === '') {
+                return response()->noContent()->header('Cache-Control', 'no-store');
+            }
+        }
+        $hash = hash('sha256', $after === '' ? $reply->content : $reply->content."\n#after:".$after);
         $profile = $speech->profile().'+p'.$pronouncer->version();
         try {
             [$render, $fresh] = DB::transaction(function () use ($reply, $request, $hash, $profile): array {
@@ -158,7 +176,7 @@ class SpeechController extends Controller
             }
         } else {
             try {
-                $audio = $speech->render($pronouncer->apply($this->spoken($reply->content)), SpeechTone::guess($reply->content));
+                $audio = $speech->render($pronouncer->apply($spoken), SpeechTone::guess($reply->content));
                 DB::table('speech_renders')->where('id', $render->id)->update([
                     'status' => 'completed', 'audio_ciphertext' => Crypt::encryptString($audio),
                     'expires_at' => now()->addMinutes(15), 'updated_at' => now(),
@@ -173,6 +191,43 @@ class SpeechController extends Controller
         return response($audio, 200, [
             'Content-Type' => $speech->mimeType(), 'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff', 'X-Chatflex-Speech-Replayed' => $fresh ? 'false' : 'true',
+        ]);
+    }
+
+    /**
+     * Reads the opening sentence of a voice reply that is still being written, so the voice
+     * starts talking at the first sentence instead of waiting for the whole answer. The text
+     * isn't saved yet, so it is short, only for the person's own conversation, never cached,
+     * and counts against its own daily allowance and the platform's.
+     */
+    public function preview(Request $request, int $conversation, SpeechFactory $factory, Pronouncer $pronouncer, VoiceAllowance $allowance): Response
+    {
+        Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at')->findOrFail($conversation);
+        if (array_diff(array_keys($request->all()), ['consent_version', 'text'])) {
+            throw ValidationException::withMessages(['speech' => 'Unexpected speech field.']);
+        }
+        $request->validate(['consent_version' => ['required', 'integer', 'in:1'], 'text' => ['required', 'string', 'max:'.self::PREVIEW_CHARACTERS]]);
+        $text = $this->spoken(LibyanDialect::fix((string) $request->input('text')));
+        if ($text === '') {
+            return response()->noContent()->header('Cache-Control', 'no-store');
+        }
+        $speech = $this->speech($factory, $allowance->tier($request->user()));
+        if ($speech === null) {
+            return $this->error('speech_unavailable', 503);
+        }
+        $denied = $this->admit($request->user()->id, 'preview');
+        if ($denied !== null) {
+            return $denied;
+        }
+        try {
+            $audio = $speech->render($pronouncer->apply($text), SpeechTone::guess($text));
+        } catch (\Throwable) {
+            return $this->error('speech_failed', 503);
+        }
+
+        return response($audio, 200, [
+            'Content-Type' => $speech->mimeType(), 'Cache-Control' => 'no-store, private',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -267,20 +322,20 @@ class SpeechController extends Controller
     }
 
     /** The same platform and per-account daily voice limits a reply uses. */
-    private function admit(int $userId): ?JsonResponse
+    private function admit(int $userId, string $scope = 'account'): ?JsonResponse
     {
         try {
-            DB::transaction(function () use ($userId): void {
+            DB::transaction(function () use ($userId, $scope): void {
                 if (! DB::table('speech_budget_lock')->where('id', 1)->lockForUpdate()->first()) {
                     throw new AiAdmissionDenied('speech_unavailable', 503);
                 }
                 $day = now('UTC')->toDateString();
-                foreach ([['platform', 0, (int) config('chatflex.speech.platform_daily_limit')], ['account', $userId, (int) config('chatflex.speech.account_daily_limit')]] as [$scope, $id, $limit]) {
-                    DB::table('speech_daily_attempts')->insertOrIgnore(['day' => $day, 'scope' => $scope, 'scope_id' => $id, 'attempts' => 0]);
-                    $updated = DB::table('speech_daily_attempts')->where('day', $day)->where('scope', $scope)->where('scope_id', $id)
+                foreach ([['platform', 0, (int) config('chatflex.speech.platform_daily_limit')], [$scope, $userId, (int) config('chatflex.speech.account_daily_limit')]] as [$name, $id, $limit]) {
+                    DB::table('speech_daily_attempts')->insertOrIgnore(['day' => $day, 'scope' => $name, 'scope_id' => $id, 'attempts' => 0]);
+                    $updated = DB::table('speech_daily_attempts')->where('day', $day)->where('scope', $name)->where('scope_id', $id)
                         ->where('attempts', '<', max(0, min(100000, $limit)))->increment('attempts');
                     if ($updated !== 1) {
-                        throw new AiAdmissionDenied('speech_'.$scope.'_limit', 429);
+                        throw new AiAdmissionDenied('speech_'.$name.'_limit', 429);
                     }
                 }
             });
