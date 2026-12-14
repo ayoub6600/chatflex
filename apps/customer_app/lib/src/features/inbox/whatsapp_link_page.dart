@@ -104,7 +104,7 @@ class _WhatsAppLinkPageState extends State<WhatsAppLinkPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if (widget.coexist && !_codeStep) ...[
+          if (widget.coexist) ...[
             Card(
               key: const ValueKey('wa-coexist'),
               child: Padding(
