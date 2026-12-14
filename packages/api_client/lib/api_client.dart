@@ -752,6 +752,15 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// A browser page link that links the shop's WhatsApp Business app number
+  /// through Meta, so the number keeps working on the phone too.
+  Future<String> whatsappConnectUrl() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/whatsapp/connect',
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['url'] as String;
+  }
+
   Future<Map<String, dynamic>> whatsappVerifyNumber(String code) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/whatsapp/number/verify',

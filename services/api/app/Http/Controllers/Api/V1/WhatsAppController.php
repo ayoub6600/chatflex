@@ -28,6 +28,10 @@ class WhatsAppController extends Controller
         'no_messages' => ['ما فيش رسائل من الزبون هذا باش نقترح رد.', 422],
         'upload_failed' => ['ما قدرناش نرفع التسجيل الصوتي. جرّب مرة ثانية.', 502],
         'no_balance' => ['رصيدك ما يكفيش لرسالة قالب. اشحن من المحفظة في شات فليكس وارجع ابعث.', 402],
+        'bad_state' => ['الرابط انتهى. ارجع للتطبيق واضغط ربط من جديد.', 422],
+        'token_failed' => ['ميتا ما كملتش الربط. جرّب مرة ثانية.', 502],
+        'no_number' => ['ما لقيناش رقم واتساب بزنس في الحساب اللي اخترته.', 422],
+        'subscribe_failed' => ['ما قدرناش نوصلو رسائل الرقم للمساعد. جرّب مرة ثانية.', 502],
         'send_failed' => ['واتساب ما قبلش الرسالة. جرّب بعد شوية.', 502],
     ];
 
@@ -46,6 +50,37 @@ class WhatsAppController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'regex:/^\d{6}$/']]);
 
         return $this->guard(fn () => $whatsapp->verifyNumber($request->user(), $data['code']));
+    }
+
+    /** A link to our page that opens Meta's signup for the shop's WhatsApp Business app number. */
+    public function connectUrl(Request $request, WhatsAppBusiness $whatsapp): JsonResponse
+    {
+        return $this->guard(fn () => ['url' => $whatsapp->coexistUrl($request->user())]);
+    }
+
+    /** The page in the browser: Meta's Embedded Signup with the "keep using the app" option. */
+    public function connectPage(Request $request, WhatsAppBusiness $whatsapp): Response
+    {
+        return response()->view('whatsapp.connect', [
+            'state' => (string) $request->query('state', ''), 'ready' => $whatsapp->coexistAvailable(),
+            'appId' => (string) config('chatflex.whatsapp.app_id'), 'configId' => (string) config('chatflex.whatsapp.signup_config_id'),
+            'version' => (string) config('chatflex.whatsapp.graph_version', 'v21.0'),
+        ]);
+    }
+
+    /** The page posts what Meta gave it; the state ties it to the ChatFlex account that asked. */
+    public function connectComplete(Request $request, WhatsAppBusiness $whatsapp): JsonResponse
+    {
+        $data = $request->validate([
+            'state' => ['required', 'string', 'max:2000'], 'code' => ['required', 'string', 'max:2000'],
+            'waba_id' => ['required', 'string', 'regex:/^\d{5,40}$/'], 'phone_number_id' => ['nullable', 'string', 'regex:/^\d{5,40}$/'],
+        ]);
+
+        return $this->guard(function () use ($whatsapp, $data) {
+            $whatsapp->completeCoexist($data['state'], $data['code'], $data['waba_id'], $data['phone_number_id'] ?? null);
+
+            return ['linked' => true];
+        });
     }
 
     /** Meta checks the webhook address once with the verify token. */

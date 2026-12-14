@@ -115,6 +115,10 @@ return [
         'verify_token' => env('CHATFLEX_META_WEBHOOK_VERIFY_TOKEN'),
         'graph_version' => env('CHATFLEX_META_GRAPH_VERSION', 'v21.0'),
         'template_units' => (int) env('CHATFLEX_WHATSAPP_TEMPLATE_UNITS', 10),
+        // Embedded Signup configuration (Facebook Login for Business) used to connect a shop's
+        // WhatsApp Business app number so it keeps working on the phone too (coexistence).
+        'signup_config_id' => env('CHATFLEX_WHATSAPP_SIGNUP_CONFIG_ID'),
+        'app_id' => env('CHATFLEX_META_APP_ID'),
     ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),

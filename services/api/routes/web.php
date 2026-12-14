@@ -2,12 +2,13 @@
 
 use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminBillingController;
+use App\Http\Controllers\AdminLiboFeedbackController;
 use App\Http\Controllers\AdminPronunciationController;
 use App\Http\Controllers\AdminSessionController;
-use App\Http\Controllers\AdminLiboFeedbackController;
 use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\Console\ActivityController;
 use App\Http\Controllers\Console\ConversationsController;
 use App\Http\Controllers\Console\ErrorsController;
@@ -38,6 +39,9 @@ Route::get('/windows', function () {
 Route::get('/i/{code}', function (string $code) {
     return redirect('/app/?ref='.rawurlencode(strtoupper($code)));
 })->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:60,1');
+
+// A shop links its WhatsApp Business app number (keeps working on the phone) through Meta's signup.
+Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectPage'])->middleware('throttle:30,1');
 
 // Public pages Google and Apple ask for (sign-in consent, App Store).
 Route::view('/privacy', 'legal.privacy')->name('privacy');

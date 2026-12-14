@@ -1206,5 +1206,10 @@
   "badReplyNoteTitle": "What should the reply have been?",
   "badReplyNoteHint": "Write the reply you expected, or what was wrong (optional)",
   "badReplyNoteSend": "Send",
-  "badReplyNoteSkip": "Skip"
+  "badReplyNoteSkip": "Skip",
+  "waCoexistTitle": "Have a number in the WhatsApp Business app?",
+  "waCoexistIntro": "Link it as it is: it keeps working on your phone and the assistant answers customers with you. Your phone replies show in ChatFlex.",
+  "waCoexistButton": "Link my WhatsApp Business number",
+  "waCoexistDone": "I finished linking",
+  "waNewNumberTitle": "Or a new number not open in WhatsApp"
 }

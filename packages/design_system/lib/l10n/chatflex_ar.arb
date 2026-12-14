@@ -1206,5 +1206,10 @@
   "badReplyNoteTitle": "شن كان المفروض يكون الرد؟",
   "badReplyNoteHint": "اكتب الرد اللي كنت تستناه، ولا شن الغلط (اختياري)",
   "badReplyNoteSend": "ابعث",
-  "badReplyNoteSkip": "تخطّى"
+  "badReplyNoteSkip": "تخطّى",
+  "waCoexistTitle": "عندك رقم في تطبيق واتساب بزنس؟",
+  "waCoexistIntro": "اربطه زي ما هو: يبقى يخدم في تلفونك، والمساعد يرد معاك على الزبائن. ردودك من التلفون تبان في شات فلكس.",
+  "waCoexistButton": "اربط رقم واتساب بزنس متاعي",
+  "waCoexistDone": "كمّلت الربط",
+  "waNewNumberTitle": "ولا رقم جديد مش مفتوح في واتساب"
 }

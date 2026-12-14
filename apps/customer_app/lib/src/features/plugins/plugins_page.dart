@@ -227,7 +227,11 @@ class _PluginsPageState extends State<PluginsPage> with WidgetsBindingObserver {
     Future<void> openLink(bool pending) async {
       await Navigator.of(context).push(
         MaterialPageRoute<bool>(
-          builder: (_) => WhatsAppLinkPage(api: api!, pending: pending),
+          builder: (_) => WhatsAppLinkPage(
+            api: api!,
+            pending: pending,
+            coexist: info?['coexist'] == true,
+          ),
         ),
       );
       await _loadApps();

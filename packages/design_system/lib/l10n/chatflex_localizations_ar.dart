@@ -2510,4 +2510,20 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get badReplyNoteSkip => 'تخطّى';
+
+  @override
+  String get waCoexistTitle => 'عندك رقم في تطبيق واتساب بزنس؟';
+
+  @override
+  String get waCoexistIntro =>
+      'اربطه زي ما هو: يبقى يخدم في تلفونك، والمساعد يرد معاك على الزبائن. ردودك من التلفون تبان في شات فلكس.';
+
+  @override
+  String get waCoexistButton => 'اربط رقم واتساب بزنس متاعي';
+
+  @override
+  String get waCoexistDone => 'كمّلت الربط';
+
+  @override
+  String get waNewNumberTitle => 'ولا رقم جديد مش مفتوح في واتساب';
 }

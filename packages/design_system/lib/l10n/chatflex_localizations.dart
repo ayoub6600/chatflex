@@ -4668,6 +4668,36 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Skip'**
   String get badReplyNoteSkip;
+
+  /// No description provided for @waCoexistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Have a number in the WhatsApp Business app?'**
+  String get waCoexistTitle;
+
+  /// No description provided for @waCoexistIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Link it as it is: it keeps working on your phone and the assistant answers customers with you. Your phone replies show in ChatFlex.'**
+  String get waCoexistIntro;
+
+  /// No description provided for @waCoexistButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my WhatsApp Business number'**
+  String get waCoexistButton;
+
+  /// No description provided for @waCoexistDone.
+  ///
+  /// In en, this message translates to:
+  /// **'I finished linking'**
+  String get waCoexistDone;
+
+  /// No description provided for @waNewNumberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Or a new number not open in WhatsApp'**
+  String get waNewNumberTitle;
 }
 
 class _ChatFlexLocalizationsDelegate

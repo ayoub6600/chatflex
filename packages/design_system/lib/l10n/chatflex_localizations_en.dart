@@ -2566,4 +2566,20 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get badReplyNoteSkip => 'Skip';
+
+  @override
+  String get waCoexistTitle => 'Have a number in the WhatsApp Business app?';
+
+  @override
+  String get waCoexistIntro =>
+      'Link it as it is: it keeps working on your phone and the assistant answers customers with you. Your phone replies show in ChatFlex.';
+
+  @override
+  String get waCoexistButton => 'Link my WhatsApp Business number';
+
+  @override
+  String get waCoexistDone => 'I finished linking';
+
+  @override
+  String get waNewNumberTitle => 'Or a new number not open in WhatsApp';
 }

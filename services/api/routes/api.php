@@ -48,6 +48,7 @@ Route::prefix('v1')->group(function (): void {
     // Meta's webhook for merchants' hosted WhatsApp numbers (signed with the app secret).
     Route::get('/whatsapp/webhook', [WhatsAppController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/whatsapp/webhook', [WhatsAppController::class, 'receive'])->middleware('throttle:600,1');
+    Route::post('/whatsapp/connect/complete', [WhatsAppController::class, 'connectComplete'])->middleware('throttle:10,1');
     Route::get('/meta/webhook', [MetaInboxController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
@@ -89,6 +90,7 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('/shop/{kind}/{id}', [ShopController::class, 'updateItem'])->whereIn('kind', ['products', 'faqs'])->whereNumber('id')->middleware('throttle:120,1');
         Route::delete('/shop/{kind}/{id}', [ShopController::class, 'deleteItem'])->whereIn('kind', ['products', 'faqs'])->whereNumber('id')->middleware('throttle:120,1');
         Route::post('/shop/contacts/{channel}/{customer}/bot', [ShopController::class, 'bot'])->whereIn('channel', ['whatsapp', 'messenger', 'instagram'])->where('customer', '\d{3,40}')->middleware('throttle:60,1');
+        Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectUrl'])->middleware('throttle:20,1');
         Route::post('/whatsapp/number', [WhatsAppController::class, 'addNumber'])->middleware('throttle:5,10');
         Route::post('/whatsapp/number/verify', [WhatsAppController::class, 'verifyNumber'])->middleware('throttle:10,10');
         Route::get('/whatsapp/conversations', [WhatsAppController::class, 'conversations'])->middleware('throttle:120,1');

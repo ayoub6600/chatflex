@@ -1,16 +1,25 @@
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Links the shop's own number: number and name first, then Meta's code.
 /// Pops `true` once the number is active.
 class WhatsAppLinkPage extends StatefulWidget {
-  const WhatsAppLinkPage({super.key, required this.api, this.pending = false});
+  const WhatsAppLinkPage({
+    super.key,
+    required this.api,
+    this.pending = false,
+    this.coexist = false,
+  });
 
   final ChatFlexApiClient api;
 
   /// A number was already added: go straight to the code.
   final bool pending;
+
+  /// Linking a WhatsApp Business app number (it stays on the phone) is on.
+  final bool coexist;
 
   @override
   State<WhatsAppLinkPage> createState() => _WhatsAppLinkPageState();
@@ -23,6 +32,7 @@ class _WhatsAppLinkPageState extends State<WhatsAppLinkPage> {
   final _code = TextEditingController();
   late bool _codeStep = widget.pending;
   bool _busy = false;
+  bool _opened = false;
   String? _error;
 
   @override
@@ -64,6 +74,12 @@ class _WhatsAppLinkPageState extends State<WhatsAppLinkPage> {
     if (mounted) setState(() => _codeStep = true);
   });
 
+  Future<void> _openCoexist() => _run(() async {
+    final url = await widget.api.whatsappConnectUrl();
+    await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    if (mounted) setState(() => _opened = true);
+  });
+
   Future<void> _activate() => _run(() async {
     await widget.api.whatsappVerifyNumber(_code.text.trim());
     if (!mounted) return;
@@ -81,6 +97,42 @@ class _WhatsAppLinkPageState extends State<WhatsAppLinkPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (widget.coexist && !_codeStep) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      l10n.waCoexistTitle,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(l10n.waCoexistIntro),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      key: const ValueKey('wa-coexist'),
+                      onPressed: _busy ? null : _openCoexist,
+                      child: Text(l10n.waCoexistButton),
+                    ),
+                    if (_opened)
+                      TextButton(
+                        key: const ValueKey('wa-coexist-done'),
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: Text(l10n.waCoexistDone),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.waNewNumberTitle,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 6),
+          ],
           Text(l10n.waLinkIntro),
           const SizedBox(height: 16),
           if (!_codeStep) ...[
