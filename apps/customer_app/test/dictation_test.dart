@@ -34,4 +34,31 @@ void main() {
     // Nothing is sent until the customer taps send.
     expect(api.sentKeys, isEmpty);
   });
+
+  testWidgets('while talking a live wave shows; cancel restores the box', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    final device = FakeVoiceDevice();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(api: FakeChatApi(), voiceDevice: device),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'سلام');
+    await tester.tap(find.byKey(const ValueKey('dictation-button')));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('listening-wave')), findsOneWidget);
+    device.result!('شن الجو', false);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('سلام شن الجو'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dictation-cancel')));
+    await tester.pump();
+    expect(find.text('سلام'), findsOneWidget);
+    expect(find.byKey(const ValueKey('listening-wave')), findsNothing);
+    expect(find.byKey(const ValueKey('dictation-button')), findsOneWidget);
+  });
 }
