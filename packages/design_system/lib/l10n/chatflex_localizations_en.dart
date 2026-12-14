@@ -2235,6 +2235,24 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
       'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.';
 
   @override
+  String get waCoexistTitle =>
+      'Number in WhatsApp Business? Keep it working in both';
+
+  @override
+  String get waCoexistDetail =>
+      'Your number keeps working in the WhatsApp Business app on your phone, and the shop assistant answers customers with you. Just scan Meta\'s code in the app, no SMS code needed.';
+
+  @override
+  String get waCoexistButton => 'Link my WhatsApp Business number';
+
+  @override
+  String get waCoexistHint =>
+      'Finish on Meta\'s page, then come back to ChatFlex.';
+
+  @override
+  String get waNewNumberTitle => 'Or link a new number without WhatsApp';
+
+  @override
   String get waCountryCode => 'Country code';
 
   @override

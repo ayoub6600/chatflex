@@ -2183,6 +2183,22 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
       'استعمل رقم مش مفتوح في تطبيق واتساب على أي تلفون. ميتا تبعتله كود برسالة ولا مكالمة.';
 
   @override
+  String get waCoexistTitle => 'رقمك في واتساب بزنس؟ خلّيه يخدم في الزوز';
+
+  @override
+  String get waCoexistDetail =>
+      'رقمك يقعد شغال في تطبيق واتساب بزنس على تليفونك زي ما هو، ومساعد المحل يرد على الزباين معاك. تمسح كود من ميتا في التطبيق وخلاص، من غير كود برسالة.';
+
+  @override
+  String get waCoexistButton => 'اربط رقم واتساب بزنس';
+
+  @override
+  String get waCoexistHint => 'كمّل في صفحة ميتا، وبعدها ارجع لشات فلكس.';
+
+  @override
+  String get waNewNumberTitle => 'ولا اربط رقم جديد ما فيهش واتساب';
+
+  @override
   String get waCountryCode => 'رمز الدولة';
 
   @override

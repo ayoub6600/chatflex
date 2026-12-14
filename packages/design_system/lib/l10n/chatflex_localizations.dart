@@ -81,7 +81,8 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -89,7 +90,9 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4050,6 +4053,36 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.'**
   String get waLinkIntro;
+
+  /// No description provided for @waCoexistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Number in WhatsApp Business? Keep it working in both'**
+  String get waCoexistTitle;
+
+  /// No description provided for @waCoexistDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number keeps working in the WhatsApp Business app on your phone, and the shop assistant answers customers with you. Just scan Meta\'s code in the app, no SMS code needed.'**
+  String get waCoexistDetail;
+
+  /// No description provided for @waCoexistButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my WhatsApp Business number'**
+  String get waCoexistButton;
+
+  /// No description provided for @waCoexistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish on Meta\'s page, then come back to ChatFlex.'**
+  String get waCoexistHint;
+
+  /// No description provided for @waNewNumberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Or link a new number without WhatsApp'**
+  String get waNewNumberTitle;
 
   /// No description provided for @waCountryCode.
   ///
