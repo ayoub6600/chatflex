@@ -1103,6 +1103,96 @@ class ChatFlexApiClient {
     await _dio.delete<Map<String, dynamic>>('/api/v1/study/plan');
   }
 
+  /// The student's nickname, city and school for challenges and the honour board.
+  Future<Map<String, dynamic>> studyProfile() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/profile',
+    );
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> studySaveProfile({
+    required String nickname,
+    String? city,
+    String? school,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>(
+      '/api/v1/study/profile',
+      data: {'nickname': nickname, 'city': ?city, 'school': ?school},
+    );
+    return response.data!;
+  }
+
+  /// [scope] is `all`, `city` or `school`.
+  Future<Map<String, dynamic>> studyLeaderboard(String scope) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/leaderboard',
+      queryParameters: {'scope': scope},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyCreateChallenge(int quizId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/challenges',
+      data: {'quiz_id': quizId},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyChallenge(String code) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/challenges/$code',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Joins a friend's challenge: returns `quiz_id` (the student's own copy).
+  Future<Map<String, dynamic>> studyJoinChallenge(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/challenges/$code/join',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyParentCode() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/parent-code',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> studyGuardians() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/guardians',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyRemoveGuardian(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/guardians/$id');
+  }
+
+  /// The parent's dashboard: each child's week.
+  Future<List<Map<String, dynamic>>> studyChildren() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/children',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> studyAddChild(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/children',
+      data: {'code': code},
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyRemoveChild(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/children/$id');
+  }
+
   Future<void> studyDeleteNote(int id) async {
     await _dio.delete<Map<String, dynamic>>('/api/v1/study/notes/$id');
   }

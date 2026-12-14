@@ -38,3 +38,4 @@ Schedule::command('moamalat:reconcile')->everyTwoMinutes()->withoutOverlapping(1
 Schedule::command('rates:lyd')->everyMinute()->withoutOverlapping(2);
 Schedule::command('market:watch')->everyMinute()->withoutOverlapping(2);
 Schedule::command('study:remind')->everyFifteenMinutes()->withoutOverlapping(5);
+Schedule::command('study:parents-weekly')->weeklyOn(5, '17:00')->timezone('Africa/Tripoli')->withoutOverlapping();

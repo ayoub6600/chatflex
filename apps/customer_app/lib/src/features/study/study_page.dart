@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 
 import 'note_screen.dart';
 import 'quiz_screen.dart';
+import 'study_social.dart';
 import 'study_tools.dart';
+import 'study_voice.dart';
 import 'study_common.dart';
 
 /// «وضع الدراسة»: a private tutor in Libyan Arabic. Explain a problem in the
@@ -194,6 +196,70 @@ class _StudyPageState extends State<StudyPage> {
 
   void _cards() => _open(CardsScreen(api: widget.api));
 
+  void _board() => _open(LeaderboardScreen(api: widget.api));
+
+  void _parents() => _open(ParentScreen(api: widget.api));
+
+  void _voiceStudy() => _open(
+    VoiceStudyScreen(
+      api: widget.api,
+      subject: _subject,
+      grade: _grade,
+      onSubscribe: widget.onSubscribe,
+    ),
+  );
+
+  /// «عندي كود تحدي»: a friend's code opens the same questions.
+  Future<void> _joinChallenge() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr(context, 'كود التحدي', 'Challenge code')),
+        content: TextField(
+          key: const ValueKey('challenge-input'),
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(hintText: 'ABC234'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr(context, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey('challenge-join'),
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(tr(context, 'خش', 'Join')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (code == null || code.isEmpty || !mounted) return;
+    try {
+      final joined = await widget.api.studyJoinChallenge(code);
+      if (!mounted) return;
+      final challenge = (joined['challenge'] as Map).cast<String, dynamic>();
+      await _open(
+        QuizFlow(
+          api: widget.api,
+          grade: _grade,
+          subject: challenge['subject'] as String? ?? _subject,
+          existingId: joined['quiz_id'] as int,
+          onSubscribe: widget.onSubscribe,
+          onExplain: _backToChat,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(studyError(context, e))));
+      }
+    }
+  }
+
   void _plan() => _open(
     PlanScreen(api: widget.api, grade: _grade, onSubscribe: widget.onSubscribe),
   );
@@ -267,6 +333,17 @@ class _StudyPageState extends State<StudyPage> {
             _stats(context, stats),
             const SizedBox(height: 18),
             _today(context),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('study-have-code'),
+                onPressed: _joinChallenge,
+                icon: const Icon(Icons.sports_kabaddi_rounded),
+                label: Text(
+                  tr(context, 'عندي كود تحدي', 'I have a challenge code'),
+                ),
+              ),
+            ),
             _actions(context, (stats?['quizzes'] as int? ?? 0) > 0),
             if (((_data?['predicted'] as List?) ?? const []).isNotEmpty) ...[
               _heading(
@@ -669,6 +746,42 @@ class _StudyPageState extends State<StudyPage> {
             'Cards return right before you forget.',
           ),
           _cards,
+        ),
+        action(
+          const ValueKey('study-voice'),
+          Icons.headphones_rounded,
+          const Color(0xFFDB2777),
+          tr(context, 'المذاكرة بالصوت', 'Study by voice'),
+          tr(
+            context,
+            'امتحان شفهي واسمع ملخصاتك وانت ماشي.',
+            'Oral exams and summaries read aloud.',
+          ),
+          _voiceStudy,
+        ),
+        action(
+          const ValueKey('study-board'),
+          Icons.emoji_events_rounded,
+          const Color(0xFFF59E0B),
+          tr(context, 'التحديات ولوحة الشرف', 'Challenges & board'),
+          tr(
+            context,
+            'تحدّى صحابك وشوف ترتيبك في مدينتك.',
+            'Challenge friends, see your city rank.',
+          ),
+          _board,
+        ),
+        action(
+          const ValueKey('study-parents'),
+          Icons.family_restroom_rounded,
+          const Color(0xFF0D9488),
+          tr(context, 'ولي الأمر', 'Parents'),
+          tr(
+            context,
+            'الأهل يتابعوا مذاكرتك بإذنك، وتقرير كل جمعة.',
+            'Parents follow your study, with your OK.',
+          ),
+          _parents,
         ),
         action(
           const ValueKey('study-mistakes'),

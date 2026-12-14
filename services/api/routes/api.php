@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\ShopController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
 use App\Http\Controllers\Api\V1\StudyController;
+use App\Http\Controllers\Api\V1\StudySocialController;
 use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\MoamalatCheckoutController;
@@ -109,6 +110,18 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/study/plan', [StudyController::class, 'createPlan'])->middleware('throttle:6,1');
         Route::patch('/study/plan/days/{index}', [StudyController::class, 'markPlanDay'])->whereNumber('index')->middleware('throttle:120,1');
         Route::delete('/study/plan', [StudyController::class, 'deletePlan'])->middleware('throttle:30,1');
+        Route::get('/study/profile', [StudySocialController::class, 'profile'])->middleware('throttle:120,1');
+        Route::put('/study/profile', [StudySocialController::class, 'saveProfile'])->middleware('throttle:30,1');
+        Route::get('/study/leaderboard', [StudySocialController::class, 'leaderboard'])->middleware('throttle:120,1');
+        Route::post('/study/challenges', [StudySocialController::class, 'createChallenge'])->middleware('throttle:30,1');
+        Route::get('/study/challenges/{code}', [StudySocialController::class, 'showChallenge'])->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:120,1');
+        Route::post('/study/challenges/{code}/join', [StudySocialController::class, 'joinChallenge'])->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:20,1');
+        Route::post('/study/parent-code', [StudySocialController::class, 'parentCode'])->middleware('throttle:10,1');
+        Route::get('/study/guardians', [StudySocialController::class, 'guardians'])->middleware('throttle:60,1');
+        Route::delete('/study/guardians/{id}', [StudySocialController::class, 'removeGuardian'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::get('/study/children', [StudySocialController::class, 'children'])->middleware('throttle:60,1');
+        Route::post('/study/children', [StudySocialController::class, 'addChild'])->middleware('throttle:10,1');
+        Route::delete('/study/children/{id}', [StudySocialController::class, 'removeChild'])->whereNumber('id')->middleware('throttle:30,1');
         // «مساعد المحل»: shop facts, products, Q&A and auto-replies on WhatsApp/Messenger/Instagram.
         Route::get('/shop', [ShopController::class, 'show'])->middleware('throttle:120,1');
         Route::patch('/shop', [ShopController::class, 'update'])->middleware('throttle:60,1');

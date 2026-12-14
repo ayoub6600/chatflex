@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import 'study_common.dart';
+import 'study_social.dart';
 
 enum _Stage { setup, working, taking, submitting, results, failed }
 
@@ -209,6 +210,27 @@ class _QuizFlowState extends State<QuizFlow> {
       if (mounted) setState(() => (_quiz = marked, _stage = _Stage.results));
     } catch (e) {
       _fail(e);
+    }
+  }
+
+  Future<void> _challenge() async {
+    try {
+      final challenge = await widget.api.studyCreateChallenge(
+        _quiz!['id'] as int,
+      );
+      if (!mounted) return;
+      setState(() => _quiz = {..._quiz!, 'challenge_id': 1});
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ChallengeScreen(api: widget.api, challenge: challenge),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(studyError(context, e))));
+      }
     }
   }
 
@@ -690,6 +712,17 @@ class _QuizFlowState extends State<QuizFlow> {
               ),
             ],
           ],
+        ),
+        const SizedBox(height: 10),
+        FilledButton.tonalIcon(
+          key: const ValueKey('quiz-challenge'),
+          onPressed: _challenge,
+          icon: const Icon(Icons.sports_kabaddi_rounded),
+          label: Text(
+            _quiz?['challenge_id'] != null
+                ? tr(context, 'شوف ترتيب التحدي', 'See the challenge ranking')
+                : tr(context, 'تحدّى صاحبك بنفس الأسئلة', 'Challenge a friend'),
+          ),
         ),
         const SizedBox(height: 22),
         Text(

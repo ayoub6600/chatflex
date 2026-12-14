@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -5,7 +6,10 @@ import 'package:api_client/api_client.dart';
 import 'package:chatflex_customer/src/features/study/note_screen.dart';
 import 'package:chatflex_customer/src/features/study/study_common.dart';
 import 'package:chatflex_customer/src/features/study/study_page.dart';
+import 'package:chatflex_customer/src/features/study/study_social.dart';
 import 'package:chatflex_customer/src/features/study/study_tools.dart';
+import 'package:chatflex_customer/src/features/study/study_voice.dart';
+import 'package:chatflex_customer/src/features/voice/voice_session.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -175,6 +179,35 @@ class _StudyApi extends ChatFlexApiClient {
         },
       ],
     };
+  }
+
+  String? childCode;
+
+  @override
+  Future<List<Map<String, dynamic>>> studyChildren() async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> studyGuardians() async => [];
+
+  @override
+  Future<List<Map<String, dynamic>>> studyAddChild(String code) async {
+    childCode = code;
+    return [
+      {
+        'id': 1,
+        'name': 'محمد',
+        'week': {
+          'quizzes': 3,
+          'percent': 72,
+          'streak': 4,
+          'minutes': 25,
+          'subjects': [
+            {'subject': 'math', 'quizzes': 3, 'percent': 72},
+          ],
+          'plan': null,
+        },
+      },
+    ];
   }
 
   @override
@@ -402,4 +435,108 @@ void main() {
     });
     expect(find.textContaining('النهايات'), findsOneWidget);
   });
+
+  test(
+    'spoken answers are understood as letters, orders, true/false or words',
+    () {
+      const choices = ['نيوتن', 'جول', 'واط', 'باسكال'];
+      expect(matchSpokenAnswer('ب', choices), 1);
+      expect(matchSpokenAnswer('الجواب باء', choices), 1);
+      expect(matchSpokenAnswer('الثالث', choices), 2);
+      expect(matchSpokenAnswer('أظن جول', choices), 1);
+      expect(matchSpokenAnswer('ما نعرفش', choices), isNull);
+      expect(matchSpokenAnswer('غلط', ['صح', 'غلط']), 1);
+      expect(matchSpokenAnswer('صحيح', ['صح', 'غلط']), 0);
+    },
+  );
+
+  testWidgets('an oral exam reads each question and takes the spoken answer', (
+    tester,
+  ) async {
+    _tall(tester);
+    final api = _StudyApi();
+    final voice = _FakeVoice(['جيم صح؟ لا، ب', 'غلط']);
+    await tester.pumpWidget(
+      _app(VoiceStudyScreen(api: api, subject: 'math', voice: voice)),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('oral-topic')), 'الضرب');
+    await tester.tap(find.byKey(const ValueKey('oral-start')));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(api.quizAsk?['count'], 5);
+    expect(voice.spoken.any((t) => t.contains('كم يساوي 3 × 4؟')), isTrue);
+    expect(api.submitted, [1, 1]);
+    expect(find.byKey(const ValueKey('oral-score')), findsOneWidget);
+    expect(voice.spoken.last, contains('جبت 1 من 2'));
+  });
+
+  testWidgets('a parent adds a child with the shared code and sees the week', (
+    tester,
+  ) async {
+    _tall(tester);
+    final api = _StudyApi();
+    await tester.pumpWidget(_app(ParentScreen(api: api)));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('child-code')),
+      'ABCD2345',
+    );
+    await tester.tap(find.byKey(const ValueKey('child-add')));
+    await tester.pumpAndSettle();
+    expect(api.childCode, 'ABCD2345');
+    expect(find.text('محمد'), findsOneWidget);
+    expect(find.text('72%'), findsOneWidget);
+  });
+}
+
+class _FakeVoice implements VoiceDevice {
+  _FakeVoice(this.answers);
+
+  final List<String> answers;
+  final spoken = <String>[];
+
+  @override
+  Future<List<String>> initialize() async => ['ar-LY'];
+
+  @override
+  Future<void> listen({
+    required String locale,
+    required void Function(String, bool) onResult,
+    required void Function(double) onLevel,
+    required void Function() onDone,
+    required void Function() onError,
+  }) async {
+    final answer = answers.isEmpty ? '' : answers.removeAt(0);
+    scheduleMicrotask(() => onResult(answer, true));
+  }
+
+  @override
+  Future<void> speak(
+    String text,
+    String language,
+    void Function() onStarted,
+  ) async {
+    spoken.add(text);
+  }
+
+  @override
+  Future<void> speakGreeting(
+    String text,
+    String language,
+    void Function() onStarted,
+  ) => speak(text, language, onStarted);
+
+  @override
+  Future<void> stopListening() async {}
+
+  @override
+  Future<void> cancelListening() async {}
+
+  @override
+  Future<void> stopSpeaking() async {}
+
+  @override
+  double get mouth => 0;
 }

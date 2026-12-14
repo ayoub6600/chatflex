@@ -408,7 +408,7 @@ final class StudyController extends Controller
             'id' => $quiz->id, 'subject' => $quiz->subject, 'grade' => $quiz->grade, 'topic' => $quiz->topic, 'difficulty' => $quiz->difficulty,
             'note_id' => $quiz->note_id, 'total' => (int) $quiz->total, 'score' => $quiz->score === null ? null : (int) $quiz->score,
             'seconds' => $quiz->seconds === null ? null : (int) $quiz->seconds, 'finished' => $finished, 'created_at' => $quiz->created_at,
-            'mode' => $quiz->mode ?? 'practice', 'time_limit' => isset($quiz->time_limit) ? (int) $quiz->time_limit : null,
+            'mode' => $quiz->mode ?? 'practice', 'challenge_id' => $quiz->challenge_id ?? null, 'time_limit' => isset($quiz->time_limit) ? (int) $quiz->time_limit : null,
             'out_of_100' => $finished && $quiz->total > 0 ? (int) round(100 * $quiz->score / $quiz->total) : null,
             'grade_label' => $finished && $quiz->total > 0 ? StudyTools::gradeLabel((int) round(100 * $quiz->score / $quiz->total)) : null,
             'questions' => array_map(fn ($q, $i) => ['q' => $q['q'], 'choices' => $q['choices']] + ($finished
