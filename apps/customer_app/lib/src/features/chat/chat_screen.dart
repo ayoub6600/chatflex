@@ -40,8 +40,10 @@ import '../../core/api_configuration.dart';
 import '../voice/live/live_call.dart';
 import '../voice/live/live_call_screen.dart';
 import '../voice/live/voice_choice.dart';
+import '../voice/live/translate_language.dart';
 import 'chat_cache.dart';
 import 'chat_sidebar.dart';
+import 'drawing_card.dart';
 import 'message_bubble.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
@@ -1375,18 +1377,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         defaultTargetPlatform == TargetPlatform.iOS &&
         await _api.liveCallAvailable()) {
       try {
-        LiveVoice? voice = await savedLiveVoice();
-        // Picking another voice reopens the voice chat in that voice.
-        while (voice != null && mounted) {
-          final call = LiveCall(api: _api, voice: voice.id);
+        LiveRestart? next = LiveRestart(await savedLiveVoice());
+        // Picking another voice, or the interpreter, reopens the voice chat
+        // that way.
+        while (next != null && mounted) {
+          final current = next;
+          final call = LiveCall(
+            api: _api,
+            voice: current.voice.id,
+            translate: current.translate,
+          );
           try {
             unawaited(call.start());
-            final current = voice;
             if (!mounted) return;
-            voice = await Navigator.of(context).push<LiveVoice>(
+            next = await Navigator.of(context).push<LiveRestart>(
               MaterialPageRoute(
                 fullscreenDialog: true,
-                builder: (_) => LiveCallScreen(call: call, voice: current),
+                builder: (_) => LiveCallScreen(
+                  call: call,
+                  voice: current.voice,
+                  translate: current.translate,
+                ),
               ),
             );
           } finally {
@@ -2390,6 +2401,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         : null,
                                                   ),
                                             extras: [
+                                              if (reply.id != null &&
+                                                  !reply.live &&
+                                                  _conversationId != null &&
+                                                  MessageBubble.drawing
+                                                      .hasMatch(
+                                                        reply.content ?? '',
+                                                      ))
+                                                DrawingCard(
+                                                  key: ValueKey(
+                                                    'draw-${reply.id}',
+                                                  ),
+                                                  draw: () => _api.drawImage(
+                                                    _conversationId!,
+                                                    reply.id!,
+                                                  ),
+                                                  onDone: (content) => setState(
+                                                    () => _answers[turn] =
+                                                        _Reply.server(
+                                                          content,
+                                                          id: reply.id,
+                                                          rating: reply.rating,
+                                                          quote: reply.quote,
+                                                        ),
+                                                  ),
+                                                ),
                                               if (reply.quote != null)
                                                 OfferCard(
                                                   api: _api,

@@ -7,6 +7,7 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 
 import 'call_audio.dart';
 import 'live_protocol.dart';
+import 'translate_language.dart';
 
 enum LiveCallState { connecting, talking, ended, failed }
 
@@ -20,6 +21,7 @@ class LiveCall extends ChangeNotifier {
   LiveCall({
     required this.api,
     this.voice,
+    this.translate,
     CallAudioPort? audio,
     LiveSocketConnector? connect,
   }) : _audio = audio ?? NativeCallAudio(),
@@ -33,6 +35,17 @@ class LiveCall extends ChangeNotifier {
 
   /// The Gemini voice the person picked (null = the server's default).
   final String? voice;
+
+  /// Interpreter mode: the other person's language, or null for a chat.
+  final TranslateLanguage? translate;
+
+  /// The hidden note that starts an interpreter session. It spells the job
+  /// out too, so even a server without interpreter mode translates.
+  static String interpreterOpening(TranslateLanguage language) =>
+      '(بدأت جلسة الترجمة توا. انت ترجمان فوري بين الليبي و${language.arabic} (${language.english}): '
+      'أي كلام عربي تسمعه قوله بال${language.english}، وأي كلام بال${language.english} قوله بالليبي، '
+      'بنفس المعنى وبصيغة المتكلم، بلا أي زيادة ولا رد من عندك. '
+      'عرّف بروحك باختصار للطرفين، جملة بالليبي وجملة بال${language.english}، وبعدها استنى.)';
   final CallAudioPort _audio;
   final LiveSocketConnector _connect;
 
@@ -66,7 +79,10 @@ class LiveCall extends ChangeNotifier {
 
   Future<void> start() async {
     try {
-      final call = await api.startLiveCall(voice: voice);
+      final call = await api.startLiveCall(
+        voice: voice,
+        translate: translate?.code,
+      );
       _sessionId = call['session_id'] as int?;
       _callStart = DateTime.now();
       _maxSeconds = (call['max_seconds'] as int?) ?? _maxSeconds;
@@ -112,7 +128,12 @@ class LiveCall extends ChangeNotifier {
     if (event.setupComplete && !_ready) {
       _ready = true;
       state = LiveCallState.talking;
-      _socket?.sink.add(liveClientText(opening));
+      final language = translate;
+      _socket?.sink.add(
+        liveClientText(
+          language == null ? opening : interpreterOpening(language),
+        ),
+      );
       _clock = Timer.periodic(const Duration(seconds: 1), (_) {
         seconds++;
         if (seconds >= _maxSeconds) unawaited(hangUp());
@@ -406,6 +427,7 @@ class LiveCall extends ChangeNotifier {
     'last_error': _lastAudioError,
     'speaker': speakerOn,
     'muted': muted,
+    'translate': translate?.code,
   };
 
   static String _clip(String text) =>

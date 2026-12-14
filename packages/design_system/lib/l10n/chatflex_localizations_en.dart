@@ -2586,6 +2586,36 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get badReplyNoteSkip => 'Skip';
 
   @override
+  String get translateChip => 'Interpreter';
+
+  @override
+  String get translateTitle => 'Live interpreter';
+
+  @override
+  String get translatePickTitle => 'Translate with which language?';
+
+  @override
+  String get translatePickHint =>
+      'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.';
+
+  @override
+  String translateMode(String language) {
+    return 'Live interpreter · Libyan ⇄ $language';
+  }
+
+  @override
+  String get translateExit => 'Back to normal voice chat';
+
+  @override
+  String get translateChange => 'Change language';
+
+  @override
+  String get translateListening => 'Listening… either of you can talk';
+
+  @override
+  String get translateSpeaking => 'Translating…';
+
+  @override
   String get storiesTitle => 'Kids\' stories';
 
   @override

@@ -27,6 +27,16 @@ final class LiveCalls
         'Puck' => 'male', 'Achird' => 'male', 'Orus' => 'male', 'Charon' => 'male',
     ];
 
+    /**
+     * Languages the interpreter mode speaks to the other person: code => [English name, Arabic name].
+     * Must match translateLanguages in the app.
+     */
+    public const LANGUAGES = [
+        'en' => ['English', 'الإنجليزية'], 'tr' => ['Turkish', 'التركية'], 'it' => ['Italian', 'الإيطالية'],
+        'fr' => ['French', 'الفرنسية'], 'de' => ['German', 'الألمانية'], 'es' => ['Spanish', 'الإسبانية'],
+        'zh' => ['Mandarin Chinese', 'الصينية'], 'ru' => ['Russian', 'الروسية'],
+    ];
+
     public function __construct(private DialectTeacher $teacher) {}
 
     public function key(): string
@@ -64,19 +74,22 @@ final class LiveCalls
      *
      * @return array<string, mixed>
      */
-    public function setup(User $user, bool $withInputConfig = true, ?string $voice = null): array
+    public function setup(User $user, bool $withInputConfig = true, ?string $voice = null, ?string $translate = null): array
     {
         $name = trim((string) $user->name);
+        $translate = $translate !== null && array_key_exists($translate, self::LANGUAGES) ? $translate : null;
         $setup = [
             'model' => 'models/'.config('chatflex.live.model'),
             'generationConfig' => [
                 'responseModalities' => ['AUDIO'],
                 'speechConfig' => ['voiceConfig' => ['prebuiltVoiceConfig' => ['voiceName' => $this->voice($voice)]]],
             ],
-            'systemInstruction' => ['parts' => [['text' => $this->instructions($name, (bool) $user->is_admin)]]],
+            'systemInstruction' => ['parts' => [['text' => $translate !== null
+                ? $this->interpreterInstructions($translate)
+                : $this->instructions($name, (bool) $user->is_admin)]]],
             'outputAudioTranscription' => new stdClass,
         ];
-        if ($user->is_admin) {
+        if ($user->is_admin && $translate === null) {
             // The owner teaches by voice too: what they ask it to remember is saved for everyone.
             $setup['tools'] = [['functionDeclarations' => [[
                 'name' => self::REMEMBER_TOOL,
@@ -92,7 +105,7 @@ final class LiveCalls
                 'endOfSpeechSensitivity' => 'END_SENSITIVITY_LOW',
                 'silenceDurationMs' => 800,
             ]];
-            $setup['inputAudioTranscription'] = ['languageCodes' => ['ar', 'en']];
+            $setup['inputAudioTranscription'] = ['languageCodes' => array_values(array_unique(['ar', $translate ?? 'en']))];
             // Camera frames at low detail (about 66 tokens each instead of 258), and old turns and
             // frames dropped as the call grows, like the big assistants do for long video calls.
             $setup['generationConfig']['mediaResolution'] = 'MEDIA_RESOLUTION_LOW';
@@ -111,12 +124,12 @@ final class LiveCalls
      *
      * @return array{token: ?string, setup: array<string, mixed>, status: int}
      */
-    public function token(User $user, int $seconds, ?string $voice = null): array
+    public function token(User $user, int $seconds, ?string $voice = null, ?string $translate = null): array
     {
-        $setup = $this->setup($user, true, $voice);
+        $setup = $this->setup($user, true, $voice, $translate);
         [$status, $token] = $this->request($setup, $seconds);
         if ($token === null && $status === 400) {
-            $setup = $this->setup($user, false, $voice);
+            $setup = $this->setup($user, false, $voice, $translate);
             [$status, $token] = $this->request($setup, $seconds);
         }
 
@@ -159,5 +172,33 @@ final class LiveCalls
             ."- لو شارك شاشة موبايله، الصور اللي توصلك هي شاشته مباشرة (حتى وهو في تطبيقات ثانية). عندك القدرة تشوفها: ما تقولش أبداً إنك ما تقدرش تشوف. وجّهه خطوة بخطوة وين يضغط.\n"
             .($owner ? '- اللي يحكي معاك هو صاحب المنصة. لو طلب منك تتذكر تعليمات أو معلومة، استعمل الأداة '.self::REMEMBER_TOOL
                 ." وحط فيها التعليمات كاملة، وبعدها أكدله إنك حفظتها.\n" : '');
+    }
+
+    /**
+     * Interpreter mode: the person speaks Libyan Arabic, the one in front of them another
+     * language, and the octopus only carries what each one says to the other, out loud.
+     */
+    private function interpreterInstructions(string $code): string
+    {
+        [$english, $arabic] = self::LANGUAGES[$code];
+        $lessons = array_map(fn ($lesson) => '«'.$lesson['phrase'].'»: '.$lesson['guidance'], $this->teacher->recentLessons(20));
+
+        return "You are a professional live voice interpreter inside the ChatFlex app, the way a sworn interpreter works in a hospital, a court or a business meeting.\n"
+            ."Two people share one phone: the app user speaks Libyan Arabic (or any Arabic), and the person in front of them speaks {$english}.\n"
+            ."RULES:\n"
+            ."- When you hear Arabic, say exactly the same meaning in natural spoken {$english}, and nothing else.\n"
+            ."- When you hear {$english} (or any other non-Arabic language), say exactly the same meaning in spoken Libyan Arabic, and nothing else.\n"
+            ."- Translate in the first person, as the speaker (\"I have pain here\", not \"he says he has pain\").\n"
+            ."- You are a channel, not a participant: never answer questions yourself, never give advice or opinions, never add, soften or drop anything, even if it is rude or sensitive. Questions addressed to the other person are translated, not answered.\n"
+            ."- Keep names, numbers, prices, dates, doses, medicines and addresses exact. Say numbers clearly.\n"
+            ."- Keep the tone: polite stays polite, urgent stays urgent. Short sentences, natural speech, no lists, no symbols.\n"
+            ."- If you did not hear clearly, ask the speaker to repeat in their own language, very briefly (Arabic: «ما سمعتكش مزبوط، عاودها؟»).\n"
+            ."- If someone talks to you directly as the interpreter (for example «قوله إني…» or \"tell him that…\"), translate the message they want passed on.\n"
+            ."- Only when you get the hidden note that the session started: say one short line in Libyan Arabic that you are ready (for example «جاهز، احكي وأنا نترجم للطرف الثاني بال{$arabic}»), then one short line in {$english} introducing yourself as the interpreter who will translate between them. Then wait.\n"
+            ."LIBYAN ARABIC (how you speak Arabic):\n"
+            .LibyanDialect::GUIDE
+            .'- '.LibyanDialect::VOICE_GUIDE."\n"
+            ."- Understand Libyan words: شن = what, نبّي/نبي = I want, هلبة = a lot, توّا = now, باهي = OK, زوز = two, وين = where, قدّاش = how much, مزبوط = right/exact, سبيطار = hospital, كوشة = bakery, حوش = house, كرهبة/سيارة = car, فلوس = money.\n"
+            .($lessons !== [] ? "- Libyan phrases the owner taught you:\n  ".implode("\n  ", $lessons)."\n" : '');
     }
 }
