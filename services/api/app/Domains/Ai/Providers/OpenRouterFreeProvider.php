@@ -50,6 +50,10 @@ final class OpenRouterFreeProvider implements AiProvider
         if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
             array_unshift($messages, ['role' => 'system', 'content' => $request->context['system']]);
         }
+        // Per-message notes go right before the question, after the cacheable fixed prefix.
+        if (is_string($request->context['system_tail'] ?? null) && trim($request->context['system_tail']) !== '') {
+            array_splice($messages, count($messages) - 1, 0, [['role' => 'system', 'content' => $request->context['system_tail']]]);
+        }
         // The free router hands each call to whichever free model is up, and about half of them
         // fail fast: try a few times (another model each time) before giving up.
         $attempts = max(1, (int) config('chatflex.openrouter_free.attempts', 3));
@@ -66,14 +70,14 @@ final class OpenRouterFreeProvider implements AiProvider
                     'messages' => $messages,
                     'max_tokens' => max(1, min(2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
                     'provider' => ['max_price' => ['prompt' => 0, 'completion' => 0, 'request' => 0]],
-                ], 45, $firstToken);
+                ], 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
                 break;
             } catch (ConnectionException|RuntimeException $exception) {
                 app(ReplyStream::class)->reset();
                 Log::warning('OpenRouter free reply failed', ['attempt' => $attempt, 'error' => mb_substr($exception->getMessage(), 0, 200)]);
             }
             // Stop when out of tries, or when another try could keep the person waiting too long.
-            if ($attempt >= $attempts || microtime(true) - $started > $budget) {
+            if ($attempt >= $attempts || microtime(true) - $started > $budget - 1.0) {
                 throw new RuntimeException('Free provider could not complete the request.');
             }
         }

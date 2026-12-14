@@ -120,7 +120,7 @@ class LinkedAppsTest extends TestCase
 
         // «وين وصل طلبي؟»: the assistant is told today's orders and their status.
         $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'وين وصل طلبي؟', 'request_key' => '6b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a22'])->assertCreated();
-        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains($r['messages'][0]['content'], 'الحالة: المطعم يجهز فيه (يقدر يلغيه)'));
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains(json_encode($r['messages'], JSON_UNESCAPED_UNICODE), 'الحالة: المطعم يجهز فيه (يقدر يلغيه)'));
 
         $this->withToken($token)->postJson("/api/v1/links/quotes/{$quote}/cancel")->assertOk()
             ->assertJsonPath('data.status', 'cancelled')->assertJsonPath('data.active', false)->assertJsonPath('data.can_cancel', false);

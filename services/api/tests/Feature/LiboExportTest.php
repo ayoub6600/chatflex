@@ -54,9 +54,13 @@ class LiboExportTest extends TestCase
         $escalation = DB::table('ai_escalations')->insertGetId(['conversation_id' => $conversation, 'user_message_id' => $q2, 'assistant_message_id' => $a2,
             'question' => 'شن معنى زردة؟', 'status' => 'answered', 'owner_answer' => 'طلعة', 'reply_message_id' => $fix, 'created_at' => $now, 'updated_at' => $now]);
         DB::table('message_feedback')->insert([
-            ['message_id' => $a1, 'user_id' => $customer->id, 'rating' => 1, 'escalation_id' => null, 'created_at' => $now, 'updated_at' => $now],
-            ['message_id' => $a2, 'user_id' => $customer->id, 'rating' => -1, 'escalation_id' => $escalation, 'created_at' => $now, 'updated_at' => $now],
+            ['message_id' => $a1, 'user_id' => $customer->id, 'rating' => 1, 'escalation_id' => null, 'review_status' => 'approved', 'created_at' => $now, 'updated_at' => $now],
+            ['message_id' => $a2, 'user_id' => $customer->id, 'rating' => -1, 'escalation_id' => $escalation, 'review_status' => 'approved', 'created_at' => $now, 'updated_at' => $now],
         ]);
+        // A 👍 the owner has not reviewed yet is never exported.
+        $q3 = $msg('user', 'UNREVIEWED_Q');
+        $a3 = $msg('assistant', 'UNREVIEWED_A');
+        DB::table('message_feedback')->insert(['message_id' => $a3, 'user_id' => $customer->id, 'rating' => 1, 'created_at' => $now, 'updated_at' => $now]);
     }
 
     /** @return list<array<string, mixed>> */
@@ -97,7 +101,8 @@ class LiboExportTest extends TestCase
 
         $sources = array_column($this->read('sft'), 'source');
         sort($sources);
-        $this->assertSame(['escalation', 'lesson:escalation', 'lesson:owner', 'thumbs_up'], $sources);
+        $this->assertSame(['lesson:escalation', 'lesson:owner', 'thumbs_down_fixed', 'thumbs_up'], $sources);
+        $this->assertStringNotContainsString('UNREVIEWED', $all);
         $up = collect($this->read('sft'))->firstWhere('source', 'thumbs_up');
         $this->assertSame('نبي تاكسي لسوق الجمعة، رقمي [رقم_هاتف]', $up['messages'][1]['content']);
         $this->assertSame([['prompt' => 'شن معنى زردة؟', 'chosen' => 'الزردة هي طلعة ولمة أكل مع الجماعة', 'rejected' => 'ما فهمتش', 'source' => 'thumbs_down_fixed']], $this->read('preference'));

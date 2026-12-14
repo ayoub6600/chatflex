@@ -27,6 +27,11 @@ class LinkController extends Controller
 
             return response()->json(['data' => app(MetaPages::class)->authorizeLinks($request->user())]);
         }
+        if ($app === 'whatsapp') {
+            abort_unless(app(WhatsAppBusiness::class)->coexistAvailable(), 404);
+
+            return response()->json(['data' => app(WhatsAppBusiness::class)->startCoexist($request->user())]);
+        }
         if (in_array($app, Plugins::PLUGINS, true)) {
             $plugins = app(Plugins::class);
             abort_unless($plugins->available($app), 404);

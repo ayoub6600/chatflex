@@ -19,12 +19,14 @@ class RatingApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    int? opener,
     String? level,
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
     void Function(String text)? onText,
   }) async {
@@ -44,8 +46,11 @@ class RatingApi extends FakeChatApi {
   Future<void> rateMessage(
     int conversationId,
     int messageId,
-    String rating,
-  ) async => ratings.add('$conversationId/$messageId/$rating');
+    String rating, {
+    String? comment,
+  }) async => ratings.add(
+    '$conversationId/$messageId/$rating${comment == null ? '' : '/$comment'}',
+  );
 }
 
 void main() {
@@ -110,10 +115,19 @@ void main() {
     expect(device.spoken, ['وصل الرد التجريبي']);
 
     await tester.tap(find.byKey(const ValueKey('reply-down-0')));
+    await tester.pumpAndSettle();
+    expect(api.ratings, ['3/11/down']);
+    expect(find.text('شن كان المفروض يكون الرد؟'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('bad-reply-note')),
+      ' الجو تمام الحمد لله ',
+    );
+    await tester.tap(find.byKey(const ValueKey('bad-reply-send')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(api.ratings, ['3/11/down']);
+    expect(api.ratings, ['3/11/down', '3/11/down/الجو تمام الحمد لله']);
     expect(find.text('شكرًا، وصلت ملاحظتك ونصلحوا الرد'), findsOneWidget);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('reply-down-0')));
     await tester.pump();
     expect(api.ratings.last, '3/11/none');

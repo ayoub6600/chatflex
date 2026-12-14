@@ -14,6 +14,8 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LinkController;
 use App\Http\Controllers\Api\V1\LiveCallController;
 use App\Http\Controllers\Api\V1\LypayController;
+use App\Http\Controllers\Api\V1\MarketController;
+use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
@@ -40,14 +42,18 @@ Route::prefix('v1')->group(function (): void {
             ->header('Cache-Control', 'no-store');
     })->middleware('throttle:60,1');
     Route::get('/health', HealthController::class);
+    Route::get('/pictures/{name}', [ConversationController::class, 'picture'])->middleware('throttle:240,1');
     Route::get('/models', ModelCatalogController::class);
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
+    Route::get('/market', [MarketController::class, 'show'])->middleware('throttle:60,1');
     // A visitor chats before signing up (free models, nothing saved).
     Route::post('/app-errors', [AppErrorController::class, 'store'])->middleware('throttle:30,1');
     Route::post('/guest/messages', GuestChatController::class)->middleware('throttle:30,60');
     // Meta's webhook for merchants' hosted WhatsApp numbers (signed with the app secret).
     Route::get('/whatsapp/webhook', [WhatsAppController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/whatsapp/webhook', [WhatsAppController::class, 'receive'])->middleware('throttle:600,1');
+    // «يخدم في الزوز»: the Embedded Signup page posts Meta's code here (the signed state names the merchant).
+    Route::post('/whatsapp/connect', [WhatsAppController::class, 'connect'])->middleware('throttle:10,1');
     Route::get('/meta/webhook', [MetaInboxController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
@@ -64,6 +70,10 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function (): void {
         Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
+        Route::get('/market/alerts', [MarketController::class, 'alerts'])->middleware('throttle:60,1');
+        Route::post('/market/alerts', [MarketController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('/market/alerts/{id}/rearm', [MarketController::class, 'rearm'])->whereNumber('id')->middleware('throttle:20,1');
+        Route::delete('/market/alerts/{id}', [MarketController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/billing/wallet', [BillingController::class, 'wallet'])->middleware('throttle:60,1');
         Route::get('/billing/history', [BillingController::class, 'history'])->middleware('throttle:30,1');
         Route::get('/referral', [ReferralController::class, 'show'])->middleware('throttle:30,1');
@@ -113,6 +123,12 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/auth/sessions', [SessionsController::class, 'index']);
         Route::delete('/auth/sessions/{id}', [SessionsController::class, 'destroy'])->whereNumber('id');
         Route::post('/auth/sessions/others', [SessionsController::class, 'others']);
+        Route::get('/memory', [MemoryController::class, 'show']);
+        Route::patch('/memory', [MemoryController::class, 'settings'])->middleware('throttle:30,1');
+        Route::post('/memory/items', [MemoryController::class, 'store'])->middleware('throttle:60,1');
+        Route::patch('/memory/items/{id}', [MemoryController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/memory/items/{id}', [MemoryController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/memory/items', [MemoryController::class, 'clear'])->middleware('throttle:10,1');
         Route::get('/conversations', [ConversationController::class, 'index']);
         Route::post('/conversations', [ConversationController::class, 'store']);
         Route::get('/conversations/{id}', [ConversationController::class, 'show'])->whereNumber('id');
@@ -126,12 +142,16 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
+        Route::post('/conversations/{conversation}/messages/{message}/draw', [ConversationController::class, 'draw'])
+            ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:10,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:120,1');
         Route::post('/conversations/{conversation}/messages/{message}/feedback', [MessageFeedbackController::class, 'store'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/messages/{message}/speech', [SpeechController::class, 'render'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:40,1');
+        Route::post('/conversations/{conversation}/messages/{message}/story/{part}', [SpeechController::class, 'storyPart'])
+            ->whereNumber('conversation')->whereNumber('message')->whereNumber('part')->middleware('throttle:40,1');
     });
     Route::post('/demo/quotes', DemoQuoteController::class)->middleware('throttle:30,1');
     Route::post('/demo/invoices', [DemoInvoiceController::class, 'store'])->middleware('throttle:30,1');

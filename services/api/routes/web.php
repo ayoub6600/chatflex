@@ -2,11 +2,13 @@
 
 use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminBillingController;
+use App\Http\Controllers\AdminLiboFeedbackController;
 use App\Http\Controllers\AdminPronunciationController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\Console\ActivityController;
 use App\Http\Controllers\Console\ConversationsController;
 use App\Http\Controllers\Console\ErrorsController;
@@ -42,6 +44,9 @@ Route::get('/i/{code}', function (string $code) {
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
 
+// Meta's Embedded Signup for a number that stays in the WhatsApp Business app («يخدم في الزوز»).
+Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectPage'])->name('whatsapp.connect')->middleware('throttle:20,1');
+
 Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () {
     Route::get('/auth/csrf', [AdminSessionController::class, 'csrf'])->middleware('throttle:60,1');
     Route::post('/auth/login', [AdminSessionController::class, 'login'])->middleware('throttle:5,1');
@@ -59,6 +64,9 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::post('/api/teaching/lessons', [AdminTeachingController::class, 'storeLesson'])->middleware('throttle:30,1');
         Route::put('/api/teaching/lessons/{id}', [AdminTeachingController::class, 'updateLesson'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/api/teaching/export', [AdminTeachingController::class, 'export']);
+        Route::get('/api/teaching/feedback', [AdminLiboFeedbackController::class, 'index']);
+        Route::post('/api/teaching/feedback/{id}/review', [AdminLiboFeedbackController::class, 'review'])->whereNumber('id')->middleware('throttle:120,1,libo-review');
+        Route::get('/api/teaching/feedback/export', [AdminLiboFeedbackController::class, 'export'])->middleware('throttle:10,1,libo-export');
         Route::get('/api/speech/pronunciations', [AdminPronunciationController::class, 'index']);
         Route::post('/api/speech/pronunciations', [AdminPronunciationController::class, 'store'])->middleware('throttle:60,1');
         Route::put('/api/speech/pronunciations/{id}', [AdminPronunciationController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');

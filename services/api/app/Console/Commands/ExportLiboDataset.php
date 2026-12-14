@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domains\Libo\FeedbackDataset;
 use App\Domains\Libo\PiiScrubber;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Read-only: it never writes to the database. By default it exports owner-authored data only
  * (dialect lessons, rules, the owner's own chat style, pronunciations). Text written by
- * customers (escalated questions, rated replies) is added only with --with-customer-text,
+ * customers (escalated questions, owner-approved rated replies) is added only with --with-customer-text,
  * and is always passed through PiiScrubber first.
  *
  * Output (JSON Lines, ready for Unsloth / MLX LoRA fine-tuning):
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\Schema;
 #[Description('Export anonymized ChatFlex teaching data as training files for the Libo model')]
 class ExportLiboDataset extends Command
 {
-    public const SYSTEM = 'أنت ليبو، مساعد ذكي يتكلم باللهجة الليبية بطريقة طبيعية ومحترمة.';
+    public const SYSTEM = FeedbackDataset::SYSTEM;
 
     /** @var array<string, list<array<string, mixed>>> */
     private array $rows = [];
@@ -156,7 +157,10 @@ class ExportLiboDataset extends Command
             return;
         }
         $rows = DB::table('ai_escalations as e')->join('messages as r', 'r.id', '=', 'e.reply_message_id')
-            ->where('e.status', 'answered')->orderBy('e.id')->select(['e.id', 'e.question', 'r.content as reply'])->cursor();
+            ->where('e.status', 'answered')
+            // 👎 questions are exported from the owner's review instead (ratedReplies), not twice.
+            ->whereNotExists(fn ($q) => $q->from('message_feedback')->whereColumn('message_feedback.escalation_id', 'e.id'))
+            ->orderBy('e.id')->select(['e.id', 'e.question', 'r.content as reply'])->cursor();
         foreach ($rows as $row) {
             $question = $scrubber->scrub((string) $row->question);
             $reply = $scrubber->scrub((string) $row->reply);
@@ -166,35 +170,11 @@ class ExportLiboDataset extends Command
         }
     }
 
-    /** 👍 replies become examples; a 👎 reply that the owner then corrected becomes a preference pair. */
+    /** Customer-rated replies the owner approved in «تقييمات الزباين» (see FeedbackDataset). */
     private function ratedReplies(PiiScrubber $scrubber): void
     {
-        if (! Schema::hasTable('message_feedback')) {
-            return;
-        }
-        $rows = DB::table('message_feedback as f')->join('messages as a', 'a.id', '=', 'f.message_id')
-            ->leftJoin('ai_escalations as e', 'e.id', '=', 'f.escalation_id')
-            ->leftJoin('messages as fix', 'fix.id', '=', 'e.reply_message_id')
-            ->orderBy('f.id')->select(['f.rating', 'a.id as assistant_id', 'a.conversation_id', 'a.content as reply', 'fix.content as fixed'])->cursor();
-        foreach ($rows as $row) {
-            $prompt = DB::table('messages')->where('conversation_id', $row->conversation_id)->where('id', '<', $row->assistant_id)
-                ->where('role', 'user')->orderByDesc('id')->value('content');
-            if ($prompt === null) {
-                continue;
-            }
-            $prompt = $scrubber->scrub((string) $prompt);
-            $reply = $scrubber->scrub((string) $row->reply);
-            if ($scrubber->isUseless($prompt) || $scrubber->isUseless($reply)) {
-                continue;
-            }
-            if ((int) $row->rating > 0) {
-                $this->add('sft', $this->chat($prompt, $reply, 'thumbs_up'));
-            } elseif ($row->fixed !== null) {
-                $fixed = $scrubber->scrub((string) $row->fixed);
-                if (! $scrubber->isUseless($fixed)) {
-                    $this->add('preference', ['prompt' => $prompt, 'chosen' => $fixed, 'rejected' => $reply, 'source' => 'thumbs_down_fixed']);
-                }
-            }
+        foreach (FeedbackDataset::rows($scrubber) as [$file, $row]) {
+            $this->add($file, $row);
         }
     }
 
