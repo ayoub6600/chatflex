@@ -134,6 +134,16 @@ return [
         'app_id' => env('CHATFLEX_META_APP_ID'),
         'signup_config_id' => env('CHATFLEX_WHATSAPP_SIGNUP_CONFIG_ID'),
     ],
+    // «وضع الدراسة»: recorded lectures and the tutors marketplace.
+    'study' => [
+        'transcribe_model' => env('CHATFLEX_TRANSCRIBE_MODEL', 'whisper-1'),
+        // A lecture costs one message for each started block of this many minutes.
+        'lecture_block_minutes' => (int) env('CHATFLEX_LECTURE_BLOCK_MINUTES', 15),
+        // Free accounts (no paid messages) may send lectures up to this long.
+        'free_lecture_minutes' => (int) env('CHATFLEX_FREE_LECTURE_MINUTES', 15),
+        'lectures_per_day' => (int) env('CHATFLEX_LECTURES_PER_DAY', 3),
+        'tutor_commission_percent' => (float) env('CHATFLEX_TUTOR_COMMISSION_PERCENT', 15),
+    ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),

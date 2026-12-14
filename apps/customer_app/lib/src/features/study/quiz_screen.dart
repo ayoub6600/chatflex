@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import 'study_common.dart';
+import 'study_social.dart';
 
 enum _Stage { setup, working, taking, submitting, results, failed }
 
@@ -19,8 +20,10 @@ class QuizFlow extends StatefulWidget {
     required this.onExplain,
     this.grade,
     this.mistakes = false,
+    this.simulator = false,
     this.noteId,
     this.noteTitle,
+    this.bankPaperId,
     this.existingId,
     this.onSubscribe,
   });
@@ -29,8 +32,14 @@ class QuizFlow extends StatefulWidget {
   final String subject;
   final String? grade;
   final bool mistakes;
+
+  /// «محاكي امتحان الشهادة»: 20 questions against the official clock, out of 100.
+  final bool simulator;
   final int? noteId;
   final String? noteTitle;
+
+  /// «امتحان على نمطه»: new questions in the style of a real past paper.
+  final int? bankPaperId;
   final int? existingId;
   final VoidCallback? onSubscribe;
   final void Function(StudyChatRequest request) onExplain;
@@ -58,7 +67,9 @@ class _QuizFlowState extends State<QuizFlow> {
     super.initState();
     if (widget.existingId != null) {
       _open(widget.existingId!);
-    } else if (widget.mistakes || widget.noteId != null) {
+    } else if (widget.mistakes ||
+        widget.noteId != null ||
+        widget.bankPaperId != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _start());
     }
   }
@@ -84,8 +95,10 @@ class _QuizFlowState extends State<QuizFlow> {
   }
 
   Future<void> _start() async {
-    if (!widget.mistakes &&
+    if (!widget.simulator &&
+        !widget.mistakes &&
         widget.noteId == null &&
+        widget.bankPaperId == null &&
         _topic.text.trim().length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -109,9 +122,11 @@ class _QuizFlowState extends State<QuizFlow> {
           grade: widget.grade,
           topic: _topic.text,
           noteId: widget.noteId,
+          bankPaperId: widget.bankPaperId,
           mistakes: widget.mistakes,
           difficulty: _difficulty,
           count: _count,
+          simulator: widget.simulator,
         ),
       );
     } catch (e) {
@@ -134,7 +149,14 @@ class _QuizFlowState extends State<QuizFlow> {
         ..start();
       _tick?.cancel();
       _tick = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() {});
+        if (!mounted) return;
+        setState(() {});
+        // The official clock ran out: the paper is handed in as it is.
+        if (_left != null &&
+            _left! <= Duration.zero &&
+            _stage == _Stage.taking) {
+          _submit(force: true);
+        }
       });
     }
   }
@@ -149,9 +171,15 @@ class _QuizFlowState extends State<QuizFlow> {
     });
   }
 
-  Future<void> _submit() async {
+  /// Time left on a timed exam, null when there is no clock.
+  Duration? get _left {
+    final limit = _quiz?['time_limit'] as int?;
+    return limit == null ? null : Duration(seconds: limit) - _clock.elapsed;
+  }
+
+  Future<void> _submit({bool force = false}) async {
     final empty = _answers.where((a) => a == null).length;
-    if (empty > 0) {
+    if (empty > 0 && !force) {
       final go = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -193,6 +221,27 @@ class _QuizFlowState extends State<QuizFlow> {
     }
   }
 
+  Future<void> _challenge() async {
+    try {
+      final challenge = await widget.api.studyCreateChallenge(
+        _quiz!['id'] as int,
+      );
+      if (!mounted) return;
+      setState(() => _quiz = {..._quiz!, 'challenge_id': 1});
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              ChallengeScreen(api: widget.api, challenge: challenge),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(studyError(context, e))));
+      }
+    }
+  }
+
   void _explain(Map<String, dynamic> q) {
     final choices = (q['choices'] as List).cast<String>();
     final right = choices[q['answer'] as int];
@@ -221,7 +270,9 @@ class _QuizFlowState extends State<QuizFlow> {
       appBar: AppBar(
         title: Text(
           _stage == _Stage.taking
-              ? '${subject.name(context)} · ${_format(_clock.elapsed)}'
+              ? '${subject.name(context)} · ${_format(_left == null ? _clock.elapsed : (_left!.isNegative ? Duration.zero : _left!))}'
+              : widget.simulator || _quiz?['mode'] == 'exam'
+              ? tr(context, 'محاكي امتحان الشهادة', 'Certificate exam')
               : tr(context, 'امتحان تجريبي', 'Practice exam'),
         ),
       ),
@@ -230,6 +281,12 @@ class _QuizFlowState extends State<QuizFlow> {
           _Stage.setup => _setup(context),
           _Stage.working => StudyWorking(
             hints: [
+              if (widget.simulator)
+                tr(
+                  context,
+                  'نجهزلك ورقة امتحان كاملة (20 سؤال)… ⏳',
+                  'Preparing a full paper (20 questions)… ⏳',
+                ),
               tr(context, 'قاعد نجهزلك الأسئلة…', 'Writing your questions…'),
               tr(
                 context,
@@ -299,38 +356,55 @@ class _QuizFlowState extends State<QuizFlow> {
           decoration: InputDecoration(
             hintText: tr(
               context,
-              'مثلًا: التفاضل، قوانين نيوتن، الجدول الدوري، الفعل المضارع…',
+              widget.simulator ? 'اتركها فاضية للمنهج كامل، ولا اكتب الوحدات' : 'مثلًا: التفاضل، قوانين نيوتن، الجدول الدوري، الفعل المضارع…',
               'e.g. derivatives, Newton’s laws, the periodic table…',
             ),
             border: const OutlineInputBorder(),
           ),
         ),
-        const SizedBox(height: 12),
-        Text(tr(context, 'عدد الأسئلة', 'Questions'), style: title),
-        const SizedBox(height: 10),
-        SegmentedButton<int>(
-          segments: [
-            for (final n in const [5, 10, 15])
-              ButtonSegment(value: n, label: Text('$n')),
-          ],
-          selected: {_count},
-          onSelectionChanged: (v) => setState(() => _count = v.first),
-        ),
-        const SizedBox(height: 22),
-        Text(tr(context, 'المستوى', 'Level'), style: title),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final d in studyDifficulties)
-              ChoiceChip(
-                key: ValueKey('difficulty-${d.$1}'),
-                label: Text(tr(context, d.$2, d.$3)),
-                selected: _difficulty == d.$1,
-                onSelected: (_) => setState(() => _difficulty = d.$1),
+        if (widget.simulator)
+          Card(
+            color: ChatFlexColors.orange.withValues(alpha: .1),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                tr(
+                  context,
+                  '🎓 20 سؤال بنمط امتحان الشهادة الليبية، وعندك 40 دقيقة. لما يخلص الوقت الورقة تتسلم بروحها، وتاخذ درجتك من 100 وتقديرك.',
+                  '🎓 20 certificate-style questions in 40 minutes. Marked out of 100.',
+                ),
+                style: const TextStyle(height: 1.5),
               ),
-          ],
-        ),
+            ),
+          ),
+        if (!widget.simulator) ...[
+          const SizedBox(height: 12),
+          Text(tr(context, 'عدد الأسئلة', 'Questions'), style: title),
+          const SizedBox(height: 10),
+          SegmentedButton<int>(
+            segments: [
+              for (final n in const [5, 10, 15])
+                ButtonSegment(value: n, label: Text('$n')),
+            ],
+            selected: {_count},
+            onSelectionChanged: (v) => setState(() => _count = v.first),
+          ),
+          const SizedBox(height: 22),
+          Text(tr(context, 'المستوى', 'Level'), style: title),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final d in studyDifficulties)
+                ChoiceChip(
+                  key: ValueKey('difficulty-${d.$1}'),
+                  label: Text(tr(context, d.$2, d.$3)),
+                  selected: _difficulty == d.$1,
+                  onSelected: (_) => setState(() => _difficulty = d.$1),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 28),
         FilledButton.icon(
           key: const ValueKey('quiz-start'),
@@ -498,6 +572,8 @@ class _QuizFlowState extends State<QuizFlow> {
     final score = _quiz?['score'] as int? ?? 0;
     final total = _quiz?['total'] as int? ?? 1;
     final percent = total == 0 ? 0 : (100 * score / total).round();
+    final simulated = _quiz?['mode'] == 'exam';
+    final label = _quiz?['grade_label'] as String?;
     final seconds = _quiz?['seconds'] as int?;
     final (emoji, message) = percent >= 90
         ? (
@@ -559,13 +635,17 @@ class _QuizFlowState extends State<QuizFlow> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '$score/$total',
+                        simulated ? '$percent' : '$score/$total',
                         style: const TextStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      Text('$percent%'),
+                      Text(
+                        simulated
+                            ? tr(context, 'من 100', 'out of 100')
+                            : '$percent%',
+                      ),
                     ],
                   ),
                 ),
@@ -574,6 +654,17 @@ class _QuizFlowState extends State<QuizFlow> {
           ),
         ),
         const SizedBox(height: 16),
+        if (simulated && label != null)
+          Center(
+            child: Chip(
+              key: const ValueKey('grade-label'),
+              backgroundColor: color.withValues(alpha: .15),
+              label: Text(
+                tr(context, 'التقدير: $label', 'Grade: $label'),
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
         Text(
           '$emoji $message',
           textAlign: TextAlign.center,
@@ -629,6 +720,17 @@ class _QuizFlowState extends State<QuizFlow> {
               ),
             ],
           ],
+        ),
+        const SizedBox(height: 10),
+        FilledButton.tonalIcon(
+          key: const ValueKey('quiz-challenge'),
+          onPressed: _challenge,
+          icon: const Icon(Icons.sports_kabaddi_rounded),
+          label: Text(
+            _quiz?['challenge_id'] != null
+                ? tr(context, 'شوف ترتيب التحدي', 'See the challenge ranking')
+                : tr(context, 'تحدّى صاحبك بنفس الأسئلة', 'Challenge a friend'),
+          ),
         ),
         const SizedBox(height: 22),
         Text(

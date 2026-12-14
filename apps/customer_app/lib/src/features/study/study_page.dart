@@ -4,6 +4,12 @@ import 'package:flutter/material.dart';
 
 import 'note_screen.dart';
 import 'quiz_screen.dart';
+import 'study_bank.dart';
+import 'study_social.dart';
+import 'study_tools.dart';
+import 'study_tutors.dart';
+import 'study_uni.dart';
+import 'study_voice.dart';
 import 'study_common.dart';
 
 /// «وضع الدراسة»: a private tutor in Libyan Arabic. Explain a problem in the
@@ -163,6 +169,156 @@ class _StudyPageState extends State<StudyPage> {
     Navigator.of(context).pop(request);
   }
 
+  Future<void> _open(Widget screen) async {
+    await Navigator.of(context)
+        .push<void>(MaterialPageRoute(builder: (_) => screen));
+    _load();
+  }
+
+  void _simulator() => _open(
+    QuizFlow(
+      api: widget.api,
+      grade: _grade,
+      subject: _subject,
+      simulator: true,
+      onSubscribe: widget.onSubscribe,
+      onExplain: _backToChat,
+    ),
+  );
+
+  void _paper({int? id}) => _open(
+    PaperScreen(
+      api: widget.api,
+      subject: _subject,
+      grade: _grade,
+      paperId: id,
+      onSubscribe: widget.onSubscribe,
+      onExplain: _backToChat,
+    ),
+  );
+
+  void _cards() => _open(CardsScreen(api: widget.api));
+
+  void _board() => _open(LeaderboardScreen(api: widget.api));
+
+  void _parents() => _open(ParentScreen(api: widget.api));
+
+  void _voiceStudy() => _open(
+    VoiceStudyScreen(
+      api: widget.api,
+      subject: _subject,
+      grade: _grade,
+      onSubscribe: widget.onSubscribe,
+    ),
+  );
+
+  /// «عندي كود تحدي»: a friend's code opens the same questions.
+  Future<void> _joinChallenge() async {
+    final controller = TextEditingController();
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr(context, 'كود التحدي', 'Challenge code')),
+        content: TextField(
+          key: const ValueKey('challenge-input'),
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(hintText: 'ABC234'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(tr(context, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            key: const ValueKey('challenge-join'),
+            onPressed: () => Navigator.pop(context, controller.text.trim()),
+            child: Text(tr(context, 'خش', 'Join')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (code == null || code.isEmpty || !mounted) return;
+    try {
+      final joined = await widget.api.studyJoinChallenge(code);
+      if (!mounted) return;
+      final challenge = (joined['challenge'] as Map).cast<String, dynamic>();
+      await _open(
+        QuizFlow(
+          api: widget.api,
+          grade: _grade,
+          subject: challenge['subject'] as String? ?? _subject,
+          existingId: joined['quiz_id'] as int,
+          onSubscribe: widget.onSubscribe,
+          onExplain: _backToChat,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(studyError(context, e))));
+      }
+    }
+  }
+
+  void _bank() => _open(
+    BankScreen(
+      api: widget.api,
+      grade: _grade,
+      onSubscribe: widget.onSubscribe,
+      onExplain: _backToChat,
+    ),
+  );
+
+  void _tutors() => _open(
+    TutorsScreen(
+      api: widget.api,
+      grade: _grade,
+      subject: _subject == 'general' ? null : _subject,
+    ),
+  );
+
+  void _lecture() {
+    if (_data?['lectures'] == false) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              context,
+              'تلخيص المحاضرات الصوتية مش متاح توا. صوّر ملزمة الدكتور ولخّصها.',
+              'Lecture audio is not available yet. Summarize the notes instead.',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    _open(
+      LectureScreen(
+        api: widget.api,
+        subject: _subject,
+        onSubscribe: widget.onSubscribe,
+        onExplain: _backToChat,
+      ),
+    );
+  }
+
+  /// «مساعد البحوث»: the tutor in the chat as a research supervisor.
+  void _research() => Navigator.pop(
+    context,
+    StudyChatRequest(
+      subject: 'research',
+      subjectName: StudySubject.of('research').name(context),
+      grade: 'uni',
+    ),
+  );
+
+  void _plan() => _open(
+    PlanScreen(api: widget.api, grade: _grade, onSubscribe: widget.onSubscribe),
+  );
+
   Future<void> _summarize() async {
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
@@ -231,7 +387,75 @@ class _StudyPageState extends State<StudyPage> {
             const SizedBox(height: 14),
             _stats(context, stats),
             const SizedBox(height: 18),
+            _today(context),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                key: const ValueKey('study-have-code'),
+                onPressed: _joinChallenge,
+                icon: const Icon(Icons.sports_kabaddi_rounded),
+                label: Text(
+                  tr(context, 'عندي كود تحدي', 'I have a challenge code'),
+                ),
+              ),
+            ),
             _actions(context, (stats?['quizzes'] as int? ?? 0) > 0),
+            if (((_data?['predicted'] as List?) ?? const []).isNotEmpty) ...[
+              _heading(
+                context,
+                tr(context, 'توقع درجتك في الشهادة', 'Your predicted mark'),
+              ),
+              for (final p
+                  in (_data!['predicted'] as List).cast<Map<String, dynamic>>())
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    leading: Icon(
+                      StudySubject.of(p['subject'] as String?).icon,
+                      color: StudySubject.of(p['subject'] as String?).color,
+                    ),
+                    title: Text(
+                      StudySubject.of(p['subject'] as String?).name(context),
+                    ),
+                    subtitle: Text(
+                      tr(
+                        context,
+                        'من آخر ${p['exams']} محاكاة',
+                        'From your last ${p['exams']} simulations',
+                      ),
+                    ),
+                    trailing: Text(
+                      '${p['mark']}/100 · ${p['label']}',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+            ],
+            if (((_data?['papers'] as List?) ?? const []).isNotEmpty) ...[
+              _heading(
+                context,
+                tr(context, 'أوراقك المصححة', 'Marked answers'),
+              ),
+              for (final p
+                  in (_data!['papers'] as List)
+                      .cast<Map<String, dynamic>>()
+                      .take(5))
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    key: ValueKey('paper-${p['id']}'),
+                    leading: const Icon(Icons.fact_check_rounded),
+                    title: Text(
+                      StudySubject.of(p['subject'] as String?).name(context),
+                    ),
+                    trailing: Text(
+                      '${p['score'] ?? '—'}/10',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    onTap: () => _paper(id: p['id'] as int),
+                  ),
+                ),
+            ],
             if (_error != null && _data == null) ...[
               const SizedBox(height: 18),
               Card(
@@ -371,6 +595,79 @@ class _StudyPageState extends State<StudyPage> {
     );
   }
 
+  /// Today's plan and the cards waiting, right at the top.
+  Widget _today(BuildContext context) {
+    final plan = (_data?['plan'] as Map?)?.cast<String, dynamic>();
+    final today = (plan?['today'] as Map?)?.cast<String, dynamic>();
+    final due = _data?['cards_due'] as int? ?? 0;
+    if (plan == null && due == 0) return const SizedBox.shrink();
+    final tasks = ((today?['tasks'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Card(
+        margin: EdgeInsets.zero,
+        color: ChatFlexColors.orange.withValues(alpha: .08),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (plan != null) ...[
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.today_rounded,
+                      color: ChatFlexColors.orange,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        tr(
+                          context,
+                          'مذاكرة اليوم · باقي ${plan['days_left']} يوم للامتحان',
+                          "Today's study · ${plan['days_left']} days left",
+                        ),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    if (today?['done'] == true) const Text('✅'),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                for (final t in tasks)
+                  Text(
+                    '• ${StudySubject.of(t['subject'] as String?).name(context)}: ${t['text']}',
+                  ),
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    key: const ValueKey('study-open-plan'),
+                    onPressed: _plan,
+                    child: Text(tr(context, 'الخطة كاملة', 'Full plan')),
+                  ),
+                ),
+              ],
+              if (due > 0)
+                FilledButton.tonalIcon(
+                  key: const ValueKey('study-cards-due'),
+                  onPressed: _cards,
+                  icon: const Icon(Icons.style_rounded),
+                  label: Text(
+                    tr(
+                      context,
+                      'عندك $due بطاقة للمراجعة اليوم',
+                      '$due cards to review today',
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _actions(BuildContext context, bool canReview) {
     Widget action(
       Key key,
@@ -446,6 +743,18 @@ class _StudyPageState extends State<StudyPage> {
           _quiz,
         ),
         action(
+          const ValueKey('study-simulator'),
+          Icons.workspace_premium_rounded,
+          const Color(0xFFCA8A04),
+          tr(context, 'محاكي الشهادة', 'Certificate exam'),
+          tr(
+            context,
+            '20 سؤال بالوقت الرسمي ودرجتك من 100.',
+            '20 timed questions, marked out of 100.',
+          ),
+          _simulator,
+        ),
+        action(
           const ValueKey('study-summary'),
           Icons.auto_stories_rounded,
           const Color(0xFF10B981),
@@ -457,6 +766,146 @@ class _StudyPageState extends State<StudyPage> {
           ),
           _summarize,
         ),
+        action(
+          const ValueKey('study-paper'),
+          Icons.fact_check_rounded,
+          const Color(0xFF0EA5E9),
+          tr(context, 'صحّحلي ورقتي', 'Mark my answer'),
+          tr(
+            context,
+            'صوّر حلك بخط يدك ويصححه زي الأستاذ.',
+            'Snap your handwritten answer, marked like a teacher.',
+          ),
+          () => _paper(),
+        ),
+        action(
+          const ValueKey('study-plan'),
+          Icons.event_note_rounded,
+          const Color(0xFF6366F1),
+          tr(context, 'خطة المذاكرة', 'Study plan'),
+          tr(
+            context,
+            'جدول يوم بيوم لين الامتحان وتذكير كل يوم.',
+            'Day-by-day plan with daily reminders.',
+          ),
+          _plan,
+        ),
+        action(
+          const ValueKey('study-cards'),
+          Icons.style_rounded,
+          const Color(0xFF14B8A6),
+          tr(context, 'الحفظ الذكي', 'Smart review'),
+          tr(
+            context,
+            'البطاقات ترجعلك قبل ما تنساها.',
+            'Cards return right before you forget.',
+          ),
+          _cards,
+        ),
+        action(
+          const ValueKey('study-voice'),
+          Icons.headphones_rounded,
+          const Color(0xFFDB2777),
+          tr(context, 'المذاكرة بالصوت', 'Study by voice'),
+          tr(
+            context,
+            'امتحان شفهي واسمع ملخصاتك وانت ماشي.',
+            'Oral exams and summaries read aloud.',
+          ),
+          _voiceStudy,
+        ),
+        action(
+          const ValueKey('study-board'),
+          Icons.emoji_events_rounded,
+          const Color(0xFFF59E0B),
+          tr(context, 'التحديات ولوحة الشرف', 'Challenges & board'),
+          tr(
+            context,
+            'تحدّى صحابك وشوف ترتيبك في مدينتك.',
+            'Challenge friends, see your city rank.',
+          ),
+          _board,
+        ),
+        action(
+          const ValueKey('study-parents'),
+          Icons.family_restroom_rounded,
+          const Color(0xFF0D9488),
+          tr(context, 'ولي الأمر', 'Parents'),
+          tr(
+            context,
+            'الأهل يتابعوا مذاكرتك بإذنك، وتقرير كل جمعة.',
+            'Parents follow your study, with your OK.',
+          ),
+          _parents,
+        ),
+        action(
+          const ValueKey('study-bank'),
+          Icons.inventory_2_rounded,
+          const Color(0xFF7C3AED),
+          tr(context, 'بنك امتحانات الشهادة', 'Past exam bank'),
+          tr(
+            context,
+            'امتحانات السنين اللي فاتت، وحلّها معانا سؤال بسؤال.',
+            'Real past papers, solved question by question.',
+          ),
+          _bank,
+        ),
+        action(
+          const ValueKey('study-tutors'),
+          Icons.co_present_rounded,
+          const Color(0xFF059669),
+          tr(context, 'مدرّسين ليبيين', 'Libyan teachers'),
+          tr(
+            context,
+            'احجز درس خصوصي مع مدرّس موثوق ومقيّم.',
+            'Book a lesson with a rated teacher.',
+          ),
+          _tutors,
+        ),
+        if (_grade == 'uni') ...[
+          action(
+            const ValueKey('study-lecture'),
+            Icons.record_voice_over_rounded,
+            const Color(0xFF2563EB),
+            tr(context, 'لخّصلي المحاضرة', 'Summarize a lecture'),
+            tr(
+              context,
+              'سجّل كلام الدكتور وخذ ملخص وبطاقات.',
+              'Record the lecture, get a summary and cards.',
+            ),
+            _lecture,
+          ),
+          action(
+            const ValueKey('study-research'),
+            Icons.science_rounded,
+            const Color(0xFF4F46E5),
+            tr(context, 'مساعد البحوث', 'Research helper'),
+            tr(
+              context,
+              'العنوان والخطة والمنهجية، بدون مراجع مخترعة.',
+              'Topic, outline, method, no made-up sources.',
+            ),
+            _research,
+          ),
+        ],
+        if (_data?['is_owner'] == true) ...[
+          action(
+            const ValueKey('study-owner-bank'),
+            Icons.admin_panel_settings_rounded,
+            const Color(0xFF475569),
+            tr(context, 'إدارة بنك الامتحانات', 'Manage exam bank'),
+            tr(context, 'زيد أوراق وراجعها.', 'Add and check papers.'),
+            () => _open(OwnerBankScreen(api: widget.api)),
+          ),
+          action(
+            const ValueKey('study-owner-tutors'),
+            Icons.verified_user_rounded,
+            const Color(0xFF475569),
+            tr(context, 'إدارة المدرّسين', 'Manage teachers'),
+            tr(context, 'اقبل المدرّسين والعمولة.', 'Approve, commission.'),
+            () => _open(OwnerTutorsScreen(api: widget.api)),
+          ),
+        ],
         action(
           const ValueKey('study-mistakes'),
           Icons.replay_rounded,

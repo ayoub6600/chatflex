@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domains\Study\StudyCoach;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -141,5 +142,68 @@ class StudyModeTest extends TestCase
         $questions = $coach->parseQuestions("```json\n{\"q\":\"أ؟\",\"choices\":[\"صح\",\"غلط\"],\"answer\":false,\"explain\":\"x\"}\n{\"q\":\"أ؟\",\"choices\":[\"1\",\"2\"],\"answer\":0}\n{\"q\":\"ب {مع قوس}؟\",\"choices\":[\"1\",\"1\"],\"answer\":0}\n```", 10);
         $this->assertCount(1, $questions);
         $this->assertSame(1, $questions[0]['answer']);
+    }
+
+    public function test_the_certificate_simulator_is_timed_and_marked_out_of_100_with_a_predicted_grade(): void
+    {
+        $token = User::factory()->create()->createToken('mobile')->plainTextToken;
+        $exam = $this->withToken($token)->postJson('/api/v1/study/quizzes', ['subject' => 'math', 'grade' => 'sec3', 'mode' => 'exam'])
+            ->assertCreated()->assertJsonPath('data.mode', 'exam')->assertJsonPath('data.time_limit', 2400)->assertJsonPath('data.difficulty', 'exam')
+            ->assertJsonPath('data.topic', 'محاكاة امتحان الشهادة: المنهج كامل')->json('data');
+        $this->assertSame(5, $exam['total']);
+
+        $this->withToken($token)->postJson("/api/v1/study/quizzes/{$exam['id']}/answers", ['answers' => [1, 0, 2, 1, 0]])
+            ->assertOk()->assertJsonPath('data.out_of_100', 80)->assertJsonPath('data.grade_label', 'جيد جدًا');
+        $this->withToken($token)->getJson('/api/v1/study')->assertJsonPath('data.predicted.0.subject', 'math')->assertJsonPath('data.predicted.0.mark', 80);
+    }
+
+    public function test_a_photo_of_my_answer_is_read_then_marked_step_by_step(): void
+    {
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+        $token = User::factory()->create()->createToken('mobile')->plainTextToken;
+
+        $paper = $this->withToken($token)->post('/api/v1/study/papers', ['subject' => 'math', 'photos' => [UploadedFile::fake()->createWithContent('a.png', $png)]], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('data.score', 7)->assertJsonPath('data.steps.1.ok', false)->assertJsonPath('data.steps.1.text', 'قسمت على 3 بدل 2')
+            ->assertJsonPath('data.solution.2', 'x = 2')->json('data');
+        $this->withToken($token)->getJson("/api/v1/study/papers/{$paper['id']}")->assertOk()->assertJsonPath('data.tip', 'راجع القسمة في آخر خطوة.');
+        $this->withToken($token)->getJson('/api/v1/study')->assertJsonPath('data.papers.0.score', 7);
+        $this->withToken($token)->post('/api/v1/study/papers', ['subject' => 'math', 'photos' => [UploadedFile::fake()->createWithContent('a.txt', 'hello')]], ['Accept' => 'application/json'])
+            ->assertUnprocessable();
+    }
+
+    public function test_summary_cards_come_back_on_a_spaced_schedule(): void
+    {
+        $token = User::factory()->create()->createToken('mobile')->plainTextToken;
+        $this->withToken($token)->postJson('/api/v1/study/notes', ['subject' => 'physics', 'text' => str_repeat('السرعة هي المسافة على الزمن. ', 5)])->assertCreated();
+        $card = $this->withToken($token)->getJson('/api/v1/study/cards')->assertOk()->assertJsonPath('data.0.question', 'شن وحدة السرعة؟')->json('data.0');
+        $this->withToken($token)->getJson('/api/v1/study')->assertJsonPath('data.cards_due', 1);
+
+        $this->withToken($token)->postJson("/api/v1/study/cards/{$card['id']}/review", ['knew' => true])->assertOk()->assertJsonPath('data.box', 1);
+        $this->withToken($token)->getJson('/api/v1/study/cards')->assertJsonCount(0, 'data');
+        $this->travel(2)->days();
+        $this->withToken($token)->postJson("/api/v1/study/cards/{$card['id']}/review", ['knew' => true])->assertJsonPath('data.box', 2);
+        $this->withToken($token)->postJson("/api/v1/study/cards/{$card['id']}/review", ['knew' => false])->assertJsonPath('data.box', 0);
+    }
+
+    public function test_a_study_plan_spreads_lessons_until_the_exam_and_reminds_once_a_day(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-14 16:05:00', 'Africa/Tripoli'));
+        $user = User::factory()->create();
+        $token = $user->createToken('mobile')->plainTextToken;
+        $this->withToken($token)->postJson('/api/v1/study/plan', ['exam_date' => '2026-12-13', 'subjects' => ['math']])->assertUnprocessable()->assertJsonPath('code', 'plan_dates');
+
+        $plan = $this->withToken($token)->postJson('/api/v1/study/plan', ['exam_date' => '2026-12-28', 'subjects' => ['math', 'physics'], 'remind_hour' => 18, 'grade' => 'sec3'])
+            ->assertCreated()->assertJsonCount(14, 'data.days')->assertJsonPath('data.today.date', '2026-12-14')->json('data');
+        $lessons = collect($plan['days'])->flatMap(fn ($d) => $d['tasks'])->where('kind', 'lesson')->pluck('text')->all();
+        $this->assertEqualsCanonicalizing(['المتتابعات', 'النهايات', 'التفاضل', 'الحركة', 'القوى'], $lessons);
+        $this->assertSame('exam', $plan['days'][13]['tasks'][0]['kind']);
+        $this->assertSame('review', $plan['days'][6]['tasks'][0]['kind']);
+
+        $this->withToken($token)->patchJson('/api/v1/study/plan/days/0', ['done' => true])->assertOk()->assertJsonPath('data.today.done', true);
+        DB::table('push_devices')->insert(['user_id' => $user->id, 'token' => str_repeat('a', 64), 'environment' => 'production', 'locale' => 'ar', 'created_at' => now(), 'updated_at' => now()]);
+        $this->travelTo(CarbonImmutable::parse('2026-12-15 18:01:00', 'Africa/Tripoli'));
+        $this->artisan('study:remind')->expectsOutput('Reminded 1 students.')->assertSuccessful();
+        $this->artisan('study:remind')->expectsOutput('Reminded 0 students.')->assertSuccessful();
+        $this->withToken($token)->getJson('/api/v1/study')->assertJsonPath('data.plan.days_left', 13);
     }
 }

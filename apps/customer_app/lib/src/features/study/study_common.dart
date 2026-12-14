@@ -141,6 +141,13 @@ class StudySubject {
       Color(0xFF7C2D12),
     ),
     StudySubject(
+      'research',
+      'البحث العلمي ومشروع التخرج',
+      'Research & graduation project',
+      Icons.science_outlined,
+      Color(0xFF4F46E5),
+    ),
+    StudySubject(
       'general',
       'مادة ثانية',
       'Other',

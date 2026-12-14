@@ -937,17 +937,21 @@ class ChatFlexApiClient {
     String? grade,
     String? topic,
     int? noteId,
+    int? bankPaperId,
     bool mistakes = false,
     String difficulty = 'medium',
     int count = 10,
+    bool simulator = false,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/study/quizzes',
       data: {
+        if (simulator) 'mode': 'exam',
         'subject': subject,
         'grade': ?grade,
         if (topic != null && topic.trim().isNotEmpty) 'topic': topic.trim(),
         'note_id': ?noteId,
+        'bank_paper_id': ?bankPaperId,
         if (mistakes) 'mistakes': true,
         'difficulty': difficulty,
         'count': count,
@@ -1010,6 +1014,259 @@ class ChatFlexApiClient {
   Future<Map<String, dynamic>> studyNote(int id) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/study/notes/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «صحّحلي ورقتي»: photos of the question and the student's written answer.
+  Future<Map<String, dynamic>> studyMarkPaper({
+    required String subject,
+    String? grade,
+    required List<Uint8List> photos,
+    String? question,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/papers',
+      data: FormData.fromMap({
+        'subject': subject,
+        'grade': ?grade,
+        if (question != null && question.trim().isNotEmpty)
+          'question': question.trim(),
+        for (var i = 0; i < photos.length; i++)
+          'photos[$i]': MultipartFile.fromBytes(
+            photos[i],
+            filename: 'paper${i + 1}.jpg',
+          ),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyPaper(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/papers/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «الحفظ الذكي»: the flash cards due now.
+  Future<List<Map<String, dynamic>>> studyDueCards() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/cards',
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyReviewCard(int id, {required bool knew}) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/cards/$id/review',
+      data: {'knew': knew},
+    );
+  }
+
+  /// «خطة المذاكرة»: null when the student has none yet.
+  Future<Map<String, dynamic>?> studyPlan() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/study/plan');
+    return response.data!['data'] as Map<String, dynamic>?;
+  }
+
+  Future<Map<String, dynamic>> studyCreatePlan({
+    required String examDate,
+    required List<String> subjects,
+    String? grade,
+    int perDay = 2,
+    int remindHour = 18,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/plan',
+      data: {
+        'exam_date': examDate,
+        'subjects': subjects,
+        'grade': ?grade,
+        'per_day': perDay,
+        'remind_hour': remindHour,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 120)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyMarkPlanDay(int index, bool done) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/api/v1/study/plan/days/$index',
+      data: {'done': done},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> studyDeletePlan() async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/plan');
+  }
+
+  /// The student's nickname, city and school for challenges and the honour board.
+  Future<Map<String, dynamic>> studyProfile() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/profile',
+    );
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> studySaveProfile({
+    required String nickname,
+    String? city,
+    String? school,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>(
+      '/api/v1/study/profile',
+      data: {'nickname': nickname, 'city': ?city, 'school': ?school},
+    );
+    return response.data!;
+  }
+
+  /// [scope] is `all`, `city` or `school`.
+  Future<Map<String, dynamic>> studyLeaderboard(String scope) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/leaderboard',
+      queryParameters: {'scope': scope},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyCreateChallenge(int quizId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/challenges',
+      data: {'quiz_id': quizId},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyChallenge(String code) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/challenges/$code',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Joins a friend's challenge: returns `quiz_id` (the student's own copy).
+  Future<Map<String, dynamic>> studyJoinChallenge(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/challenges/$code/join',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyParentCode() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/parent-code',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> studyGuardians() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/guardians',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyRemoveGuardian(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/guardians/$id');
+  }
+
+  /// The parent's dashboard: each child's week.
+  Future<List<Map<String, dynamic>>> studyChildren() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/children',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> studyAddChild(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/children',
+      data: {'code': code},
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyRemoveChild(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/children/$id');
+  }
+
+  /// Study mode's simpler JSON calls (the past-paper bank, teachers and
+  /// lessons, and the owner's checks): [path] under `/api/v1/study`; returns
+  /// the response's `data`.
+  Future<dynamic> study(String method, String path, {Object? body}) async {
+    final response = await _dio.request<Map<String, dynamic>>(
+      '/api/v1/study$path',
+      data: body,
+      options: Options(
+        method: method,
+        receiveTimeout: const Duration(seconds: 150),
+      ),
+    );
+    return response.data!['data'];
+  }
+
+  /// Owner: adds a real past paper (photos, a file or text) as a draft.
+  Future<Map<String, dynamic>> studyAddBankPaper({
+    required String subject,
+    required String grade,
+    String? track,
+    required int year,
+    required String session,
+    required String source,
+    List<Uint8List> photos = const [],
+    String? text,
+    Uint8List? document,
+    String? documentName,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/admin/bank',
+      data: FormData.fromMap({
+        'subject': subject,
+        'grade': grade,
+        'track': ?track,
+        'year': year,
+        'session': session,
+        'source': source,
+        if (text != null && text.trim().isNotEmpty) 'text': text.trim(),
+        for (var i = 0; i < photos.length; i++)
+          'photos[$i]': MultipartFile.fromBytes(
+            photos[i],
+            filename: 'page${i + 1}.jpg',
+          ),
+        if (document != null)
+          'document': MultipartFile.fromBytes(
+            document,
+            filename: documentName ?? 'paper.pdf',
+          ),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «لخّصلي المحاضرة»: a recorded lecture becomes a summary with cards.
+  Future<Map<String, dynamic>> studyCreateLecture({
+    required String subject,
+    required Uint8List audio,
+    required String fileName,
+    required int seconds,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/lectures',
+      data: FormData.fromMap({
+        'subject': subject,
+        'seconds': seconds,
+        'audio': MultipartFile.fromBytes(audio, filename: fileName),
+      }),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 6),
+      ),
     );
     return response.data!['data'] as Map<String, dynamic>;
   }
