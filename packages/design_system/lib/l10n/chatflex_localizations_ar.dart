@@ -2556,4 +2556,65 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get translateSpeaking => 'نترجم…';
+
+  @override
+  String get snapTitle => 'صوّر وافهم';
+
+  @override
+  String get snapMenuDetail =>
+      'فاتورة، دواء، عطل سيارة، منيو… صوّرها ونفهمهالك';
+
+  @override
+  String get snapIntro =>
+      'اختار شن بتصوّر، ونقرالك المكتوب ونقولك اللي يهمك بالليبي.';
+
+  @override
+  String get snapAny => 'أي حاجة';
+
+  @override
+  String get snapInvoice => 'فاتورة';
+
+  @override
+  String get snapMedicine => 'دواء';
+
+  @override
+  String get snapCar => 'سيارة';
+
+  @override
+  String get snapMenu => 'منيو';
+
+  @override
+  String get snapPaper => 'ورقة';
+
+  @override
+  String get snapTakePhoto => 'صوّر توا';
+
+  @override
+  String get snapFromPhotos => 'اختار من الصور';
+
+  @override
+  String snapReadyHint(String kind) {
+    return '$kind: اسأل على حاجة معينة، ولا ابعتها كيف ما هي';
+  }
+
+  @override
+  String get snapAnyQuestion => 'شن هذا؟ فهّمني اللي يهمني فيه';
+
+  @override
+  String get snapInvoiceQuestion =>
+      'راجعلي الفاتورة هذي: الأصناف والمجموع، وفيه غلط ولا لا؟';
+
+  @override
+  String get snapMedicineQuestion =>
+      'شن هو الدواء هذا ولشن يستعملوه؟ وشن التحذيرات؟';
+
+  @override
+  String get snapCarQuestion =>
+      'شن معناها الحاجة هذي في السيارة؟ نكمل نسوق ولا نوقف؟';
+
+  @override
+  String get snapMenuQuestion => 'شن تنصحني نطلب من المنيو هذا؟';
+
+  @override
+  String get snapPaperQuestion => 'لخصلي الورقة هذي، وشن المطلوب مني؟';
 }

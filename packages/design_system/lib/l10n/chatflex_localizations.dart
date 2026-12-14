@@ -4752,6 +4752,114 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Translating…'**
   String get translateSpeaking;
+
+  /// No description provided for @snapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap & understand'**
+  String get snapTitle;
+
+  /// No description provided for @snapMenuDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice, medicine, car fault, menu… snap it and we explain'**
+  String get snapMenuDetail;
+
+  /// No description provided for @snapIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick what you\'re snapping; we read the text and tell you what matters.'**
+  String get snapIntro;
+
+  /// No description provided for @snapAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything'**
+  String get snapAny;
+
+  /// No description provided for @snapInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get snapInvoice;
+
+  /// No description provided for @snapMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine'**
+  String get snapMedicine;
+
+  /// No description provided for @snapCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get snapCar;
+
+  /// No description provided for @snapMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get snapMenu;
+
+  /// No description provided for @snapPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get snapPaper;
+
+  /// No description provided for @snapTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get snapTakePhoto;
+
+  /// No description provided for @snapFromPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from photos'**
+  String get snapFromPhotos;
+
+  /// No description provided for @snapReadyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}: ask something specific, or just send it'**
+  String snapReadyHint(String kind);
+
+  /// No description provided for @snapAnyQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What is this? Explain what matters'**
+  String get snapAnyQuestion;
+
+  /// No description provided for @snapInvoiceQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this invoice: items, total, and any mistakes?'**
+  String get snapInvoiceQuestion;
+
+  /// No description provided for @snapMedicineQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What is this medicine for, and what are the warnings?'**
+  String get snapMedicineQuestion;
+
+  /// No description provided for @snapCarQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What does this mean on my car? Can I keep driving?'**
+  String get snapCarQuestion;
+
+  /// No description provided for @snapMenuQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I order from this menu?'**
+  String get snapMenuQuestion;
+
+  /// No description provided for @snapPaperQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarise this paper. What do I need to do?'**
+  String get snapPaperQuestion;
 }
 
 class _ChatFlexLocalizationsDelegate
