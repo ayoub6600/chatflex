@@ -37,3 +37,4 @@ Schedule::command('games:snake-reward')->weeklyOn(1, '00:10')->timezone('Africa/
 Schedule::command('moamalat:reconcile')->everyTwoMinutes()->withoutOverlapping(10);
 Schedule::command('rates:lyd')->everyMinute()->withoutOverlapping(2);
 Schedule::command('market:watch')->everyMinute()->withoutOverlapping(2);
+Schedule::command('study:remind')->everyFifteenMinutes()->withoutOverlapping(5);

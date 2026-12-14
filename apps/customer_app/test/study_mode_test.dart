@@ -5,6 +5,7 @@ import 'package:api_client/api_client.dart';
 import 'package:chatflex_customer/src/features/study/note_screen.dart';
 import 'package:chatflex_customer/src/features/study/study_common.dart';
 import 'package:chatflex_customer/src/features/study/study_page.dart';
+import 'package:chatflex_customer/src/features/study/study_tools.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -54,8 +55,10 @@ class _StudyApi extends ChatFlexApiClient {
     bool mistakes = false,
     String difficulty = 'medium',
     int count = 10,
+    bool simulator = false,
   }) async {
     quizAsk = {
+      if (simulator) 'mode': 'exam',
       'subject': subject,
       'grade': grade,
       'topic': topic,
@@ -95,6 +98,81 @@ class _StudyApi extends ChatFlexApiClient {
           'chosen': 1,
         },
         {..._questions[1], 'answer': 0, 'explain': 'صح.', 'chosen': 1},
+      ],
+    };
+  }
+
+  final reviewed = <int, bool>{};
+  Map<String, dynamic>? planAsk;
+
+  @override
+  Future<Map<String, dynamic>> studyMarkPaper({
+    required String subject,
+    String? grade,
+    required List<Uint8List> photos,
+    String? question,
+  }) async => {
+    'id': 1,
+    'subject': subject,
+    'score': 7,
+    'verdict': 'الفكرة صح.',
+    'steps': [
+      {'ok': true, 'text': 'نقل الحد صح'},
+      {'ok': false, 'text': 'قسمت على 3 بدل 2'},
+    ],
+    'solution': ['2x = 4', 'x = 2'],
+    'tip': 'راجع القسمة.',
+    'read': 'السؤال: ...',
+  };
+
+  @override
+  Future<List<Map<String, dynamic>>> studyDueCards() async => [
+    {
+      'id': 1,
+      'subject': 'physics',
+      'question': 'وحدة القوة؟',
+      'answer': 'نيوتن',
+      'box': 0,
+    },
+    {
+      'id': 2,
+      'subject': 'physics',
+      'question': 'وحدة الشغل؟',
+      'answer': 'جول',
+      'box': 0,
+    },
+  ];
+
+  @override
+  Future<void> studyReviewCard(int id, {required bool knew}) async {
+    reviewed[id] = knew;
+  }
+
+  @override
+  Future<Map<String, dynamic>?> studyPlan() async => null;
+
+  @override
+  Future<Map<String, dynamic>> studyCreatePlan({
+    required String examDate,
+    required List<String> subjects,
+    String? grade,
+    int perDay = 2,
+    int remindHour = 18,
+  }) async {
+    planAsk = {'subjects': subjects, 'per_day': perDay, 'hour': remindHour};
+    return {
+      'exam_date': examDate,
+      'subjects': subjects,
+      'remind_hour': remindHour,
+      'today': {'date': '2026-12-14'},
+      'days': [
+        {
+          'date': '2026-12-14',
+          'done': false,
+          'tasks': [
+            {'subject': 'math', 'text': 'النهايات', 'kind': 'lesson'},
+          ],
+        },
       ],
     };
   }
@@ -252,5 +330,76 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('card-0')));
     await tester.pumpAndSettle();
     expect(find.text('م/ث'), findsOneWidget);
+  });
+
+  testWidgets('a handwritten answer comes back marked step by step', (
+    tester,
+  ) async {
+    _tall(tester);
+    final api = _StudyApi();
+    await tester.pumpWidget(
+      _app(
+        PaperScreen(
+          api: api,
+          subject: 'math',
+          onExplain: (_) {},
+          pickPhotos: (_) async => [_png],
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('paper-camera')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('paper-go')));
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('7/10'), findsOneWidget);
+    expect(find.text('قسمت على 3 بدل 2'), findsOneWidget);
+    expect(find.textContaining('x = 2'), findsOneWidget);
+  });
+
+  testWidgets('smart review sends what the student knew and forgot', (
+    tester,
+  ) async {
+    _tall(tester);
+    final api = _StudyApi();
+    await tester.pumpWidget(_app(CardsScreen(api: api)));
+    await tester.pumpAndSettle();
+    expect(find.text('وحدة القوة؟'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('review-card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('card-knew')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('review-card')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('card-forgot')));
+    await tester.pumpAndSettle();
+    expect(api.reviewed, {1: true, 2: false});
+    expect(find.textContaining('عرفت 1 من 2'), findsOneWidget);
+  });
+
+  testWidgets('a study plan is made from the subjects and shows today', (
+    tester,
+  ) async {
+    _tall(tester);
+    final api = _StudyApi();
+    await tester.pumpWidget(_app(PlanScreen(api: api, grade: 'sec3')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-date')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حسنًا').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plan-subject-math')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('plan-go')));
+    await tester.pump();
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(api.planAsk, {
+      'subjects': ['math'],
+      'per_day': 2,
+      'hour': 18,
+    });
+    expect(find.textContaining('النهايات'), findsOneWidget);
   });
 }

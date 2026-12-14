@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Files\DocumentReader;
 use App\Domains\Study\StudyCoach;
+use App\Domains\Study\StudyTools;
 use App\Http\Controllers\Controller;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,6 +24,10 @@ final class StudyController extends Controller
         'nothing_to_summarize' => ['ما لقيناش كلام كافي نلخّصه. صوّر الصفحات بوضوح ولا الصق النص.', 422],
         'photos_unavailable' => ['قراية الصور مش متاحة توا. الصق النص ولا ابعت ملف PDF.', 422],
         'no_mistakes' => ['ما عندكش أخطاء في المادة هذي. عفارم عليك! 👏', 422],
+        'paper_unreadable' => ['ما قدرناش نقرا الورقة. صوّرها قريب وفي ضو باهي.', 422],
+        'marking_unreadable' => ['ما قدرناش نصحح المرة هذي. جرّب مرة ثانية.', 503],
+        'plan_dates' => ['تاريخ الامتحان لازم يكون بعد اليوم وفي خلال 120 يوم.', 422],
+        'plan_failed' => ['ما قدرناش نجهز الخطة توا. جرّب بعد شوية.', 503],
     ];
 
     private const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -49,8 +55,16 @@ final class StudyController extends Controller
                 'notes' => DB::table('study_notes')->where('user_id', $userId)->count(),
                 'subjects' => $bySubject,
             ],
+            'cards_due' => DB::table('study_cards')->where('user_id', $userId)->where('due_at', '<=', now())->count(),
+            'cards' => DB::table('study_cards')->where('user_id', $userId)->count(),
+            'predicted' => $this->predicted($userId),
+            'plan' => ($plan = DB::table('study_plans')->where('user_id', $userId)->first()) === null ? null
+                : ['exam_date' => $plan->exam_date, 'days_left' => max(0, (int) CarbonImmutable::now('Africa/Tripoli')->startOfDay()->diffInDays(CarbonImmutable::parse($plan->exam_date), false)),
+                    'today' => StudyTools::today($plan)],
+            'papers' => DB::table('study_reviews')->where('user_id', $userId)->latest('id')->limit(10)->get(['id', 'subject', 'result', 'created_at'])
+                ->map(fn ($r) => ['id' => $r->id, 'subject' => $r->subject, 'score' => json_decode($r->result, true)['score'] ?? null, 'created_at' => $r->created_at]),
             'notes' => DB::table('study_notes')->where('user_id', $userId)->latest('id')->limit(20)->get(['id', 'subject', 'title', 'created_at']),
-            'quizzes' => (clone $quizzes)->latest('id')->limit(20)->get(['id', 'subject', 'topic', 'difficulty', 'score', 'total', 'finished_at', 'created_at']),
+            'quizzes' => (clone $quizzes)->latest('id')->limit(20)->get(['id', 'subject', 'topic', 'difficulty', 'mode', 'score', 'total', 'finished_at', 'created_at']),
         ]]);
     }
 
@@ -60,13 +74,15 @@ final class StudyController extends Controller
         $data = $request->validate([
             'subject' => ['required', Rule::in(array_keys(StudyCoach::SUBJECTS))],
             'grade' => ['nullable', Rule::in(array_keys(StudyCoach::GRADES))],
-            'topic' => ['required_without_all:note_id,mistakes', 'nullable', 'string', 'max:300'],
+            'topic' => [Rule::requiredIf(fn () => ! $request->filled('note_id') && ! $request->boolean('mistakes') && $request->input('mode') !== 'exam'), 'nullable', 'string', 'max:300'],
             'note_id' => ['nullable', 'integer'],
             'mistakes' => ['sometimes', 'boolean'],
             'difficulty' => ['sometimes', Rule::in(array_keys(StudyCoach::DIFFICULTIES))],
             'count' => ['sometimes', 'integer', Rule::in(StudyCoach::COUNTS)],
+            'mode' => ['sometimes', Rule::in(['practice', 'exam'])],
         ]);
         $user = $request->user();
+        $simulator = ($data['mode'] ?? 'practice') === 'exam';
         $note = isset($data['note_id']) ? DB::table('study_notes')->where('user_id', $user->id)->find($data['note_id']) : null;
         if (isset($data['note_id']) && $note === null) {
             abort(404);
@@ -82,10 +98,16 @@ final class StudyController extends Controller
             'source' => $note === null ? null : $this->noteSource($note), 'mistakes' => $mistakes,
         ];
 
-        return $this->paid($request, 'study_quiz', function (bool $paid) use ($coach, $ask, $user, $note) {
-            $quiz = $coach->writeQuiz($ask, $paid);
+        if ($simulator) {
+            $ask['difficulty'] = 'exam';
+            $ask['topic'] = trim((string) ($data['topic'] ?? '')) ?: ($note?->title ?? 'المنهج كامل');
+        }
+
+        return $this->paid($request, 'study_quiz', function (bool $paid) use ($coach, $ask, $user, $note, $simulator) {
+            $quiz = $simulator ? app(StudyTools::class)->writeExam($ask, $paid) : $coach->writeQuiz($ask, $paid);
             $id = DB::table('study_quizzes')->insertGetId([
                 'user_id' => $user->id, 'note_id' => $note?->id, 'subject' => $ask['subject'], 'grade' => $ask['grade'],
+                'mode' => $simulator ? 'exam' : 'practice', 'time_limit' => $simulator ? StudyTools::EXAM_SECONDS : null,
                 'topic' => $quiz['title'], 'difficulty' => $ask['difficulty'], 'questions' => json_encode($quiz['questions'], JSON_UNESCAPED_UNICODE),
                 'total' => count($quiz['questions']), 'created_at' => now(), 'updated_at' => now(),
             ]);
@@ -165,6 +187,8 @@ final class StudyController extends Controller
                 'created_at' => now(), 'updated_at' => now(),
             ]);
 
+            app(StudyTools::class)->addCards($user->id, $id, $data['subject'], $made['summary']['cards']);
+
             return $this->notePayload(DB::table('study_notes')->find($id));
         });
     }
@@ -181,6 +205,153 @@ final class StudyController extends Controller
         DB::table('study_notes')->where('user_id', $request->user()->id)->where('id', $id)->delete();
 
         return response()->json(['data' => ['deleted' => true]]);
+    }
+
+    /** «صحّحلي ورقتي»: photos of the question and the student's own written answer. */
+    public function markPaper(Request $request, StudyTools $tools): JsonResponse
+    {
+        $data = $request->validate([
+            'subject' => ['required', Rule::in(array_keys(StudyCoach::SUBJECTS))],
+            'grade' => ['nullable', Rule::in(array_keys(StudyCoach::GRADES))],
+            'question' => ['nullable', 'string', 'max:2000'],
+            'photos' => ['required', 'array', 'min:1', 'max:3'],
+            'photos.*' => ['file', 'max:6144'],
+        ]);
+        $photos = $this->photos($request);
+        if ($photos === null) {
+            return response()->json(['code' => 'image_invalid', 'message' => 'الصور لازم تكون JPEG ولا PNG ولا WebP.'], 422);
+        }
+        $user = $request->user();
+
+        return $this->paid($request, 'study_marking', function (bool $paid) use ($tools, $data, $photos, $user) {
+            $marked = $tools->markPaper($data['subject'], $data['grade'] ?? null, $photos, trim((string) ($data['question'] ?? '')), $paid);
+            $id = DB::table('study_reviews')->insertGetId(['user_id' => $user->id, 'subject' => $data['subject'], 'read_text' => $marked['read'],
+                'result' => json_encode($marked['result'], JSON_UNESCAPED_UNICODE), 'created_at' => now(), 'updated_at' => now()]);
+
+            return $this->paperPayload(DB::table('study_reviews')->find($id));
+        });
+    }
+
+    public function showPaper(Request $request, int $id): JsonResponse
+    {
+        return response()->json(['data' => $this->paperPayload(DB::table('study_reviews')->where('user_id', $request->user()->id)->find($id) ?? abort(404))]);
+    }
+
+    /** Cards due now (oldest first), for «الحفظ الذكي». */
+    public function dueCards(Request $request): JsonResponse
+    {
+        $cards = DB::table('study_cards')->where('user_id', $request->user()->id)->where('due_at', '<=', now())
+            ->orderBy('due_at')->limit(30)->get(['id', 'subject', 'question', 'answer', 'box']);
+
+        return response()->json(['data' => $cards, 'meta' => ['total' => DB::table('study_cards')->where('user_id', $request->user()->id)->count()]]);
+    }
+
+    public function reviewCard(Request $request, StudyTools $tools, int $id): JsonResponse
+    {
+        $data = $request->validate(['knew' => ['required', 'boolean']]);
+        $card = DB::table('study_cards')->where('user_id', $request->user()->id)->find($id) ?? abort(404);
+
+        return response()->json(['data' => $tools->review($card, (bool) $data['knew'])]);
+    }
+
+    public function showPlan(Request $request): JsonResponse
+    {
+        $plan = DB::table('study_plans')->where('user_id', $request->user()->id)->first();
+
+        return response()->json(['data' => $plan === null ? null : $this->planPayload($plan)]);
+    }
+
+    /** «خطة المذاكرة»: the exam date and subjects become a day-by-day plan with a daily reminder. */
+    public function createPlan(Request $request, StudyTools $tools): JsonResponse
+    {
+        $data = $request->validate([
+            'exam_date' => ['required', 'date_format:Y-m-d'],
+            'subjects' => ['required', 'array', 'min:1', 'max:8'],
+            'subjects.*' => ['distinct', Rule::in(array_keys(StudyCoach::SUBJECTS))],
+            'grade' => ['nullable', Rule::in(array_keys(StudyCoach::GRADES))],
+            'per_day' => ['sometimes', 'integer', 'min:1', 'max:6'],
+            'remind_hour' => ['sometimes', 'integer', 'min:0', 'max:23'],
+        ]);
+        $exam = CarbonImmutable::parse($data['exam_date'], 'Africa/Tripoli');
+        $days = (int) CarbonImmutable::now('Africa/Tripoli')->startOfDay()->diffInDays($exam, false);
+        if ($days < 1 || $days > StudyTools::MAX_PLAN_DAYS) {
+            return $this->error('plan_dates');
+        }
+        $user = $request->user();
+
+        return $this->paid($request, 'study_plan', function (bool $paid) use ($tools, $data, $exam, $user) {
+            $days = $tools->plan(array_values($data['subjects']), $data['grade'] ?? null, $exam, (int) ($data['per_day'] ?? 2), $paid);
+            DB::table('study_plans')->updateOrInsert(['user_id' => $user->id], [
+                'exam_date' => $exam->toDateString(), 'subjects' => json_encode(array_values($data['subjects'])), 'days' => json_encode($days, JSON_UNESCAPED_UNICODE),
+                'remind_hour' => $data['remind_hour'] ?? 18, 'reminded_on' => null, 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return $this->planPayload(DB::table('study_plans')->where('user_id', $user->id)->first());
+        });
+    }
+
+    /** Ticks a day done (or not). */
+    public function markPlanDay(Request $request, int $index): JsonResponse
+    {
+        $data = $request->validate(['done' => ['required', 'boolean']]);
+        $plan = DB::table('study_plans')->where('user_id', $request->user()->id)->first() ?? abort(404);
+        $days = json_decode($plan->days, true) ?: [];
+        abort_unless(isset($days[$index]), 404);
+        $days[$index]['done'] = (bool) $data['done'];
+        DB::table('study_plans')->where('id', $plan->id)->update(['days' => json_encode($days, JSON_UNESCAPED_UNICODE), 'updated_at' => now()]);
+
+        return response()->json(['data' => $this->planPayload(DB::table('study_plans')->find($plan->id))]);
+    }
+
+    public function deletePlan(Request $request): JsonResponse
+    {
+        DB::table('study_plans')->where('user_id', $request->user()->id)->delete();
+
+        return response()->json(['data' => ['deleted' => true]]);
+    }
+
+    /** @return array<string, mixed> */
+    private function planPayload(object $plan): array
+    {
+        return ['exam_date' => $plan->exam_date, 'subjects' => json_decode($plan->subjects, true), 'remind_hour' => (int) $plan->remind_hour,
+            'days' => json_decode($plan->days, true), 'today' => StudyTools::today($plan)];
+    }
+
+    /** @return array<string, mixed> */
+    private function paperPayload(object $paper): array
+    {
+        return ['id' => $paper->id, 'subject' => $paper->subject, 'read' => $paper->read_text, 'created_at' => $paper->created_at] + (json_decode($paper->result, true) ?: []);
+    }
+
+    /** The mark the student is heading for: the average of their last three certificate simulations per subject. */
+    private function predicted(int $userId): array
+    {
+        $out = [];
+        $rows = DB::table('study_quizzes')->where('user_id', $userId)->where('mode', 'exam')->whereNotNull('finished_at')->where('total', '>', 0)
+            ->latest('id')->limit(60)->get(['subject', 'score', 'total']);
+        foreach ($rows->groupBy('subject') as $subject => $exams) {
+            $marks = $exams->take(3)->map(fn ($e) => 100 * $e->score / $e->total);
+            $mark = (int) round($marks->avg());
+            $out[] = ['subject' => $subject, 'mark' => $mark, 'label' => StudyTools::gradeLabel($mark), 'exams' => $exams->count()];
+        }
+
+        return $out;
+    }
+
+    /** @return array<int, array{mime: string, bytes: string}>|null null when a file is not a photo */
+    private function photos(Request $request): ?array
+    {
+        $photos = [];
+        foreach ($request->file('photos', []) as $file) {
+            $bytes = (string) file_get_contents($file->getRealPath());
+            $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
+            if (! in_array($mime, self::IMAGE_TYPES, true) || @getimagesizefromstring($bytes) === false) {
+                return null;
+            }
+            $photos[] = ['mime' => $mime, 'bytes' => $bytes];
+        }
+
+        return $photos;
     }
 
     /** Charges one message, runs the work, and gives the message back if it fails. */
@@ -202,7 +373,9 @@ final class StudyController extends Controller
                 report($e);
             }
 
-            return $this->error($known ? $e->getMessage() : ($reason === 'study_quiz' ? 'quiz_unreadable' : 'summary_unreadable'));
+            return $this->error($known ? $e->getMessage() : match ($reason) {
+                'study_quiz' => 'quiz_unreadable', 'study_marking' => 'marking_unreadable', 'study_plan' => 'plan_failed', default => 'summary_unreadable',
+            });
         }
     }
 
@@ -235,6 +408,9 @@ final class StudyController extends Controller
             'id' => $quiz->id, 'subject' => $quiz->subject, 'grade' => $quiz->grade, 'topic' => $quiz->topic, 'difficulty' => $quiz->difficulty,
             'note_id' => $quiz->note_id, 'total' => (int) $quiz->total, 'score' => $quiz->score === null ? null : (int) $quiz->score,
             'seconds' => $quiz->seconds === null ? null : (int) $quiz->seconds, 'finished' => $finished, 'created_at' => $quiz->created_at,
+            'mode' => $quiz->mode ?? 'practice', 'time_limit' => isset($quiz->time_limit) ? (int) $quiz->time_limit : null,
+            'out_of_100' => $finished && $quiz->total > 0 ? (int) round(100 * $quiz->score / $quiz->total) : null,
+            'grade_label' => $finished && $quiz->total > 0 ? StudyTools::gradeLabel((int) round(100 * $quiz->score / $quiz->total)) : null,
             'questions' => array_map(fn ($q, $i) => ['q' => $q['q'], 'choices' => $q['choices']] + ($finished
                 ? ['answer' => $q['answer'], 'explain' => $q['explain'], 'chosen' => $answers[$i] ?? null] : []),
                 json_decode($quiz->questions, true), array_keys(json_decode($quiz->questions, true))),

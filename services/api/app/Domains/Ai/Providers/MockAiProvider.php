@@ -56,6 +56,14 @@ final class MockAiProvider implements AiProvider
                 '{"q":"الجذر التربيعي لـ 81 هو:","choices":["8","9","7","81"],"answer":1,"explain":"9 × 9 = 81."}',
             ]), model: 'chatflex-balanced', usage: ['billable' => false]);
         }
+        if (($request->context['study'] ?? null) === 'marking') {
+            return new AiResult(text: "SCORE: 7\nVERDICT: الفكرة صح لكن فيه غلطة في الحساب.\nSTEP: ✅ نقل الحد الثابت صح\nSTEP: ❌ قسمت على 3 بدل 2\nSOLUTION: 2x + 3 = 7\nSOLUTION: 2x = 4\nSOLUTION: x = 2\nTIP: راجع القسمة في آخر خطوة.",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (($request->context['study'] ?? null) === 'plan') {
+            return new AiResult(text: "LESSON: math | المتتابعات\nLESSON: math | النهايات\nLESSON: math | التفاضل\nLESSON: physics | الحركة\nLESSON: physics | القوى",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
         if (($request->context['study'] ?? null) === 'summary') {
             return new AiResult(text: "TITLE: درس تجريبي\nSUMMARY: ملخص تجريبي محلي للدرس.\nPOINT: أول نقطة مهمة\nPOINT: ثاني نقطة مهمة\nTERM: السرعة = المسافة مقسومة على الزمن\nCARD: شن وحدة السرعة؟ || متر في الثانية\nTIP: ركّز على القوانين.",
                 model: 'chatflex-balanced', usage: ['billable' => false]);

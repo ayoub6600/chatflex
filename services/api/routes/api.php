@@ -101,6 +101,14 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/study/notes', [StudyController::class, 'createNote'])->middleware('throttle:6,1');
         Route::get('/study/notes/{id}', [StudyController::class, 'showNote'])->whereNumber('id')->middleware('throttle:120,1');
         Route::delete('/study/notes/{id}', [StudyController::class, 'deleteNote'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/study/papers', [StudyController::class, 'markPaper'])->middleware('throttle:6,1');
+        Route::get('/study/papers/{id}', [StudyController::class, 'showPaper'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::get('/study/cards', [StudyController::class, 'dueCards'])->middleware('throttle:120,1');
+        Route::post('/study/cards/{id}/review', [StudyController::class, 'reviewCard'])->whereNumber('id')->middleware('throttle:240,1');
+        Route::get('/study/plan', [StudyController::class, 'showPlan'])->middleware('throttle:120,1');
+        Route::post('/study/plan', [StudyController::class, 'createPlan'])->middleware('throttle:6,1');
+        Route::patch('/study/plan/days/{index}', [StudyController::class, 'markPlanDay'])->whereNumber('index')->middleware('throttle:120,1');
+        Route::delete('/study/plan', [StudyController::class, 'deletePlan'])->middleware('throttle:30,1');
         // «مساعد المحل»: shop facts, products, Q&A and auto-replies on WhatsApp/Messenger/Instagram.
         Route::get('/shop', [ShopController::class, 'show'])->middleware('throttle:120,1');
         Route::patch('/shop', [ShopController::class, 'update'])->middleware('throttle:60,1');

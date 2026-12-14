@@ -132,6 +132,9 @@ final class StudyCoach
         if (($ask['mistakes'] ?? []) !== []) {
             $message .= "\n\nالطالب غلط في الأسئلة هذي قبل. اكتب أسئلة جديدة (مش نفسها) على نفس الأفكار باش يتأكد إنه فهمها:\n- ".implode("\n- ", $ask['mistakes']);
         }
+        if (($ask['avoid'] ?? []) !== []) {
+            $message .= "\n\nهذا الجزء الثاني من الامتحان. ما تعاودش ولا سؤال من الأسئلة هذي، وغطي أفكار ثانية من الموضوع:\n- ".implode("\n- ", array_slice($ask['avoid'], 0, 15));
+        }
         $questions = $this->parseQuestions($this->ask($paid, $system, $message, 'quiz'), $ask['count']);
         if (count($questions) < min(3, $ask['count'])) {
             throw new RuntimeException('quiz_unreadable');
@@ -259,14 +262,14 @@ final class StudyCoach
     }
 
     /** @param array<int, array{mime: string, bytes: string}> $photos */
-    private function readPhotos(array $photos, bool $paid): string
+    public function readPhotos(array $photos, bool $paid, ?string $prompt = null): string
     {
         $seeing = app(VisionRouter::class)->for($this->provider($paid), self::OUTPUT_TOKENS);
         if ($seeing === null) {
             throw new RuntimeException('photos_unavailable');
         }
         $result = $seeing->respond(new AiRequest(
-            message: 'هذي صور صفحات من كتاب أو ملزمة أو كراسة طالب، بالترتيب. اكتب كل المحتوى التعليمي اللي فيها كنص مرتب: العناوين، التعريفات، القوانين، الأمثلة والجداول. '
+            message: $prompt ?? 'هذي صور صفحات من كتاب أو ملزمة أو كراسة طالب، بالترتيب. اكتب كل المحتوى التعليمي اللي فيها كنص مرتب: العناوين، التعريفات، القوانين، الأمثلة والجداول. '
                 .'لو الصفحة طويلة اختصر الشرح الزايد لكن ما تضيعش أي تعريف ولا قانون ولا رقم. ما تعلقش وما تضيفش شي من عندك. لو صورة مش واضحة اكتب [مش واضحة].',
             context: ['images' => array_map(fn ($p) => ['mime' => $p['mime'], 'base64' => base64_encode($p['bytes'])], $photos)],
         ));
@@ -274,7 +277,7 @@ final class StudyCoach
         return trim((string) preg_replace('/\[\[[^\]]*\]\]/u', '', $result->text));
     }
 
-    private function ask(bool $paid, string $system, string $message, string $kind): string
+    public function ask(bool $paid, string $system, string $message, string $kind): string
     {
         $result = $this->provider($paid)->respond(new AiRequest(message: $message, context: ['system' => $system, 'study' => $kind]));
 
