@@ -25,6 +25,7 @@ Future<void> _open(
   WidgetTester tester,
   ChatFlexApiClient api, {
   required bool coexist,
+  bool pending = false,
 }) async {
   await tester.pumpWidget(
     MaterialApp(
@@ -34,7 +35,7 @@ Future<void> _open(
         ChatFlexLocalizations.delegate,
         ...GlobalMaterialLocalizations.delegates,
       ],
-      home: WhatsAppLinkPage(api: api, coexist: coexist),
+      home: WhatsAppLinkPage(api: api, coexist: coexist, pending: pending),
     ),
   );
   await tester.pump();
@@ -70,5 +71,14 @@ void main() {
 
     expect(find.byKey(const ValueKey('wa-coexist')), findsNothing);
     expect(find.byKey(const ValueKey('wa-number')), findsOneWidget);
+  });
+
+  testWidgets('an old unfinished number still lets the shop link its app', (
+    tester,
+  ) async {
+    await _open(tester, _LinkApi(), coexist: true, pending: true);
+
+    expect(find.byKey(const ValueKey('wa-coexist')), findsOneWidget);
+    expect(find.byKey(const ValueKey('wa-code')), findsOneWidget);
   });
 }
