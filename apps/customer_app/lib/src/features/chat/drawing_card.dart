@@ -18,7 +18,11 @@ class DrawingCard extends StatefulWidget {
     required this.draw,
     required this.onDone,
     this.board,
+    this.file = false,
   });
+
+  /// A file (PDF, PowerPoint, a page…) instead of a picture: takes longer.
+  final bool file;
 
   /// Asks the server for the picture; returns the reply's new content.
   final Future<String> Function() draw;
@@ -33,7 +37,6 @@ class DrawingCard extends StatefulWidget {
 
 class _DrawingCardState extends State<DrawingCard> {
   static const _cells = 14;
-  static const _usualSeconds = 20.0;
 
   final _random = math.Random();
   final _clock = Stopwatch()..start();
@@ -102,7 +105,8 @@ class _DrawingCardState extends State<DrawingCard> {
     final seconds = _clock.elapsedMilliseconds / 1000;
     setState(() {
       if (_percent < 100) {
-        _percent = 95 * (1 - math.exp(-seconds / (_usualSeconds / 2.2)));
+        _percent =
+            95 * (1 - math.exp(-seconds / ((widget.file ? 45.0 : 20.0) / 2.2)));
       }
       _heading = _nextHeading;
       final head = _snake.first;
@@ -202,6 +206,8 @@ class _DrawingCardState extends State<DrawingCard> {
                   child: Text(
                     _failed
                         ? 'ما قدرتش نوصل للسيرفر'
+                        : widget.file
+                        ? 'قاعد نجهّز الملف… العب الدودة لين نكمّل 🐍'
                         : 'قاعد نرسم… العب الدودة لين نكمّل 🐍',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),

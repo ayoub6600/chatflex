@@ -2721,6 +2721,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                     reply.id!,
                                                   ),
                                                   board: _api.snakeBoard,
+                                                  file: MessageBubble.makesFile(
+                                                    reply.content ?? '',
+                                                  ),
                                                   onDone: (content) => setState(
                                                     () => _answers[turn] =
                                                         _Reply.server(

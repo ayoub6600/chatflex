@@ -83,7 +83,17 @@ final class ImageMaker
             return $text;
         }
 
-        return ($text === '' ? '🎨' : $text)."\n\n[[DRAW:".rtrim(strtr(base64_encode((string) json_encode($job, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=').']]';
+        return ($text === '' ? '🎨' : $text).self::pending($job);
+    }
+
+    /**
+     * The [[DRAW:…]] marker the app waits on (a picture, or a file from FileMaker).
+     *
+     * @param  array<string, mixed>  $job
+     */
+    public static function pending(array $job): string
+    {
+        return "\n\n[[DRAW:".rtrim(strtr(base64_encode((string) json_encode($job, JSON_UNESCAPED_UNICODE)), '+/', '-_'), '=').']]';
     }
 
     /**
