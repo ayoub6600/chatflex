@@ -4860,6 +4860,168 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Summarise this paper. What do I need to do?'**
   String get snapPaperQuestion;
+
+  /// No description provided for @storiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids\' stories'**
+  String get storiesTitle;
+
+  /// No description provided for @storiesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.'**
+  String get storiesIntro;
+
+  /// No description provided for @storiesChildName.
+  ///
+  /// In en, this message translates to:
+  /// **'Child\'s name'**
+  String get storiesChildName;
+
+  /// No description provided for @storiesAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get storiesAge;
+
+  /// No description provided for @storiesAgeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'3 to 5'**
+  String get storiesAgeSmall;
+
+  /// No description provided for @storiesAgeMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'6 to 8'**
+  String get storiesAgeMiddle;
+
+  /// No description provided for @storiesAgeBig.
+  ///
+  /// In en, this message translates to:
+  /// **'9 to 12'**
+  String get storiesAgeBig;
+
+  /// No description provided for @storiesTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get storiesTheme;
+
+  /// No description provided for @storyThemeSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime'**
+  String get storyThemeSleep;
+
+  /// No description provided for @storyThemeCourage.
+  ///
+  /// In en, this message translates to:
+  /// **'Courage'**
+  String get storyThemeCourage;
+
+  /// No description provided for @storyThemeHonesty.
+  ///
+  /// In en, this message translates to:
+  /// **'Honesty'**
+  String get storyThemeHonesty;
+
+  /// No description provided for @storyThemeSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing'**
+  String get storyThemeSharing;
+
+  /// No description provided for @storyThemeClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping clean'**
+  String get storyThemeClean;
+
+  /// No description provided for @storyThemeSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get storyThemeSpace;
+
+  /// No description provided for @storyThemeSea.
+  ///
+  /// In en, this message translates to:
+  /// **'The sea'**
+  String get storyThemeSea;
+
+  /// No description provided for @storyThemeDesert.
+  ///
+  /// In en, this message translates to:
+  /// **'The desert'**
+  String get storyThemeDesert;
+
+  /// No description provided for @storyThemeAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals'**
+  String get storyThemeAnimals;
+
+  /// No description provided for @storiesLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Something to learn (optional)'**
+  String get storiesLesson;
+
+  /// No description provided for @storiesTell.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the story'**
+  String get storiesTell;
+
+  /// No description provided for @storiesWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'The octopus is writing the story…'**
+  String get storiesWriting;
+
+  /// No description provided for @storiesListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get storiesListen;
+
+  /// No description provided for @storiesStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get storiesStop;
+
+  /// No description provided for @storiesAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'New story'**
+  String get storiesAnother;
+
+  /// No description provided for @storiesNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the child\'s name first'**
+  String get storiesNameMissing;
+
+  /// No description provided for @storiesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t write the story right now. Try again shortly.'**
+  String get storiesFailed;
+
+  /// No description provided for @storiesPhoneVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'The natural voice isn\'t available right now, so the phone\'s voice will read it.'**
+  String get storiesPhoneVoice;
+
+  /// No description provided for @storiesConversationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s story'**
+  String storiesConversationTitle(String name);
 }
 
 class _ChatFlexLocalizationsDelegate

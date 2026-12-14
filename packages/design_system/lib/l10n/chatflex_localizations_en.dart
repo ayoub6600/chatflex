@@ -2675,4 +2675,90 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get snapPaperQuestion => 'Summarise this paper. What do I need to do?';
+
+  @override
+  String get storiesTitle => 'Kids\' stories';
+
+  @override
+  String get storiesIntro =>
+      'A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.';
+
+  @override
+  String get storiesChildName => 'Child\'s name';
+
+  @override
+  String get storiesAge => 'Age';
+
+  @override
+  String get storiesAgeSmall => '3 to 5';
+
+  @override
+  String get storiesAgeMiddle => '6 to 8';
+
+  @override
+  String get storiesAgeBig => '9 to 12';
+
+  @override
+  String get storiesTheme => 'What is it about?';
+
+  @override
+  String get storyThemeSleep => 'Bedtime';
+
+  @override
+  String get storyThemeCourage => 'Courage';
+
+  @override
+  String get storyThemeHonesty => 'Honesty';
+
+  @override
+  String get storyThemeSharing => 'Sharing';
+
+  @override
+  String get storyThemeClean => 'Keeping clean';
+
+  @override
+  String get storyThemeSpace => 'Space';
+
+  @override
+  String get storyThemeSea => 'The sea';
+
+  @override
+  String get storyThemeDesert => 'The desert';
+
+  @override
+  String get storyThemeAnimals => 'Animals';
+
+  @override
+  String get storiesLesson => 'Something to learn (optional)';
+
+  @override
+  String get storiesTell => 'Tell the story';
+
+  @override
+  String get storiesWriting => 'The octopus is writing the story…';
+
+  @override
+  String get storiesListen => 'Listen';
+
+  @override
+  String get storiesStop => 'Stop';
+
+  @override
+  String get storiesAnother => 'New story';
+
+  @override
+  String get storiesNameMissing => 'Type the child\'s name first';
+
+  @override
+  String get storiesFailed =>
+      'We couldn\'t write the story right now. Try again shortly.';
+
+  @override
+  String get storiesPhoneVoice =>
+      'The natural voice isn\'t available right now, so the phone\'s voice will read it.';
+
+  @override
+  String storiesConversationTitle(String name) {
+    return '$name\'s story';
+  }
 }

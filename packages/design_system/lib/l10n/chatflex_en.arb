@@ -1252,5 +1252,39 @@
         "type": "String"
       }
     }
+  },
+  "storiesTitle": "Kids' stories",
+  "storiesIntro": "A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.",
+  "storiesChildName": "Child's name",
+  "storiesAge": "Age",
+  "storiesAgeSmall": "3 to 5",
+  "storiesAgeMiddle": "6 to 8",
+  "storiesAgeBig": "9 to 12",
+  "storiesTheme": "What is it about?",
+  "storyThemeSleep": "Bedtime",
+  "storyThemeCourage": "Courage",
+  "storyThemeHonesty": "Honesty",
+  "storyThemeSharing": "Sharing",
+  "storyThemeClean": "Keeping clean",
+  "storyThemeSpace": "Space",
+  "storyThemeSea": "The sea",
+  "storyThemeDesert": "The desert",
+  "storyThemeAnimals": "Animals",
+  "storiesLesson": "Something to learn (optional)",
+  "storiesTell": "Tell the story",
+  "storiesWriting": "The octopus is writing the story…",
+  "storiesListen": "Listen",
+  "storiesStop": "Stop",
+  "storiesAnother": "New story",
+  "storiesNameMissing": "Type the child's name first",
+  "storiesFailed": "We couldn't write the story right now. Try again shortly.",
+  "storiesPhoneVoice": "The natural voice isn't available right now, so the phone's voice will read it.",
+  "storiesConversationTitle": "{name}'s story",
+  "@storiesConversationTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
