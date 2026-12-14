@@ -1375,6 +1375,22 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// «وين وصل طلبي؟»: the order's status from the linked app.
+  Future<Map<String, dynamic>> orderStatus(int quote) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/links/quotes/$quote/order',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «إلغاء الطلب»: asks the linked app to cancel, while it still allows it.
+  Future<Map<String, dynamic>> cancelOrder(int quote) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/links/quotes/$quote/cancel',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   /// Natural (server) voice settings, or null when the phone's own voice
   /// should be used.
   Future<NaturalVoiceConfig?> naturalVoice() async {

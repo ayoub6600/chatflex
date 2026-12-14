@@ -132,7 +132,12 @@ class ConversationController extends Controller
 
         $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction']);
         $ratings = DB::table('message_feedback')->whereIn('message_id', $messages->pluck('id'))->pluck('rating', 'message_id');
-        $messages->each(function ($message) use ($ratings): void {
+        // Offer cards from our linked apps come back with the order's last known status.
+        $cards = app(LinkedApps::class)->cardsFor($request->user(), $messages->where('role', 'assistant')->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+        $messages->each(function ($message) use ($ratings, $cards): void {
+            if (isset($cards[$message->id])) {
+                $message->setAttribute('quote', $cards[$message->id]);
+            }
             $rating = $ratings[$message->id] ?? null;
             $message->setAttribute('rating', $rating === null ? null : ((int) $rating > 0 ? 'up' : 'down'));
             $message->setAttribute('has_image', $message->image_path !== null);
@@ -356,7 +361,7 @@ class ConversationController extends Controller
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'reaction' => $reaction,
                     'content' => $document === null ? $data['content'] : $data['content']."\n📎 ".$document['name']]);
                 if ($image !== null) {
@@ -373,6 +378,9 @@ class ConversationController extends Controller
                     $learning->teach($ownerId, ['phrase' => DialectTeacher::KNOWLEDGE_PHRASE, 'guidance' => $memory, 'source' => DialectTeacher::KNOWLEDGE]);
                 }
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
+                if ($quote !== null) {
+                    $links->attach($quote['id'], $assistantMessage->id);
+                }
                 // Rude messages from customers also reach the owner, so their answer becomes the rule for next time.
                 $abusive = $mood === 'abusive' && $ownerId === null;
                 if ($reply['escalate'] || $abusive) {
