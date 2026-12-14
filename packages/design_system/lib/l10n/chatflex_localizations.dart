@@ -81,8 +81,7 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2959,7 +2956,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @personaTeacher.
   ///
   /// In en, this message translates to:
-  /// **'Teacher'**
+  /// **'Patient teacher'**
   String get personaTeacher;
 
   /// No description provided for @personaTrader.
@@ -3009,6 +3006,150 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Modes & templates'**
   String get personaAndTemplates;
+
+  /// No description provided for @personaJoker.
+  ///
+  /// In en, this message translates to:
+  /// **'Libyan joker'**
+  String get personaJoker;
+
+  /// No description provided for @personaJokerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Helpful, with a Libyan sense of humor'**
+  String get personaJokerHint;
+
+  /// No description provided for @personaFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get personaFormal;
+
+  /// No description provided for @personaFormalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Polite, tidy wording for work and paperwork'**
+  String get personaFormalHint;
+
+  /// No description provided for @personaSheikh.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind elder'**
+  String get personaSheikh;
+
+  /// No description provided for @personaSheikhHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisdom, Libyan proverbs and warm advice'**
+  String get personaSheikhHint;
+
+  /// No description provided for @personaPerChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for this chat. Each chat can have its own personality.'**
+  String get personaPerChat;
+
+  /// No description provided for @memoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My memory'**
+  String get memoryTitle;
+
+  /// No description provided for @memoryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'When it is on, the octopus remembers what you tell it about yourself (city, tastes, family names, coming events) and asks about them later, like a friend. Everything shows here and you can edit or delete it.'**
+  String get memoryIntro;
+
+  /// No description provided for @memoryToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the octopus remember me'**
+  String get memoryToggle;
+
+  /// No description provided for @memoryToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept in your account only. Nobody else sees it.'**
+  String get memoryToggleHint;
+
+  /// No description provided for @memoryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is off: nothing new is saved and nothing below is used.'**
+  String get memoryOff;
+
+  /// No description provided for @memoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'It doesn\'t know anything about you yet. Tell it in a chat, or add something here.'**
+  String get memoryEmpty;
+
+  /// No description provided for @memoryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add something'**
+  String get memoryAdd;
+
+  /// No description provided for @memoryAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: I live in Tripoli and take my coffee without sugar'**
+  String get memoryAddHint;
+
+  /// No description provided for @memoryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get memoryEdit;
+
+  /// No description provided for @memoryDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get memoryDelete;
+
+  /// No description provided for @memoryClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything'**
+  String get memoryClear;
+
+  /// No description provided for @memoryClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything the octopus knows about you? This can\'t be undone.'**
+  String get memoryClearConfirm;
+
+  /// No description provided for @memoryWillAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Will ask: {question}'**
+  String memoryWillAsk(String question);
+
+  /// No description provided for @memoryRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'🧠 Remembered. You\'ll find it in «My memory»'**
+  String get memoryRemembered;
+
+  /// No description provided for @memoryLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your memory. Try again shortly.'**
+  String get memoryLoadError;
+
+  /// No description provided for @memoryInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Want the octopus to remember you?'**
+  String get memoryInvite;
+
+  /// No description provided for @memoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String memoryCount(int count, int max);
 
   /// No description provided for @recharge.
   ///
