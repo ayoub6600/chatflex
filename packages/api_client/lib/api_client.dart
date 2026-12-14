@@ -258,11 +258,16 @@ class ChatFlexApiClient {
   }
 
   /// A locked single-use token for one live call: session_id, token, ws_url,
-  /// setup (send it to Google exactly as is) and max_seconds.
-  Future<Map<String, dynamic>> startLiveCall({String? voice}) async {
+  /// setup (send it to Google exactly as is) and max_seconds. With
+  /// [translate] (a language code such as `tr`) the octopus is a live
+  /// interpreter between Libyan Arabic and that language.
+  Future<Map<String, dynamic>> startLiveCall({
+    String? voice,
+    String? translate,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
-      data: {'voice': ?voice},
+      data: {'voice': ?voice, 'translate': ?translate},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }
@@ -465,10 +470,12 @@ class ChatFlexApiClient {
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
     void Function(String text)? onText,
   }) async {
     final fields = <String, dynamic>{
+      if (photo != null) 'lens': ?lens,
       if (search) 'search': true,
       if (!tools) 'tools': false,
       'content': content,
@@ -1029,6 +1036,25 @@ class ChatFlexApiClient {
     );
     if (response.statusCode == 204) return Uint8List(0);
     return _wav(response);
+  }
+
+  /// One part of a kids' story read in the storyteller voice, and how many
+  /// parts the whole story has.
+  Future<({Uint8List audio, int parts})> storySpeech(
+    int conversationId,
+    int messageId,
+    int part,
+  ) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/story/$part',
+      data: {'consent_version': 1},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    final parts = int.tryParse(
+      response.headers.value('x-chatflex-story-parts') ?? '',
+    );
+    return (audio: _wav(response), parts: parts ?? 1);
   }
 
   Future<Uint8List> greetingSpeech() async {

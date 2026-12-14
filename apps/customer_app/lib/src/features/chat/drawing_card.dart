@@ -194,7 +194,6 @@ class _DrawingCardState extends State<DrawingCard> {
               TextButton(onPressed: _run, child: const Text('جرّب مرة ثانية'))
             else
               Row(
-                textDirection: TextDirection.ltr,
                 children: [
                   Expanded(
                     child: ClipRRect(

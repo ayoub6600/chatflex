@@ -2584,4 +2584,181 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get badReplyNoteSkip => 'Skip';
+
+  @override
+  String get translateChip => 'Interpreter';
+
+  @override
+  String get translateTitle => 'Live interpreter';
+
+  @override
+  String get translatePickTitle => 'Translate with which language?';
+
+  @override
+  String get translatePickHint =>
+      'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.';
+
+  @override
+  String translateMode(String language) {
+    return 'Live interpreter · Libyan ⇄ $language';
+  }
+
+  @override
+  String get translateExit => 'Back to normal voice chat';
+
+  @override
+  String get translateChange => 'Change language';
+
+  @override
+  String get translateListening => 'Listening… either of you can talk';
+
+  @override
+  String get translateSpeaking => 'Translating…';
+
+  @override
+  String get snapTitle => 'Snap & understand';
+
+  @override
+  String get snapMenuDetail =>
+      'Invoice, medicine, car fault, menu… snap it and we explain';
+
+  @override
+  String get snapIntro =>
+      'Pick what you\'re snapping; we read the text and tell you what matters.';
+
+  @override
+  String get snapAny => 'Anything';
+
+  @override
+  String get snapInvoice => 'Invoice';
+
+  @override
+  String get snapMedicine => 'Medicine';
+
+  @override
+  String get snapCar => 'Car';
+
+  @override
+  String get snapMenu => 'Menu';
+
+  @override
+  String get snapPaper => 'Paper';
+
+  @override
+  String get snapTakePhoto => 'Take photo';
+
+  @override
+  String get snapFromPhotos => 'Choose from photos';
+
+  @override
+  String snapReadyHint(String kind) {
+    return '$kind: ask something specific, or just send it';
+  }
+
+  @override
+  String get snapAnyQuestion => 'What is this? Explain what matters';
+
+  @override
+  String get snapInvoiceQuestion =>
+      'Check this invoice: items, total, and any mistakes?';
+
+  @override
+  String get snapMedicineQuestion =>
+      'What is this medicine for, and what are the warnings?';
+
+  @override
+  String get snapCarQuestion =>
+      'What does this mean on my car? Can I keep driving?';
+
+  @override
+  String get snapMenuQuestion => 'What should I order from this menu?';
+
+  @override
+  String get snapPaperQuestion => 'Summarise this paper. What do I need to do?';
+
+  @override
+  String get storiesTitle => 'Kids\' stories';
+
+  @override
+  String get storiesIntro =>
+      'A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.';
+
+  @override
+  String get storiesChildName => 'Child\'s name';
+
+  @override
+  String get storiesAge => 'Age';
+
+  @override
+  String get storiesAgeSmall => '3 to 5';
+
+  @override
+  String get storiesAgeMiddle => '6 to 8';
+
+  @override
+  String get storiesAgeBig => '9 to 12';
+
+  @override
+  String get storiesTheme => 'What is it about?';
+
+  @override
+  String get storyThemeSleep => 'Bedtime';
+
+  @override
+  String get storyThemeCourage => 'Courage';
+
+  @override
+  String get storyThemeHonesty => 'Honesty';
+
+  @override
+  String get storyThemeSharing => 'Sharing';
+
+  @override
+  String get storyThemeClean => 'Keeping clean';
+
+  @override
+  String get storyThemeSpace => 'Space';
+
+  @override
+  String get storyThemeSea => 'The sea';
+
+  @override
+  String get storyThemeDesert => 'The desert';
+
+  @override
+  String get storyThemeAnimals => 'Animals';
+
+  @override
+  String get storiesLesson => 'Something to learn (optional)';
+
+  @override
+  String get storiesTell => 'Tell the story';
+
+  @override
+  String get storiesWriting => 'The octopus is writing the story…';
+
+  @override
+  String get storiesListen => 'Listen';
+
+  @override
+  String get storiesStop => 'Stop';
+
+  @override
+  String get storiesAnother => 'New story';
+
+  @override
+  String get storiesNameMissing => 'Type the child\'s name first';
+
+  @override
+  String get storiesFailed =>
+      'We couldn\'t write the story right now. Try again shortly.';
+
+  @override
+  String get storiesPhoneVoice =>
+      'The natural voice isn\'t available right now, so the phone\'s voice will read it.';
+
+  @override
+  String storiesConversationTitle(String name) {
+    return '$name\'s story';
+  }
 }

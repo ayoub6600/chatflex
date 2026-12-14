@@ -15,6 +15,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../links/offer_card.dart';
 import '../desktop/desktop_agent.dart';
+import '../stories/story_page.dart';
 import '../plugins/plugins_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
@@ -39,12 +40,14 @@ import '../../core/api_configuration.dart';
 import '../voice/live/live_call.dart';
 import '../voice/live/live_call_screen.dart';
 import '../voice/live/voice_choice.dart';
+import '../voice/live/translate_language.dart';
 import 'chat_cache.dart';
 import 'chat_sidebar.dart';
 import 'drawing_card.dart';
 import 'message_bubble.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
+import 'snap_lens.dart';
 import 'starters.dart';
 
 class _PendingText {
@@ -61,7 +64,9 @@ class _PendingText {
     this.photo,
     this.document,
     this.documentName,
+    this.lens,
   });
+  final String? lens;
   final Uint8List? document;
   final String? documentName;
   final String content;
@@ -205,6 +210,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// A photo for the octopus to look at, waiting in the message box.
   PickedPhoto? _photo;
+
+  /// «صوّر وافهم»: what the photo is of, when it came from that sheet.
+  SnapLens? _lens;
 
   /// A PDF, Word or text file attached to the next message.
   ({Uint8List bytes, String name})? _document;
@@ -920,8 +928,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final photo = _photo;
     final document = _document;
     var value = _input.text.trim();
+    final lens = photo == null ? null : _lens;
     if (value.isEmpty && photo != null) {
-      value = context.l10n.photoDefaultQuestion;
+      value = lens?.question(context.l10n) ?? context.l10n.photoDefaultQuestion;
     }
     if (value.isEmpty && document != null) {
       value = context.l10n.documentDefaultQuestion;
@@ -940,6 +949,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() {
       if (photo != null) _photos[_messages.length] = _Photo.local(photo.bytes);
       _photo = null;
+      _lens = null;
       _document = null;
       _messages.add(document == null ? value : '$value\n📎 ${document.name}');
       _answers.add(
@@ -972,6 +982,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         photo: photo?.bytes,
         document: document?.bytes,
         documentName: document?.name,
+        lens: lens?.apiName,
       );
       _pendingText = pending;
       await _dispatchText(pending, generation);
@@ -1178,6 +1189,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         photo: pending.photo,
         document: pending.document,
         documentName: pending.documentName,
+        lens: pending.lens,
         tools: _libyaTools,
         // Typed chats show the reply as it is written, like a person typing.
         // Voice replies stream too, so the voice can start at the first sentence.
@@ -1388,18 +1400,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         defaultTargetPlatform == TargetPlatform.iOS &&
         await _api.liveCallAvailable()) {
       try {
-        LiveVoice? voice = await savedLiveVoice();
-        // Picking another voice reopens the voice chat in that voice.
-        while (voice != null && mounted) {
-          final call = LiveCall(api: _api, voice: voice.id);
+        LiveRestart? next = LiveRestart(await savedLiveVoice());
+        // Picking another voice, or the interpreter, reopens the voice chat
+        // that way.
+        while (next != null && mounted) {
+          final current = next;
+          final call = LiveCall(
+            api: _api,
+            voice: current.voice.id,
+            translate: current.translate,
+          );
           try {
             unawaited(call.start());
-            final current = voice;
             if (!mounted) return;
-            voice = await Navigator.of(context).push<LiveVoice>(
+            next = await Navigator.of(context).push<LiveRestart>(
               MaterialPageRoute(
                 fullscreenDialog: true,
-                builder: (_) => LiveCallScreen(call: call, voice: current),
+                builder: (_) => LiveCallScreen(
+                  call: call,
+                  voice: current.voice,
+                  translate: current.translate,
+                ),
               ),
             );
           } finally {
@@ -1564,7 +1585,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   /// A photo for the octopus to look at, from the camera or the gallery.
-  Future<void> _choosePhoto({required bool camera}) async {
+  Future<void> _choosePhoto({required bool camera, SnapLens? lens}) async {
     if (_user == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l10n.photoSignIn)));
@@ -1577,6 +1598,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (picked.bytes.length > 6 * 1024 * 1024) throw StateError('size');
       setState(() {
         _photo = picked;
+        _lens = lens;
         // One kind of picture at a time: the photo replaces an invoice.
         _image = null;
         _filename = null;
@@ -1645,6 +1667,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         setState(() {
           _document = (bytes: bytes, name: file.name);
           _photo = null;
+          _lens = null;
         });
       }
     } catch (_) {
@@ -1736,6 +1759,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _photos.clear();
       _reactions.clear();
       _photo = null;
+      _lens = null;
       _image = null;
       _filename = null;
       _quotedImage = null;
@@ -1926,11 +1950,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> _openStories() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => StoryPage.forApi(_api)));
+
   Future<void> _openPlugins() async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => PluginsPage(api: _api)));
     final on = await libyaToolsOn();
     if (mounted) setState(() => _libyaTools = on);
+  }
+
+  /// «صوّر وافهم»: pick what it is (invoice, medicine, car, menu…), then
+  /// snap it; the octopus reads it and answers what matters, in Libyan.
+  void _snapAndUnderstand() {
+    if (_user == null) {
+      _offerAccount(advanced: true);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SnapLensSheet(
+        onPick: (lens, {required camera}) {
+          Navigator.pop(sheetContext);
+          _choosePhoto(camera: camera, lens: lens);
+        },
+      ),
+    );
   }
 
   /// The «+» menu, like ChatGPT's: a rounded glass card with camera,
@@ -2043,6 +2090,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                         const SizedBox(height: 6),
                         row(
+                          const ValueKey('attach-snap'),
+                          Icons.center_focus_strong_rounded,
+                          l10n.snapTitle,
+                          l10n.snapMenuDetail,
+                          () => run(_snapAndUnderstand),
+                        ),
+                        row(
                           const ValueKey('attach-invoice'),
                           Icons.receipt_long_outlined,
                           l10n.addImage,
@@ -2055,6 +2109,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           l10n.plusWebSearch,
                           l10n.plusWebSearchDetail,
                           () => run(() => setState(() => _webSearch = true)),
+                        ),
+                        row(
+                          const ValueKey('attach-stories'),
+                          Icons.auto_stories_rounded,
+                          l10n.storiesTitle,
+                          l10n.storiesIntro,
+                          () => run(_openStories),
                         ),
                         row(
                           const ValueKey('attach-plugins'),
@@ -2293,6 +2354,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 spacing: 8,
                                                 runSpacing: 8,
                                                 children: [
+                                                  ActionChip(
+                                                    key: const ValueKey(
+                                                      'starter-snap',
+                                                    ),
+                                                    avatar: Icon(
+                                                      Icons
+                                                          .center_focus_strong_rounded,
+                                                      size: 18,
+                                                      color:
+                                                          ChatFlexColors.orange,
+                                                    ),
+                                                    label: Text(
+                                                      context.l10n.snapTitle,
+                                                    ),
+                                                    side: BorderSide(
+                                                      color:
+                                                          ChatFlexColors.orange,
+                                                    ),
+                                                    backgroundColor: scheme
+                                                        .surfaceContainer
+                                                        .withValues(alpha: .55),
+                                                    shape: StadiumBorder(),
+                                                    onPressed:
+                                                        _snapAndUnderstand,
+                                                  ),
                                                   for (final (icon, text)
                                                       in startersFor(
                                                         _persona,
@@ -2593,9 +2679,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   SizedBox(width: 10),
                                                   Expanded(
                                                     child: Text(
-                                                      context
-                                                          .l10n
-                                                          .photoReadyHint,
+                                                      _lens == null
+                                                          ? context
+                                                                .l10n
+                                                                .photoReadyHint
+                                                          : context.l10n
+                                                                .snapReadyHint(
+                                                                  _lens!.label(
+                                                                    context
+                                                                        .l10n,
+                                                                  ),
+                                                                ),
                                                       style: TextStyle(
                                                         color: scheme
                                                             .onSurfaceVariant,
@@ -2607,9 +2701,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         .l10n
                                                         .removeImage,
                                                     icon: Icon(Icons.close),
-                                                    onPressed: () => setState(
-                                                      () => _photo = null,
-                                                    ),
+                                                    onPressed: () =>
+                                                        setState(() {
+                                                          _photo = null;
+                                                          _lens = null;
+                                                        }),
                                                   ),
                                                 ],
                                               ),
