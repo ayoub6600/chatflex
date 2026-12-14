@@ -31,6 +31,7 @@ use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
 use App\Domains\Teaching\LibyanDialect;
 use App\Domains\Teaching\OwnerLearning;
+use App\Domains\Teaching\UnmetRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -278,7 +279,7 @@ class ConversationController extends Controller
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
                     'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));
@@ -292,6 +293,12 @@ class ConversationController extends Controller
                 $answer = trim((string) preg_replace(self::REACT_PATTERN, '', $answer));
             }
             $reply = $teacher->interpret($answer);
+            // «طلبات ما تنفذتش»: it couldn't do what was asked; the owner sees it and teaches it the best way.
+            $unmet = ['category' => null, 'need' => null];
+            if (! $reply['escalate']) {
+                $unmet = UnmetRequests::extract($reply['text']);
+                $reply['text'] = $unmet['text'];
+            }
             // «ذاكرتي»: what the customer told about themselves, saved only when they turned memory on.
             $remembered = 0;
             if ($lessonCommand === null && ! $reply['escalate']) {
@@ -361,7 +368,7 @@ class ConversationController extends Controller
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $unmet, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'reaction' => $reaction,
                     'content' => $document === null ? $data['content'] : $data['content']."\n📎 ".$document['name']]);
                 if ($image !== null) {
@@ -380,6 +387,10 @@ class ConversationController extends Controller
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
                 if ($quote !== null) {
                     $links->attach($quote['id'], $assistantMessage->id);
+                }
+                if ($unmet['category'] !== null) {
+                    app(UnmetRequests::class)->record($conversation->user_id, $conversation->id, $userMessage->id, $assistantMessage->id,
+                        $data['content'], $unmet['category'], $unmet['need']);
                 }
                 // Rude messages from customers also reach the owner, so their answer becomes the rule for next time.
                 $abusive = $mood === 'abusive' && $ownerId === null;

@@ -46,6 +46,11 @@ final class MockAiProvider implements AiProvider
                 usage: ['billable' => false],
             );
         }
+        // «طلبات ما تنفذتش» locally: «!!» asks for something it can't do, until the owner teaches it.
+        if (str_contains($request->message, '!!') && ! str_contains((string) ($request->context['system'] ?? ''), '«طلب تجريبي»')) {
+            return new AiResult(text: "رد تجريبي: هذي ما نقدرش نديرها توا.\n[[CANT: طلب تجريبي | ما عنديش الأداة]]",
+                model: $request->model ?? 'chatflex-balanced', usage: ['billable' => false]);
+        }
         // Study mode works locally too: a small sample exam or summary.
         if (($request->context['study'] ?? null) === 'quiz') {
             return new AiResult(text: implode("\n", [

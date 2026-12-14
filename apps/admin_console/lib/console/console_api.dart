@@ -180,6 +180,29 @@ class ConsoleApi {
   Future<void> updateError(int id, String status, String note) =>
       _send('PUT', '/errors/$id', {'status': status, 'note': note});
 
+  Future<PageResult> unmetRequests({
+    String status = 'open',
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/unmet', {'status': status, 'page': page}),
+  );
+
+  /// Teaches the assistant how to handle this kind of request; with
+  /// [answerCustomers] it goes back to each waiting customer with a new answer.
+  Future<Json> solveUnmet(String key, String how, bool answerCustomers) async =>
+      (await _send('POST', '/unmet/solve', {
+            'key': key,
+            'how': how,
+            'answer_customers': answerCustomers,
+          }))['data']
+          as Json;
+
+  Future<void> dismissUnmet(String key) =>
+      _send('POST', '/unmet/dismiss', {'key': key});
+
+  Future<void> reopenUnmet(String key) =>
+      _send('POST', '/unmet/reopen', {'key': key});
+
   Future<PageResult> auditLog({String? event, int page = 1}) async =>
       PageResult.fromJson(
         await _get('/activity/audit', {'event': event, 'page': page}),
