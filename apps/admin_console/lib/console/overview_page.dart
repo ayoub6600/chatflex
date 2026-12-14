@@ -132,6 +132,13 @@ class _OverviewPageState extends State<OverviewPage> {
               onTap: () => widget.onNavigate(ConsoleDestination.teaching),
             ),
             StatCard(
+              icon: Icons.lightbulb_outline,
+              label: tx.tabUnmet,
+              value: formatNumber(asInt(teaching['unmet_open'])),
+              highlight: asInt(teaching['unmet_open']) > 0,
+              onTap: () => widget.onNavigate(ConsoleDestination.activity),
+            ),
+            StatCard(
               icon: Icons.bolt_outlined,
               label: tx.aiToday,
               value: formatNumber(asInt(chats['requests_today'])),
