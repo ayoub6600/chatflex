@@ -1211,5 +1211,14 @@
   "badReplyNoteTitle": "شن كان المفروض يكون الرد؟",
   "badReplyNoteHint": "اكتب الرد اللي كنت تستناه، ولا شن الغلط (اختياري)",
   "badReplyNoteSend": "ابعث",
-  "badReplyNoteSkip": "تخطّى"
+  "badReplyNoteSkip": "تخطّى",
+  "translateChip": "ترجمان",
+  "translateTitle": "ترجمان فوري",
+  "translatePickTitle": "مع شن لغة تبي نترجم؟",
+  "translatePickHint": "احكي بالليبي والأخطبوط ينطقها للطرف الثاني بلغته، ولما يرد يترجملك بالليبي. حط التلفون بيناتكم.",
+  "translateMode": "ترجمان فوري · ليبي ⇄ {language}",
+  "translateExit": "رجّع المحادثة العادية",
+  "translateChange": "غيّر اللغة",
+  "translateListening": "نسمع… احكي انت ولا هو",
+  "translateSpeaking": "نترجم…"
 }
