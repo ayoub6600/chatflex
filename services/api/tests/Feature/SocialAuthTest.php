@@ -142,6 +142,31 @@ class SocialAuthTest extends TestCase
         $this->assertSame(1, User::count());
     }
 
+    public function test_owner_console_google_sign_in_admits_only_existing_admins(): void
+    {
+        $customer = User::factory()->create(['email' => 'user@example.test']);
+        $this->postJson('/admin/auth/google', ['id_token' => $this->google()])->assertUnprocessable();
+        $this->postJson('/admin/auth/google', ['id_token' => $this->google(['email' => 'nobody@example.test', 'sub' => 'g-9'])])->assertUnprocessable();
+        $this->assertSame(1, User::count());
+        $this->assertSame(0, SocialAccount::count());
+
+        $customer->forceFill(['is_admin' => true])->save();
+        $this->postJson('/admin/auth/google', ['id_token' => $this->google(['email_verified' => false])])->assertUnprocessable();
+        $this->postJson('/admin/auth/google', ['id_token' => $this->google(['aud' => 'someone-else'])])->assertUnprocessable();
+        $this->postJson('/admin/auth/google', ['id_token' => $this->google()])->assertOk()->assertJsonPath('data.id', $customer->id);
+        $this->getJson('/admin/auth/me')->assertOk();
+        $this->assertDatabaseHas('social_accounts', ['user_id' => $customer->id, 'provider' => 'google', 'provider_user_id' => 'g-0']);
+        $this->assertDatabaseHas('admin_audit_events', ['user_id' => $customer->id, 'event' => 'session.login_google']);
+
+        // The linked Google account still works after the admin changes email.
+        $this->postJson('/admin/auth/logout')->assertOk();
+        $customer->forceFill(['email' => 'owner@example.test'])->save();
+        $this->postJson('/admin/auth/google', ['id_token' => $this->google()])->assertOk();
+
+        $customer->forceFill(['is_admin' => false])->save();
+        $this->postJson('/admin/auth/google', ['id_token' => $this->google()])->assertUnprocessable();
+    }
+
     private function google(array $claims = []): string
     {
         return $this->sign([

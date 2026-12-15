@@ -52,6 +52,7 @@ Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectPage'])->nam
 Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () {
     Route::get('/auth/csrf', [AdminSessionController::class, 'csrf'])->middleware('throttle:60,1');
     Route::post('/auth/login', [AdminSessionController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/auth/google', [AdminSessionController::class, 'google'])->middleware('throttle:10,1');
     Route::middleware([EnsureAdminSession::class, AuthenticateSession::class, 'throttle:60,1'])->group(function () {
         Route::get('/auth/me', [AdminSessionController::class, 'me']);
         Route::post('/auth/logout', [AdminSessionController::class, 'logout']);
