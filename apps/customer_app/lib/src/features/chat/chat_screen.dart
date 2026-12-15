@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:api_client/api_client.dart';
+import 'package:clock/clock.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
@@ -794,6 +795,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
     unawaited(_shares?.dispose());
+    _dictationLimitTimer?.cancel();
+    _dictationRestart?.cancel();
     if (_dictating) unawaited(_dictationDevice.cancelListening());
     if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
     _input.dispose();
@@ -803,6 +806,26 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _dictating = false;
   double _dictationLevel = 0;
   String _dictationBefore = '';
+
+  /// How long one dictation may stay open. The phone's recognizer gives up
+  /// after a pause or about a minute, so it is quietly started again until
+  /// the customer taps stop or this time is up.
+  static const dictationLimit = Duration(minutes: 5);
+
+  /// False once dictation is stopped, so the recognizer is not restarted.
+  bool _dictationKeepGoing = false;
+  int _dictationRun = 0;
+  Timer? _dictationLimitTimer;
+  Timer? _dictationRestart;
+
+  /// Closes dictation for good: no restart, no more words.
+  void _endDictation() {
+    _dictationKeepGoing = false;
+    _dictationLimitTimer?.cancel();
+    _dictationRestart?.cancel();
+    if (_dictating && mounted) setState(() => _dictating = false);
+    _dictating = false;
+  }
 
   /// The reply being read aloud by the phone voice, if any.
   int? _readingAloud;
@@ -891,12 +914,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       widget.voiceDevice ?? DeviceVoice.instance;
 
   /// Speak instead of typing: the words land in the message box, to edit
-  /// or send. Tap again to stop.
+  /// or send. It keeps listening through pauses for up to [dictationLimit].
+  /// Tap again to stop.
   Future<void> _toggleDictation() async {
     final device = _dictationDevice;
     if (_dictating) {
+      // Late words from the last breath still land; only restarts stop.
+      _dictationKeepGoing = false;
+      _dictationLimitTimer?.cancel();
+      _dictationRestart?.cancel();
       await device.stopListening();
-      if (mounted) setState(() => _dictating = false);
+      _endDictation();
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -913,36 +941,86 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (!mounted) return;
       _dictationBefore = _input.text;
       final before = _input.text.trimRight();
-      final base = before.isEmpty ? '' : '$before ';
+      var base = before.isEmpty ? '' : '$before ';
+      final run = ++_dictationRun;
+      final timer = clock.stopwatch()..start();
+      var quickEnds = 0;
+      bool current() => mounted && _dictating && run == _dictationRun;
       setState(() {
         _dictating = true;
         _dictationLevel = 0;
       });
-      void finish() {
-        if (mounted) setState(() => _dictating = false);
+      _dictationKeepGoing = true;
+      _dictationLimitTimer?.cancel();
+      _dictationLimitTimer = Timer(dictationLimit, () {
+        if (!current()) return;
+        _dictationKeepGoing = false;
+        unawaited(device.stopListening().whenComplete(_endDictation));
+      });
+
+      Future<void> stretch() async {
+        var heard = '';
+        var ended = false;
+        final startedAt = timer.elapsed;
+        void stretchEnded() {
+          if (ended) return;
+          ended = true;
+          if (!current()) return;
+          final words = heard.trim();
+          if (words.isNotEmpty) base = '$base$words ';
+          if (!_dictationKeepGoing) {
+            _endDictation();
+            return;
+          }
+          // A recognizer that ends at once again and again is broken (no
+          // permission, no service): stop instead of spinning.
+          final quick =
+              words.isEmpty &&
+              timer.elapsed - startedAt < const Duration(seconds: 1);
+          quickEnds = quick ? quickEnds + 1 : 0;
+          final left = dictationLimit - timer.elapsed;
+          if (quickEnds >= 5 || left < const Duration(seconds: 2)) {
+            _endDictation();
+            return;
+          }
+          // A short breath lets the phone's recognizer settle first.
+          _dictationRestart?.cancel();
+          _dictationRestart = Timer(const Duration(milliseconds: 350), () {
+            if (!current() || !_dictationKeepGoing) return;
+            unawaited(
+              stretch().catchError((Object _) {
+                if (run == _dictationRun) _endDictation();
+              }),
+            );
+          });
+        }
+
+        await device.listen(
+          locale: locale,
+          listenFor: dictationLimit - timer.elapsed,
+          onResult: (words, _) {
+            if (!current()) return;
+            heard = words;
+            final text = '$base$words';
+            _input.value = TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            );
+          },
+          onLevel: (level) {
+            if (current()) {
+              setState(() => _dictationLevel = level.clamp(0.0, 1.0));
+            }
+          },
+          onDone: stretchEnded,
+          onError: stretchEnded,
+        );
       }
 
-      await device.listen(
-        locale: locale,
-        onResult: (words, _) {
-          if (!mounted || !_dictating) return;
-          final text = '$base$words';
-          _input.value = TextEditingValue(
-            text: text,
-            selection: TextSelection.collapsed(offset: text.length),
-          );
-        },
-        onLevel: (level) {
-          if (mounted && _dictating) {
-            setState(() => _dictationLevel = level.clamp(0.0, 1.0));
-          }
-        },
-        onDone: finish,
-        onError: finish,
-      );
+      await stretch();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _dictating = false);
+      _endDictation();
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.voicePermissionError)),
       );
@@ -954,8 +1032,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (!_dictating) return;
     unawaited(_dictationDevice.cancelListening());
     final text = _dictationBefore;
+    _endDictation();
     setState(() {
-      _dictating = false;
       _input.value = TextEditingValue(
         text: text,
         selection: TextSelection.collapsed(offset: text.length),
@@ -966,7 +1044,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<void> _send() async {
     // Sending ends dictation, so late words can't refill the cleared box.
     if (_dictating) {
-      _dictating = false;
+      _endDictation();
       unawaited(_dictationDevice.cancelListening());
     }
     final photo = _photo;

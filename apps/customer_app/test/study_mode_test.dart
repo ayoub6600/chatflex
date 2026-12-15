@@ -617,6 +617,7 @@ class _FakeVoice implements VoiceDevice {
     required void Function(double) onLevel,
     required void Function() onDone,
     required void Function() onError,
+    Duration? listenFor,
   }) async {
     final answer = answers.isEmpty ? '' : answers.removeAt(0);
     scheduleMicrotask(() => onResult(answer, true));

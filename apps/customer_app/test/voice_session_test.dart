@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 class FakeVoiceDevice implements VoiceDevice {
   int initializations = 0;
   int listens = 0;
+  Duration? listenedFor;
   int cancellations = 0;
   int stops = 0;
   final spoken = <String>[];
@@ -32,8 +33,10 @@ class FakeVoiceDevice implements VoiceDevice {
     required void Function(double) onLevel,
     required void Function() onDone,
     required void Function() onError,
+    Duration? listenFor,
   }) async {
     listens++;
+    listenedFor = listenFor;
     result = onResult;
     done = onDone;
     error = onError;

@@ -112,12 +112,14 @@ class NaturalVoice implements VoiceDevice, EarlySpeech {
     required void Function(double) onLevel,
     required void Function() onDone,
     required void Function() onError,
+    Duration? listenFor,
   }) => recognizer.listen(
     locale: locale,
     onResult: onResult,
     onLevel: onLevel,
     onDone: onDone,
     onError: onError,
+    listenFor: listenFor,
   );
   @override
   Future<void> stopListening() => recognizer.stopListening();

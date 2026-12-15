@@ -35,12 +35,17 @@ class VoiceLimitReached implements Exception {
 abstract interface class VoiceDevice {
   /// Asks for microphone and speech permission the first time it runs.
   Future<List<String>> initialize();
+
+  /// Listens for one stretch of speech. Voice chat leaves [listenFor] unset:
+  /// a short pause ends the turn. Dictation sets it: the phone keeps
+  /// listening through pauses, up to that long.
   Future<void> listen({
     required String locale,
     required void Function(String, bool) onResult,
     required void Function(double) onLevel,
     required void Function() onDone,
     required void Function() onError,
+    Duration? listenFor,
   });
   Future<void> stopListening();
   Future<void> cancelListening();

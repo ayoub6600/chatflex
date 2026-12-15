@@ -52,6 +52,7 @@ class DeviceVoice implements VoiceDevice {
     required void Function(double) onLevel,
     required void Function() onDone,
     required void Function() onError,
+    Duration? listenFor,
   }) async {
     final starting = Completer<bool>();
     _starting = starting;
@@ -70,8 +71,8 @@ class DeviceVoice implements VoiceDevice {
           onSoundLevelChange: (level) => onLevel((level + 2) / 12),
           listenOptions: SpeechListenOptions(
             localeId: locale,
-            listenFor: const Duration(seconds: 60),
-            pauseFor: const Duration(milliseconds: 2200),
+            listenFor: listenFor ?? const Duration(seconds: 60),
+            pauseFor: listenFor ?? const Duration(milliseconds: 2200),
             partialResults: true,
             cancelOnError: true,
             listenMode: ListenMode.dictation,

@@ -61,4 +61,63 @@ void main() {
     expect(find.byKey(const ValueKey('listening-wave')), findsNothing);
     expect(find.byKey(const ValueKey('dictation-button')), findsOneWidget);
   });
+
+  testWidgets('dictation keeps listening through pauses for up to 5 minutes', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    final device = FakeVoiceDevice();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(api: FakeChatApi(), voiceDevice: device),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('dictation-button')));
+    await tester.pump();
+    await tester.pump();
+    expect(device.listens, 1);
+    expect(device.listenedFor, const Duration(minutes: 5));
+    device.result!('السلام عليكم', true);
+    await tester.pump(const Duration(seconds: 40));
+    // The phone gives up after a pause: dictation quietly listens again.
+    device.done!();
+    await tester.pump(const Duration(seconds: 1));
+    expect(device.listens, 2);
+    expect(find.byKey(const ValueKey('listening-wave')), findsOneWidget);
+    device.result!('نبي نسأل على حاجة', false);
+    await tester.pump();
+    expect(find.text('السلام عليكم نبي نسأل على حاجة'), findsOneWidget);
+    // After 5 minutes it closes by itself and keeps every word.
+    await tester.pump(const Duration(minutes: 5));
+    device.done!();
+    await tester.pump(const Duration(seconds: 1));
+    expect(device.listens, 2);
+    expect(find.byKey(const ValueKey('listening-wave')), findsNothing);
+    expect(find.text('السلام عليكم نبي نسأل على حاجة'), findsOneWidget);
+  });
+
+  testWidgets('tapping the mic again stops for good', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
+    addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
+    final device = FakeVoiceDevice();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(api: FakeChatApi(), voiceDevice: device),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('dictation-button')));
+    await tester.pump();
+    await tester.pump();
+    device.result!('خلاص', true);
+    await tester.tap(find.byKey(const ValueKey('dictation-done')));
+    await tester.pump();
+    device.done!();
+    await tester.pump(const Duration(seconds: 1));
+    expect(device.listens, 1);
+    expect(find.text('خلاص'), findsOneWidget);
+    expect(find.byKey(const ValueKey('listening-wave')), findsNothing);
+  });
 }
