@@ -2,6 +2,7 @@
 
 namespace App\Domains\Ai\Search;
 
+use App\Domains\Ai\Usage\SpendMeter;
 use App\Models\Message;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -278,7 +279,12 @@ final class ImageMaker
             return null;
         }
 
-        return $response->successful() ? self::checked($response->body()) : null;
+        $image = $response->successful() ? self::checked($response->body()) : null;
+        if ($image !== null) {
+            SpendMeter::image('pollinations', $source !== null ? 'kontext' : 'flux');
+        }
+
+        return $image;
     }
 
     /** @return array{bytes: string, extension: string}|null */
@@ -305,7 +311,13 @@ final class ImageMaker
         foreach ((array) $response->json('candidates.0.content.parts', []) as $part) {
             $data = $part['inlineData']['data'] ?? null;
             if (is_string($data)) {
-                return self::checked((string) base64_decode($data, true));
+                $image = self::checked((string) base64_decode($data, true));
+                if ($image !== null) {
+                    $output = $response->json('usageMetadata.candidatesTokenCount');
+                    SpendMeter::image('gemini', (string) config('chatflex.images.gemini_model'), (int) $response->json('usageMetadata.promptTokenCount'), is_int($output) ? $output : null);
+                }
+
+                return $image;
             }
         }
 

@@ -32,6 +32,27 @@ class FakeConsole extends ConsoleApi {
   };
 
   @override
+  Future<Json> spend({bool fresh = false}) async => {
+    'deepseek': {
+      'configured': true,
+      'balance': {'total': 0.8, 'available': true, 'currency': 'USD'},
+      'today_usd': 0.12, 'week_usd': 0.7, 'month_usd': 1.5,
+      'requests_today': 40, 'days_left': 8, 'needs_top_up': true,
+      'top_up_url': 'https://platform.deepseek.com/top_up',
+    },
+    'images': {
+      'gemini_enabled': true, 'gemini_today': 2, 'gemini_month': 9,
+      'gemini_month_usd': 0.6, 'budget_usd': null, 'over_budget': false,
+      'pollinations_today': 1, 'pollinations_month': 30,
+      'billing_url': 'https://aistudio.google.com/usage',
+    },
+    'others': [
+      {'provider': 'openrouter_free', 'requests': 100, 'usd': 0},
+    ],
+    'daily': [],
+  };
+
+  @override
   Future<Json> overview() async => {
     'users': {
       'total': 12,
@@ -252,6 +273,9 @@ void main() {
     expect(find.text('مبيعات 30 يوم: 60 د.ل'), findsOneWidget);
     expect(find.text('أسئلة تنتظرك'), findsOneWidget);
     expect(find.text('منح باقة لعميل'), findsOneWidget);
+    expect(find.text('محفظة DeepSeek'), findsOneWidget);
+    expect(find.text('\$0.800'), findsOneWidget);
+    expect(find.textContaining('رصيد DeepSeek قليل'), findsOneWidget);
     // Badge on the teaching item in the sidebar.
     expect(
       find.descendant(of: find.byType(Badge), matching: find.text('2')),

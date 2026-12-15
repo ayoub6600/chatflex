@@ -10,7 +10,7 @@ final class OpenAiChat
 {
     /**
      * @param  array<string, mixed>  $payload
-     * @return array{text: string, model: ?string, input: ?int, output: ?int}
+     * @return array{text: string, model: ?string, input: ?int, output: ?int, cached: ?int}
      */
     public static function call(string $url, string $key, array $payload, int $timeout, ?float $firstTokenSeconds = null): array
     {
@@ -23,7 +23,8 @@ final class OpenAiChat
             }
 
             return ['text' => $content, 'model' => $response->json('model'),
-                'input' => $response->json('usage.prompt_tokens'), 'output' => $response->json('usage.completion_tokens')];
+                'input' => $response->json('usage.prompt_tokens'), 'output' => $response->json('usage.completion_tokens'),
+                'cached' => $response->json('usage.prompt_cache_hit_tokens')];
         }
 
         $response = Http::withToken($key)->withOptions(['stream' => true, 'read_timeout' => min($timeout, 20)])
@@ -37,7 +38,7 @@ final class OpenAiChat
         $buffer = '';
         $text = '';
         $model = null;
-        $input = $output = null;
+        $input = $output = $cached = null;
         while (! $body->eof()) {
             $buffer .= $body->read(2048);
             while (($line = strpos($buffer, "\n")) !== false) {
@@ -60,6 +61,7 @@ final class OpenAiChat
                 $model = is_string($chunk['model'] ?? null) ? $chunk['model'] : $model;
                 $input = $chunk['usage']['prompt_tokens'] ?? $input;
                 $output = $chunk['usage']['completion_tokens'] ?? $output;
+                $cached = $chunk['usage']['prompt_cache_hit_tokens'] ?? $cached;
                 $piece = $chunk['choices'][0]['delta']['content'] ?? null;
                 if (is_string($piece) && $piece !== '') {
                     $text .= $piece;
@@ -75,6 +77,7 @@ final class OpenAiChat
             throw new RuntimeException('Provider returned an empty reply.');
         }
 
-        return ['text' => $text, 'model' => $model, 'input' => is_int($input) ? $input : null, 'output' => is_int($output) ? $output : null];
+        return ['text' => $text, 'model' => $model, 'input' => is_int($input) ? $input : null, 'output' => is_int($output) ? $output : null,
+            'cached' => is_int($cached) ? $cached : null];
     }
 }

@@ -120,6 +120,9 @@ class ConsoleApi {
 
   Future<Json> overview() async => (await _get('/overview'))['data'] as Json;
 
+  Future<Json> spend({bool fresh = false}) async =>
+      (await _get('/spend', fresh ? {'fresh': 1} : null))['data'] as Json;
+
   Future<PageResult> users({
     String? search,
     String filter = 'all',

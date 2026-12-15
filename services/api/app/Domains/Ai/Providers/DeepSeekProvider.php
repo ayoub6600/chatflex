@@ -6,6 +6,7 @@ use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Streaming\OpenAiChat;
+use App\Domains\Ai\Usage\SpendMeter;
 use RuntimeException;
 
 /**
@@ -65,6 +66,7 @@ final class DeepSeekProvider implements AiProvider
             'max_tokens' => $smart ? 4096 : max(1, min($file ? 8192 : 2048, $this->configuredOutputTokens ?? 512)),
             'thinking' => ['type' => $smart ? 'enabled' : 'disabled'],
         ], $file ? 140 : ($smart ? 90 : 45));
+        SpendMeter::text('deepseek', $model, $reply['input'], $reply['output'], $reply['cached'] ?? null);
 
         return new AiResult(text: $reply['text'], model: $model, usage: [
             'input_tokens' => $reply['input'],

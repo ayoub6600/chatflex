@@ -15,6 +15,7 @@ use App\Http\Controllers\Console\ErrorsController;
 use App\Http\Controllers\Console\LypayController;
 use App\Http\Controllers\Console\OverviewController;
 use App\Http\Controllers\Console\SalesController;
+use App\Http\Controllers\Console\SpendController;
 use App\Http\Controllers\Console\SystemController;
 use App\Http\Controllers\Console\UnmetRequestsController;
 use App\Http\Controllers\Console\UsersController;
@@ -120,6 +121,7 @@ Route::prefix('admin/api/console')->middleware([RequireAdminHttps::class, Ensure
     Route::post('/unmet/solve', [UnmetRequestsController::class, 'solve'])->middleware('throttle:20,1,console-unmet');
     Route::post('/unmet/dismiss', [UnmetRequestsController::class, 'dismiss']);
     Route::post('/unmet/reopen', [UnmetRequestsController::class, 'reopen']);
+    Route::get('/spend', [SpendController::class, 'show']);
     Route::get('/system', [SystemController::class, 'show']);
     Route::put('/account/profile', [SystemController::class, 'updateProfile'])->middleware('throttle:10,1,console-profile');
     Route::put('/account/password', [SystemController::class, 'changePassword'])->middleware('throttle:5,1,console-password');

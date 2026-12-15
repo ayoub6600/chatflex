@@ -6,6 +6,7 @@ use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Streaming\OpenAiChat;
+use App\Domains\Ai\Usage\SpendMeter;
 use App\Domains\Ai\Streaming\ReplyStream;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Log;
@@ -83,6 +84,8 @@ final class OpenRouterFreeProvider implements AiProvider
                 throw new RuntimeException('Free provider could not complete the request.');
             }
         }
+
+        SpendMeter::text('openrouter_free', $model, $reply['input'], $reply['output']);
 
         return new AiResult(text: $reply['text'], model: $model, usage: [
             'input_tokens' => $reply['input'],

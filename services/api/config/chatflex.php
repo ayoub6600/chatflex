@@ -192,6 +192,23 @@ return [
         'enabled' => (bool) env('CHATFLEX_GUEST_ENABLED', true),
         'daily_limit' => (int) env('CHATFLEX_GUEST_DAILY_LIMIT', 500),
     ],
+    // «استهلاك الذكاء» in the owner console: published prices in US$ per 1M tokens
+    // [input, cached input, output] at full (peak) price, checked Dec 2026. Change if prices move.
+    'spend' => [
+        'prices' => [
+            'deepseek-flash' => [0.30, 0.006, 1.20],
+            'deepseek-v4-pro' => [1.32, 0.044, 3.96],
+            'bedrock' => [0.30, 0.075, 2.50],
+            'openrouter_free' => [0, 0, 0],
+            // Nano Banana 2: [input, image output] per 1M tokens; a 1K picture is about $0.067.
+            'gemini_image' => [0.50, 60],
+        ],
+        'gemini_image_fallback_usd' => 0.067,
+        // Warn when the DeepSeek wallet drops under this many dollars (or under a week left).
+        'deepseek_low_usd' => (float) env('CHATFLEX_DEEPSEEK_LOW_USD', 1),
+        // Optional monthly cap for Gemini pictures; the console warns at 80%. 0 = none.
+        'gemini_monthly_budget_usd' => (float) env('CHATFLEX_GEMINI_MONTHLY_BUDGET_USD', 0),
+    ],
     'deepseek' => [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),

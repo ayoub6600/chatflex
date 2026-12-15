@@ -2,6 +2,7 @@
 
 namespace App\Domains\Ai\Providers;
 
+use App\Domains\Ai\Usage\SpendMeter;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
@@ -78,6 +79,8 @@ final class BedrockProvider implements AiProvider
         if (! $response->successful() || trim($text) === '') {
             throw new RuntimeException('Amazon Bedrock could not complete the request.');
         }
+
+        SpendMeter::text('bedrock', $model, $response->json('usage.inputTokens'), $response->json('usage.outputTokens'));
 
         return new AiResult(text: $text, model: $model, usage: [
             'input_tokens' => $response->json('usage.inputTokens'),

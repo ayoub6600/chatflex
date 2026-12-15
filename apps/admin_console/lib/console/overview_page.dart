@@ -1,6 +1,7 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'ai_spend_card.dart';
 import 'console_api.dart';
 import 'widgets.dart';
 
@@ -156,6 +157,7 @@ class _OverviewPageState extends State<OverviewPage> {
           ],
         ),
         const SizedBox(height: 16),
+        AiSpendCard(api: widget.api),
         SectionCard(
           title: tx.last14Days,
           trailing: Wrap(
