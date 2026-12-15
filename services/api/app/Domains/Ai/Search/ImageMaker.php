@@ -29,6 +29,12 @@ final class ImageMaker
 
     private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,400})\]\]/u';
 
+    /** A drawn picture as saved in a reply: ![title](https://…/api/v1/pictures/name.jpg). */
+    private const DRAWN = '/!\[[^\]\n]*\]\((?:https?:\/\/[^)\s]*)?\/api\/v1\/pictures\/([A-Za-z0-9]{1,80}\.[a-z]{3,4})\)/u';
+
+    /** How an earlier picture reads in the history the model sees (no link it could copy). */
+    private const SEEN = '/\[رسمت صورة: ([^\]\n]{1,400})\]/u';
+
     private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
 
     public const FAILED = "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)";
@@ -49,7 +55,8 @@ final class ImageMaker
         return "\nالرسم: أنت فعلا تقدر ترسم وتصمم صور. لو الشخص طلب تصنعله أو ترسمله صورة (مش صورة حقيقية من النت)، قوله جملة قصيرة إنك قاعد ترسم، وفي آخر ردك سطر وحده واحد فقط من هذول:\n"
             ."[[DRAW]] وصف الصورة بالإنجليزي بالتفصيل (الشي، الألوان، الستايل، الإضاءة، الزاوية)\n"
             ."[[DRAW4]] نفس الشي لكن لما يطلب اختيارات أو أكثر من شكل\n"
-            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في [[DREW:…]]) مع التعديل\n"
+            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في [رسمت صورة: …]) مع التعديل\n"
+            ."ما تكتبش أبدا رابط صورة ولا ![..](..) ولا [رسمت صورة: …] بنفسك: الصورة ما تترسمش إلا بسطر من هذول، والتطبيق يحط الصورة وحده.\n"
             ."[[AD]] square أو story | العنوان بالعربي (قصير) | سطر ثاني بالعربي (سعر، تخفيض، رقم) | وصف الخلفية بالإنجليزي بدون كتابة: لما يطلب إعلان أو تصميم لمحل أو منتج (story لما يقول ستوري)\n"
             ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)\n"
             .self::LIBYAN."\n";
@@ -83,10 +90,61 @@ final class ImageMaker
         }
         $text = trim(implode("\n", $kept));
         if ($job === null) {
-            return $text;
+            // The model sometimes copies an earlier picture (its link and note) instead of writing a marker:
+            // that link leads nowhere, so drop it and draw what the copied note describes.
+            [$text, $copied] = self::withoutCopies($text);
+            if ($copied === null) {
+                return $text;
+            }
+            $job = $copied === '' ? null : $this->job('[[DRAW]]', $copied, $conversationId, $photo);
+            if ($job === null) {
+                return $text === '' ? trim(self::FAILED) : $text;
+            }
         }
 
         return ($text === '' ? '🎨' : $text).self::pending($job);
+    }
+
+    /**
+     * A saved reply as the model reads it in the history: each drawn picture becomes
+     * «[رسمت صورة: description]», so the model knows what it drew but has no link to copy.
+     */
+    public static function forModel(string $content): string
+    {
+        if (! str_contains($content, '/api/v1/pictures/') && ! str_contains($content, '[[DREW:')) {
+            return $content;
+        }
+        $content = preg_replace(self::DRAWN, '', $content) ?? $content;
+        $content = preg_replace(self::DREW, '[رسمت صورة: $2]', $content) ?? $content;
+
+        return trim(preg_replace("/\n{3,}/u", "\n\n", $content) ?? $content);
+    }
+
+    /**
+     * Drops pictures the model wrote itself: links to pictures we never drew, and copied notes.
+     *
+     * @return array{0: string, 1: string|null} the text, and the copied description ('' when only a dead link was copied, null when nothing was)
+     */
+    private static function withoutCopies(string $text): array
+    {
+        $copied = null;
+        $text = preg_replace_callback(self::DRAWN, function (array $match) use (&$copied): string {
+            if (Storage::disk('local')->exists('generated/'.$match[1])) {
+                return $match[0];
+            }
+            $copied ??= '';
+
+            return '';
+        }, $text) ?? $text;
+        foreach ([self::DREW => 2, self::SEEN => 1] as $pattern => $group) {
+            $text = preg_replace_callback($pattern, function (array $match) use (&$copied, $group): string {
+                $copied = ($copied ?? '') === '' ? trim($match[$group]) : $copied;
+
+                return '';
+            }, $text) ?? $text;
+        }
+
+        return [trim(preg_replace("/\n{3,}/u", "\n\n", $text) ?? $text), $copied];
     }
 
     /**

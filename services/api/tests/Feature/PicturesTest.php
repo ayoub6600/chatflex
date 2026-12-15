@@ -62,6 +62,30 @@ class PicturesTest extends TestCase
         $this->assertSame(2, preg_match_all('/!\[Phone\]\(https:\/\/api\.openverse\.org\//u', $reply['content']));
     }
 
+    public function test_a_picture_the_model_copied_from_history_is_drawn_for_real(): void
+    {
+        Storage::fake('local');
+        [$token, $id, $first] = $this->chat(["هيا\n[[DRAW]] a red car",
+            "قاعد نرسمها توا.\n\n![صورة من ChatFlex](https://chatflex.aljidartech.com/api/v1/pictures/r4t8nvzq2m9kpx6cd1jhs7lw3uy0ebg5foit9da.jpg)\n[[DREW:471928:a cute boy courier holding a pizza box]]"]);
+        $drawn = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$first['id']}/draw")->assertOk()->json('data.content');
+        preg_match('/\/api\/v1\/pictures\/([a-z0-9]+\.png)/', $drawn, $real);
+
+        $copy = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'ارسم طفل يوصل طلبات', 'request_key' => (string) Str::uuid()])->json('data.1');
+
+        $this->assertStringNotContainsString('r4t8nvzq2m9kpx6cd1jhs7lw3uy0ebg5foit9da', $copy['content']);
+        $this->assertStringNotContainsString('[[DREW:', $copy['content']);
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $copy['content'], $match));
+        $this->assertSame('a cute boy courier holding a pizza box', ImageMaker::decode($match[1])['p']);
+        // The model saw the earlier picture as words, with no link it could copy.
+        Http::assertSent(function (ClientRequest $request) use ($real): bool {
+            $body = (string) json_encode($request->data(), JSON_UNESCAPED_UNICODE);
+
+            return str_contains($request->url(), 'openrouter.ai') && str_contains($body, '[رسمت صورة: a red car]') && ! str_contains($body, $real[1]);
+        });
+        // A real picture of ours stays as it is.
+        $this->assertSame('هيا '."![صورة من ChatFlex](https://x/api/v1/pictures/{$real[1]})", app(ImageMaker::class)->extract("هيا ![صورة من ChatFlex](https://x/api/v1/pictures/{$real[1]})", $id, fn () => null));
+    }
+
     public function test_edit_redraws_with_the_last_seed_and_ads_keep_their_arabic_words(): void
     {
         Storage::fake('local');

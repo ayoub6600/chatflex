@@ -260,7 +260,10 @@ class ConversationController extends Controller
             if ($lessonCommand !== null) {
                 $result = new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
             } else {
-                $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
+                $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()
+                    // Drawn pictures reach the model as «[رسمت صورة: …]», never as a link it could copy.
+                    ->map(fn ($message) => $message->role === 'assistant' ? ['role' => 'assistant', 'content' => ImageMaker::forModel((string) $message->content)] : ['role' => $message->role, 'content' => $message->content])
+                    ->all();
                 $lessons = $teacher->relevantLessons($data['content']);
                 $samples = $learning->samples($data['content'], $mood);
                 // «ابحث في الويب»: fresh facts from Google, answered in our own voice.
