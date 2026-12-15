@@ -15,6 +15,7 @@ use App\Http\Controllers\Console\ErrorsController;
 use App\Http\Controllers\Console\LypayController;
 use App\Http\Controllers\Console\OverviewController;
 use App\Http\Controllers\Console\SalesController;
+use App\Http\Controllers\Console\SpendController;
 use App\Http\Controllers\Console\SystemController;
 use App\Http\Controllers\Console\UnmetRequestsController;
 use App\Http\Controllers\Console\UsersController;
@@ -91,6 +92,7 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
 // Owner console pages (users, conversations, activity, sales, settings).
 Route::prefix('admin/api/console')->middleware([RequireAdminHttps::class, EnsureAdminSession::class, AuthenticateSession::class, 'throttle:120,1'])->group(function () {
     Route::get('/overview', OverviewController::class);
+    Route::get('/spend', SpendController::class);
     Route::get('/users', [UsersController::class, 'index']);
     Route::get('/users/{id}', [UsersController::class, 'show'])->whereNumber('id');
     Route::post('/users/{id}/suspend', [UsersController::class, 'suspend'])->whereNumber('id');

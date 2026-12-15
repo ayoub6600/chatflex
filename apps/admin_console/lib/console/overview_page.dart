@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'console_api.dart';
+import 'spend_card.dart';
 import 'widgets.dart';
 
 /// Where an overview card leads.
@@ -156,6 +157,7 @@ class _OverviewPageState extends State<OverviewPage> {
           ],
         ),
         const SizedBox(height: 16),
+        SpendCard(api: widget.api),
         SectionCard(
           title: tx.last14Days,
           trailing: Wrap(
