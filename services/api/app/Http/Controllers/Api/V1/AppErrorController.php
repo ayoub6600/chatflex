@@ -17,7 +17,8 @@ class AppErrorController extends Controller
             'kind' => ['required', 'string', 'max:40'], 'code' => ['nullable', 'string', 'max:80'],
             'message' => ['nullable', 'string', 'max:2000'], 'platform' => ['nullable', 'string', 'max:40'],
             'app_version' => ['nullable', 'string', 'max:40'], 'context' => ['nullable', 'array', 'max:12'],
-            'context.*' => ['nullable', 'scalar'],
+            // Laravel has no 'scalar' rule (it threw, so every report came back as 500).
+            'context.*' => ['nullable', fn (string $attribute, mixed $value, \Closure $fail) => is_scalar($value) ? null : $fail('Context values must be plain.')],
         ]);
         $user = Auth::guard('sanctum')->user();
         AppErrors::record('app', $data['kind'], $data['code'] ?? null, $data['message'] ?? null,
