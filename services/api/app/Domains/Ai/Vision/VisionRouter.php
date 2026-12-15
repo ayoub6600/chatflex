@@ -16,6 +16,20 @@ final class VisionRouter
 {
     public const SEEING = ['mock', 'openrouter_free', 'openai'];
 
+    /**
+     * A chat photo: the seeing model only describes it, and the customer's own model answers
+     * (in Libyan, like every reply). A chosen model that sees for itself answers directly.
+     */
+    public function forChat(AiProvider $chosen): ?AiProvider
+    {
+        $eyes = $this->for($chosen);
+        if ($eyes === null || $eyes === $chosen || in_array($chosen->id(), self::SEEING, true)) {
+            return $eyes;
+        }
+
+        return new SeeThenAnswer($eyes, $chosen);
+    }
+
     public function for(AiProvider $chosen, ?int $outputTokens = null): ?AiProvider
     {
         // The local mock (tests, demos) answers photos itself.
