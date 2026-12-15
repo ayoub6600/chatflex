@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'pictures.dart';
 
@@ -123,6 +124,7 @@ class _DrawingCardState extends State<DrawingCard> {
       _snake = [next, ..._snake];
       if (next == _food) {
         _score++;
+        HapticFeedback.lightImpact();
         _placeFood();
       } else {
         _snake.removeLast();
@@ -136,14 +138,29 @@ class _DrawingCardState extends State<DrawingCard> {
     _nextHeading = to;
   }
 
-  void _swipe(DragEndDetails details) {
-    final v = details.velocity.pixelsPerSecond;
-    if (v.distance < 80) return;
+  /// How far the finger moved since the last turn; a turn happens as soon as
+  /// it passes a few pixels, while the finger is still down.
+  Offset _drag = Offset.zero;
+
+  void _dragStart(DragStartDetails _) => _drag = Offset.zero;
+
+  void _dragMove(DragUpdateDetails details) {
+    _drag += details.delta;
+    if (_drag.distance < 14) return;
+    final before = _nextHeading;
     _turn(
-      v.dx.abs() > v.dy.abs()
-          ? math.Point(v.dx > 0 ? 1 : -1, 0)
-          : math.Point(0, v.dy > 0 ? 1 : -1),
+      _drag.dx.abs() > _drag.dy.abs()
+          ? math.Point(_drag.dx > 0 ? 1 : -1, 0)
+          : math.Point(0, _drag.dy > 0 ? 1 : -1),
     );
+    if (_nextHeading != before) HapticFeedback.selectionClick();
+    _drag = Offset.zero;
+  }
+
+  void _turnByButton(math.Point<int> to) {
+    final before = _nextHeading;
+    _turn(to);
+    if (_nextHeading != before) HapticFeedback.selectionClick();
   }
 
   /// A tap turns toward the side of the board that was tapped.
@@ -178,8 +195,13 @@ class _DrawingCardState extends State<DrawingCard> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final size = constraints.maxWidth;
+                // Separate vertical and horizontal drags win over the chat's
+                // scrolling, so a swipe on the board steers instead of scrolling.
                 return GestureDetector(
-                  onPanEnd: _swipe,
+                  onVerticalDragStart: _dragStart,
+                  onVerticalDragUpdate: _dragMove,
+                  onHorizontalDragStart: _dragStart,
+                  onHorizontalDragUpdate: _dragMove,
                   onTapUp: (details) => _tap(details, size),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
@@ -199,7 +221,9 @@ class _DrawingCardState extends State<DrawingCard> {
                 );
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            _Pad(onTurn: _turnByButton),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
@@ -311,4 +335,58 @@ class _BoardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BoardPainter oldDelegate) => true;
+}
+
+/// Arrow buttons under the board, laid out the same in Arabic and English.
+class _Pad extends StatelessWidget {
+  const _Pad({required this.onTurn});
+
+  final ValueChanged<math.Point<int>> onTurn;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget key(IconData icon, math.Point<int> to, String label) => Padding(
+      padding: const EdgeInsets.all(3),
+      child: Material(
+        color: scheme.surfaceContainerHighest,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTapDown: (_) => onTurn(to),
+          onTap: () {},
+          child: SizedBox.square(
+            dimension: 46,
+            child: Icon(icon, semanticLabel: label, color: scheme.onSurface),
+          ),
+        ),
+      ),
+    );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          key(Icons.keyboard_arrow_up_rounded, const math.Point(0, -1), 'فوق'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              key(
+                Icons.keyboard_arrow_left_rounded,
+                const math.Point(-1, 0),
+                'يسار',
+              ),
+              const SizedBox(width: 46),
+              key(
+                Icons.keyboard_arrow_right_rounded,
+                const math.Point(1, 0),
+                'يمين',
+              ),
+            ],
+          ),
+          key(Icons.keyboard_arrow_down_rounded, const math.Point(0, 1), 'تحت'),
+        ],
+      ),
+    );
+  }
 }
