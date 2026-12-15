@@ -39,6 +39,7 @@ class ShopController extends Controller
             'notes' => ['sometimes', 'nullable', 'string', 'max:3000'],
             'greeting' => ['sometimes', 'nullable', 'string', 'max:300'],
             'auto_reply' => ['sometimes', 'boolean'],
+            'listed' => ['sometimes', 'boolean'],
         ]);
 
         return $this->guard(fn () => $shop->save($request->user(), $data));

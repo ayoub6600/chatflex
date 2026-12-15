@@ -11,16 +11,16 @@ use Illuminate\Support\Facades\Schema;
  */
 final class DefaultPlans
 {
-    /** @var list<array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, voice_minutes: int, provider: string}> */
+    /** @var list<array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, voice_minutes: int, image_count: int, provider: string}> */
     public const TIERS = [
         ['code' => 'weekly', 'name_ar' => 'الباقة الأسبوعية', 'name_en' => 'Weekly', 'price_minor' => 5000, 'period_days' => 7,
-            'message_units' => 150, 'voice_minutes' => 15, 'provider' => 'deepseek'],
+            'message_units' => 150, 'voice_minutes' => 15, 'image_count' => 10, 'provider' => 'deepseek'],
         ['code' => 'monthly', 'name_ar' => 'الباقة الشهرية', 'name_en' => 'Monthly', 'price_minor' => 15000, 'period_days' => 30,
-            'message_units' => 600, 'voice_minutes' => 60, 'provider' => 'deepseek'],
+            'message_units' => 600, 'voice_minutes' => 60, 'image_count' => 30, 'provider' => 'deepseek'],
         ['code' => 'plus', 'name_ar' => 'باقة بلس', 'name_en' => 'Plus', 'price_minor' => 30000, 'period_days' => 30,
-            'message_units' => 1500, 'voice_minutes' => 150, 'provider' => 'bedrock'],
+            'message_units' => 1500, 'voice_minutes' => 150, 'image_count' => 80, 'provider' => 'bedrock'],
         ['code' => 'business', 'name_ar' => 'باقة الأعمال', 'name_en' => 'Business', 'price_minor' => 60000, 'period_days' => 30,
-            'message_units' => 3500, 'voice_minutes' => 400, 'provider' => 'deepseek'],
+            'message_units' => 3500, 'voice_minutes' => 400, 'image_count' => 200, 'provider' => 'deepseek'],
     ];
 
     /** Dollar prices (cost plus the owner's profit); the dinar price follows the exchange rate. */
@@ -30,27 +30,27 @@ final class DefaultPlans
      * The owner's Dec 14 price list: fixed dinar prices (the app shows the dollar value beside them),
      * all monthly, sized so a customer who uses everything still leaves a profit after card fees.
      *
-     * @var list<array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, voice_minutes: int, provider: string}>
+     * @var list<array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, voice_minutes: int, image_count: int, provider: string}>
      */
     public const DINAR_TIERS = [
         ['code' => 'start', 'name_ar' => 'باقة الانطلاقة', 'name_en' => 'Starter', 'price_minor' => 25000, 'period_days' => 30,
-            'message_units' => 500, 'voice_minutes' => 20, 'provider' => 'deepseek'],
+            'message_units' => 500, 'voice_minutes' => 20, 'image_count' => 25, 'provider' => 'deepseek'],
         ['code' => 'basic', 'name_ar' => 'الباقة الأساسية', 'name_en' => 'Basic', 'price_minor' => 40000, 'period_days' => 30,
-            'message_units' => 900, 'voice_minutes' => 35, 'provider' => 'deepseek'],
+            'message_units' => 900, 'voice_minutes' => 35, 'image_count' => 45, 'provider' => 'deepseek'],
         ['code' => 'standard', 'name_ar' => 'الباقة المميزة', 'name_en' => 'Standard', 'price_minor' => 50000, 'period_days' => 30,
-            'message_units' => 1200, 'voice_minutes' => 45, 'provider' => 'deepseek'],
+            'message_units' => 1200, 'voice_minutes' => 45, 'image_count' => 60, 'provider' => 'deepseek'],
         ['code' => 'plus60', 'name_ar' => 'باقة بلس', 'name_en' => 'Plus', 'price_minor' => 60000, 'period_days' => 30,
-            'message_units' => 1500, 'voice_minutes' => 60, 'provider' => 'deepseek'],
+            'message_units' => 1500, 'voice_minutes' => 60, 'image_count' => 75, 'provider' => 'deepseek'],
         ['code' => 'pro', 'name_ar' => 'باقة برو', 'name_en' => 'Pro', 'price_minor' => 100000, 'period_days' => 30,
-            'message_units' => 2600, 'voice_minutes' => 100, 'provider' => 'deepseek'],
+            'message_units' => 2600, 'voice_minutes' => 100, 'image_count' => 130, 'provider' => 'deepseek'],
         ['code' => 'business150', 'name_ar' => 'باقة الأعمال', 'name_en' => 'Business', 'price_minor' => 150000, 'period_days' => 30,
-            'message_units' => 4000, 'voice_minutes' => 150, 'provider' => 'deepseek'],
+            'message_units' => 4000, 'voice_minutes' => 150, 'image_count' => 200, 'provider' => 'deepseek'],
         ['code' => 'business200', 'name_ar' => 'باقة الأعمال بلس', 'name_en' => 'Business Plus', 'price_minor' => 200000, 'period_days' => 30,
-            'message_units' => 5200, 'voice_minutes' => 200, 'provider' => 'deepseek'],
+            'message_units' => 5200, 'voice_minutes' => 200, 'image_count' => 260, 'provider' => 'deepseek'],
         ['code' => 'company', 'name_ar' => 'باقة الشركات', 'name_en' => 'Company', 'price_minor' => 250000, 'period_days' => 30,
-            'message_units' => 6500, 'voice_minutes' => 250, 'provider' => 'deepseek'],
+            'message_units' => 6500, 'voice_minutes' => 250, 'image_count' => 325, 'provider' => 'deepseek'],
         ['code' => 'company300', 'name_ar' => 'باقة الشركات بلس', 'name_en' => 'Company Plus', 'price_minor' => 300000, 'period_days' => 30,
-            'message_units' => 8000, 'voice_minutes' => 300, 'provider' => 'deepseek'],
+            'message_units' => 8000, 'voice_minutes' => 300, 'image_count' => 400, 'provider' => 'deepseek'],
     ];
 
     /** Tiers no longer sold; people who bought them keep what is left until it ends. */

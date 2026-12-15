@@ -82,3 +82,16 @@ App ids: `otlop`, `taxista`, `goalmaster`, `facecar`.
   `amount_minor`), optional `note` (500 chars); `rent` → 422 (FaceCar only sells). Quote lives
   15 minutes; `idempotency_key` 8–64 chars; new order 201, repeat 200. Statuses: new,
   contacted, sold, closed, cancelled (`status_ar` in Arabic).
+
+## Order tracking and cancel in chat (Dec 13)
+
+- The offer card is tied to its chat message (`link_quotes.message_id`), so `GET /api/v1/conversations/{id}`
+  returns it again on that message as `quote` with `state` (`open` / `expired` / `ordered` / `replaced`) and,
+  once ordered, `order: {order_id, status, status_ar, can_cancel, active}`.
+- `GET /api/v1/links/quotes/{quote}/order` asks the partner app `GET orders/{id}` (at most every 10 s) and
+  `POST /api/v1/links/quotes/{quote}/cancel` calls `POST orders/{id}/cancel`; the partner's `message_ar` is
+  shown when it refuses. Final statuses: completed, cancelled, delivered, closed, sold, rejected…
+- The card shows «الحالة: …» with «حدّث» and «إلغاء الطلب» (asks «متأكد؟» first), and checks the status every
+  20 s while the order is active (up to 40 minutes).
+- The assistant is told the customer's orders from the last 24 hours with their status, so «وين وصل طلبي؟»
+  gets a real answer; for a cancel it points to the card's button (it never cancels by itself).

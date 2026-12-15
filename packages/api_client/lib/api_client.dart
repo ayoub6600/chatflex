@@ -216,6 +216,46 @@ class ChatFlexApiClient {
     return (response.data!['data'] as List).cast<Map<String, dynamic>>();
   }
 
+  /// «سوق اليوم»: dollar, gold per gram and fuel prices (no sign-in needed).
+  Future<Map<String, dynamic>> market() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/market');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The customer's price alerts, newest first.
+  Future<List<Map<String, dynamic>>> priceAlerts() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  /// "Tell me when [item] reaches [threshold]" (item: usd, gold24, gold21,
+  /// gold18). Throws [DioException] 422 with `same_as_now`,
+  /// `too_many_alerts`, `invalid_price` or `price_unavailable`.
+  Future<Map<String, dynamic>> addPriceAlert(
+    String item,
+    String threshold,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts',
+      data: {'item': item, 'threshold': threshold},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Turns a fired alert on again.
+  Future<Map<String, dynamic>> rearmPriceAlert(int id) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/market/alerts/$id/rearm',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> deletePriceAlert(int id) async {
+    await _dio.delete<void>('/api/v1/market/alerts/$id');
+  }
+
   Future<Map<String, dynamic>> wallet() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/billing/wallet',
@@ -258,11 +298,16 @@ class ChatFlexApiClient {
   }
 
   /// A locked single-use token for one live call: session_id, token, ws_url,
-  /// setup (send it to Google exactly as is) and max_seconds.
-  Future<Map<String, dynamic>> startLiveCall({String? voice}) async {
+  /// setup (send it to Google exactly as is) and max_seconds. With
+  /// [translate] (a language code such as `tr`) the octopus is a live
+  /// interpreter between Libyan Arabic and that language.
+  Future<Map<String, dynamic>> startLiveCall({
+    String? voice,
+    String? translate,
+  }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
-      data: {'voice': ?voice},
+      data: {'voice': ?voice, 'translate': ?translate},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }
@@ -407,12 +452,55 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
-  /// Renames and/or pins a chat.
-  Future<void> updateConversation(int id, {String? title, bool? pinned}) async {
+  /// Renames, pins or changes the octopus personality of a chat.
+  Future<void> updateConversation(
+    int id, {
+    String? title,
+    bool? pinned,
+    String? persona,
+  }) async {
     await _dio.patch<Map<String, dynamic>>(
       '/api/v1/conversations/$id',
-      data: {'title': ?title, 'pinned': ?pinned},
+      data: {'title': ?title, 'pinned': ?pinned, 'persona': ?persona},
     );
+  }
+
+  /// The reply saved something to «ذاكرتي»: the app shows a small note.
+  static void _markRemembered(
+    List<Map<String, dynamic>> messages,
+    Object? meta,
+  ) {
+    final saved = meta is Map ? meta['remembered'] : null;
+    if (saved is int && saved > 0 && messages.isNotEmpty) {
+      messages.last = {...messages.last, 'remembered': saved};
+    }
+  }
+
+  /// «ذاكرتي»: whether long memory is on, what the octopus knows, and a
+  /// warm question waiting for the next new chat (`opener`).
+  Future<Map<String, dynamic>> memory() => _memory(_dio.get('/api/v1/memory'));
+
+  Future<Map<String, dynamic>> setMemoryEnabled(bool enabled) =>
+      _memory(_dio.patch('/api/v1/memory', data: {'enabled': enabled}));
+
+  Future<Map<String, dynamic>> addMemory(String content) =>
+      _memory(_dio.post('/api/v1/memory/items', data: {'content': content}));
+
+  Future<Map<String, dynamic>> editMemory(int id, String content) => _memory(
+    _dio.patch('/api/v1/memory/items/$id', data: {'content': content}),
+  );
+
+  Future<Map<String, dynamic>> deleteMemory(int id) =>
+      _memory(_dio.delete('/api/v1/memory/items/$id'));
+
+  Future<Map<String, dynamic>> clearMemory() =>
+      _memory(_dio.delete('/api/v1/memory/items'));
+
+  Future<Map<String, dynamic>> _memory(
+    Future<Response<dynamic>> request,
+  ) async {
+    final response = await request;
+    return ((response.data as Map)['data'] as Map).cast<String, dynamic>();
   }
 
   /// Removes a chat from the list.
@@ -459,23 +547,31 @@ class ChatFlexApiClient {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
     String? level,
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
+    int? opener,
     void Function(String text)? onText,
   }) async {
     final fields = <String, dynamic>{
+      if (photo != null) 'lens': ?lens,
       if (search) 'search': true,
       if (!tools) 'tools': false,
       'content': content,
       'request_key': requestKey,
       if (voice) 'mode': 'voice',
       'persona': ?persona,
+      'study_subject': ?studySubject,
+      'study_grade': ?studyGrade,
       'level': ?level,
+      'opener': ?opener,
     };
     if (onText != null && photo == null && document == null) {
       final streamed = await _streamMessage(id, fields, onText);
@@ -501,6 +597,7 @@ class ChatFlexApiClient {
         .toList();
     // An order a linked app prepared, waiting for the person's «تأكيد».
     final meta = response.data!['meta'];
+    _markRemembered(messages, meta);
     final quote = meta is Map ? meta['quote'] : null;
     if (quote is Map && messages.isNotEmpty) {
       messages.last = {
@@ -591,6 +688,7 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>()
         .toList();
     final meta = map['meta'];
+    _markRemembered(messages, meta);
     final quote = meta is Map ? meta['quote'] : null;
     if (quote is Map && messages.isNotEmpty) {
       messages.last = {
@@ -826,6 +924,357 @@ class ChatFlexApiClient {
     return (response.data!['data'] as Map<String, dynamic>)['text'] as String;
   }
 
+  /// «وضع الدراسة»: subjects, the student's numbers, recent summaries and exams.
+  Future<Map<String, dynamic>> studyOverview() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/study');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// A new practice exam on [topic], on a summary ([noteId]) or on past
+  /// [mistakes]. The right answers come only after [studySubmitQuiz].
+  Future<Map<String, dynamic>> studyCreateQuiz({
+    required String subject,
+    String? grade,
+    String? topic,
+    int? noteId,
+    int? bankPaperId,
+    bool mistakes = false,
+    String difficulty = 'medium',
+    int count = 10,
+    bool simulator = false,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/quizzes',
+      data: {
+        if (simulator) 'mode': 'exam',
+        'subject': subject,
+        'grade': ?grade,
+        if (topic != null && topic.trim().isNotEmpty) 'topic': topic.trim(),
+        'note_id': ?noteId,
+        'bank_paper_id': ?bankPaperId,
+        if (mistakes) 'mistakes': true,
+        'difficulty': difficulty,
+        'count': count,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 120)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyQuiz(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/quizzes/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studySubmitQuiz(
+    int id,
+    List<int?> answers, {
+    int? seconds,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/quizzes/$id/answers',
+      data: {'answers': answers, 'seconds': ?seconds},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «لخّصلي الملزمة»: photos of pages (up to 6), a PDF/Word file, or text.
+  Future<Map<String, dynamic>> studyCreateNote({
+    required String subject,
+    String? grade,
+    List<Uint8List> photos = const [],
+    String? text,
+    Uint8List? document,
+    String? documentName,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/notes',
+      data: FormData.fromMap({
+        'subject': subject,
+        'grade': ?grade,
+        if (text != null && text.trim().isNotEmpty) 'text': text.trim(),
+        for (var i = 0; i < photos.length; i++)
+          'photos[$i]': MultipartFile.fromBytes(
+            photos[i],
+            filename: 'page${i + 1}.jpg',
+          ),
+        if (document != null)
+          'document': MultipartFile.fromBytes(
+            document,
+            filename: documentName ?? 'file.pdf',
+          ),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyNote(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/notes/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «صحّحلي ورقتي»: photos of the question and the student's written answer.
+  Future<Map<String, dynamic>> studyMarkPaper({
+    required String subject,
+    String? grade,
+    required List<Uint8List> photos,
+    String? question,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/papers',
+      data: FormData.fromMap({
+        'subject': subject,
+        'grade': ?grade,
+        if (question != null && question.trim().isNotEmpty)
+          'question': question.trim(),
+        for (var i = 0; i < photos.length; i++)
+          'photos[$i]': MultipartFile.fromBytes(
+            photos[i],
+            filename: 'paper${i + 1}.jpg',
+          ),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyPaper(int id) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/papers/$id',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «الحفظ الذكي»: the flash cards due now.
+  Future<List<Map<String, dynamic>>> studyDueCards() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/cards',
+    );
+    return (response.data!['data'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyReviewCard(int id, {required bool knew}) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/cards/$id/review',
+      data: {'knew': knew},
+    );
+  }
+
+  /// «خطة المذاكرة»: null when the student has none yet.
+  Future<Map<String, dynamic>?> studyPlan() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/study/plan');
+    return response.data!['data'] as Map<String, dynamic>?;
+  }
+
+  Future<Map<String, dynamic>> studyCreatePlan({
+    required String examDate,
+    required List<String> subjects,
+    String? grade,
+    int perDay = 2,
+    int remindHour = 18,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/plan',
+      data: {
+        'exam_date': examDate,
+        'subjects': subjects,
+        'grade': ?grade,
+        'per_day': perDay,
+        'remind_hour': remindHour,
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 120)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyMarkPlanDay(int index, bool done) async {
+    final response = await _dio.patch<Map<String, dynamic>>(
+      '/api/v1/study/plan/days/$index',
+      data: {'done': done},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> studyDeletePlan() async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/plan');
+  }
+
+  /// The student's nickname, city and school for challenges and the honour board.
+  Future<Map<String, dynamic>> studyProfile() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/profile',
+    );
+    return response.data!;
+  }
+
+  Future<Map<String, dynamic>> studySaveProfile({
+    required String nickname,
+    String? city,
+    String? school,
+  }) async {
+    final response = await _dio.put<Map<String, dynamic>>(
+      '/api/v1/study/profile',
+      data: {'nickname': nickname, 'city': ?city, 'school': ?school},
+    );
+    return response.data!;
+  }
+
+  /// [scope] is `all`, `city` or `school`.
+  Future<Map<String, dynamic>> studyLeaderboard(String scope) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/leaderboard',
+      queryParameters: {'scope': scope},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyCreateChallenge(int quizId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/challenges',
+      data: {'quiz_id': quizId},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyChallenge(String code) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/challenges/$code',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Joins a friend's challenge: returns `quiz_id` (the student's own copy).
+  Future<Map<String, dynamic>> studyJoinChallenge(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/challenges/$code/join',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> studyParentCode() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/parent-code',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> studyGuardians() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/guardians',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyRemoveGuardian(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/guardians/$id');
+  }
+
+  /// The parent's dashboard: each child's week.
+  Future<List<Map<String, dynamic>>> studyChildren() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/study/children',
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<List<Map<String, dynamic>>> studyAddChild(String code) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/children',
+      data: {'code': code},
+    );
+    return (response.data!['data'] as List).cast<Map<String, dynamic>>();
+  }
+
+  Future<void> studyRemoveChild(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/children/$id');
+  }
+
+  /// Study mode's simpler JSON calls (the past-paper bank, teachers and
+  /// lessons, and the owner's checks): [path] under `/api/v1/study`; returns
+  /// the response's `data`.
+  Future<dynamic> study(String method, String path, {Object? body}) async {
+    final response = await _dio.request<Map<String, dynamic>>(
+      '/api/v1/study$path',
+      data: body,
+      options: Options(
+        method: method,
+        receiveTimeout: const Duration(seconds: 150),
+      ),
+    );
+    return response.data!['data'];
+  }
+
+  /// Owner: adds a real past paper (photos, a file or text) as a draft.
+  Future<Map<String, dynamic>> studyAddBankPaper({
+    required String subject,
+    required String grade,
+    String? track,
+    required int year,
+    required String session,
+    required String source,
+    List<Uint8List> photos = const [],
+    String? text,
+    Uint8List? document,
+    String? documentName,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/admin/bank',
+      data: FormData.fromMap({
+        'subject': subject,
+        'grade': grade,
+        'track': ?track,
+        'year': year,
+        'session': session,
+        'source': source,
+        if (text != null && text.trim().isNotEmpty) 'text': text.trim(),
+        for (var i = 0; i < photos.length; i++)
+          'photos[$i]': MultipartFile.fromBytes(
+            photos[i],
+            filename: 'page${i + 1}.jpg',
+          ),
+        if (document != null)
+          'document': MultipartFile.fromBytes(
+            document,
+            filename: documentName ?? 'paper.pdf',
+          ),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «لخّصلي المحاضرة»: a recorded lecture becomes a summary with cards.
+  Future<Map<String, dynamic>> studyCreateLecture({
+    required String subject,
+    required Uint8List audio,
+    required String fileName,
+    required int seconds,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/lectures',
+      data: FormData.fromMap({
+        'subject': subject,
+        'seconds': seconds,
+        'audio': MultipartFile.fromBytes(audio, filename: fileName),
+      }),
+      options: Options(
+        sendTimeout: const Duration(minutes: 5),
+        receiveTimeout: const Duration(minutes: 6),
+      ),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> studyDeleteNote(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/study/notes/$id');
+  }
+
   /// «مساعد المحل»: the shop's info, products, Q&A and the auto-reply switch.
   Future<Map<String, dynamic>> shopProfile() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/shop');
@@ -926,6 +1375,22 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// «وين وصل طلبي؟»: the order's status from the linked app.
+  Future<Map<String, dynamic>> orderStatus(int quote) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/links/quotes/$quote/order',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «إلغاء الطلب»: asks the linked app to cancel, while it still allows it.
+  Future<Map<String, dynamic>> cancelOrder(int quote) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/links/quotes/$quote/cancel',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   /// Natural (server) voice settings, or null when the phone's own voice
   /// should be used.
   Future<NaturalVoiceConfig?> naturalVoice() async {
@@ -988,14 +1453,85 @@ class ChatFlexApiClient {
     );
   }
 
-  Future<Uint8List> speech(int conversationId, int messageId) async {
+  /// «اصنع لي صورة»: draws the picture a reply promised; returns the reply's
+  /// new content with the picture (or a short note when it could not draw).
+  Future<String> drawImage(int conversationId, int messageId) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/draw',
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
+    );
+    final data = response.data?['data'];
+    final content = data is Map<String, dynamic> ? data['content'] : null;
+    if (content is! String) throw StateError('No content');
+    return content;
+  }
+
+  /// «ألبومي»: every picture the octopus showed or drew, newest first.
+  Future<List<Map<String, dynamic>>> album() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/album');
+    final data = response.data?['data'];
+    return data is List ? data.whereType<Map<String, dynamic>>().toList() : [];
+  }
+
+  /// This week's snake board; with [score], saves it first (best one counts).
+  Future<Map<String, dynamic>> snakeBoard({int? score}) async {
+    final response = score == null
+        ? await _dio.get<Map<String, dynamic>>('/api/v1/games/snake')
+        : await _dio.post<Map<String, dynamic>>(
+            '/api/v1/games/snake',
+            data: {'score': score},
+          );
+    final data = response.data?['data'];
+    return data is Map<String, dynamic> ? data : const {};
+  }
+
+  /// The saved reply read aloud. With [after], only what comes after that
+  /// opening sentence (already played); empty when nothing is left.
+  Future<Uint8List> speech(
+    int conversationId,
+    int messageId, {
+    String? after,
+  }) async {
     if (!secureAuthenticationTransport) throw StateError('HTTPS required');
     final response = await _dio.post<List<int>>(
       '/api/v1/conversations/$conversationId/messages/$messageId/speech',
+      data: {'consent_version': 1, 'after': ?after},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    if (after != null && response.statusCode == 204) return Uint8List(0);
+    return _wav(response);
+  }
+
+  /// The opening sentence of a voice reply that is still being written, so
+  /// the voice starts talking right away.
+  Future<Uint8List> speechPreview(int conversationId, String text) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/speech/preview',
+      data: {'consent_version': 1, 'text': text},
+      options: Options(responseType: ResponseType.bytes),
+    );
+    if (response.statusCode == 204) return Uint8List(0);
+    return _wav(response);
+  }
+
+  /// One part of a kids' story read in the storyteller voice, and how many
+  /// parts the whole story has.
+  Future<({Uint8List audio, int parts})> storySpeech(
+    int conversationId,
+    int messageId,
+    int part,
+  ) async {
+    if (!secureAuthenticationTransport) throw StateError('HTTPS required');
+    final response = await _dio.post<List<int>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/story/$part',
       data: {'consent_version': 1},
       options: Options(responseType: ResponseType.bytes),
     );
-    return _wav(response);
+    final parts = int.tryParse(
+      response.headers.value('x-chatflex-story-parts') ?? '',
+    );
+    return (audio: _wav(response), parts: parts ?? 1);
   }
 
   Future<Uint8List> greetingSpeech() async {

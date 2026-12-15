@@ -11,6 +11,10 @@
         "laravel/framework": "^13.17",
         "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0",
+        "mpdf/mpdf": "^8.3",
+        "phpoffice/phppresentation": "^1.2",
+        "phpoffice/phpspreadsheet": "^4.5",
+        "phpoffice/phpword": "^1.4",
         "smalot/pdfparser": "^2.14.0"
     },
     "require-dev": {

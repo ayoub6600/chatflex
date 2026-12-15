@@ -46,6 +46,41 @@ final class MockAiProvider implements AiProvider
                 usage: ['billable' => false],
             );
         }
+        // «طلبات ما تنفذتش» locally: «!!» asks for something it can't do, until the owner teaches it.
+        if (str_contains($request->message, '!!') && ! str_contains((string) ($request->context['system'] ?? ''), '«طلب تجريبي»')) {
+            return new AiResult(text: "رد تجريبي: هذي ما نقدرش نديرها توا.\n[[CANT: طلب تجريبي | ما عنديش الأداة]]",
+                model: $request->model ?? 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        // Study mode works locally too: a small sample exam or summary.
+        if (($request->context['study'] ?? null) === 'quiz') {
+            return new AiResult(text: implode("\n", [
+                '{"q":"كم يساوي 3 × 4؟","choices":["7","12","34","1"],"answer":1,"explain":"3 مضروبة في 4 تساوي 12."}',
+                '{"q":"الماء يغلي عند 100 درجة مئوية عند مستوى سطح البحر.","choices":["صح","غلط"],"answer":0,"explain":"صح، عند الضغط الجوي العادي."}',
+                '{"q":"عاصمة ليبيا هي:","choices":["بنغازي","مصراتة","طرابلس","سبها"],"answer":2,"explain":"طرابلس هي العاصمة."}',
+                '{"q":"وحدة قياس القوة هي:","choices":["الجول","النيوتن","الواط","الباسكال"],"answer":1,"explain":"القوة تقاس بالنيوتن."}',
+                '{"q":"الجذر التربيعي لـ 81 هو:","choices":["8","9","7","81"],"answer":1,"explain":"9 × 9 = 81."}',
+            ]), model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (($request->context['study'] ?? null) === 'marking') {
+            return new AiResult(text: "SCORE: 7\nVERDICT: الفكرة صح لكن فيه غلطة في الحساب.\nSTEP: ✅ نقل الحد الثابت صح\nSTEP: ❌ قسمت على 3 بدل 2\nSOLUTION: 2x + 3 = 7\nSOLUTION: 2x = 4\nSOLUTION: x = 2\nTIP: راجع القسمة في آخر خطوة.",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (($request->context['study'] ?? null) === 'bank') {
+            return new AiResult(text: "Q: أوجد قيمة x إذا كان 2x + 3 = 7 (5 درجات)\nQ: عرّف السرعة واذكر وحدتها.\nQ: اكتب قانون نيوتن الثاني ووضّح رموزه.",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (($request->context['study'] ?? null) === 'plan') {
+            return new AiResult(text: "LESSON: math | المتتابعات\nLESSON: math | النهايات\nLESSON: math | التفاضل\nLESSON: physics | الحركة\nLESSON: physics | القوى",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (($request->context['study'] ?? null) === 'summary') {
+            return new AiResult(text: "TITLE: درس تجريبي\nSUMMARY: ملخص تجريبي محلي للدرس.\nPOINT: أول نقطة مهمة\nPOINT: ثاني نقطة مهمة\nTERM: السرعة = المسافة مقسومة على الزمن\nCARD: شن وحدة السرعة؟ || متر في الثانية\nTIP: ركّز على القوانين.",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
+        if (is_array($request->context['images'] ?? null)) {
+            return new AiResult(text: 'رد تجريبي محلي: قريت '.count($request->context['images']).' صفحات. القانون: السرعة = المسافة ÷ الزمن، ووحدتها متر في الثانية.',
+                model: $request->model ?? 'chatflex-balanced', usage: ['billable' => false]);
+        }
         if (is_array($request->context['image'] ?? null)) {
             return new AiResult(text: 'رد تجريبي محلي: شفت الصورة ('.$request->context['image']['mime'].'). '.$request->message,
                 model: $request->model ?? 'chatflex-balanced', usage: ['billable' => false]);

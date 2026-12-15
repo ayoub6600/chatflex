@@ -64,6 +64,69 @@ Uint8List wav(List<int> samples, {int rate = 1000}) {
 }
 
 void main() {
+  test('the first sentence is found only once the model moved past it', () {
+    expect(firstSpokenSentence('باهي، توّا نشوفلك'), isNull);
+    expect(firstSpokenSentence('باهي، توّا نشوفلك.'), isNull);
+    expect(
+      firstSpokenSentence('باهي، توّا نشوفلك. الطلب'),
+      'باهي، توّا نشوفلك.',
+    );
+    expect(firstSpokenSentence('باهي. توّا نشوفلك'), isNull);
+    expect(firstSpokenSentence('السعر 12.5 دينار؟ تبي'), 'السعر 12.5 دينار؟');
+  });
+
+  test('the opening sentence plays first, then only the rest', () async {
+    final playback = FakeSpeechPlayback();
+    final calls = <String>[];
+    final voice = NaturalVoice(
+      recognizer: FakeVoiceDevice(),
+      render: () async {
+        calls.add('full');
+        return Uint8List(44);
+      },
+      preview: (sentence) async {
+        calls.add('preview:$sentence');
+        return Uint8List(44);
+      },
+      renderRest: (after) async {
+        calls.add('rest:$after');
+        return Uint8List(44);
+      },
+      playback: playback,
+    );
+    var started = 0;
+    expect(voice.startEarly('باهي، توّا نشوفلك.', () => started++), isTrue);
+    await flush();
+    expect(playback.plays, 1);
+    playback.started!();
+    expect(started, 1);
+    await voice.speakAfterEarly(
+      'باهي، توّا نشوفلك. الطلب بيوصلك.',
+      'ar',
+      () {},
+    );
+    expect(playback.plays, 2);
+    expect(calls, ['preview:باهي، توّا نشوفلك.', 'rest:باهي، توّا نشوفلك.']);
+  });
+
+  test('stopping during the opening sentence plays nothing more', () async {
+    final playback = FakeSpeechPlayback()..playing = Completer<void>();
+    final voice = NaturalVoice(
+      recognizer: FakeVoiceDevice(),
+      render: () async => Uint8List(44),
+      preview: (_) async => Uint8List(44),
+      renderRest: (_) async => Uint8List(44),
+      playback: playback,
+    );
+    voice.startEarly('باهي، توّا نشوفلك.', () {});
+    await flush();
+    final rest = voice.speakAfterEarly('باهي، توّا نشوفلك. بعدين', 'ar', () {});
+    await voice.stopSpeaking();
+    playback.playing!.complete();
+    await rest;
+    expect(playback.plays, 1);
+  });
+
   test(
     'a late cloud render cannot play after the voice panel is stopped',
     () async {

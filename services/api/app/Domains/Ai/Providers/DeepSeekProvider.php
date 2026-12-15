@@ -46,6 +46,8 @@ final class DeepSeekProvider implements AiProvider
         // «ذكي» in the app: the stronger model, thinking first, room for a fuller answer.
         $smart = ($request->context['level'] ?? null) === 'smart';
         $model = $smart ? 'deepseek-v4-pro' : $this->model();
+        // A file made from the chat (FileMaker) is long: more room and more time.
+        $file = isset($request->context['file']);
         $messages = array_map(fn ($message) => [
             'role' => $message['role'], 'content' => $message['content'],
         ], $request->context['messages'] ?? []);
@@ -60,9 +62,9 @@ final class DeepSeekProvider implements AiProvider
         $reply = OpenAiChat::call(self::ENDPOINT, $key, [
             'model' => $model,
             'messages' => $messages,
-            'max_tokens' => $smart ? 4096 : max(1, min(2048, $this->configuredOutputTokens ?? 512)),
+            'max_tokens' => $smart ? 4096 : max(1, min($file ? 8192 : 2048, $this->configuredOutputTokens ?? 512)),
             'thinking' => ['type' => $smart ? 'enabled' : 'disabled'],
-        ], $smart ? 90 : 45);
+        ], $file ? 140 : ($smart ? 90 : 45));
 
         return new AiResult(text: $reply['text'], model: $model, usage: [
             'input_tokens' => $reply['input'],

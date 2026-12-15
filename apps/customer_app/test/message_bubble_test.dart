@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
+import 'package:chatflex_customer/src/features/chat/message_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -19,12 +21,16 @@ class RatingApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
+    int? opener,
     String? level,
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
     void Function(String text)? onText,
   }) async {
@@ -52,6 +58,17 @@ class RatingApi extends FakeChatApi {
 }
 
 void main() {
+  test('a pending file is told apart from a pending picture', () {
+    String marker(String json) =>
+        'هيا\n\n[[DRAW:${base64Url.encode(utf8.encode(json)).replaceAll('=', '')}]]';
+    expect(
+      MessageBubble.makesFile(marker('{"file":"pdf","t":"ملخص","p":"x"}')),
+      isTrue,
+    );
+    expect(MessageBubble.makesFile(marker('{"n":1,"p":"a cat"}')), isFalse);
+    expect(MessageBubble.makesFile('بدون ملف'), isFalse);
+  });
+
   Future<RatingApi> chat(
     WidgetTester tester,
     TextDirection direction,

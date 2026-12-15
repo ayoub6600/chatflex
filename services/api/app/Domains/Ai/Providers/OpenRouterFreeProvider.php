@@ -43,9 +43,11 @@ final class OpenRouterFreeProvider implements AiProvider
             'role' => $message['role'], 'content' => $message['content'],
         ], $request->context['messages'] ?? []);
         $image = $request->context['image'] ?? null;
-        $messages[] = ['role' => 'user', 'content' => is_array($image) ? [
+        // One photo from the chat, or several pages at once (study notes).
+        $images = is_array($request->context['images'] ?? null) ? $request->context['images'] : (is_array($image) ? [$image] : []);
+        $messages[] = ['role' => 'user', 'content' => $images !== [] ? [
             ['type' => 'text', 'text' => $request->message],
-            ['type' => 'image_url', 'image_url' => ['url' => 'data:'.$image['mime'].';base64,'.$image['base64']]],
+            ...array_map(fn (array $picture) => ['type' => 'image_url', 'image_url' => ['url' => 'data:'.$picture['mime'].';base64,'.$picture['base64']]], $images),
         ] : $request->message];
         if (is_string($request->context['system'] ?? null) && $request->context['system'] !== '') {
             array_unshift($messages, ['role' => 'system', 'content' => $request->context['system']]);
@@ -68,9 +70,9 @@ final class OpenRouterFreeProvider implements AiProvider
                 $reply = OpenAiChat::call('https://openrouter.ai/api/v1/chat/completions', $key, [
                     'model' => $model,
                     'messages' => $messages,
-                    'max_tokens' => max(1, min(2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
+                    'max_tokens' => max(1, min(isset($request->context['file']) ? 8192 : 2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
                     'provider' => ['max_price' => ['prompt' => 0, 'completion' => 0, 'request' => 0]],
-                ], 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
+                ], isset($request->context['file']) ? 120 : 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
                 break;
             } catch (ConnectionException|RuntimeException $exception) {
                 app(ReplyStream::class)->reset();

@@ -102,10 +102,15 @@ class _SubscribeSheetState extends State<SubscribeSheet> {
                           ),
                           subtitle: Text(
                             l10n.planAllowance(
-                              plan['message_units'] as int,
-                              (plan['voice_minutes'] as int?) ?? 0,
-                              plan['period_days'] as int,
-                            ),
+                                  plan['message_units'] as int,
+                                  (plan['voice_minutes'] as int?) ?? 0,
+                                  plan['period_days'] as int,
+                                ) +
+                                switch ((plan['image_count'] as int?) ?? 0) {
+                                  0 => '',
+                                  final n =>
+                                    arabic ? ' · $n صورة' : ' · $n pictures',
+                                },
                           ),
                           trailing: Column(
                             mainAxisSize: MainAxisSize.min,

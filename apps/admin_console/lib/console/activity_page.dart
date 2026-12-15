@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'console_api.dart';
 import 'conversations_page.dart';
+import 'unmet_requests_tab.dart';
 import 'widgets.dart';
 
 class ActivityPage extends StatelessWidget {
@@ -12,7 +13,7 @@ class ActivityPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
-    length: 3,
+    length: 4,
     child: Column(
       children: [
         TabBar(
@@ -31,6 +32,10 @@ class ActivityPage extends StatelessWidget {
               icon: const Icon(Icons.bug_report_outlined),
               text: context.tx.tabErrors,
             ),
+            Tab(
+              icon: const Icon(Icons.lightbulb_outline),
+              text: context.tx.tabUnmet,
+            ),
           ],
         ),
         Expanded(
@@ -39,6 +44,7 @@ class ActivityPage extends StatelessWidget {
               _RequestsTab(api: api),
               _AuditTab(api: api),
               _ErrorsTab(api: api),
+              UnmetRequestsTab(api: api),
             ],
           ),
         ),

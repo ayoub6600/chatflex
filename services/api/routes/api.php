@@ -14,15 +14,22 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LinkController;
 use App\Http\Controllers\Api\V1\LiveCallController;
 use App\Http\Controllers\Api\V1\LypayController;
+use App\Http\Controllers\Api\V1\MarketController;
+use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\PicturesController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
 use App\Http\Controllers\Api\V1\SessionsController;
 use App\Http\Controllers\Api\V1\ShopController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\SpeechController;
+use App\Http\Controllers\Api\V1\StudyBankController;
+use App\Http\Controllers\Api\V1\StudyController;
+use App\Http\Controllers\Api\V1\StudySocialController;
+use App\Http\Controllers\Api\V1\StudyTutorController;
 use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\MoamalatCheckoutController;
@@ -40,8 +47,11 @@ Route::prefix('v1')->group(function (): void {
             ->header('Cache-Control', 'no-store');
     })->middleware('throttle:60,1');
     Route::get('/health', HealthController::class);
+    Route::get('/pictures/{name}', [ConversationController::class, 'picture'])->middleware('throttle:240,1');
+    Route::get('/files/{name}', [ConversationController::class, 'file'])->middleware('throttle:120,1');
     Route::get('/models', ModelCatalogController::class);
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
+    Route::get('/market', [MarketController::class, 'show'])->middleware('throttle:60,1');
     // A visitor chats before signing up (free models, nothing saved).
     Route::post('/app-errors', [AppErrorController::class, 'store'])->middleware('throttle:30,1');
     Route::post('/guest/messages', GuestChatController::class)->middleware('throttle:30,60');
@@ -66,6 +76,10 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function (): void {
         Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
+        Route::get('/market/alerts', [MarketController::class, 'alerts'])->middleware('throttle:60,1');
+        Route::post('/market/alerts', [MarketController::class, 'store'])->middleware('throttle:20,1');
+        Route::post('/market/alerts/{id}/rearm', [MarketController::class, 'rearm'])->whereNumber('id')->middleware('throttle:20,1');
+        Route::delete('/market/alerts/{id}', [MarketController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/billing/wallet', [BillingController::class, 'wallet'])->middleware('throttle:60,1');
         Route::get('/billing/history', [BillingController::class, 'history'])->middleware('throttle:30,1');
         Route::get('/referral', [ReferralController::class, 'show'])->middleware('throttle:30,1');
@@ -83,6 +97,50 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/desktop/jobs/{id}/step', [DesktopController::class, 'step'])->whereNumber('id')->middleware('throttle:120,1');
         Route::post('/desktop/jobs/cancel', [DesktopController::class, 'cancel'])->middleware('throttle:30,1');
         Route::post('/desktop/jobs/{id}/finish', [DesktopController::class, 'finish'])->whereNumber('id')->middleware('throttle:30,1');
+        // «وضع الدراسة»: practice exams and summaries of notes for students.
+        Route::get('/study', [StudyController::class, 'overview'])->middleware('throttle:120,1');
+        Route::post('/study/quizzes', [StudyController::class, 'createQuiz'])->middleware('throttle:10,1');
+        Route::get('/study/quizzes/{id}', [StudyController::class, 'showQuiz'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::post('/study/quizzes/{id}/answers', [StudyController::class, 'submitQuiz'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/study/notes', [StudyController::class, 'createNote'])->middleware('throttle:6,1');
+        Route::get('/study/notes/{id}', [StudyController::class, 'showNote'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::delete('/study/notes/{id}', [StudyController::class, 'deleteNote'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::post('/study/papers', [StudyController::class, 'markPaper'])->middleware('throttle:6,1');
+        Route::get('/study/papers/{id}', [StudyController::class, 'showPaper'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::get('/study/cards', [StudyController::class, 'dueCards'])->middleware('throttle:120,1');
+        Route::post('/study/cards/{id}/review', [StudyController::class, 'reviewCard'])->whereNumber('id')->middleware('throttle:240,1');
+        Route::get('/study/plan', [StudyController::class, 'showPlan'])->middleware('throttle:120,1');
+        Route::post('/study/plan', [StudyController::class, 'createPlan'])->middleware('throttle:6,1');
+        Route::patch('/study/plan/days/{index}', [StudyController::class, 'markPlanDay'])->whereNumber('index')->middleware('throttle:120,1');
+        Route::delete('/study/plan', [StudyController::class, 'deletePlan'])->middleware('throttle:30,1');
+        Route::get('/study/profile', [StudySocialController::class, 'profile'])->middleware('throttle:120,1');
+        Route::put('/study/profile', [StudySocialController::class, 'saveProfile'])->middleware('throttle:30,1');
+        Route::get('/study/leaderboard', [StudySocialController::class, 'leaderboard'])->middleware('throttle:120,1');
+        Route::post('/study/challenges', [StudySocialController::class, 'createChallenge'])->middleware('throttle:30,1');
+        Route::get('/study/challenges/{code}', [StudySocialController::class, 'showChallenge'])->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:120,1');
+        Route::post('/study/challenges/{code}/join', [StudySocialController::class, 'joinChallenge'])->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:20,1');
+        Route::post('/study/parent-code', [StudySocialController::class, 'parentCode'])->middleware('throttle:10,1');
+        Route::get('/study/guardians', [StudySocialController::class, 'guardians'])->middleware('throttle:60,1');
+        Route::delete('/study/guardians/{id}', [StudySocialController::class, 'removeGuardian'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::get('/study/children', [StudySocialController::class, 'children'])->middleware('throttle:60,1');
+        Route::post('/study/children', [StudySocialController::class, 'addChild'])->middleware('throttle:10,1');
+        Route::delete('/study/children/{id}', [StudySocialController::class, 'removeChild'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/study/lectures', [StudyController::class, 'createLecture'])->middleware('throttle:4,1');
+        Route::get('/study/bank', [StudyBankController::class, 'index'])->middleware('throttle:120,1');
+        Route::get('/study/bank/{id}', [StudyBankController::class, 'show'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::get('/study/admin/bank', [StudyBankController::class, 'adminIndex'])->middleware('throttle:120,1');
+        Route::post('/study/admin/bank', [StudyBankController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/study/admin/bank/{id}', [StudyBankController::class, 'adminShow'])->whereNumber('id')->middleware('throttle:120,1');
+        Route::patch('/study/admin/bank/{id}', [StudyBankController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/study/admin/bank/{id}', [StudyBankController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::get('/study/tutors', [StudyTutorController::class, 'index'])->middleware('throttle:120,1');
+        Route::get('/study/tutors/me', [StudyTutorController::class, 'mine'])->middleware('throttle:120,1');
+        Route::put('/study/tutors/me', [StudyTutorController::class, 'apply'])->middleware('throttle:10,1');
+        Route::post('/study/tutors/{id}/bookings', [StudyTutorController::class, 'book'])->whereNumber('id')->middleware('throttle:10,1');
+        Route::get('/study/bookings', [StudyTutorController::class, 'bookings'])->middleware('throttle:120,1');
+        Route::patch('/study/bookings/{id}', [StudyTutorController::class, 'updateBooking'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::get('/study/admin/tutors', [StudyTutorController::class, 'adminIndex'])->middleware('throttle:120,1');
+        Route::patch('/study/admin/tutors/{id}', [StudyTutorController::class, 'adminUpdate'])->whereNumber('id')->middleware('throttle:60,1');
         // «مساعد المحل»: shop facts, products, Q&A and auto-replies on WhatsApp/Messenger/Instagram.
         Route::get('/shop', [ShopController::class, 'show'])->middleware('throttle:120,1');
         Route::patch('/shop', [ShopController::class, 'update'])->middleware('throttle:60,1');
@@ -106,6 +164,8 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/links/{app}', [LinkController::class, 'start'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::delete('/links/{app}', [LinkController::class, 'destroy'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::post('/links/quotes/{quote}/confirm', [LinkController::class, 'confirm'])->whereNumber('quote')->middleware('throttle:10,1');
+        Route::get('/links/quotes/{quote}/order', [LinkController::class, 'track'])->whereNumber('quote')->middleware('throttle:30,1');
+        Route::post('/links/quotes/{quote}/cancel', [LinkController::class, 'cancel'])->whereNumber('quote')->middleware('throttle:10,1');
         Route::post('/links/quotes/{quote}/requote', [LinkController::class, 'requote'])->whereNumber('quote')->middleware('throttle:20,1');
         Route::post('/links/{app}/places', [LinkController::class, 'savePlace'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::get('/auth/me', [AuthController::class, 'me']);
@@ -113,6 +173,12 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/auth/sessions', [SessionsController::class, 'index']);
         Route::delete('/auth/sessions/{id}', [SessionsController::class, 'destroy'])->whereNumber('id');
         Route::post('/auth/sessions/others', [SessionsController::class, 'others']);
+        Route::get('/memory', [MemoryController::class, 'show']);
+        Route::patch('/memory', [MemoryController::class, 'settings'])->middleware('throttle:30,1');
+        Route::post('/memory/items', [MemoryController::class, 'store'])->middleware('throttle:60,1');
+        Route::patch('/memory/items/{id}', [MemoryController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/memory/items/{id}', [MemoryController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/memory/items', [MemoryController::class, 'clear'])->middleware('throttle:10,1');
         Route::get('/conversations', [ConversationController::class, 'index']);
         Route::post('/conversations', [ConversationController::class, 'store']);
         Route::get('/conversations/{id}', [ConversationController::class, 'show'])->whereNumber('id');
@@ -126,12 +192,21 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
+        Route::get('/album', [PicturesController::class, 'album'])->middleware('throttle:30,1');
+        Route::get('/games/snake', [PicturesController::class, 'board'])->middleware('throttle:60,1');
+        Route::post('/games/snake', [PicturesController::class, 'score'])->middleware('throttle:20,1');
+        Route::post('/conversations/{conversation}/messages/{message}/draw', [ConversationController::class, 'draw'])
+            ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:10,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:120,1');
         Route::post('/conversations/{conversation}/messages/{message}/feedback', [MessageFeedbackController::class, 'store'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/messages/{message}/speech', [SpeechController::class, 'render'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:40,1');
+        Route::post('/conversations/{conversation}/speech/preview', [SpeechController::class, 'preview'])
+            ->whereNumber('conversation')->middleware('throttle:40,1');
+        Route::post('/conversations/{conversation}/messages/{message}/story/{part}', [SpeechController::class, 'storyPart'])
+            ->whereNumber('conversation')->whereNumber('message')->whereNumber('part')->middleware('throttle:40,1');
     });
     Route::post('/demo/quotes', DemoQuoteController::class)->middleware('throttle:30,1');
     Route::post('/demo/invoices', [DemoInvoiceController::class, 'store'])->middleware('throttle:30,1');

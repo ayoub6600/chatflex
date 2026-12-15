@@ -27,6 +27,12 @@ final class LinkedApps
     /** Linked apps ask for these with a [[APP …]] line in the reply. */
     public const FIND = '[[FIND';
 
+    /** Order statuses after which nothing changes any more (all four apps). */
+    public const FINAL = ['completed', 'cancelled', 'canceled', 'delivered', 'closed', 'sold', 'rejected', 'finished', 'done', 'expired'];
+
+    /** Cancellable when the partner app does not say (`can_cancel` missing). */
+    public const CANCELLABLE = ['placed', 'pending', 'new', 'searching', 'driver_coming'];
+
     public const ORDER = '[[ORDER';
 
     /** Apps whose own phone app shows the consent screen (one tap, no password). */
@@ -137,7 +143,7 @@ final class LinkedApps
     }
 
     /** @return array<string, mixed>|null */
-    public function call(User $user, string $app, string $method, string $path, array $body = []): ?array
+    public function call(User $user, string $app, string $method, string $path, array $body = [], ?int $timeout = null): ?array
     {
         $row = $this->account($user, $app);
         if ($row === null || ! $this->available($app)) {
@@ -145,6 +151,9 @@ final class LinkedApps
         }
         try {
             $request = $this->http($app)->withToken(Crypt::decryptString($row->token));
+            if ($timeout !== null) {
+                $request = $request->timeout($timeout);
+            }
             $response = $method === 'GET' ? $request->get('/api/chatflex/v1/'.$path, $body) : $request->send($method, '/api/chatflex/v1/'.$path, ['json' => $body]);
         } catch (Throwable) {
             return null;
@@ -230,6 +239,7 @@ final class LinkedApps
         $quote = $this->quote($user, $old->app, $request);
         if ($quote !== null) {
             DB::table('link_quotes')->where('id', $old->id)->update(['status' => 'replaced', 'updated_at' => now()]);
+            DB::table('link_quotes')->where('id', $quote['id'])->update(['message_id' => $old->message_id]);
         }
 
         return $quote;
@@ -284,16 +294,18 @@ final class LinkedApps
             return null;
         }
         if ($quote->status === 'ordered') {
-            return ['order_id' => (string) $quote->order_id, 'status' => 'placed', 'summary' => ''];
+            return ['order_id' => (string) $quote->order_id, 'status' => (string) ($quote->order_status ?? 'placed'), 'summary' => '', 'order' => $this->orderView($quote)];
         }
         $order = $this->call($user, $quote->app, 'POST', 'orders', ['quote_id' => $quote->partner_quote_id, 'idempotency_key' => $quote->idempotency_key]);
         if (! is_scalar($order['order_id'] ?? null)) {
             return null;
         }
         DB::table('link_quotes')->where('id', $quote->id)->update(['status' => 'ordered', 'order_id' => mb_substr((string) $order['order_id'], 0, 64), 'updated_at' => now()]);
+        $this->remember($quote->id, $order + ['status' => 'placed']);
         Cache::forget($this->contextKey($user, $quote->app));
 
         return ['order_id' => (string) $order['order_id'], 'status' => (string) ($order['status'] ?? 'placed'), 'summary' => mb_substr((string) ($order['summary_ar'] ?? ''), 0, 400),
+            'order' => $this->orderView(DB::table('link_quotes')->where('id', $quote->id)->first()),
             'save_place' => $quote->app === 'taxista' ? $this->unsavedDropoff($user, json_decode($quote->quote, true)) : null];
     }
 
@@ -355,11 +367,12 @@ final class LinkedApps
      */
     public function context(User $user, array $apps): string
     {
+        $orders = $this->ordersContext($user, $apps);
         if (! in_array('taxista', $apps, true)) {
-            return '';
+            return $orders;
         }
 
-        return (string) Cache::remember($this->contextKey($user, 'taxista'), now()->addMinutes(5), function () use ($user) {
+        return $orders.(string) Cache::remember($this->contextKey($user, 'taxista'), now()->addMinutes(5), function () use ($user) {
             $places = $this->places($user, 'taxista');
             $prefs = $this->call($user, 'taxista', 'GET', 'prefs') ?? [];
             $name = fn ($p) => $p['name'] !== '' ? $p['name'].' ('.$p['text'].')' : $p['text'];
@@ -445,6 +458,137 @@ final class LinkedApps
     public static function money(int $minor): string
     {
         return rtrim(rtrim(number_format($minor / 1000, 3, '.', ''), '0'), '.').' د.ل';
+    }
+
+    /** The offer card belongs to this chat message, so it comes back when the chat is reopened. */
+    public function attach(int $quoteId, int $messageId): void
+    {
+        DB::table('link_quotes')->where('id', $quoteId)->whereNull('message_id')->update(['message_id' => $messageId]);
+    }
+
+    /**
+     * Cards for a reopened chat: assistant message id → the card as it stands now
+     * (still open, expired, or ordered with the order's last known status).
+     *
+     * @param  list<int>  $messageIds
+     * @return array<int, array<string, mixed>>
+     */
+    public function cardsFor(User $user, array $messageIds): array
+    {
+        if ($messageIds === []) {
+            return [];
+        }
+        $cards = [];
+        $rows = DB::table('link_quotes')->where('user_id', $user->id)->whereIn('message_id', $messageIds)->where('status', '!=', 'replaced')->orderBy('id')->get();
+        foreach ($rows as $row) {
+            $shown = json_decode($row->quote, true);
+            $expired = $row->status === 'open' && $row->expires_at !== null && now()->greaterThan($row->expires_at);
+            $cards[(int) $row->message_id] = ['id' => (int) $row->id] + (is_array($shown) ? $shown : []) + [
+                'state' => $expired ? 'expired' : (string) $row->status,
+                'order' => $row->status === 'ordered' ? $this->orderView($row) : null,
+            ];
+        }
+
+        return $cards;
+    }
+
+    /**
+     * «وين وصل طلبي؟»: the order's status asked fresh from the partner app (at most every 10 seconds).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function track(User $user, int $quoteId): ?array
+    {
+        $row = $this->ordered($user, $quoteId);
+
+        return $row === null ? null : $this->orderView($this->refresh($user, $row, 10));
+    }
+
+    /**
+     * «إلغاء الطلب» on the card. The partner app decides whether it can still be cancelled
+     * (Taxista: only before the trip starts) and its reason is shown otherwise.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function cancel(User $user, int $quoteId): ?array
+    {
+        $row = $this->ordered($user, $quoteId);
+        if ($row === null) {
+            return null;
+        }
+        $done = $this->call($user, $row->app, 'POST', 'orders/'.rawurlencode((string) $row->order_id).'/cancel');
+        if ($done === null) {
+            $this->lastError ??= 'ما قدرناش نلغوا الطلب، جرّب من التطبيق نفسه.';
+
+            return null;
+        }
+        $this->remember($row->id, ['can_cancel' => false] + $done + ['status' => 'cancelled', 'status_ar' => 'تلغى الطلب']);
+        Cache::forget($this->contextKey($user, $row->app));
+
+        return $this->orderView(DB::table('link_quotes')->where('id', $row->id)->first());
+    }
+
+    private function ordered(User $user, int $quoteId): ?object
+    {
+        return DB::table('link_quotes')->where('id', $quoteId)->where('user_id', $user->id)->where('status', 'ordered')->whereNotNull('order_id')->first();
+    }
+
+    /** Asks the partner app for the order's status unless it is final or was asked less than $minAge seconds ago. */
+    private function refresh(User $user, object $row, int $minAge, ?int $timeout = null): object
+    {
+        $fresh = $row->status_checked_at !== null && now()->diffInSeconds($row->status_checked_at, true) < $minAge;
+        if (in_array($row->order_status, self::FINAL, true) || $fresh) {
+            return $row;
+        }
+        $found = $this->call($user, $row->app, 'GET', 'orders/'.rawurlencode((string) $row->order_id), [], $timeout);
+        if ($found === null) {
+            return $row;
+        }
+        $this->remember($row->id, $found);
+
+        return DB::table('link_quotes')->where('id', $row->id)->first() ?? $row;
+    }
+
+    /** @param  array<string, mixed>  $order  the partner app's order answer */
+    private function remember(int $id, array $order): void
+    {
+        $status = is_string($order['status'] ?? null) ? mb_substr($order['status'], 0, 24) : null;
+        $update = ['status_checked_at' => now(), 'updated_at' => now(),
+            'can_cancel' => array_key_exists('can_cancel', $order) ? $order['can_cancel'] === true : in_array($status, self::CANCELLABLE, true)];
+        if ($status !== null) {
+            $update['order_status'] = $status;
+        }
+        if (is_string($order['status_ar'] ?? null) && $order['status_ar'] !== '') {
+            $update['order_status_ar'] = mb_substr($order['status_ar'], 0, 120);
+        }
+        DB::table('link_quotes')->where('id', $id)->update($update);
+    }
+
+    /** @return array{order_id: string, status: string, status_ar: string, can_cancel: bool, active: bool} */
+    private function orderView(object $row): array
+    {
+        $status = (string) ($row->order_status ?? 'placed');
+
+        return ['order_id' => (string) $row->order_id, 'status' => $status, 'status_ar' => (string) ($row->order_status_ar ?? ''),
+            'can_cancel' => (bool) $row->can_cancel && ! in_array($status, self::FINAL, true), 'active' => ! in_array($status, self::FINAL, true)];
+    }
+
+    /** Today's orders with their status, so «وين وصل طلبي؟» gets a real answer. */
+    private function ordersContext(User $user, array $apps): string
+    {
+        $rows = DB::table('link_quotes')->where('user_id', $user->id)->where('status', 'ordered')->whereNotNull('order_id')
+            ->whereIn('app', $apps)->where('created_at', '>=', now()->subDay())->orderByDesc('id')->limit(3)->get();
+        $lines = [];
+        foreach ($rows as $row) {
+            $row = $this->refresh($user, $row, 60, 4);
+            $shown = json_decode($row->quote, true);
+            $status = $row->order_status_ar ?: ($row->order_status ?: 'تطلب');
+            $lines[] = '- '.(self::NAMES[$row->app] ?? $row->app).': '.mb_substr((string) (is_array($shown) ? ($shown['summary'] ?? '') : ''), 0, 120)
+                .' — الحالة: '.$status.($row->can_cancel ? ' (يقدر يلغيه)' : '');
+        }
+
+        return $lines === [] ? '' : "\n\nطلباته الأخيرة من التطبيقات المربوطة:\n".implode("\n", $lines)
+            ."\nلو سأل وين وصل طلبه، رد من الحالة هذي بكلام بسيط. لو يبي يلغيه، قوله يضغط «إلغاء الطلب» على بطاقة الطلب في المحادثة، وما تقولش إنك لغيته.";
     }
 
     private function account(User $user, string $app): ?object
