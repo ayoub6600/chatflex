@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import 'pictures.dart';
@@ -43,7 +44,9 @@ class _DrawingCardState extends State<DrawingCard> {
   Timer? _tick;
   List<math.Point<int>> _snake = [];
   math.Point<int> _heading = const math.Point(1, 0);
-  math.Point<int> _nextHeading = const math.Point(1, 0);
+
+  /// Turns not yet taken, in order: two quick swipes inside one step both count.
+  final List<math.Point<int>> _turns = [];
   late math.Point<int> _food;
   int _score = 0;
   int _best = 0;
@@ -78,7 +81,8 @@ class _DrawingCardState extends State<DrawingCard> {
       const math.Point(4, 7),
       const math.Point(3, 7),
     ];
-    _heading = _nextHeading = const math.Point(1, 0);
+    _heading = const math.Point(1, 0);
+    _turns.clear();
     _score = 0;
     _placeFood();
   }
@@ -108,7 +112,7 @@ class _DrawingCardState extends State<DrawingCard> {
         _percent =
             95 * (1 - math.exp(-seconds / ((widget.file ? 45.0 : 20.0) / 2.2)));
       }
-      _heading = _nextHeading;
+      if (_turns.isNotEmpty) _heading = _turns.removeAt(0);
       final head = _snake.first;
       final next = math.Point(
         (head.x + _heading.x) % _cells,
@@ -131,29 +135,44 @@ class _DrawingCardState extends State<DrawingCard> {
   }
 
   void _turn(math.Point<int> to) {
-    // No turning straight back into itself.
-    if (to.x == -_heading.x && to.y == -_heading.y) return;
-    _nextHeading = to;
+    final last = _turns.isEmpty ? _heading : _turns.last;
+    // Same way again, or straight back into itself: nothing to do.
+    if (to == last || (to.x == -last.x && to.y == -last.y)) return;
+    if (_turns.length < 2) _turns.add(to);
   }
 
-  void _swipe(DragEndDetails details) {
-    final v = details.velocity.pixelsPerSecond;
-    if (v.distance < 80) return;
-    _turn(
-      v.dx.abs() > v.dy.abs()
-          ? math.Point(v.dx > 0 ? 1 : -1, 0)
-          : math.Point(0, v.dy > 0 ? 1 : -1),
-    );
+  static math.Point<int> _way(Offset d) => d.dx.abs() > d.dy.abs()
+      ? math.Point(d.dx > 0 ? 1 : -1, 0)
+      : math.Point(0, d.dy > 0 ? 1 : -1);
+
+  /// Where the finger was when it last turned the snake.
+  Offset? _anchor;
+  Offset? _down;
+  bool _moved = false;
+
+  void _dragStart(DragStartDetails details) {
+    _anchor = _down = details.localPosition;
+    _moved = false;
   }
 
-  /// A tap turns toward the side of the board that was tapped.
-  void _tap(TapUpDetails details, double size) {
-    final p = details.localPosition - Offset(size / 2, size / 2);
-    _turn(
-      p.dx.abs() > p.dy.abs()
-          ? math.Point(p.dx > 0 ? 1 : -1, 0)
-          : math.Point(0, p.dy > 0 ? 1 : -1),
-    );
+  /// Turns as soon as the finger has moved a little, without waiting for it to
+  /// lift: the customer can steer in one long drag, slowly or fast.
+  void _dragUpdate(DragUpdateDetails details) {
+    final anchor = _anchor ??= details.localPosition;
+    final d = details.localPosition - anchor;
+    if (d.distance < 14) return;
+    _moved = true;
+    _turn(_way(d));
+    _anchor = details.localPosition;
+  }
+
+  /// A tap (no real drag) turns toward the side of the board that was tapped.
+  void _dragEnd(double size) {
+    final down = _down;
+    if (!_moved && down != null) {
+      _turn(_way(down - Offset(size / 2, size / 2)));
+    }
+    _anchor = _down = null;
   }
 
   @override
@@ -178,9 +197,21 @@ class _DrawingCardState extends State<DrawingCard> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final size = constraints.maxWidth;
-                return GestureDetector(
-                  onPanEnd: _swipe,
-                  onTapUp: (details) => _tap(details, size),
+                // The board keeps the finger: the chat list must not scroll while playing.
+                return RawGestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  gestures: {
+                    _BoardDrag:
+                        GestureRecognizerFactoryWithHandlers<_BoardDrag>(
+                          _BoardDrag.new,
+                          (drag) => drag
+                            ..dragStartBehavior = DragStartBehavior.down
+                            ..onStart = _dragStart
+                            ..onUpdate = _dragUpdate
+                            ..onEnd = ((_) => _dragEnd(size))
+                            ..onCancel = (() => _dragEnd(size)),
+                        ),
+                  },
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
                     child: SizedBox.square(
@@ -265,6 +296,20 @@ class _DrawingCardState extends State<DrawingCard> {
       ),
     );
   }
+}
+
+/// A drag that claims the finger at once, before the chat list can take it.
+class _BoardDrag extends PanGestureRecognizer {
+  _BoardDrag();
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+  }
+
+  @override
+  String get debugDescription => 'snake board drag';
 }
 
 class _BoardPainter extends CustomPainter {
