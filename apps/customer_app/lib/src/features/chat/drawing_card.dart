@@ -44,7 +44,9 @@ class _DrawingCardState extends State<DrawingCard> {
   Timer? _tick;
   List<math.Point<int>> _snake = [];
   math.Point<int> _heading = const math.Point(1, 0);
-  math.Point<int> _nextHeading = const math.Point(1, 0);
+
+  /// Turns waiting for the next steps, so two quick turns both count.
+  final _turns = <math.Point<int>>[];
   late math.Point<int> _food;
   int _score = 0;
   int _best = 0;
@@ -79,7 +81,8 @@ class _DrawingCardState extends State<DrawingCard> {
       const math.Point(4, 7),
       const math.Point(3, 7),
     ];
-    _heading = _nextHeading = const math.Point(1, 0);
+    _heading = const math.Point(1, 0);
+    _turns.clear();
     _score = 0;
     _placeFood();
   }
@@ -109,7 +112,7 @@ class _DrawingCardState extends State<DrawingCard> {
         _percent =
             95 * (1 - math.exp(-seconds / ((widget.file ? 45.0 : 20.0) / 2.2)));
       }
-      _heading = _nextHeading;
+      if (_turns.isNotEmpty) _heading = _turns.removeAt(0);
       final head = _snake.first;
       final next = math.Point(
         (head.x + _heading.x) % _cells,
@@ -132,10 +135,14 @@ class _DrawingCardState extends State<DrawingCard> {
     });
   }
 
-  void _turn(math.Point<int> to) {
-    // No turning straight back into itself.
-    if (to.x == -_heading.x && to.y == -_heading.y) return;
-    _nextHeading = to;
+  /// Queues a turn; returns whether it counted.
+  bool _turn(math.Point<int> to) {
+    final last = _turns.isEmpty ? _heading : _turns.last;
+    // No going the same way again, and no turning straight back into itself.
+    if (to == last || (to.x == -last.x && to.y == -last.y)) return false;
+    if (_turns.length >= 2) return false;
+    _turns.add(to);
+    return true;
   }
 
   /// How far the finger moved since the last turn; a turn happens as soon as
@@ -147,20 +154,17 @@ class _DrawingCardState extends State<DrawingCard> {
   void _dragMove(DragUpdateDetails details) {
     _drag += details.delta;
     if (_drag.distance < 14) return;
-    final before = _nextHeading;
-    _turn(
+    final turned = _turn(
       _drag.dx.abs() > _drag.dy.abs()
           ? math.Point(_drag.dx > 0 ? 1 : -1, 0)
           : math.Point(0, _drag.dy > 0 ? 1 : -1),
     );
-    if (_nextHeading != before) HapticFeedback.selectionClick();
+    if (turned) HapticFeedback.selectionClick();
     _drag = Offset.zero;
   }
 
   void _turnByButton(math.Point<int> to) {
-    final before = _nextHeading;
-    _turn(to);
-    if (_nextHeading != before) HapticFeedback.selectionClick();
+    if (_turn(to)) HapticFeedback.selectionClick();
   }
 
   /// A tap turns toward the side of the board that was tapped.
