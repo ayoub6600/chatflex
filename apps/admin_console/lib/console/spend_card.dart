@@ -44,9 +44,9 @@ class _SpendCardState extends State<SpendCard> {
           final days = deepseek['days_left'] as num?;
           final advice = deepseek['advice'] as String?;
           final budget = images['gemini_budget_usd'] as num?;
-          final providers = (images['providers'] as List)
-              .cast<Map>()
-              .map((e) => e.cast<String, dynamic>());
+          final providers = (images['providers'] as List).cast<Map>().map(
+            (e) => e.cast<String, dynamic>(),
+          );
           String usd(Object? value) =>
               '\$${((value as num?) ?? 0).toStringAsFixed(2)}';
           String name(String id) => switch (id) {
