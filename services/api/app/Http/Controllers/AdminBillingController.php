@@ -190,7 +190,7 @@ class AdminBillingController extends Controller
         return $this->noStore(['data' => $wallet->summary($user->id)], 201);
     }
 
-    /** @return array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, active: bool, voice_minutes?: int, provider?: ?string, price_usd_cents?: ?int} */
+    /** @return array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, active: bool, voice_minutes?: int, image_count?: int, provider?: ?string, price_usd_cents?: ?int} */
     private function validatePlan(Request $request, ?int $id = null): array
     {
         $data = $request->validate([
@@ -202,6 +202,7 @@ class AdminBillingController extends Controller
             'message_units' => ['required', 'integer', 'min:1', 'max:1000000'],
             'active' => ['required', 'boolean'],
             'voice_minutes' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+            'image_count' => ['sometimes', 'integer', 'min:0', 'max:100000'],
             // When set, the dinar price follows the exchange rate instead of price_minor.
             'price_usd_cents' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:10000000'],
             // Which AI answers this tier's customers; empty means the platform's active provider.

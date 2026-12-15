@@ -11,16 +11,16 @@ use Illuminate\Support\Facades\Schema;
  */
 final class DefaultPlans
 {
-    /** @var list<array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, voice_minutes: int, provider: string}> */
+    /** @var list<array{code: string, name_ar: string, name_en: string, price_minor: int, period_days: int, message_units: int, voice_minutes: int, image_count: int, provider: string}> */
     public const TIERS = [
         ['code' => 'weekly', 'name_ar' => 'الباقة الأسبوعية', 'name_en' => 'Weekly', 'price_minor' => 5000, 'period_days' => 7,
-            'message_units' => 150, 'voice_minutes' => 15, 'provider' => 'deepseek'],
+            'message_units' => 150, 'voice_minutes' => 15, 'image_count' => 10, 'provider' => 'deepseek'],
         ['code' => 'monthly', 'name_ar' => 'الباقة الشهرية', 'name_en' => 'Monthly', 'price_minor' => 15000, 'period_days' => 30,
-            'message_units' => 600, 'voice_minutes' => 60, 'provider' => 'deepseek'],
+            'message_units' => 600, 'voice_minutes' => 60, 'image_count' => 30, 'provider' => 'deepseek'],
         ['code' => 'plus', 'name_ar' => 'باقة بلس', 'name_en' => 'Plus', 'price_minor' => 30000, 'period_days' => 30,
-            'message_units' => 1500, 'voice_minutes' => 150, 'provider' => 'bedrock'],
+            'message_units' => 1500, 'voice_minutes' => 150, 'image_count' => 80, 'provider' => 'bedrock'],
         ['code' => 'business', 'name_ar' => 'باقة الأعمال', 'name_en' => 'Business', 'price_minor' => 60000, 'period_days' => 30,
-            'message_units' => 3500, 'voice_minutes' => 400, 'provider' => 'deepseek'],
+            'message_units' => 3500, 'voice_minutes' => 400, 'image_count' => 200, 'provider' => 'deepseek'],
     ];
 
     /** Dollar prices (cost plus the owner's profit); the dinar price follows the exchange rate. */

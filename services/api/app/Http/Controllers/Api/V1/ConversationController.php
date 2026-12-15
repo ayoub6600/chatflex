@@ -493,14 +493,18 @@ class ConversationController extends Controller
             if (preg_match(ImageMaker::PENDING, (string) $row->content, $match) === 1) {
                 $user = $request->user();
                 $job = ImageMaker::decode($match[1]);
+                $from = null;
                 $replacement = match (true) {
                     $job === null => '',
                     isset($job['file']) => app(FileMaker::class)->allowed((int) $user->id, (bool) $user->is_admin)
                         ? app(FileMaker::class)->finish($job, $owned->id, $row->id, url('/api/v1/files').'/')
                         : "\n\n(خلصت ملفات اليوم 📄 ترجع تقدر تصنع بكرة.)",
-                    ! $maker->allowed((int) $user->id, (bool) $user->is_admin) => "\n\n(خلصت صور اليوم 🎨 ترجع تقدر ترسم بكرة.)",
+                    ($from = $maker->take((int) $user->id, (bool) $user->is_admin)) === null => "\n\n(خلصت صورك 🎨 الصور المجانية ترجع بكرة، وكل باقة فيها صور زيادة.)",
                     default => $maker->finish($job, url('/api/v1/pictures').'/'),
                 };
+                if (($from ?? null) !== null && $replacement === ImageMaker::FAILED) {
+                    $maker->giveBack((int) $user->id, $from);
+                }
                 $row->forceFill(['content' => str_replace($match[0], $replacement, (string) $row->content)])->save();
             }
         } finally {
