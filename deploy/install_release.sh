@@ -30,6 +30,8 @@ RELEASE="$RELEASE-$(cat "$RELEASE/REVISION")" && mv "${RELEASE%-*}" "$RELEASE"
 
 ln -sfn "$BASE/shared/.env" "$RELEASE/.env"
 ln -sfn "$BASE/shared/storage" "$RELEASE/storage"
+# Shared Android APKs (/download/chatflex.apk) survive every release.
+mkdir -p shared/downloads && ln -sfn "$BASE/shared/downloads" "$RELEASE/public/download"
 mkdir -p "$RELEASE/bootstrap/cache"
 
 "$PHP" "$RELEASE/artisan" migrate --force
