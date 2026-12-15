@@ -141,4 +141,26 @@ class PicturesTest extends TestCase
         $this->assertStringContainsString('خلصت صورك', $draw($send()));
         $this->withToken($token)->getJson('/api/v1/billing/wallet')->assertJsonPath('data.images_remaining', 0);
     }
+
+    public function test_a_copied_picture_link_becomes_a_real_drawing_and_old_pictures_are_notes_in_the_history(): void
+    {
+        Storage::fake('local');
+        [$token, $id, $first] = $this->chat(["هيا\n[[DRAW]] a tooth with a cavity",
+            "فكرة حلوة، قاعد نرسمها توا.\n\n![صورة من ChatFlex](https://chatflex.aljidartech.com/api/v1/pictures/r4t8nvzq2m9kpx6cd1jhs7lw3uy0ebg5foit9da.jpg)\n[[DREW:123456:a cute delivery boy on a scooter]]"]);
+        $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$first['id']}/draw")->assertOk();
+
+        $second = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'اصنعلي صورة طفل توصيل', 'request_key' => (string) Str::uuid()])->json('data.1');
+
+        $this->assertStringNotContainsString('r4t8nvzq', $second['content']);
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $second['content'], $match));
+        $this->assertSame('a cute delivery boy on a scooter', ImageMaker::decode($match[1])['p']);
+        Http::assertSent(function (ClientRequest $request) {
+            if (! str_contains($request->url(), 'openrouter.ai') || ! str_contains(json_encode($request['messages'], JSON_UNESCAPED_UNICODE), 'طفل توصيل')) {
+                return false;
+            }
+            $history = json_encode(array_values(array_filter($request['messages'], fn ($m) => $m['role'] !== 'system')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+            return ! str_contains($history, '/api/v1/pictures/') && ! str_contains($history, '[[DREW:') && str_contains($history, '(رسمت صورة: a tooth with a cavity)');
+        });
+    }
 }
