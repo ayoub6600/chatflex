@@ -136,7 +136,8 @@ class _AuthScreenState extends State<AuthScreen> {
       if (mounted) Navigator.of(context).pop(result);
     } catch (e) {
       // On the computer, say why (no network, certificate…) so it can be fixed.
-      final why = defaultTargetPlatform == TargetPlatform.windows &&
+      final why =
+          defaultTargetPlatform == TargetPlatform.windows &&
               !(e is DioException && e.response != null)
           ? '\n(${e is DioException ? (e.error ?? e.type) : e})'
           : '';

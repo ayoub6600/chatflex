@@ -79,7 +79,10 @@ class _DesktopPageState extends State<DesktopPage> {
                   if (_agent.status.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.all(12),
-                      child: Text(_agent.status, style: theme.textTheme.titleMedium),
+                      child: Text(
+                        _agent.status,
+                        style: theme.textTheme.titleMedium,
+                      ),
                     ),
                   if (_agent.allowed) ...[
                     const SizedBox(height: 8),
@@ -109,7 +112,8 @@ class _DesktopPageState extends State<DesktopPage> {
                             hintText: 'Server=192.168.0.105;Database=Marketing;Integrated Security=true',
                           ),
                           onSubmitted: _agent.setSqlConnection,
-                          onTapOutside: (_) => _agent.setSqlConnection(_sql.text),
+                          onTapOutside: (_) =>
+                              _agent.setSqlConnection(_sql.text),
                         ),
                       ],
                     ),
