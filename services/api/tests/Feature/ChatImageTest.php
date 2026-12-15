@@ -70,7 +70,9 @@ class ChatImageTest extends TestCase
             'content' => 'شن هذا؟', 'request_key' => '14a1e9d9-71fd-4f39-9516-2f9389ed4ef2', 'image' => $this->png(),
         ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.1.content', 'هذي قطوس');
         Http::assertSent(fn ($request) => str_contains($request->url(), 'openrouter.ai')
-            && $request['messages'][array_key_last($request['messages'])]['content'][1]['type'] === 'image_url');
+            && $request['messages'][array_key_last($request['messages'])]['content'][1]['type'] === 'image_url'
+            // Reasoning models must answer, not spend the whole reply thinking.
+            && $request['reasoning'] === ['enabled' => false] && $request['max_tokens'] >= 2048);
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'deepseek'));
     }
 
