@@ -47,6 +47,25 @@ final class ReplyStream
         ($this->sink)(['delta' => $piece]);
     }
 
+    /**
+     * Runs work that must not reach the app (a model's private note), then streams again.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $work
+     * @return T
+     */
+    public function quietly(callable $work): mixed
+    {
+        [$sink, $fallbackReady] = [$this->sink, $this->fallbackReady];
+        $this->sink = null;
+        try {
+            return $work();
+        } finally {
+            [$this->sink, $this->fallbackReady] = [$sink, $fallbackReady];
+        }
+    }
+
     /** The provider failed half way: the app clears what it showed and waits for the next one. */
     public function reset(): void
     {
