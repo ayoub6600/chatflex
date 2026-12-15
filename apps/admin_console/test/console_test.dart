@@ -32,6 +32,26 @@ class FakeConsole extends ConsoleApi {
   };
 
   @override
+  Future<Json> spend() async => {
+    'deepseek': {
+      'balance_usd': 0.5,
+      'days_left': 3,
+      'advice': 'top_up',
+      'today': {'replies': 4, 'tokens': 1200, 'usd': 0.01},
+      'month': {'replies': 90, 'tokens': 40000, 'usd': 0.2},
+      'top_up_url': 'https://platform.deepseek.com/top_up',
+    },
+    'images': {
+      'providers': [
+        {'provider': 'nano_libo', 'ready': false, 'today': 0, 'month': 0, 'month_usd': 0},
+        {'provider': 'pollinations', 'ready': true, 'today': 2, 'month': 9, 'month_usd': 0},
+      ],
+      'gemini_budget_usd': null,
+      'gemini_advice': 'ok',
+    },
+  };
+
+  @override
   Future<Json> overview() async => {
     'users': {
       'total': 12,

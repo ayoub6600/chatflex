@@ -500,7 +500,7 @@ class ConversationController extends Controller
                         ? app(FileMaker::class)->finish($job, $owned->id, $row->id, url('/api/v1/files').'/')
                         : "\n\n(خلصت ملفات اليوم 📄 ترجع تقدر تصنع بكرة.)",
                     ($from = $maker->take((int) $user->id, (bool) $user->is_admin)) === null => "\n\n(خلصت صورك 🎨 الصور المجانية ترجع بكرة، وكل باقة فيها صور زيادة.)",
-                    default => $maker->finish($job, url('/api/v1/pictures').'/'),
+                    default => $maker->finish($job, url('/api/v1/pictures').'/', (int) $user->id, $from === 'plan' || (bool) $user->is_admin),
                 };
                 if (($from ?? null) !== null && $replacement === ImageMaker::FAILED) {
                     $maker->giveBack((int) $user->id, $from);

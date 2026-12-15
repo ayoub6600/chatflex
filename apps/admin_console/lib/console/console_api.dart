@@ -119,6 +119,7 @@ class ConsoleApi {
   }
 
   Future<Json> overview() async => (await _get('/overview'))['data'] as Json;
+  Future<Json> spend() async => (await _get('/spend'))['data'] as Json;
 
   Future<PageResult> users({
     String? search,

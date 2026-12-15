@@ -189,7 +189,13 @@ final class ImageMaker
     /** Four options need more than the free per-server allowance. */
     public static function canDrawMany(): bool
     {
-        return config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+        return self::nanoLiboReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+    }
+
+    /** «نانو ليبو», our own picture model, is set up. */
+    public static function nanoLiboReady(): bool
+    {
+        return trim((string) config('chatflex.images.nano_libo.url', '')) !== '';
     }
 
     /** Redrawing someone's photo needs a model that reads pictures. */
@@ -202,8 +208,9 @@ final class ImageMaker
      * Draws the job; returns the reply text that replaces it.
      *
      * @param  array<string, mixed>  $job
+     * @param  bool  $paid  a plan picture or the owner's: may use Nano Banana, which Google bills per picture
      */
-    public function finish(array $job, string $url): string
+    public function finish(array $job, string $url, ?int $userId = null, bool $paid = false): string
     {
         $prompt = (string) $job['p'];
         $seed = (int) ($job['seed'] ?? random_int(1, 999999));
@@ -216,7 +223,7 @@ final class ImageMaker
         $names = [];
         $started = microtime(true);
         for ($i = 0; $i < $count && microtime(true) - $started < 75; $i++) {
-            $name = $this->draw($prompt, $seed + $i, $size, $source);
+            $name = $this->draw($prompt, $seed + $i, $size, $source, $userId, $paid);
             if ($name !== null) {
                 $names[] = $name;
             }
@@ -234,16 +241,39 @@ final class ImageMaker
     /**
      * Makes one picture and keeps it; returns its file name under generated/.
      *
+     * «نانو ليبو» draws first. Nano Banana (Gemini, billed per picture) only draws paid pictures:
+     * first for redrawing a customer's photo (the hard job), otherwise only when Libo fails.
+     * Pollinations (free) is the last resort.
+     *
      * @param  array{0: int, 1: int}  $size
      */
-    public function draw(string $prompt, int $seed, array $size = [768, 768], ?string $source = null): ?string
+    public function draw(string $prompt, int $seed, array $size = [768, 768], ?string $source = null, ?int $userId = null, bool $paid = false): ?string
     {
-        $image = (config('chatflex.images.gemini') ? $this->gemini($prompt, $source) : null) ?? $this->pollinations($prompt, $seed, $size, $source);
-        if ($image === null) {
-            return null;
+        $order = $source !== null && $paid ? ['gemini', 'nano_libo', 'pollinations'] : ['nano_libo', 'gemini', 'pollinations'];
+        foreach ($order as $provider) {
+            $image = match ($provider) {
+                'nano_libo' => $this->nanoLibo($prompt, $seed, $size, $source),
+                'gemini' => config('chatflex.images.gemini') && $paid ? $this->gemini($prompt, $source) : null,
+                default => $this->pollinations($prompt, $seed, $size, $source),
+            };
+            if ($image === null) {
+                continue;
+            }
+            $cost = match ($provider) {
+                'nano_libo' => (float) config('chatflex.images.nano_libo.cost_usd', 0),
+                'gemini' => (float) config('chatflex.images.gemini_cost_usd', 0),
+                default => 0.0,
+            };
+            try {
+                DB::table('image_draws')->insert(['user_id' => $userId, 'provider' => $provider, 'cost_usd' => $cost, 'created_at' => now()]);
+            } catch (Throwable) {
+                // Counting must never cost the customer their picture.
+            }
+
+            return self::keep($image['bytes'], $image['extension']);
         }
 
-        return self::keep($image['bytes'], $image['extension']);
+        return null;
     }
 
     public static function keep(string $bytes, string $extension): string
@@ -274,6 +304,34 @@ final class ImageMaker
                 $request = $request->withToken($key);
             }
             $response = $request->get('https://image.pollinations.ai/prompt/'.rawurlencode($prompt), $query);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $response->successful() ? self::checked($response->body()) : null;
+    }
+
+    /**
+     * «نانو ليبو» on our GPU (tools/nano_libo/serve_modal.py): JSON in, picture bytes out.
+     *
+     * @param  array{0: int, 1: int}  $size
+     * @return array{bytes: string, extension: string}|null
+     */
+    private function nanoLibo(string $prompt, int $seed, array $size, ?string $source): ?array
+    {
+        if (! self::nanoLiboReady()) {
+            return null;
+        }
+        $body = ['prompt' => $prompt, 'seed' => $seed, 'width' => $size[0], 'height' => $size[1]];
+        if ($source !== null) {
+            if (! Storage::disk('local')->exists('generated/'.$source)) {
+                return null;
+            }
+            $body['image'] = base64_encode((string) Storage::disk('local')->get('generated/'.$source));
+        }
+        try {
+            $response = Http::withToken(trim((string) config('chatflex.images.nano_libo.key', '')))->asJson()
+                ->connectTimeout(5)->timeout(80)->post(rtrim((string) config('chatflex.images.nano_libo.url'), '/'), $body);
         } catch (Throwable) {
             return null;
         }
