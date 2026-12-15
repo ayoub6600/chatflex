@@ -260,7 +260,8 @@ class ConversationController extends Controller
             if ($lessonCommand !== null) {
                 $result = new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
             } else {
-                $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
+                $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()
+                    ->map(fn ($m) => ['role' => $m->role, 'content' => $m->role === 'assistant' ? ImageMaker::forHistory((string) $m->content) : $m->content])->all();
                 $lessons = $teacher->relevantLessons($data['content']);
                 $samples = $learning->samples($data['content'], $mood);
                 // «ابحث في الويب»: fresh facts from Google, answered in our own voice.

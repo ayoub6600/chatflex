@@ -49,9 +49,10 @@ final class ImageMaker
         return "\nالرسم: أنت فعلا تقدر ترسم وتصمم صور. لو الشخص طلب تصنعله أو ترسمله صورة (مش صورة حقيقية من النت)، قوله جملة قصيرة إنك قاعد ترسم، وفي آخر ردك سطر وحده واحد فقط من هذول:\n"
             ."[[DRAW]] وصف الصورة بالإنجليزي بالتفصيل (الشي، الألوان، الستايل، الإضاءة، الزاوية)\n"
             ."[[DRAW4]] نفس الشي لكن لما يطلب اختيارات أو أكثر من شكل\n"
-            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في [[DREW:…]]) مع التعديل\n"
+            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في «(رسمت صورة: …)») مع التعديل\n"
             ."[[AD]] square أو story | العنوان بالعربي (قصير) | سطر ثاني بالعربي (سعر، تخفيض، رقم) | وصف الخلفية بالإنجليزي بدون كتابة: لما يطلب إعلان أو تصميم لمحل أو منتج (story لما يقول ستوري)\n"
             ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)\n"
+            .'كل صورة جديدة لازم سطر [[DRAW]] جديد: ما تكتبش رابط صورة ولا ![…](…) من عندك أبدا، الصورة تطلع وحدها من السطر.'."\n"
             .self::LIBYAN."\n";
     }
 
@@ -60,10 +61,37 @@ final class ImageMaker
      *
      * @param  callable(): ?string  $photo  saves the photo sent with this message and gives its picture name
      */
+    /** Our own picture and file links, as the model may copy them from earlier replies. */
+    private const OWN_PICTURE = '/!\[[^\]\n]*\]\(https?:\/\/[^)\s]*\/api\/v1\/pictures\/[^)\s]*\)/u';
+
+    private const OWN_FILE = '/\[([^\]\n]*?)\.(pdf|pptx|docx|xlsx)\]\(https?:\/\/[^)\s]*\/api\/v1\/files\/[^)\s]*\)/u';
+
+    private const OWN_PAGE = '/\[[^\]\n]*\]\(https?:\/\/[^)\s]*\/api\/v1\/files\/[^)\s]*\)/u';
+
+    /**
+     * An earlier reply as the model sees it in the history: pictures and files become plain notes,
+     * so it never copies a finished-looking picture link instead of asking for a new drawing.
+     */
+    public static function forHistory(string $content): string
+    {
+        $content = (string) preg_replace(self::OWN_PICTURE, '', $content);
+        $content = (string) preg_replace(self::DREW, '(رسمت صورة: $2)', $content);
+        $content = (string) preg_replace(self::PENDING, "\n(قاعد نرسم)", $content);
+        $content = (string) preg_replace(self::OWN_FILE, '(صنعت ملف $2: $1)', $content);
+        $content = (string) preg_replace(self::OWN_PAGE, '(صنعت صفحة)', $content);
+
+        return trim($content);
+    }
+
     public function extract(string $reply, int $conversationId, callable $photo): string
     {
         $job = null;
         $kept = [];
+        // A reply that only looks finished (a picture link it made up, a copied [[DREW:…]] note,
+        // a file link) becomes a real job instead of a broken picture.
+        $reply = (string) preg_replace(self::OWN_PICTURE, '', $reply);
+        $reply = (string) preg_replace('/^\s*\[\[DREW:\d{0,7}:?([^\]\n]{1,400})\]\]\s*$/mu', '[[DRAW]] $1', $reply);
+        $reply = (string) preg_replace_callback(self::OWN_FILE, fn ($m) => "\n[[MAKE]] {$m[2]} | {$m[1]} | {$m[1]}\n", $reply);
         foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
             $trimmed = ltrim($line);
             $marker = null;
