@@ -4,6 +4,7 @@ namespace App\Domains\Ai\Search;
 
 use App\Models\Message;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -29,6 +30,8 @@ final class ImageMaker
     private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,400})\]\]/u';
 
     private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
+
+    public const FAILED = "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)";
 
     private const SIZES = ['square' => [768, 768], 'story' => [432, 768]];
 
@@ -140,16 +143,47 @@ final class ImageMaker
         return is_array($job) && is_string($job['p'] ?? null) ? $job : null;
     }
 
-    /** Pictures this person may still make today (the owner has no limit). */
-    public function allowed(int $userId, bool $isAdmin): bool
+    /**
+     * Takes one picture from this person's allowance: today's free pictures first, then the
+     * pictures of their plans (earliest-ending first). The owner has no limit.
+     *
+     * @return 'free'|'plan'|null null when nothing is left
+     */
+    public function take(int $userId, bool $isAdmin): ?string
     {
         if ($isAdmin) {
-            return true;
+            return 'free';
         }
         $key = 'draw:'.$userId.':'.now('UTC')->format('Y-m-d');
         Cache::add($key, 0, now()->addDays(2));
+        if (Cache::increment($key) <= (int) config('chatflex.images.daily_per_user')) {
+            return 'free';
+        }
+        Cache::decrement($key);
+        $subscriptions = DB::table('subscriptions')->where('user_id', $userId)->where('ends_at', '>', now())
+            ->where('images_remaining', '>', 0)->orderBy('ends_at')->pluck('id');
+        foreach ($subscriptions as $id) {
+            if (DB::table('subscriptions')->where('id', $id)->where('images_remaining', '>', 0)->decrement('images_remaining', 1, ['updated_at' => now()]) === 1) {
+                return 'plan';
+            }
+        }
 
-        return Cache::increment($key) <= (int) config('chatflex.images.daily_per_user');
+        return null;
+    }
+
+    /** Gives back a picture that could not be drawn. */
+    public function giveBack(int $userId, string $from): void
+    {
+        if ($from === 'free') {
+            Cache::decrement('draw:'.$userId.':'.now('UTC')->format('Y-m-d'));
+
+            return;
+        }
+        $id = DB::table('subscriptions')->where('user_id', $userId)->where('ends_at', '>', now())
+            ->whereColumn('images_remaining', '<', 'images_granted')->orderBy('ends_at')->value('id');
+        if ($id !== null) {
+            DB::table('subscriptions')->where('id', $id)->increment('images_remaining', 1, ['updated_at' => now()]);
+        }
     }
 
     /** Four options need more than the free per-server allowance. */
@@ -188,7 +222,7 @@ final class ImageMaker
             }
         }
         if ($names === []) {
-            return "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)";
+            return self::FAILED;
         }
         $title = isset($job['ad']) ? 'AD::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['h']).'::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['s']) : 'صورة من ChatFlex';
         $pictures = implode('', array_map(fn ($name) => "\n\n![".$title.']('.$url.$name.')', $names));
