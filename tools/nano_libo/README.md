@@ -46,9 +46,19 @@ in `~/Code/nano-libo-data/`.
 
 ## Serving
 
-Modal is only for serving (answering customers live), not training. `serve_modal.py`: Modal L4 GPU, scales to zero. About 2-4 s per picture warm, so roughly
-$0.001-0.002 a picture (`CHATFLEX_NANO_LIBO_COST_USD`), paid from Modal's free $30/month first.
-Later it can move to the owner's own GPU box with the same endpoint.
+Modal refused all of the owner's cards (Dec 15), so serving runs on a host paid in crypto (USDT):
+
+| Host | Pay with | GPU price | ~Cost per picture* |
+|---|---|---|---|
+| **Vast.ai** (recommended) | crypto via BitPay / Crypto.com, or card | RTX 3090/4090 ~$0.15-0.40/h, per second | ~$0.0003 |
+| RunPod Serverless | crypto (KYC first), card; $10 minimum | L4/3090 24 GB $0.75/h, per second | ~$0.0007 |
+| Modal | card only (refused) | L4 ~$0.80/h | ~$0.0007 |
+
+*About 3 s of GPU per 768 px picture warm. Cold starts (model load, ~20-40 s) also bill.
+Free GPU hosting (HF ZeroGPU) needs a paid HF Pro card subscription, so it is out.
+
+`server.py` + `Dockerfile`: the same `/draw` API for any GPU host (Vast, RunPod pod, own box).
+`serve_modal.py` stays for Modal if a card ever works there.
 
 ## In ChatFlex (already wired)
 
