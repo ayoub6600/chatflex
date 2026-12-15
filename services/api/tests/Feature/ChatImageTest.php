@@ -76,6 +76,32 @@ class ChatImageTest extends TestCase
         Http::assertNotSent(fn ($request) => str_contains($request->url(), 'deepseek'));
     }
 
+    public function test_the_owner_gets_gemini_for_photos_and_free_customers_do_not(): void
+    {
+        config(['chatflex.ai_provider' => 'deepseek', 'chatflex.deepseek.api_key' => 'dk', 'chatflex.openrouter_free.api_key' => 'or-key',
+            'chatflex.speech.gemini.key' => 'g-key']);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'هذا كابتن أوتلوب']]]]]]),
+            'openrouter.ai/*' => Http::response(['choices' => [['message' => ['content' => 'قطوس']]], 'model' => 'free/vision', 'usage' => ['prompt_tokens' => 9, 'completion_tokens' => 2]])]);
+        $owner = User::factory()->create(['is_admin' => true]);
+        $token = $owner->createToken('test')->plainTextToken;
+        $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'صورة', 'request_key' => 'c2b1a9a0-1111-4d40-9294-6153cac0687f'])->json('data.id');
+        $this->withToken($token)->post("/api/v1/conversations/{$id}/messages", [
+            'content' => 'شن هذا؟', 'request_key' => 'c2b1a9a0-2222-4d40-9294-6153cac0687f', 'image' => $this->png(),
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.1.content', 'هذا كابتن أوتلوب');
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'generativelanguage.googleapis.com')
+            && isset($request['contents'][array_key_last($request['contents'])]['parts'][1]['inline_data'])
+            && str_contains($request['systemInstruction']['parts'][0]['text'], 'ولا كلمة إنجليزي'));
+        Http::assertNotSent(fn ($request) => str_contains($request->url(), 'openrouter.ai'));
+
+        $customer = User::factory()->create();
+        $this->app['auth']->forgetGuards();
+        $token = $customer->createToken('test')->plainTextToken;
+        $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'صورة', 'request_key' => 'c2b1a9a0-3333-4d40-9294-6153cac0687f'])->json('data.id');
+        $this->withToken($token)->post("/api/v1/conversations/{$id}/messages", [
+            'content' => 'شن هذا؟', 'request_key' => 'c2b1a9a0-4444-4d40-9294-6153cac0687f', 'image' => $this->png(),
+        ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.1.content', 'قطوس');
+    }
+
     public function test_a_camera_lens_guides_the_answer_and_openai_sees_it_when_the_free_route_fails(): void
     {
         Storage::fake('local');

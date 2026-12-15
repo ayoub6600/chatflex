@@ -4,6 +4,7 @@ namespace App\Domains\Ai\Vision;
 
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Providers\FailoverProvider;
+use App\Domains\Ai\Providers\GeminiVisionProvider;
 use App\Domains\Ai\Providers\OpenAiProvider;
 use App\Domains\Ai\Providers\OpenRouterFreeProvider;
 
@@ -16,13 +17,18 @@ final class VisionRouter
 {
     public const SEEING = ['mock', 'openrouter_free', 'openai'];
 
-    public function for(AiProvider $chosen, ?int $outputTokens = null): ?AiProvider
+    public function for(AiProvider $chosen, ?int $outputTokens = null, bool $premium = false): ?AiProvider
     {
         // The local mock (tests, demos) answers photos itself.
         if ($chosen->id() === 'mock') {
             return $chosen;
         }
         $chain = [];
+        // The owner (and paid plans when Gemini billing is on) get Gemini first: clean Arabic, sharp eyes.
+        $gemini = config('chatflex.speech.gemini.key');
+        if ($premium && is_string($gemini) && $gemini !== '') {
+            $chain[] = new GeminiVisionProvider;
+        }
         $openRouter = config('chatflex.openrouter_free.api_key');
         if (is_string($openRouter) && $openRouter !== '') {
             $chain[] = new OpenRouterFreeProvider((string) config('chatflex.openrouter_free.vision_model', 'openrouter/free'), $outputTokens);
@@ -35,7 +41,7 @@ final class VisionRouter
             return in_array($chosen->id(), self::SEEING, true) ? $chosen : null;
         }
 
-        // Free vision first; when it is busy or can't read the picture, OpenAI sees it instead.
+        // First in line answers; when it is busy or can't read the picture, the next one sees it instead.
         return count($chain) === 1 ? $chain[0] : new FailoverProvider($chain[0], array_slice($chain, 1));
     }
 }

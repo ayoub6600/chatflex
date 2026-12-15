@@ -70,6 +70,12 @@ return [
         'key_path' => env('APNS_KEY_PATH'),
         'bundle_id' => env('APNS_BUNDLE_ID', 'com.chatflex.chatflexCustomer'),
     ],
+    // Photos: Gemini Flash answers the owner always, and paid plans only when the Gemini key has
+    // billing (chatflex.live.paid_key), because the free AI Studio tier may use what it sees.
+    'vision' => [
+        'gemini_model' => env('CHATFLEX_VISION_GEMINI_MODEL', 'gemini-3.8-flash'),
+        'gemini_for_paid' => (bool) env('CHATFLEX_VISION_GEMINI_FOR_PAID', env('CHATFLEX_LIVE_PAID_KEY', false)),
+    ],
     'openrouter_free' => [
         'api_key' => env('OPENROUTER_API_KEY'),
         'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),

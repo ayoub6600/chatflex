@@ -239,7 +239,7 @@ class ConversationController extends Controller
         $provider = $isOwner ? $provider : $factory->forCustomer($provider, $runtime->snapshot(), $plan);
         $level = ReplyLevels::resolve($data['level'] ?? null, $isOwner || $plan !== null);
         if ($image !== null) {
-            $seeing = $vision->for($provider);
+            $seeing = $vision->for($provider, premium: $isOwner || ($plan !== null && (bool) config('chatflex.vision.gemini_for_paid')));
             if ($seeing === null) {
                 DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
                 $wallet->refund($operationId);
