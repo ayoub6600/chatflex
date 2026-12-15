@@ -13,6 +13,7 @@ use App\Http\Controllers\Console\ActivityController;
 use App\Http\Controllers\Console\ConversationsController;
 use App\Http\Controllers\Console\ErrorsController;
 use App\Http\Controllers\Console\LypayController;
+use App\Http\Controllers\Console\NanoLiboController;
 use App\Http\Controllers\Console\OverviewController;
 use App\Http\Controllers\Console\SalesController;
 use App\Http\Controllers\Console\SpendController;
@@ -126,4 +127,12 @@ Route::prefix('admin/api/console')->middleware([RequireAdminHttps::class, Ensure
     Route::get('/system', [SystemController::class, 'show']);
     Route::put('/account/profile', [SystemController::class, 'updateProfile'])->middleware('throttle:10,1,console-profile');
     Route::put('/account/password', [SystemController::class, 'changePassword'])->middleware('throttle:5,1,console-password');
+});
+
+// «صور نانو ليبو»: many pictures in a row from the phone, so a higher limit than the pages above.
+Route::prefix('admin/api/console/nano-libo')->middleware([RequireAdminHttps::class, EnsureAdminSession::class, AuthenticateSession::class, 'throttle:600,1,console-nano-libo'])->group(function () {
+    Route::get('/photos', [NanoLiboController::class, 'index']);
+    Route::post('/photos', [NanoLiboController::class, 'store']);
+    Route::get('/photos/{id}', [NanoLiboController::class, 'photo'])->whereNumber('id');
+    Route::delete('/photos/{id}', [NanoLiboController::class, 'destroy'])->whereNumber('id');
 });
