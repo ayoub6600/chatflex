@@ -69,7 +69,8 @@ class DesktopAgent extends ChangeNotifier {
 
   Future<void> setMyWhatsApp(String phone) async {
     myWhatsApp = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    if (myWhatsApp.startsWith('09')) myWhatsApp = '218${myWhatsApp.substring(1)}';
+    if (myWhatsApp.startsWith('09'))
+      myWhatsApp = '218${myWhatsApp.substring(1)}';
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_phoneKey, myWhatsApp);
     notifyListeners();
@@ -149,8 +150,7 @@ class DesktopAgent extends ChangeNotifier {
       final jobs = await _api.desktopHello(
         machine: Platform.localHostname,
         found: [
-          for (final f in found)
-            {'name': f['name'], 'path': f['path'] ?? ''},
+          for (final f in found) {'name': f['name'], 'path': f['path'] ?? ''},
         ],
         schema: await _schema(),
       );
@@ -226,7 +226,8 @@ class DesktopAgent extends ChangeNotifier {
     String? sent;
     if (ok && capture) {
       try {
-        image = (await _run('capture', {'app': 'أبو غريس'}))['image'] as String?;
+        image =
+            (await _run('capture', {'app': 'أبو غريس'}))['image'] as String?;
       } catch (_) {}
     }
     final deliver = (job['deliver'] as String? ?? 'chat').trim();
@@ -258,7 +259,8 @@ class DesktopAgent extends ChangeNotifier {
       'text': text,
       'image': ?image,
     });
-    if (r['ok'] != true) return (r['error'] as String?) ?? 'ما انبعتتش على واتساب.';
+    if (r['ok'] != true)
+      return (r['error'] as String?) ?? 'ما انبعتتش على واتساب.';
     return me ? 'انبعتت على واتسابك.' : 'انبعتت على واتساب لـ $to.';
   }
 

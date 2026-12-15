@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'pictures.dart';
 
@@ -18,7 +19,11 @@ class DrawingCard extends StatefulWidget {
     required this.draw,
     required this.onDone,
     this.board,
+    this.file = false,
   });
+
+  /// A file (PDF, PowerPoint, a page…) instead of a picture: takes longer.
+  final bool file;
 
   /// Asks the server for the picture; returns the reply's new content.
   final Future<String> Function() draw;
@@ -33,14 +38,15 @@ class DrawingCard extends StatefulWidget {
 
 class _DrawingCardState extends State<DrawingCard> {
   static const _cells = 14;
-  static const _usualSeconds = 20.0;
 
   final _random = math.Random();
   final _clock = Stopwatch()..start();
   Timer? _tick;
   List<math.Point<int>> _snake = [];
   math.Point<int> _heading = const math.Point(1, 0);
-  math.Point<int> _nextHeading = const math.Point(1, 0);
+
+  /// Turns waiting for the next steps, so two quick turns both count.
+  final _turns = <math.Point<int>>[];
   late math.Point<int> _food;
   int _score = 0;
   int _best = 0;
@@ -75,7 +81,8 @@ class _DrawingCardState extends State<DrawingCard> {
       const math.Point(4, 7),
       const math.Point(3, 7),
     ];
-    _heading = _nextHeading = const math.Point(1, 0);
+    _heading = const math.Point(1, 0);
+    _turns.clear();
     _score = 0;
     _placeFood();
   }
@@ -102,9 +109,10 @@ class _DrawingCardState extends State<DrawingCard> {
     final seconds = _clock.elapsedMilliseconds / 1000;
     setState(() {
       if (_percent < 100) {
-        _percent = 95 * (1 - math.exp(-seconds / (_usualSeconds / 2.2)));
+        _percent =
+            95 * (1 - math.exp(-seconds / ((widget.file ? 45.0 : 20.0) / 2.2)));
       }
-      _heading = _nextHeading;
+      if (_turns.isNotEmpty) _heading = _turns.removeAt(0);
       final head = _snake.first;
       final next = math.Point(
         (head.x + _heading.x) % _cells,
@@ -119,6 +127,7 @@ class _DrawingCardState extends State<DrawingCard> {
       _snake = [next, ..._snake];
       if (next == _food) {
         _score++;
+        HapticFeedback.lightImpact();
         _placeFood();
       } else {
         _snake.removeLast();
@@ -126,20 +135,36 @@ class _DrawingCardState extends State<DrawingCard> {
     });
   }
 
-  void _turn(math.Point<int> to) {
-    // No turning straight back into itself.
-    if (to.x == -_heading.x && to.y == -_heading.y) return;
-    _nextHeading = to;
+  /// Queues a turn; returns whether it counted.
+  bool _turn(math.Point<int> to) {
+    final last = _turns.isEmpty ? _heading : _turns.last;
+    // No going the same way again, and no turning straight back into itself.
+    if (to == last || (to.x == -last.x && to.y == -last.y)) return false;
+    if (_turns.length >= 2) return false;
+    _turns.add(to);
+    return true;
   }
 
-  void _swipe(DragEndDetails details) {
-    final v = details.velocity.pixelsPerSecond;
-    if (v.distance < 80) return;
-    _turn(
-      v.dx.abs() > v.dy.abs()
-          ? math.Point(v.dx > 0 ? 1 : -1, 0)
-          : math.Point(0, v.dy > 0 ? 1 : -1),
+  /// How far the finger moved since the last turn; a turn happens as soon as
+  /// it passes a few pixels, while the finger is still down.
+  Offset _drag = Offset.zero;
+
+  void _dragStart(DragStartDetails _) => _drag = Offset.zero;
+
+  void _dragMove(DragUpdateDetails details) {
+    _drag += details.delta;
+    if (_drag.distance < 14) return;
+    final turned = _turn(
+      _drag.dx.abs() > _drag.dy.abs()
+          ? math.Point(_drag.dx > 0 ? 1 : -1, 0)
+          : math.Point(0, _drag.dy > 0 ? 1 : -1),
     );
+    if (turned) HapticFeedback.selectionClick();
+    _drag = Offset.zero;
+  }
+
+  void _turnByButton(math.Point<int> to) {
+    if (_turn(to)) HapticFeedback.selectionClick();
   }
 
   /// A tap turns toward the side of the board that was tapped.
@@ -174,8 +199,13 @@ class _DrawingCardState extends State<DrawingCard> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final size = constraints.maxWidth;
+                // Separate vertical and horizontal drags win over the chat's
+                // scrolling, so a swipe on the board steers instead of scrolling.
                 return GestureDetector(
-                  onPanEnd: _swipe,
+                  onVerticalDragStart: _dragStart,
+                  onVerticalDragUpdate: _dragMove,
+                  onHorizontalDragStart: _dragStart,
+                  onHorizontalDragUpdate: _dragMove,
                   onTapUp: (details) => _tap(details, size),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(18),
@@ -195,13 +225,17 @@ class _DrawingCardState extends State<DrawingCard> {
                 );
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            _Pad(onTurn: _turnByButton),
+            const SizedBox(height: 6),
             Row(
               children: [
                 Expanded(
                   child: Text(
                     _failed
                         ? 'ما قدرتش نوصل للسيرفر'
+                        : widget.file
+                        ? 'قاعد نجهّز الملف… العب الدودة لين نكمّل 🐍'
                         : 'قاعد نرسم… العب الدودة لين نكمّل 🐍',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -305,4 +339,58 @@ class _BoardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BoardPainter oldDelegate) => true;
+}
+
+/// Arrow buttons under the board, laid out the same in Arabic and English.
+class _Pad extends StatelessWidget {
+  const _Pad({required this.onTurn});
+
+  final ValueChanged<math.Point<int>> onTurn;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget key(IconData icon, math.Point<int> to, String label) => Padding(
+      padding: const EdgeInsets.all(3),
+      child: Material(
+        color: scheme.surfaceContainerHighest,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTapDown: (_) => onTurn(to),
+          onTap: () {},
+          child: SizedBox.square(
+            dimension: 46,
+            child: Icon(icon, semanticLabel: label, color: scheme.onSurface),
+          ),
+        ),
+      ),
+    );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          key(Icons.keyboard_arrow_up_rounded, const math.Point(0, -1), 'فوق'),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              key(
+                Icons.keyboard_arrow_left_rounded,
+                const math.Point(-1, 0),
+                'يسار',
+              ),
+              const SizedBox(width: 46),
+              key(
+                Icons.keyboard_arrow_right_rounded,
+                const math.Point(1, 0),
+                'يمين',
+              ),
+            ],
+          ),
+          key(Icons.keyboard_arrow_down_rounded, const math.Point(0, 1), 'تحت'),
+        ],
+      ),
+    );
+  }
 }

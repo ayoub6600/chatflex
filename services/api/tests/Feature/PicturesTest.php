@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domains\Ai\Search\ImageMaker;
+use App\Domains\Billing\Wallet;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -116,5 +117,28 @@ class PicturesTest extends TestCase
         $this->artisan('games:snake-reward')->assertSuccessful();
         $this->artisan('games:snake-reward')->assertSuccessful();
         $this->assertSame(50, (int) DB::table('users')->where('id', $winner->id)->value('bonus_messages'));
+    }
+
+    public function test_pictures_come_from_the_free_ones_then_the_plan(): void
+    {
+        Storage::fake('local');
+        config(['chatflex.images.daily_per_user' => 1]);
+        [$token, $id, $first] = $this->chat(["هيا\n[[DRAW]] a cat", "هيا\n[[DRAW]] a dog", "هيا\n[[DRAW]] a cow"]);
+        $userId = (int) DB::table('conversations')->where('id', $id)->value('user_id');
+        $planId = DB::table('plans')->insertGetId(['code' => 'pics', 'name_ar' => 'ب', 'name_en' => 'P', 'price_minor' => 1, 'currency' => 'LYD',
+            'period_days' => 30, 'message_units' => 100, 'image_count' => 1, 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
+        DB::transaction(fn () => app(Wallet::class)->grant($userId, DB::table('plans')->find($planId), 'card', null, null));
+
+        $draw = function (array $reply) use ($token, $id) {
+            return $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$reply['id']}/draw")->json('data.content');
+        };
+        $send = fn () => $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'ارسم', 'request_key' => (string) Str::uuid()])->json('data.1');
+
+        $this->assertStringContainsString('![صورة من ChatFlex]', $draw($first));
+        $this->assertSame(1, (int) DB::table('subscriptions')->where('user_id', $userId)->value('images_remaining'));
+        $this->assertStringContainsString('![صورة من ChatFlex]', $draw($send()));
+        $this->assertSame(0, (int) DB::table('subscriptions')->where('user_id', $userId)->value('images_remaining'));
+        $this->assertStringContainsString('خلصت صورك', $draw($send()));
+        $this->withToken($token)->getJson('/api/v1/billing/wallet')->assertJsonPath('data.images_remaining', 0);
     }
 }

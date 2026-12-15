@@ -8,6 +8,7 @@ use App\Domains\Ai\Data\AiAdmissionDenied;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Files\DocumentReader;
+use App\Domains\Ai\Files\FileMaker;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\ReplyLevels;
@@ -31,6 +32,7 @@ use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
 use App\Domains\Teaching\LibyanDialect;
 use App\Domains\Teaching\OwnerLearning;
+use App\Domains\Teaching\UnmetRequests;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -278,7 +280,7 @@ class ConversationController extends Controller
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
-                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().(! $voiceMode ? ImageMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
                     'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
                 ]));
@@ -292,6 +294,12 @@ class ConversationController extends Controller
                 $answer = trim((string) preg_replace(self::REACT_PATTERN, '', $answer));
             }
             $reply = $teacher->interpret($answer);
+            // «طلبات ما تنفذتش»: it couldn't do what was asked; the owner sees it and teaches it the best way.
+            $unmet = ['category' => null, 'need' => null];
+            if (! $reply['escalate']) {
+                $unmet = UnmetRequests::extract($reply['text']);
+                $reply['text'] = $unmet['text'];
+            }
             // «ذاكرتي»: what the customer told about themselves, saved only when they turned memory on.
             $remembered = 0;
             if ($lessonCommand === null && ! $reply['escalate']) {
@@ -315,8 +323,13 @@ class ConversationController extends Controller
                 }
                 $offers = $showQueries === [] ? [] : $directory->offers($data['content'], $showQueries);
                 // «اصنع لي صورة»: the app draws it from the [[DRAW:…]] marker while the customer plays.
-                $reply['text'] = $voiceMode ? (string) preg_replace('/^\s*\[\[(DRAW4?|EDIT|AD|RESTYLE)\]\].*$/mu', '', $reply['text'])
+                $reply['text'] = $voiceMode ? (string) preg_replace('/^\s*\[\[(DRAW4?|EDIT|AD|RESTYLE|MAKE)\]\].*$/mu', '', $reply['text'])
                     : $maker->extract($reply['text'], $conversation->id, fn () => $image === null ? null : ImageMaker::keep($image['bytes'], $image['extension']));
+                // «ديرلي PDF / باوربوينت / محاكي»: the file is made the same way, while the customer plays.
+                ['text' => $reply['text'], 'job' => $fileJob] = FileMaker::extract($reply['text']);
+                if ($fileJob !== null && ! $voiceMode && ! str_contains($reply['text'], '[[DRAW:')) {
+                    $reply['text'] = ($reply['text'] === '' ? '🛠️' : $reply['text']).ImageMaker::pending($fileJob);
+                }
                 if ($reply['text'] === '') {
                     $reply['text'] = '👇';
                 }
@@ -361,7 +374,7 @@ class ConversationController extends Controller
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links) {
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $unmet, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'reaction' => $reaction,
                     'content' => $document === null ? $data['content'] : $data['content']."\n📎 ".$document['name']]);
                 if ($image !== null) {
@@ -380,6 +393,10 @@ class ConversationController extends Controller
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
                 if ($quote !== null) {
                     $links->attach($quote['id'], $assistantMessage->id);
+                }
+                if ($unmet['category'] !== null) {
+                    app(UnmetRequests::class)->record($conversation->user_id, $conversation->id, $userMessage->id, $assistantMessage->id,
+                        $data['content'], $unmet['category'], $unmet['need']);
                 }
                 // Rude messages from customers also reach the owner, so their answer becomes the rule for next time.
                 $abusive = $mood === 'abusive' && $ownerId === null;
@@ -522,11 +539,18 @@ class ConversationController extends Controller
             if (preg_match(ImageMaker::PENDING, (string) $row->content, $match) === 1) {
                 $user = $request->user();
                 $job = ImageMaker::decode($match[1]);
+                $from = null;
                 $replacement = match (true) {
                     $job === null => '',
-                    ! $maker->allowed((int) $user->id, (bool) $user->is_admin) => "\n\n(خلصت صور اليوم 🎨 ترجع تقدر ترسم بكرة.)",
+                    isset($job['file']) => app(FileMaker::class)->allowed((int) $user->id, (bool) $user->is_admin)
+                        ? app(FileMaker::class)->finish($job, $owned->id, $row->id, url('/api/v1/files').'/')
+                        : "\n\n(خلصت ملفات اليوم 📄 ترجع تقدر تصنع بكرة.)",
+                    ($from = $maker->take((int) $user->id, (bool) $user->is_admin)) === null => "\n\n(خلصت صورك 🎨 الصور المجانية ترجع بكرة، وكل باقة فيها صور زيادة.)",
                     default => $maker->finish($job, url('/api/v1/pictures').'/'),
                 };
+                if (($from ?? null) !== null && $replacement === ImageMaker::FAILED) {
+                    $maker->giveBack((int) $user->id, $from);
+                }
                 $row->forceFill(['content' => str_replace($match[0], $replacement, (string) $row->content)])->save();
             }
         } finally {
@@ -545,6 +569,23 @@ class ConversationController extends Controller
         return response(Storage::disk('local')->get('generated/'.$name), 200, [
             'Content-Type' => $types[pathinfo($name, PATHINFO_EXTENSION)], 'Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /** A file ChatFlex made (PDF, PowerPoint, Word, Excel or a page); the long random name is the only key. */
+    public function file(string $name): Response
+    {
+        abort_unless(preg_match('/^[a-z0-9]{40}\.(pdf|pptx|docx|xlsx|html)$/', $name) === 1 && Storage::disk('local')->exists('generated/files/'.$name), 404);
+        $kind = pathinfo($name, PATHINFO_EXTENSION);
+        $title = (string) Cache::get('file-title:'.$name, 'ChatFlex');
+        $headers = ['Content-Type' => FileMaker::TYPES[$kind], 'Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => "inline; filename=\"chatflex.{$kind}\"; filename*=UTF-8''".rawurlencode($title.'.'.$kind)];
+        if ($kind === 'html') {
+            // A page the model wrote runs alone, without access to the site, its cookies or the customer's account.
+            $headers['Content-Security-Policy'] = "sandbox allow-scripts allow-forms allow-modals allow-popups allow-downloads; default-src 'none'; "
+                ."script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:";
+        }
+
+        return response(Storage::disk('local')->get('generated/files/'.$name), 200, $headers);
     }
 
     /** The photo a customer sent with one of their messages. */

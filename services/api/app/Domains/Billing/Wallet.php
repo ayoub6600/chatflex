@@ -31,6 +31,7 @@ final class Wallet
             'ends_at' => $now->copy()->addDays((int) $plan->period_days),
             'units_granted' => $plan->message_units, 'units_remaining' => $plan->message_units,
             'voice_seconds_granted' => (int) ($plan->voice_minutes ?? 0) * 60, 'voice_seconds_remaining' => (int) ($plan->voice_minutes ?? 0) * 60,
+            'images_granted' => (int) ($plan->image_count ?? 0), 'images_remaining' => (int) ($plan->image_count ?? 0),
             'price_minor' => $plan->price_minor, 'currency' => $plan->currency,
             'source' => $source, 'source_ref' => $reference, 'created_by' => $createdBy,
             'created_at' => $now, 'updated_at' => $now,
@@ -109,18 +110,20 @@ final class Wallet
         $active = DB::table('subscriptions as s')->join('plans as p', 'p.id', '=', 's.plan_id')
             ->where('s.user_id', $userId)->where('s.ends_at', '>', now())->orderBy('s.ends_at')
             ->get(['s.id', 'p.code', 'p.name_ar', 'p.name_en', 's.ends_at', 's.units_granted', 's.units_remaining',
-                's.voice_seconds_granted', 's.voice_seconds_remaining']);
+                's.voice_seconds_granted', 's.voice_seconds_remaining', 's.images_granted', 's.images_remaining']);
 
         return [
             'enforced' => $this->enforced(),
             'units_remaining' => (int) $active->sum('units_remaining'),
             'voice_minutes_remaining' => intdiv((int) $active->sum('voice_seconds_remaining'), 60),
+            'images_remaining' => (int) $active->sum('images_remaining'),
             'subscriptions' => $active->map(fn ($row) => [
                 'id' => (int) $row->id, 'plan_code' => $row->code, 'name_ar' => $row->name_ar, 'name_en' => $row->name_en,
                 'ends_at' => Carbon::parse($row->ends_at)->toIso8601String(),
                 'units_granted' => (int) $row->units_granted, 'units_remaining' => (int) $row->units_remaining,
                 'voice_minutes_granted' => intdiv((int) $row->voice_seconds_granted, 60),
                 'voice_minutes_remaining' => intdiv((int) $row->voice_seconds_remaining, 60),
+                'images_granted' => (int) $row->images_granted, 'images_remaining' => (int) $row->images_remaining,
             ])->values()->all(),
         ];
     }
@@ -158,6 +161,7 @@ final class Wallet
             'price_minor' => (int) $plan->price_minor, 'currency' => $plan->currency, 'minor_unit' => self::LYD_MINOR_UNIT,
             'period_days' => (int) $plan->period_days, 'message_units' => (int) $plan->message_units, 'active' => (bool) $plan->active,
             'voice_minutes' => (int) ($plan->voice_minutes ?? 0),
+            'image_count' => (int) ($plan->image_count ?? 0),
         ] + ($forOwner ? ['provider' => $plan->provider ?? null, 'price_usd_cents' => isset($plan->price_usd_cents) ? (int) $plan->price_usd_cents : null] : []);
     }
 }
