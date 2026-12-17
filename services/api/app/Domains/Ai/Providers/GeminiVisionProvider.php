@@ -54,8 +54,9 @@ final class GeminiVisionProvider implements AiProvider
         if ($system !== '') {
             $payload['systemInstruction'] = ['parts' => [['text' => $system]]];
         }
+        // Busy Gemini (503 «high demand») or a slow one hands over to the free eyes within seconds.
         $response = Http::withHeaders(['x-goog-api-key' => $key])->acceptJson()->asJson()
-            ->connectTimeout(5)->timeout(45)->withOptions(['allow_redirects' => false])
+            ->connectTimeout(4)->timeout((int) config('chatflex.vision.gemini_timeout_seconds', 15))->withOptions(['allow_redirects' => false])
             ->post(config('chatflex.live.base_url').'/v1beta/models/'.$this->model().':generateContent', $payload);
         $text = trim(implode('', array_filter(array_map(
             fn ($part) => is_array($part) && is_string($part['text'] ?? null) && ! ($part['thought'] ?? false) ? $part['text'] : null,
