@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminBillingController;
+use App\Http\Controllers\AdminDictationWordsController;
 use App\Http\Controllers\AdminLiboFeedbackController;
 use App\Http\Controllers\AdminPronunciationController;
 use App\Http\Controllers\AdminSessionController;
@@ -76,6 +77,10 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::put('/api/speech/pronunciations/{id}', [AdminPronunciationController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
         Route::delete('/api/speech/pronunciations/{id}', [AdminPronunciationController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
         Route::post('/api/speech/preview', [AdminPronunciationController::class, 'preview'])->middleware('throttle:10,1');
+        Route::get('/api/dictation/words', [AdminDictationWordsController::class, 'index']);
+        Route::post('/api/dictation/words', [AdminDictationWordsController::class, 'store'])->middleware('throttle:60,1');
+        Route::put('/api/dictation/words/{id}', [AdminDictationWordsController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
+        Route::delete('/api/dictation/words/{id}', [AdminDictationWordsController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
         Route::get('/api/teaching/samples', [AdminTeachingController::class, 'samples']);
         Route::put('/api/teaching/samples/{id}', [AdminTeachingController::class, 'updateSample'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/api/billing/plans', [AdminBillingController::class, 'plans']);
