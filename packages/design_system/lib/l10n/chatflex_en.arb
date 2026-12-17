@@ -797,12 +797,27 @@
   "memoryClear": "Delete everything",
   "memoryClearConfirm": "Delete everything the octopus knows about you? This can't be undone.",
   "memoryWillAsk": "Will ask: {question}",
-  "@memoryWillAsk": {"placeholders": {"question": {"type": "String"}}},
+  "@memoryWillAsk": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
   "memoryRemembered": "🧠 Remembered. You'll find it in «My memory»",
   "memoryLoadError": "Couldn't load your memory. Try again shortly.",
   "memoryInvite": "Want the octopus to remember you?",
   "memoryCount": "{count} of {max}",
-  "@memoryCount": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "@memoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "recharge": "Recharge",
   "walletWithBalance": "Wallet · {count}",
   "@walletWithBalance": {
@@ -1070,7 +1085,13 @@
   "offerSaved": "Saved ✅ Next time just say its name.",
   "offerSaveFailed": "Couldn't save it.",
   "offerStatus": "Status: {status}",
-  "@offerStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@offerStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "offerRefresh": "Refresh",
   "offerCancelOrder": "Cancel order",
   "offerCancelAsk": "Cancel this order?",
@@ -1421,6 +1442,10 @@
     }
   },
   "marketAskChat": "Ask the octopus about the market",
+  "editMessage": "Edit message",
+  "copyMessage": "Copy message",
+  "stopReply": "Stop",
+  "replyStopped": "Stopped. Edit your message or send a new one.",
   "offlineModeTitle": "Offline mode",
   "offlineModeHint": "A small Libo on your phone answers when the internet drops",
   "offlineSmall": "Small and fast",

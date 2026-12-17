@@ -233,6 +233,7 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   final _input = TextEditingController();
+  final _composerFocus = FocusNode();
   final _messages = <String>[];
   final _answers = <_Reply>[];
   final _storage = FlutterSecureStorage(
@@ -848,6 +849,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_dictating) unawaited(_dictationDevice.cancelListening());
     if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
     _input.dispose();
+    _composerFocus.dispose();
     super.dispose();
   }
 
@@ -877,6 +879,78 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// The reply being read aloud by the phone voice, if any.
   int? _readingAloud;
+
+  /// The reply is still on its way: stop waiting for it, like ChatGPT's ■.
+  /// The answer that may still arrive is ignored; the message can be edited.
+  void _stopReply() {
+    if (!_busy) return;
+    HapticFeedback.selectionClick();
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    setState(() {
+      _generation++;
+      _busy = false;
+      _awaitingReply = false;
+      _pendingText = null;
+      if (_answers.isNotEmpty && _answers.last.content == null) {
+        _answers[_answers.length - 1] = _Reply.notice(
+          (l10n) => l10n.replyStopped,
+        );
+      }
+    });
+  }
+
+  /// Long press on the customer's own message.
+  void _userMessageMenu(int turn) {
+    if (turn >= _messages.length) return;
+    final text = _messages[turn].replaceFirst(RegExp(r'\n📎 .*$'), '');
+    final waiting = _busy && turn == _messages.length - 1;
+    HapticFeedback.mediumImpact();
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (waiting)
+              ListTile(
+                key: const ValueKey('message-stop'),
+                leading: const Icon(Icons.stop_circle_outlined),
+                title: Text(sheet.l10n.stopReply),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _stopReply();
+                },
+              ),
+            ListTile(
+              key: const ValueKey('message-edit'),
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(sheet.l10n.editMessage),
+              onTap: () {
+                Navigator.pop(sheet);
+                if (waiting) _stopReply();
+                _input.value = TextEditingValue(
+                  text: text,
+                  selection: TextSelection.collapsed(offset: text.length),
+                );
+                _composerFocus.requestFocus();
+              },
+            ),
+            ListTile(
+              key: const ValueKey('message-copy'),
+              leading: const Icon(Icons.copy_rounded),
+              title: Text(sheet.l10n.copyMessage),
+              onTap: () {
+                Navigator.pop(sheet);
+                unawaited(Clipboard.setData(ClipboardData(text: text)));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _copyReply(String text) async {
     await Clipboard.setData(ClipboardData(text: text));
@@ -2906,13 +2980,23 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           final user = index.isEven;
                                           final turn = index ~/ 2;
                                           if (user) {
-                                            return MessageBubble(
-                                              fromUser: true,
-                                              reaction: _reactions[turn],
-                                              text: _messages[turn],
-                                              image: _photos[turn] == null
-                                                  ? null
-                                                  : _photoView(_photos[turn]!),
+                                            // Long press: edit it, copy it, or stop its reply.
+                                            return GestureDetector(
+                                              key: ValueKey(
+                                                'user-message-$turn',
+                                              ),
+                                              onLongPress: () =>
+                                                  _userMessageMenu(turn),
+                                              child: MessageBubble(
+                                                fromUser: true,
+                                                reaction: _reactions[turn],
+                                                text: _messages[turn],
+                                                image: _photos[turn] == null
+                                                    ? null
+                                                    : _photoView(
+                                                        _photos[turn]!,
+                                                      ),
+                                              ),
                                             );
                                           }
                                           final reply = _answers[turn];
@@ -3251,6 +3335,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           TextField(
                                             key: const ValueKey('composer'),
                                             controller: _input,
+                                            focusNode: _composerFocus,
                                             minLines: 1,
                                             maxLines: 5,
                                             textDirection: Directionality.of(
@@ -3452,10 +3537,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 ),
                                                 SizedBox(width: 6),
                                                 IconButton.filled(
-                                                  tooltip: context.l10n.send,
-                                                  onPressed:
-                                                      _busy ||
-                                                          _loadingConversation
+                                                  key: const ValueKey(
+                                                    'send-or-stop',
+                                                  ),
+                                                  tooltip: _busy
+                                                      ? context.l10n.stopReply
+                                                      : context.l10n.send,
+                                                  onPressed: _busy
+                                                      ? _stopReply
+                                                      : _loadingConversation
                                                       ? null
                                                       : _send,
                                                   style: IconButton.styleFrom(
@@ -3466,7 +3556,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         Colors.white,
                                                   ),
                                                   icon: Icon(
-                                                    Icons.arrow_upward_rounded,
+                                                    _busy
+                                                        ? Icons.stop_rounded
+                                                        : Icons
+                                                              .arrow_upward_rounded,
                                                   ),
                                                 ),
                                               ],

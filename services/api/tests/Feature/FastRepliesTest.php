@@ -72,6 +72,13 @@ class FastRepliesTest extends TestCase
         $this->withToken($token)->getJson("/api/v1/conversations/{$id}")->assertJsonPath('data.messages.0.reaction', '❤️');
     }
 
+    public function test_app_errors_with_context_are_kept(): void
+    {
+        $payload = ['kind' => 'network', 'code' => 'timeout', 'message' => 'x', 'platform' => 'android'];
+        $this->postJson('/api/v1/app-errors', ['context' => ['screen' => 'chat', 'retry' => 2]] + $payload)->assertStatus(202);
+        $this->postJson('/api/v1/app-errors', ['context' => ['bad' => ['nested']]] + $payload)->assertStatus(422);
+    }
+
     public function test_app_errors_are_grouped_and_the_owner_can_note_a_fix(): void
     {
         $payload = ['kind' => 'network', 'code' => 'timeout', 'message' => 'Timed out after 30 s', 'platform' => 'ios', 'app_version' => '1.0.0+11'];

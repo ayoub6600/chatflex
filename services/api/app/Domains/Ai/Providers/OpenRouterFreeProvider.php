@@ -62,17 +62,26 @@ final class OpenRouterFreeProvider implements AiProvider
         // While the app listens live, a free model that has not started writing within a few
         // seconds hands over to the next provider, so the customer never sits waiting.
         $streaming = app(ReplyStream::class)->active() && app(ReplyStream::class)->fallbackReady;
-        $firstToken = $streaming ? max(1.0, (float) config('chatflex.openrouter_free.first_token_seconds', 5)) : null;
-        $budget = $streaming ? max(2.0, (float) config('chatflex.openrouter_free.budget_seconds', 9)) : 40.0;
+        // A photo takes the model longer to read before it writes, so it gets more time.
+        $firstToken = $streaming ? max($images !== [] ? 8.0 : 1.0, (float) config('chatflex.openrouter_free.first_token_seconds', 5)) : null;
+        $budget = $streaming ? max($images !== [] ? 20.0 : 2.0, (float) config('chatflex.openrouter_free.budget_seconds', 9)) : 40.0;
+        $outputTokens = max(1, min(isset($request->context['file']) ? 8192 : 2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512)));
+        $payload = [
+            'model' => $model,
+            'messages' => $messages,
+            // Room for a full answer about a photo (the default 512 runs out on long Arabic replies).
+            'max_tokens' => $images !== [] ? max($outputTokens, 2048) : $outputTokens,
+            'provider' => ['max_price' => ['prompt' => 0, 'completion' => 0, 'request' => 0]],
+        ];
+        if ($images !== []) {
+            // The free router often hands photos to "reasoning" models that spend every token
+            // thinking and return an empty answer («ما قدرتش نرد توا»). Ask for the answer only.
+            $payload['reasoning'] = ['enabled' => false];
+        }
         $started = microtime(true);
         for ($attempt = 1; ; $attempt++) {
             try {
-                $reply = OpenAiChat::call('https://openrouter.ai/api/v1/chat/completions', $key, [
-                    'model' => $model,
-                    'messages' => $messages,
-                    'max_tokens' => max(1, min(isset($request->context['file']) ? 8192 : 2048, $this->configuredOutputTokens ?? (int) config('chatflex.openrouter_free.max_output_tokens', 512))),
-                    'provider' => ['max_price' => ['prompt' => 0, 'completion' => 0, 'request' => 0]],
-                ], isset($request->context['file']) ? 120 : 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
+                $reply = OpenAiChat::call('https://openrouter.ai/api/v1/chat/completions', $key, $payload, isset($request->context['file']) ? 120 : 45, $firstToken === null ? null : max(1.0, min($firstToken, $budget - (microtime(true) - $started))));
                 break;
             } catch (ConnectionException|RuntimeException $exception) {
                 app(ReplyStream::class)->reset();

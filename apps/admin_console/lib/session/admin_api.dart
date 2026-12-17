@@ -409,6 +409,34 @@ class AdminApi extends ChatFlexApiClient {
     return result.data!['data'] as Map<String, dynamic>;
   }
 
+  /// The public Google web client id, or null when Google sign-in is off.
+  Future<String?> googleWebClientId() async {
+    try {
+      final result = await http.get<Map<String, dynamic>>(
+        '/api/v1/auth/social/config',
+      );
+      final google = (result.data?['data'] as Map?)?['google'];
+      final id = google is Map ? google['web_client_id'] : null;
+      return id is String && id.trim().isNotEmpty ? id.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens an owner session from a Google ID token. The server only admits an
+  /// existing admin account.
+  Future<Map<String, dynamic>> loginWithGoogle(String idToken) async {
+    if (!secureAuthenticationTransport) {
+      throw StateError('HTTPS required');
+    }
+    final csrf = await http.get<Map<String, dynamic>>('/admin/auth/csrf');
+    final result = await http.post<Map<String, dynamic>>(
+      '/admin/auth/google',
+      data: {'id_token': idToken, '_token': csrf.data!['csrf_token']},
+    );
+    return result.data!['data'] as Map<String, dynamic>;
+  }
+
   @override
   Future<Map<String, dynamic>> currentUser() async {
     final result = await http.get<Map<String, dynamic>>('/admin/auth/me');

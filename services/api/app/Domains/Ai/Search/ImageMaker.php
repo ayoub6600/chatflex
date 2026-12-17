@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -25,9 +26,14 @@ use Throwable;
  */
 final class ImageMaker
 {
-    public const PENDING = '/\n*\[\[DRAW:([A-Za-z0-9_\-]{1,1400})\]\]/u';
+    public const PENDING = '/\n*\[\[DRAW:([A-Za-z0-9_\-]{1,4000})\]\]/u';
 
-    private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,400})\]\]/u';
+    private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,2000})\]\]/u';
+
+    private const REFERENCE = '/\b(reference (photo|image|picture)|same(\s+[a-z-]+){0,3}\s+(man|woman|person|boy|girl|guy|lady|child|kid|face|people|couple)|(face|head)s? (unchanged|identical)|from the (photo|picture) (he|she|they) sent|keep (his|her|their) (face|head))\b/i';
+
+    /** The customer points back at the person in a photo they sent («نفس الراجل», «صورتي», «وجهي»). */
+    private const ASKED_SAME = '/(نفس\s*(ال)?(راجل|رجل|شخص|بنت|طفل|ولد|مرا|امرأة|وجه|واحد|صورة|ملامح)|بنفس\s*(ال)?(وجه|ملامح|شكل)|صورتي|وجهي|حوّلني|هو نفسه|هي نفسها)/u';
 
     private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
 
@@ -49,9 +55,12 @@ final class ImageMaker
         return "\nالرسم: أنت فعلا تقدر ترسم وتصمم صور. لو الشخص طلب تصنعله أو ترسمله صورة (مش صورة حقيقية من النت)، قوله جملة قصيرة إنك قاعد ترسم، وفي آخر ردك سطر وحده واحد فقط من هذول:\n"
             ."[[DRAW]] وصف الصورة بالإنجليزي بالتفصيل (الشي، الألوان، الستايل، الإضاءة، الزاوية)\n"
             ."[[DRAW4]] نفس الشي لكن لما يطلب اختيارات أو أكثر من شكل\n"
-            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في [[DREW:…]]) مع التعديل\n"
+            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في «[ملاحظة: وصف الصورة اللي رسمتها قبل: …]») مع التعديل\n"
             ."[[AD]] square أو story | العنوان بالعربي (قصير) | سطر ثاني بالعربي (سعر، تخفيض، رقم) | وصف الخلفية بالإنجليزي بدون كتابة: لما يطلب إعلان أو تصميم لمحل أو منتج (story لما يقول ستوري)\n"
             ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)\n"
+            ."كتابة عربي داخل الصورة (لافتة، اسم محل، اسم دكتور): ما تحطهاش في الوصف الإنجليزي، حطها في آخر السطر بعد | (مثلا: [[DRAW]] dentist clinic with a blank sign on the wall | مصحة التوفيق | الدكتور عثمان القلال)، والتطبيق يكتبها بخط عربي صحيح فوق الصورة.\n"
+            ."لما ترسم نفس الشخص من صورته: اوصف بس اللي باين في صورته، وما تزيدش حاجة مش فيها (نظارة، شنب، قبعة)، وما تكتبش «if present».\n"
+            .'كل صورة جديدة لازم سطر [[DRAW]] جديد: ما تكتبش رابط صورة ولا ![…](…) من عندك أبدا، الصورة تطلع وحدها من السطر.'."\n"
             .self::LIBYAN."\n";
     }
 
@@ -60,10 +69,41 @@ final class ImageMaker
      *
      * @param  callable(): ?string  $photo  saves the photo sent with this message and gives its picture name
      */
-    public function extract(string $reply, int $conversationId, callable $photo): string
+    /** Our own picture and file links, as the model may copy them from earlier replies. */
+    private const OWN_PICTURE = '/!\[[^\]\n]*\]\(https?:\/\/[^)\s]*\/api\/v1\/pictures\/[^)\s]*\)/u';
+
+    private const OWN_FILE = '/\[([^\]\n]*?)\.(pdf|pptx|docx|xlsx)\]\(https?:\/\/[^)\s]*\/api\/v1\/files\/[^)\s]*\)/u';
+
+    private const OWN_PAGE = '/\[[^\]\n]*\]\(https?:\/\/[^)\s]*\/api\/v1\/files\/[^)\s]*\)/u';
+
+    /**
+     * An earlier reply as the model sees it in the history: pictures and files become plain notes,
+     * so it never copies a finished-looking picture link instead of asking for a new drawing.
+     */
+    public static function forHistory(string $content): string
+    {
+        $content = (string) preg_replace(self::OWN_PICTURE, '', $content);
+        $content = (string) preg_replace(self::DREW, '[ملاحظة: وصف الصورة اللي رسمتها قبل: $2]', $content);
+        $content = (string) preg_replace(self::PENDING, "\n(قاعد نرسم)", $content);
+        $content = (string) preg_replace(self::OWN_FILE, '(صنعت ملف $2: $1)', $content);
+        $content = (string) preg_replace(self::OWN_PAGE, '(صنعت صفحة)', $content);
+
+        return trim($content);
+    }
+
+    public function extract(string $reply, int $conversationId, callable $photo, string $asked = ''): string
     {
         $job = null;
         $kept = [];
+        // A reply that only looks finished (a picture link it made up, a copied [[DREW:…]] note,
+        // a file link) becomes a real job instead of a broken picture.
+        $reply = (string) preg_replace(self::OWN_PICTURE, '', $reply);
+        $reply = (string) preg_replace('/^\s*\[\[DREW:\d{0,7}:?([^\]\n]{1,3000})\]\]\s*$/mu', '[[DRAW]] $1', $reply);
+        // The history note copied back as if it were the answer (old and new wording): draw it for real.
+        $reply = (string) preg_replace('/^.*?(?:\(رسمت صورة:|\[ملاحظة: وصف الصورة اللي رسمتها قبل:)\s*([^\n]{1,3000}?)[)\]]?\s*$/mu', '[[DRAW]] $1', $reply);
+        // Whatever is left of such a note (cut over several lines) is never shown as text.
+        $reply = (string) preg_replace('/(?:\(رسمت صورة:|\[ملاحظة: وصف الصورة اللي رسمتها قبل:)[^\n]*/u', '', $reply);
+        $reply = (string) preg_replace_callback(self::OWN_FILE, fn ($m) => "\n[[MAKE]] {$m[2]} | {$m[1]} | {$m[1]}\n", $reply);
         foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
             $trimmed = ltrim($line);
             $marker = null;
@@ -79,7 +119,12 @@ final class ImageMaker
                 continue;
             }
             $words = trim(str_replace(['[', ']'], ' ', mb_substr($trimmed, mb_strlen($marker))), " :：-\t");
-            $job ??= $words === '' ? null : $this->job($marker, $words, $conversationId, $photo);
+            // «the same man from the reference photo»: redraw the photo the customer sent, not a stranger.
+            if (in_array($marker, ['[[DRAW]]', '[[EDIT]]'], true)
+                && (preg_match(self::REFERENCE, $words) === 1 || preg_match(self::ASKED_SAME, $asked) === 1)) {
+                $marker = '[[RESTYLE]]';
+            }
+            $job ??= $words === '' ? null : $this->job($marker, $words, $conversationId, $photo, $asked);
         }
         $text = trim(implode("\n", $kept));
         if ($job === null) {
@@ -102,11 +147,20 @@ final class ImageMaker
     /**
      * @return array<string, mixed>|null
      */
-    private function job(string $marker, string $words, int $conversationId, callable $photo): ?array
+    private function job(string $marker, string $words, int $conversationId, callable $photo, string $asked = ''): ?array
     {
         $seed = random_int(1, 999999);
         [$width, $height] = self::SIZES['square'];
         $job = ['n' => 1];
+        // «… | مصحة التوفيق | الدكتور عثمان القلال»: drawing models garble Arabic letters, so the words
+        // are kept apart and the app writes them over the picture in a real Arabic font.
+        if ($marker !== '[[AD]]' && str_contains($words, '|')) {
+            $parts = array_values(array_filter(array_map('trim', explode('|', $words)), fn ($part) => $part !== ''));
+            $words = ($parts[0] ?? '').', no text, no letters, no writing on signs or walls';
+            if (isset($parts[1])) {
+                $job['ad'] = ['h' => mb_substr($parts[1], 0, 60), 's' => mb_substr($parts[2] ?? '', 0, 80)];
+            }
+        }
         if ($marker === '[[DRAW4]]') {
             $job['n'] = 4;
         } elseif ($marker === '[[EDIT]]') {
@@ -125,14 +179,22 @@ final class ImageMaker
             $words = $parts[3].', advertising background, clean empty space for text at the bottom, no text, no letters, no logos';
         } elseif ($marker === '[[RESTYLE]]') {
             $source = $photo();
-            if ($source === null) {
+            if ($source === null && $marker === '[[RESTYLE]]' && preg_match(self::REFERENCE, $words) !== 1 && preg_match(self::ASKED_SAME, $asked) !== 1) {
                 return null;
             }
-            $job['src'] = $source;
-            $words = 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
+            if ($source !== null) {
+                $job['src'] = $source;
+            }
+            $words = $source === null || preg_match(self::REFERENCE, $words) === 1 ? $words
+                : 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
+            if ($source !== null) {
+                // The prompt writer sometimes adds «glasses if present»: only what is in the photo.
+                $words = (string) preg_replace('/,?\s*(wearing\s+)?[a-z ]{0,30}\bif (present|any|visible)\b/i', '', $words)
+                    .'. Do not add glasses, hats, jewellery or any feature that is not in the reference photo.';
+            }
         }
 
-        return $job + ['p' => mb_substr($words, 0, 400), 'seed' => $seed, 'w' => $width, 'h' => $height];
+        return $job + ['p' => mb_substr($words, 0, 1200), 'seed' => $seed, 'w' => $width, 'h' => $height];
     }
 
     /** @return array<string, mixed>|null */
@@ -189,7 +251,13 @@ final class ImageMaker
     /** Four options need more than the free per-server allowance. */
     public static function canDrawMany(): bool
     {
-        return config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+        return self::nanoLiboReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+    }
+
+    /** «نانو ليبو», our own picture model, is set up. */
+    public static function nanoLiboReady(): bool
+    {
+        return trim((string) config('chatflex.images.nano_libo.url', '')) !== '';
     }
 
     /** Redrawing someone's photo needs a model that reads pictures. */
@@ -202,8 +270,9 @@ final class ImageMaker
      * Draws the job; returns the reply text that replaces it.
      *
      * @param  array<string, mixed>  $job
+     * @param  bool  $paid  a plan picture or the owner's: may use Nano Banana, which Google bills per picture
      */
-    public function finish(array $job, string $url): string
+    public function finish(array $job, string $url, ?int $userId = null, bool $paid = false): string
     {
         $prompt = (string) $job['p'];
         $seed = (int) ($job['seed'] ?? random_int(1, 999999));
@@ -216,13 +285,13 @@ final class ImageMaker
         $names = [];
         $started = microtime(true);
         for ($i = 0; $i < $count && microtime(true) - $started < 75; $i++) {
-            $name = $this->draw($prompt, $seed + $i, $size, $source);
+            $name = $this->draw($prompt, $seed + $i, $size, $source, $userId, $paid);
             if ($name !== null) {
                 $names[] = $name;
             }
         }
         if ($names === []) {
-            return self::FAILED;
+            return $source !== null ? "\n\n(ما قدرتش نرسمها من صورتك توا 🙏 الرسّام كان نايم وقاعد يصحى، قول «عاود» بعد دقيقة.)" : self::FAILED;
         }
         $title = isset($job['ad']) ? 'AD::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['h']).'::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['s']) : 'صورة من ChatFlex';
         $pictures = implode('', array_map(fn ($name) => "\n\n![".$title.']('.$url.$name.')', $names));
@@ -234,16 +303,55 @@ final class ImageMaker
     /**
      * Makes one picture and keeps it; returns its file name under generated/.
      *
+     * «نانو ليبو» draws first. Nano Banana (Gemini, billed per picture) only draws paid pictures:
+     * first for redrawing a customer's photo (the hard job), otherwise only when Libo fails.
+     * Pollinations (free) is the last resort.
+     *
      * @param  array{0: int, 1: int}  $size
      */
-    public function draw(string $prompt, int $seed, array $size = [768, 768], ?string $source = null): ?string
+    public function draw(string $prompt, int $seed, array $size = [768, 768], ?string $source = null, ?int $userId = null, bool $paid = false): ?string
     {
-        $image = (config('chatflex.images.gemini') ? $this->gemini($prompt, $source) : null) ?? $this->pollinations($prompt, $seed, $size, $source);
-        if ($image === null) {
+        $order = $source !== null && $paid ? ['gemini', 'nano_libo', 'pollinations'] : ['nano_libo', 'gemini', 'pollinations'];
+        // Free Pollinations ignores the photo (its photo model needs a key) and would draw a stranger.
+        if ($source !== null && trim((string) config('chatflex.images.pollinations_key', '')) === '') {
+            $order = array_values(array_diff($order, ['pollinations']));
+        }
+        foreach ($order as $provider) {
+            $image = match ($provider) {
+                'nano_libo' => $this->nanoLiboWaking($prompt, $seed, $size, $source),
+                'gemini' => config('chatflex.images.gemini') && $paid ? $this->gemini($prompt, $source) : null,
+                default => $this->pollinations($prompt, $seed, $size, $source),
+            };
+            if ($image === null) {
+                continue;
+            }
+            $cost = match ($provider) {
+                'nano_libo' => (float) config('chatflex.images.nano_libo.cost_usd', 0),
+                'gemini' => (float) config('chatflex.images.gemini_cost_usd', 0),
+                default => 0.0,
+            };
+            try {
+                DB::table('image_draws')->insert(['user_id' => $userId, 'provider' => $provider, 'cost_usd' => $cost, 'created_at' => now()]);
+            } catch (Throwable) {
+                // Counting must never cost the customer their picture.
+            }
+
+            return self::keep($image['bytes'], $image['extension']);
+        }
+
+        return null;
+    }
+
+    /** The last photo the customer sent in this chat (for «same man, new clothes»), kept for drawing. */
+    public static function lastPhoto(int $conversationId): ?string
+    {
+        $path = Message::where('conversation_id', $conversationId)->where('role', 'user')->whereNotNull('image_path')
+            ->latest('id')->value('image_path');
+        if (! is_string($path) || ! Storage::disk('local')->exists($path)) {
             return null;
         }
 
-        return self::keep($image['bytes'], $image['extension']);
+        return self::keep((string) Storage::disk('local')->get($path), pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg');
     }
 
     public static function keep(string $bytes, string $extension): string
@@ -274,6 +382,57 @@ final class ImageMaker
                 $request = $request->withToken($key);
             }
             $response = $request->get('https://image.pollinations.ai/prompt/'.rawurlencode($prompt), $query);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $response->successful() ? self::checked($response->body()) : null;
+    }
+
+    /**
+     * «نانو ليبو» on our GPU (tools/nano_libo/serve_modal.py): JSON in, picture bytes out.
+     *
+     * @param  array{0: int, 1: int}  $size
+     * @return array{bytes: string, extension: string}|null
+     */
+    /**
+     * A photo job needs Nano Libo (the free fallback would draw a stranger). When the GPU is asleep
+     * it wakes in about two minutes, so keep asking while the customer plays snake (the app waits 150 s).
+     *
+     * @param  array{0: int, 1: int}  $size
+     * @return array{bytes: string, extension: string}|null
+     */
+    private function nanoLiboWaking(string $prompt, int $seed, array $size, ?string $source): ?array
+    {
+        $image = $this->nanoLibo($prompt, $seed, $size, $source);
+        if ($image !== null || $source === null || ! self::nanoLiboReady()) {
+            return $image;
+        }
+        @set_time_limit(200);
+        $until = microtime(true) + (float) config('chatflex.images.nano_libo.wake_seconds', 125);
+        while ($image === null && microtime(true) < $until) {
+            Sleep::for(8)->seconds();
+            $image = $this->nanoLibo($prompt, $seed, $size, $source);
+        }
+
+        return $image;
+    }
+
+    private function nanoLibo(string $prompt, int $seed, array $size, ?string $source): ?array
+    {
+        if (! self::nanoLiboReady()) {
+            return null;
+        }
+        $body = ['prompt' => $prompt, 'seed' => $seed, 'width' => $size[0], 'height' => $size[1]];
+        if ($source !== null) {
+            if (! Storage::disk('local')->exists('generated/'.$source)) {
+                return null;
+            }
+            $body['image'] = base64_encode((string) Storage::disk('local')->get('generated/'.$source));
+        }
+        try {
+            $response = Http::withToken(trim((string) config('chatflex.images.nano_libo.key', '')))->asJson()
+                ->connectTimeout(5)->timeout(80)->post(rtrim((string) config('chatflex.images.nano_libo.url'), '/'), $body);
         } catch (Throwable) {
             return null;
         }

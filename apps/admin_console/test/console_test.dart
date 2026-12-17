@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:chatflex_admin/console/console_api.dart';
+import 'package:chatflex_admin/console/nano_libo_page.dart';
 import 'package:chatflex_admin/main.dart';
 import 'package:chatflex_admin/session/admin_api.dart';
 import 'package:design_system/design_system.dart';
@@ -29,6 +32,57 @@ class FakeConsole extends ConsoleApi {
     'created_at': '2026-12-01T10:00:00Z',
     'conversations_count': 2,
     'units_remaining': 40,
+  };
+
+  final uploaded = <String>[];
+
+  @override
+  Future<Json> nanoLiboPhotos({String? category}) async => {
+    'counts': {'food': uploaded.length, 'places': 0, 'clothing': 0, 'ads': 0},
+    'total': uploaded.length,
+    'first_goal': 300,
+    'recent': const [],
+  };
+
+  @override
+  Future<void> uploadNanoLiboPhoto({
+    required String category,
+    required String consent,
+    String? note,
+    required String name,
+    required Uint8List bytes,
+  }) async => uploaded.add('$category:$consent:$name');
+
+  @override
+  Future<Json> spend() async => {
+    'deepseek': {
+      'balance_usd': 0.5,
+      'days_left': 3,
+      'advice': 'top_up',
+      'today': {'replies': 4, 'tokens': 1200, 'usd': 0.01},
+      'month': {'replies': 90, 'tokens': 40000, 'usd': 0.2},
+      'top_up_url': 'https://platform.deepseek.com/top_up',
+    },
+    'images': {
+      'providers': [
+        {
+          'provider': 'nano_libo',
+          'ready': false,
+          'today': 0,
+          'month': 0,
+          'month_usd': 0,
+        },
+        {
+          'provider': 'pollinations',
+          'ready': true,
+          'today': 2,
+          'month': 9,
+          'month_usd': 0,
+        },
+      ],
+      'gemini_budget_usd': null,
+      'gemini_advice': 'ok',
+    },
   };
 
   @override
@@ -375,5 +429,37 @@ void main() {
       contains('password:old-password:a-new-long-password'),
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('nano libo page uploads picked pictures with their kind', (
+    tester,
+  ) async {
+    _wide(tester);
+    final console = FakeConsole();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Scaffold(
+          body: NanoLiboPage(
+            api: console,
+            pick: () async => [
+              (name: 'a.jpg', bytes: Uint8List(3)),
+              (name: 'b.jpg', bytes: Uint8List(3)),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'لبسة'));
+    await tester.tap(find.text('اختار صور وارفعها'));
+    await tester.pumpAndSettle();
+    expect(console.uploaded, ['clothing:mine:a.jpg', 'clothing:mine:b.jpg']);
+    expect(find.text('وصلت 2 من 2'), findsOneWidget);
   });
 }

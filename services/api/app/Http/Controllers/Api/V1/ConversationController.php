@@ -239,7 +239,7 @@ class ConversationController extends Controller
         $provider = $isOwner ? $provider : $factory->forCustomer($provider, $runtime->snapshot(), $plan);
         $level = ReplyLevels::resolve($data['level'] ?? null, $isOwner || $plan !== null);
         if ($image !== null) {
-            $seeing = $vision->for($provider);
+            $seeing = $vision->forChat($provider, premium: $isOwner || ($plan !== null && (bool) config('chatflex.vision.gemini_for_paid')));
             if ($seeing === null) {
                 DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
                 $wallet->refund($operationId);
@@ -260,7 +260,8 @@ class ConversationController extends Controller
             if ($lessonCommand !== null) {
                 $result = new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
             } else {
-                $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()->toArray();
+                $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()
+                    ->map(fn ($m) => ['role' => $m->role, 'content' => $m->role === 'assistant' ? ImageMaker::forHistory((string) $m->content) : $m->content])->all();
                 $lessons = $teacher->relevantLessons($data['content']);
                 $samples = $learning->samples($data['content'], $mood);
                 // «ابحث في الويب»: fresh facts from Google, answered in our own voice.
@@ -324,7 +325,7 @@ class ConversationController extends Controller
                 $offers = $showQueries === [] ? [] : $directory->offers($data['content'], $showQueries);
                 // «اصنع لي صورة»: the app draws it from the [[DRAW:…]] marker while the customer plays.
                 $reply['text'] = $voiceMode ? (string) preg_replace('/^\s*\[\[(DRAW4?|EDIT|AD|RESTYLE|MAKE)\]\].*$/mu', '', $reply['text'])
-                    : $maker->extract($reply['text'], $conversation->id, fn () => $image === null ? null : ImageMaker::keep($image['bytes'], $image['extension']));
+                    : $maker->extract($reply['text'], $conversation->id, fn () => $image === null ? ImageMaker::lastPhoto($conversation->id) : ImageMaker::keep($image['bytes'], $image['extension']), $data['content']);
                 // «ديرلي PDF / باوربوينت / محاكي»: the file is made the same way, while the customer plays.
                 ['text' => $reply['text'], 'job' => $fileJob] = FileMaker::extract($reply['text']);
                 if ($fileJob !== null && ! $voiceMode && ! str_contains($reply['text'], '[[DRAW:')) {
@@ -546,7 +547,7 @@ class ConversationController extends Controller
                         ? app(FileMaker::class)->finish($job, $owned->id, $row->id, url('/api/v1/files').'/')
                         : "\n\n(خلصت ملفات اليوم 📄 ترجع تقدر تصنع بكرة.)",
                     ($from = $maker->take((int) $user->id, (bool) $user->is_admin)) === null => "\n\n(خلصت صورك 🎨 الصور المجانية ترجع بكرة، وكل باقة فيها صور زيادة.)",
-                    default => $maker->finish($job, url('/api/v1/pictures').'/'),
+                    default => $maker->finish($job, url('/api/v1/pictures').'/', (int) $user->id, $from === 'plan' || (bool) $user->is_admin),
                 };
                 if (($from ?? null) !== null && $replacement === ImageMaker::FAILED) {
                     $maker->giveBack((int) $user->id, $from);

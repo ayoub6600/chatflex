@@ -70,6 +70,13 @@ return [
         'key_path' => env('APNS_KEY_PATH'),
         'bundle_id' => env('APNS_BUNDLE_ID', 'com.chatflex.chatflexCustomer'),
     ],
+    // Photos: Gemini Flash answers the owner always, and paid plans only when the Gemini key has
+    // billing (chatflex.live.paid_key), because the free AI Studio tier may use what it sees.
+    'vision' => [
+        'gemini_model' => env('CHATFLEX_VISION_GEMINI_MODEL', 'gemini-3.8-flash'),
+        'gemini_timeout_seconds' => (int) env('CHATFLEX_VISION_GEMINI_TIMEOUT', 15),
+        'gemini_for_paid' => (bool) env('CHATFLEX_VISION_GEMINI_FOR_PAID', env('CHATFLEX_LIVE_PAID_KEY', false)),
+    ],
     'openrouter_free' => [
         'api_key' => env('OPENROUTER_API_KEY'),
         'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),
@@ -152,8 +159,9 @@ return [
         // «ورّيني»: real pictures from the whole web (Brave gives about 1,000 free searches a month).
         'brave_key' => env('CHATFLEX_BRAVE_SEARCH_KEY'),
     ],
-    // «اصنع لي صورة»: Pollinations (free, no key needed; a free key from enter.pollinations.ai lifts the
-    // per-server limit), or Gemini's image model once billing is on (CHATFLEX_IMAGE_GEMINI=true).
+    // «اصنع لي صورة»: «نانو ليبو» first when it is set up, then Pollinations (free, no key needed; a free key
+    // from enter.pollinations.ai lifts the per-server limit). Gemini's image model (Nano Banana, pay per picture,
+    // CHATFLEX_IMAGE_GEMINI=true) only draws for plan pictures and the owner: hard jobs first, else when Libo fails.
     // «ديرلي PDF / باوربوينت / محاكي»: files made from the chat, per customer per day (the owner has no limit).
     'files' => [
         'daily_per_user' => (int) env('CHATFLEX_FILES_DAILY_PER_USER', 10),
@@ -165,6 +173,17 @@ return [
         'pollinations_key' => env('CHATFLEX_POLLINATIONS_KEY'),
         'gemini' => (bool) env('CHATFLEX_IMAGE_GEMINI', false),
         'gemini_model' => env('CHATFLEX_IMAGE_GEMINI_MODEL', 'gemini-3.1-flash-image'),
+        // Google bills each Nano Banana picture (no wallet to top up); this is our own estimate for the console.
+        'gemini_cost_usd' => (float) env('CHATFLEX_IMAGE_GEMINI_COST_USD', 0.04),
+        // Optional monthly ceiling for Nano Banana in USD: the console warns near it (0 = no ceiling).
+        'gemini_monthly_budget_usd' => (float) env('CHATFLEX_IMAGE_GEMINI_MONTHLY_BUDGET_USD', 0),
+        // «نانو ليبو»: our own picture model (FLUX.2 klein 4B + Libyan LoRA, tools/nano_libo). Tried first when set.
+        'nano_libo' => [
+            'url' => env('CHATFLEX_NANO_LIBO_URL'),
+            'key' => env('CHATFLEX_NANO_LIBO_KEY'),
+            // GPU seconds per picture × GPU price; an estimate for the console.
+            'cost_usd' => (float) env('CHATFLEX_NANO_LIBO_COST_USD', 0.002),
+        ],
     ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.
@@ -195,6 +214,11 @@ return [
     'deepseek' => [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),
+        // USD per million tokens (peak price of deepseek-flash, so the console's estimate errs high).
+        'input_per_million' => (float) env('CHATFLEX_DEEPSEEK_INPUT_PER_MILLION', 0.3),
+        'output_per_million' => (float) env('CHATFLEX_DEEPSEEK_OUTPUT_PER_MILLION', 1.2),
+        // The console says «زيد فلوس» when the wallet is below this or would run out within a week.
+        'low_balance_usd' => (float) env('CHATFLEX_DEEPSEEK_LOW_BALANCE_USD', 1),
     ],
     // Amazon Bedrock (Nova 2 Lite by default), used by the Plus tier. Pay per use: nothing is billed until a subscriber chats.
     'bedrock' => [

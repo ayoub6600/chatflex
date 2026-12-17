@@ -119,6 +119,41 @@ class ConsoleApi {
   }
 
   Future<Json> overview() async => (await _get('/overview'))['data'] as Json;
+  Future<Json> spend() async => (await _get('/spend'))['data'] as Json;
+
+  Future<Json> nanoLiboPhotos({String? category}) async =>
+      (await _get('/nano-libo/photos', {'category': category}))['data'] as Json;
+
+  /// Sends one training picture for «نانو ليبو».
+  Future<void> uploadNanoLiboPhoto({
+    required String category,
+    required String consent,
+    String? note,
+    required String name,
+    required Uint8List bytes,
+  }) async {
+    try {
+      await _http.post<Map<String, dynamic>>(
+        '$_base/nano-libo/photos',
+        data: FormData.fromMap({
+          '_token': await _csrf(),
+          'category': category,
+          'consent': consent,
+          if (note != null && note.isNotEmpty) 'note': note,
+          'photo': MultipartFile.fromBytes(bytes, filename: name),
+        }),
+      );
+    } catch (error) {
+      throw ConsoleFailure.from(error);
+    }
+  }
+
+  Future<void> deleteNanoLiboPhoto(int id) async =>
+      _send('DELETE', '/nano-libo/photos/$id');
+
+  /// The picture's address, for showing it with the admin session cookie.
+  String nanoLiboPhotoUrl(int id) =>
+      '${_http.options.baseUrl}$_base/nano-libo/photos/$id';
 
   Future<PageResult> users({
     String? search,
