@@ -576,6 +576,15 @@ class ChatFlexApiClient {
   }
 
   /// One look at the screen; the next actions back.
+  Future<Map<String, dynamic>> desktopAsk(int job, {String? data}) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/desktop/jobs/$job/ask',
+      data: {'data': ?data},
+      options: Options(receiveTimeout: const Duration(seconds: 120)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> desktopStep(
     int job,
     Map<String, dynamic> screen,

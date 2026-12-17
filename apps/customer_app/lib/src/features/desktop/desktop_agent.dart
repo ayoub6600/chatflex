@@ -183,8 +183,39 @@ class DesktopAgent extends ChangeNotifier {
     String? summary;
     var capture = false;
     var ok = false;
+    var needScreen = sqlConnection.isEmpty;
+    // Fast path: answer lookups straight from the database, in the background, no mouse.
+    if (sqlConnection.isNotEmpty) {
+      try {
+        String? rows;
+        for (var round = 0; round < 8 && !_stop; round++) {
+          final a = await _api.desktopAsk(id, data: rows);
+          rows = null;
+          if (a['screen'] == true) {
+            needScreen = true;
+            break;
+          }
+          if (a['done'] == true) {
+            summary = a['summary'] as String?;
+            ok = true;
+            break;
+          }
+          final sql = '${a['sql'] ?? ''}';
+          if (sql.isEmpty) {
+            needScreen = true;
+            break;
+          }
+          final r = await _run('sql', {'conn': sqlConnection, 'query': sql});
+          rows = (r['rows'] ?? r['error'] ?? '') as String;
+        }
+      } catch (_) {
+        needScreen = true;
+      }
+      // Couldn't finish from the database: try the screen as a last resort.
+      if (!ok && !_stop) needScreen = true;
+    }
     try {
-      for (var round = 0; round < 40 && !_stop; round++) {
+      for (var round = 0; round < 40 && !_stop && needScreen && !ok; round++) {
         final shot = await _run('snapshot', {'app': 'أبو غريس', 'max': 1100});
         final elements = ((shot['elements'] as List?) ?? const [])
             .whereType<Map>()
@@ -366,7 +397,11 @@ class DesktopAgent extends ChangeNotifier {
       _script!,
       command,
       inFile.path,
-    ], stdoutEncoding: utf8);
+    ], stdoutEncoding: utf8).timeout(
+      const Duration(seconds: 90),
+      onTimeout: () =>
+          throw Exception('طوّلت العملية على الكمبيوتر، جرّب مرة ثانية.'),
+    );
     final out = (result.stdout as String).trim();
     if (out.isEmpty) {
       throw Exception((result.stderr as String).trim().split('\n').first);

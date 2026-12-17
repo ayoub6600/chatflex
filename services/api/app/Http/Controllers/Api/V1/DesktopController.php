@@ -27,6 +27,17 @@ class DesktopController extends Controller
         return response()->json(['data' => ['jobs' => $agent->hello($request->user(), $data['machine'], $data['found'] ?? [], $data['schema'] ?? null)]]);
     }
 
+    /** Fast path: answer a lookup straight from the program's database, no screen. */
+    public function ask(Request $request, DesktopAgent $agent, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'data' => ['nullable', 'string', 'max:20000'],
+        ]);
+        $job = $this->job($request, $id);
+
+        return response()->json(['data' => $agent->ask($job, $data['data'] ?? null)]);
+    }
+
     public function step(Request $request, DesktopAgent $agent, int $id): JsonResponse
     {
         $data = $request->validate([
@@ -63,7 +74,10 @@ class DesktopController extends Controller
         DB::table('desktop_jobs')->where('id', $job->id)->update([
             'status' => $data['ok'] ? 'done' : 'failed', 'result' => mb_substr($summary.$note, 0, 4000), 'updated_at' => now(),
         ]);
+        // Write it as a user/assistant pair: the chat reads messages two by two, so a lone
+        // assistant message would be dropped and the result would never show.
         if ($job->conversation_id !== null && ($conversation = Conversation::find($job->conversation_id)) !== null) {
+            $conversation->messages()->create(['role' => 'user', 'content' => '🖥️ '.mb_substr($job->goal, 0, 120)]);
             $conversation->messages()->create(['role' => 'assistant', 'content' => '🖥️ '.$summary.$note]);
             $conversation->touch();
         }

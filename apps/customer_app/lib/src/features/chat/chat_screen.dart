@@ -231,6 +231,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _offline = false;
   Timer? _retryTimer;
 
+  /// Waits for a result the computer sends back after a «على الكمبيوتر» job, and
+  /// shows it in the chat without the person having to reopen the conversation.
+  Timer? _desktopTimer;
+
   AppLockSettings? _lockSettings;
   int _lockSignOuts = 0;
 
@@ -579,6 +583,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> _loadConversation(int id) async {
     final generation = ++_generation;
+    _desktopTimer?.cancel();
     setState(() {
       if (_awaitingReply && _answers.isNotEmpty) {
         _answers.last = _Reply.notice((l10n) => l10n.reopenConversation);
@@ -637,11 +642,67 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
   }
 
+  /// After a «على الكمبيوتر» job the computer appends its result to this
+  /// conversation. Poll for it (up to ~3 minutes) and show it as it arrives,
+  /// so the person doesn't have to reopen the chat.
+  void _watchDesktopResult(int conversationId) {
+    _desktopTimer?.cancel();
+    final generation = _generation;
+    var tries = 0;
+    _desktopTimer = Timer.periodic(const Duration(seconds: 4), (timer) async {
+      if (!mounted ||
+          generation != _generation ||
+          _conversationId != conversationId) {
+        timer.cancel();
+        return;
+      }
+      if (++tries > 45) {
+        timer.cancel();
+        return;
+      }
+      // Don't fight an in-flight send or load; the pairing offset would shift.
+      if (_busy || _awaitingReply || _loadingConversation || _pendingText != null) {
+        return;
+      }
+      List<Map<String, dynamic>> messages;
+      try {
+        messages = await _api.conversationMessages(conversationId);
+      } catch (_) {
+        return;
+      }
+      if (!mounted ||
+          generation != _generation ||
+          _conversationId != conversationId ||
+          _busy ||
+          _awaitingReply) {
+        return;
+      }
+      final shown = _messages.length * 2;
+      if (messages.length <= shown) return;
+      setState(() {
+        for (var i = shown; i + 1 < messages.length; i += 2) {
+          _messages.add(messages[i]['content'] as String);
+          final reply = messages[i + 1];
+          _answers.add(
+            _Reply.server(
+              reply['content'] as String,
+              id: reply['id'] is int ? reply['id'] as int : null,
+              rating: reply['rating'] as String?,
+            ),
+          );
+        }
+      });
+      unawaited(_cache.saveMessages(conversationId, messages));
+      timer.cancel();
+    });
+  }
+
   @override
   void dispose() {
     _lockSettings?.removeListener(_lockChanged);
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
+    _desktopTimer?.cancel();
     unawaited(_shares?.dispose());
     if (_dictating) unawaited(_dictationDevice.cancelListening());
     if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
@@ -1063,6 +1124,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _offline = false;
       });
       unawaited(_refreshBalance());
+      final answer = result.last['content'];
+      if (answer is String &&
+          answer.contains('🖥️') &&
+          answer.contains('على الكمبيوتر')) {
+        _watchDesktopResult(id);
+      }
       try {
         final history = await _api.conversations();
         if (mounted && generation == _generation) {
