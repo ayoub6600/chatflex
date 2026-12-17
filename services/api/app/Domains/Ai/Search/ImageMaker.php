@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -29,7 +30,10 @@ final class ImageMaker
 
     private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,2000})\]\]/u';
 
-    private const REFERENCE = '/\b(reference (photo|image|picture)|(exact )?same (man|woman|person|boy|girl|face)|from the (photo|picture) (he|she|they) sent|keep (his|her|their) (face|head))\b/i';
+    private const REFERENCE = '/\b(reference (photo|image|picture)|same(\s+[a-z-]+){0,3}\s+(man|woman|person|boy|girl|guy|lady|child|kid|face|people|couple)|(face|head)s? (unchanged|identical)|from the (photo|picture) (he|she|they) sent|keep (his|her|their) (face|head))\b/i';
+
+    /** The customer points back at the person in a photo they sent («نفس الراجل», «صورتي», «وجهي»). */
+    private const ASKED_SAME = '/(نفس\s*(ال)?(راجل|رجل|شخص|بنت|طفل|ولد|مرا|امرأة|وجه|واحد|صورة|ملامح)|بنفس\s*(ال)?(وجه|ملامح|شكل)|صورتي|وجهي|حوّلني|هو نفسه|هي نفسها)/u';
 
     private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
 
@@ -85,7 +89,7 @@ final class ImageMaker
         return trim($content);
     }
 
-    public function extract(string $reply, int $conversationId, callable $photo): string
+    public function extract(string $reply, int $conversationId, callable $photo, string $asked = ''): string
     {
         $job = null;
         $kept = [];
@@ -114,10 +118,11 @@ final class ImageMaker
             }
             $words = trim(str_replace(['[', ']'], ' ', mb_substr($trimmed, mb_strlen($marker))), " :：-\t");
             // «the same man from the reference photo»: redraw the photo the customer sent, not a stranger.
-            if (in_array($marker, ['[[DRAW]]', '[[EDIT]]'], true) && preg_match(self::REFERENCE, $words) === 1) {
+            if (in_array($marker, ['[[DRAW]]', '[[EDIT]]'], true)
+                && (preg_match(self::REFERENCE, $words) === 1 || preg_match(self::ASKED_SAME, $asked) === 1)) {
                 $marker = '[[RESTYLE]]';
             }
-            $job ??= $words === '' ? null : $this->job($marker, $words, $conversationId, $photo);
+            $job ??= $words === '' ? null : $this->job($marker, $words, $conversationId, $photo, $asked);
         }
         $text = trim(implode("\n", $kept));
         if ($job === null) {
@@ -140,7 +145,7 @@ final class ImageMaker
     /**
      * @return array<string, mixed>|null
      */
-    private function job(string $marker, string $words, int $conversationId, callable $photo): ?array
+    private function job(string $marker, string $words, int $conversationId, callable $photo, string $asked = ''): ?array
     {
         $seed = random_int(1, 999999);
         [$width, $height] = self::SIZES['square'];
@@ -163,13 +168,14 @@ final class ImageMaker
             $words = $parts[3].', advertising background, clean empty space for text at the bottom, no text, no letters, no logos';
         } elseif ($marker === '[[RESTYLE]]') {
             $source = $photo();
-            if ($source === null && preg_match(self::REFERENCE, $words) !== 1) {
+            if ($source === null && $marker === '[[RESTYLE]]' && preg_match(self::REFERENCE, $words) !== 1 && preg_match(self::ASKED_SAME, $asked) !== 1) {
                 return null;
             }
             if ($source !== null) {
                 $job['src'] = $source;
             }
-            $words = preg_match(self::REFERENCE, $words) === 1 ? $words : 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
+            $words = $source === null || preg_match(self::REFERENCE, $words) === 1 ? $words
+                : 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
         }
 
         return $job + ['p' => mb_substr($words, 0, 1200), 'seed' => $seed, 'w' => $width, 'h' => $height];
@@ -269,7 +275,7 @@ final class ImageMaker
             }
         }
         if ($names === []) {
-            return self::FAILED;
+            return $source !== null ? "\n\n(ما قدرتش نرسمها من صورتك توا 🙏 الرسّام كان نايم وقاعد يصحى، قول «عاود» بعد دقيقة.)" : self::FAILED;
         }
         $title = isset($job['ad']) ? 'AD::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['h']).'::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['s']) : 'صورة من ChatFlex';
         $pictures = implode('', array_map(fn ($name) => "\n\n![".$title.']('.$url.$name.')', $names));
@@ -290,9 +296,13 @@ final class ImageMaker
     public function draw(string $prompt, int $seed, array $size = [768, 768], ?string $source = null, ?int $userId = null, bool $paid = false): ?string
     {
         $order = $source !== null && $paid ? ['gemini', 'nano_libo', 'pollinations'] : ['nano_libo', 'gemini', 'pollinations'];
+        // Free Pollinations ignores the photo (its photo model needs a key) and would draw a stranger.
+        if ($source !== null && trim((string) config('chatflex.images.pollinations_key', '')) === '') {
+            $order = array_values(array_diff($order, ['pollinations']));
+        }
         foreach ($order as $provider) {
             $image = match ($provider) {
-                'nano_libo' => $this->nanoLibo($prompt, $seed, $size, $source),
+                'nano_libo' => $this->nanoLiboWaking($prompt, $seed, $size, $source),
                 'gemini' => config('chatflex.images.gemini') && $paid ? $this->gemini($prompt, $source) : null,
                 default => $this->pollinations($prompt, $seed, $size, $source),
             };
@@ -369,6 +379,29 @@ final class ImageMaker
      * @param  array{0: int, 1: int}  $size
      * @return array{bytes: string, extension: string}|null
      */
+    /**
+     * A photo job needs Nano Libo (the free fallback would draw a stranger). When the GPU is asleep
+     * it wakes in about two minutes, so keep asking while the customer plays snake (the app waits 150 s).
+     *
+     * @param  array{0: int, 1: int}  $size
+     * @return array{bytes: string, extension: string}|null
+     */
+    private function nanoLiboWaking(string $prompt, int $seed, array $size, ?string $source): ?array
+    {
+        $image = $this->nanoLibo($prompt, $seed, $size, $source);
+        if ($image !== null || $source === null || ! self::nanoLiboReady()) {
+            return $image;
+        }
+        @set_time_limit(200);
+        $until = microtime(true) + (float) config('chatflex.images.nano_libo.wake_seconds', 125);
+        while ($image === null && microtime(true) < $until) {
+            Sleep::for(8)->seconds();
+            $image = $this->nanoLibo($prompt, $seed, $size, $source);
+        }
+
+        return $image;
+    }
+
     private function nanoLibo(string $prompt, int $seed, array $size, ?string $source): ?array
     {
         if (! self::nanoLiboReady()) {
