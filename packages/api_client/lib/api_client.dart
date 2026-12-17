@@ -1466,6 +1466,36 @@ class ChatFlexApiClient {
     return content;
   }
 
+  /// «اصنع لي كروت» (owner only): the plans cards can be made for.
+  Future<Map<String, dynamic>> ownerCardOptions() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/owner/cards/options',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Makes real subscription cards (owner only). `format` is pdf, xlsx,
+  /// gift (a designed PDF) or image (the app draws the gift picture). The
+  /// result holds `codes`, `plan` and, except for image, `file.url`.
+  Future<Map<String, dynamic>> makeOwnerCards({
+    required int planId,
+    required int count,
+    required String format,
+    String? to,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/owner/cards',
+      data: {
+        'plan_id': planId,
+        'count': count,
+        'format': format,
+        if (to != null && to.trim().isNotEmpty) 'to': to.trim(),
+      },
+      options: Options(receiveTimeout: const Duration(seconds: 90)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   /// «ألبومي»: every picture the octopus showed or drew, newest first.
   Future<List<Map<String, dynamic>>> album() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/album');

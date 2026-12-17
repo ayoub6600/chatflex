@@ -27,6 +27,7 @@ import '../auth/devices_page.dart';
 import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
+import 'card_maker.dart';
 import 'dictation_bar.dart';
 import '../voice/natural_voice.dart';
 import '../notifications/push_registration.dart';
@@ -2926,6 +2927,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                           quote: reply.quote,
                                                         ),
                                                   ),
+                                                ),
+                                              if (reply.id != null &&
+                                                  !reply.live &&
+                                                  CardMaker.note.hasMatch(
+                                                    reply.content ?? '',
+                                                  ))
+                                                CardMaker(
+                                                  key: ValueKey(
+                                                    'cards-${reply.id}',
+                                                  ),
+                                                  prefill:
+                                                      CardMaker.prefillOf(
+                                                        reply.content ?? '',
+                                                      ) ??
+                                                      const {},
+                                                  loadOptions:
+                                                      _api.ownerCardOptions,
+                                                  make: _api.makeOwnerCards,
                                                 ),
                                               if (reply.quote != null)
                                                 OfferCard(
