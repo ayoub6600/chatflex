@@ -1028,6 +1028,12 @@ abstract class ChatFlexLocalizations {
   /// **'Preparing a reply…'**
   String get preparingReply;
 
+  /// No description provided for @thinkingReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking it through… 🤔'**
+  String get thinkingReply;
+
   /// No description provided for @calculatingEstimate.
   ///
   /// In en, this message translates to:

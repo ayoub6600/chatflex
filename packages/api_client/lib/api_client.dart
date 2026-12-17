@@ -567,6 +567,7 @@ class ChatFlexApiClient {
     bool tools = true,
     int? opener,
     void Function(String text)? onText,
+    void Function()? onThinking,
   }) async {
     final fields = <String, dynamic>{
       if (photo != null) 'lens': ?lens,
@@ -582,7 +583,12 @@ class ChatFlexApiClient {
       'opener': ?opener,
     };
     if (onText != null && photo == null && document == null) {
-      final streamed = await _streamMessage(id, fields, onText);
+      final streamed = await _streamMessage(
+        id,
+        fields,
+        onText,
+        onThinking: onThinking,
+      );
       if (streamed != null) return streamed;
     }
     final response = await _dio.post<Map<String, dynamic>>(
@@ -599,6 +605,8 @@ class ChatFlexApiClient {
                   filename: documentName ?? 'file',
                 ),
             }),
+      // A file to read is a hard ask: the model thinks first, which takes longer.
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
     );
     final messages = (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>()
@@ -621,8 +629,9 @@ class ChatFlexApiClient {
   Future<List<Map<String, dynamic>>?> _streamMessage(
     int id,
     Map<String, dynamic> fields,
-    void Function(String text) onText,
-  ) async {
+    void Function(String text) onText, {
+    void Function()? onThinking,
+  }) async {
     final path = '/api/v1/conversations/$id/messages/stream';
     final Response<ResponseBody> response;
     try {
@@ -632,7 +641,8 @@ class ChatFlexApiClient {
         options: Options(
           responseType: ResponseType.stream,
           headers: {'Accept': 'text/event-stream'},
-          receiveTimeout: const Duration(seconds: 60),
+          // A thinking reply can be quiet for a while; the server pings meanwhile.
+          receiveTimeout: const Duration(seconds: 150),
         ),
       );
     } on DioException catch (error) {
@@ -662,6 +672,8 @@ class ChatFlexApiClient {
           if (event == 'delta' && data is Map && data['delta'] is String) {
             text += data['delta'] as String;
             onText(text);
+          } else if (event == 'thinking') {
+            if (text.isEmpty) onThinking?.call();
           } else if (event == 'reset') {
             text = '';
             onText('');

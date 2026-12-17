@@ -60,6 +60,11 @@ final class OpenAiChat
                 $model = is_string($chunk['model'] ?? null) ? $chunk['model'] : $model;
                 $input = $chunk['usage']['prompt_tokens'] ?? $input;
                 $output = $chunk['usage']['completion_tokens'] ?? $output;
+                // A thinking model reasons first: the app shows «قاعد نفكر…» meanwhile.
+                $thought = $chunk['choices'][0]['delta']['reasoning_content'] ?? null;
+                if (is_string($thought) && $thought !== '' && $text === '') {
+                    $stream->thinking();
+                }
                 $piece = $chunk['choices'][0]['delta']['content'] ?? null;
                 if (is_string($piece) && $piece !== '') {
                     $text .= $piece;

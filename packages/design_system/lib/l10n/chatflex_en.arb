@@ -155,6 +155,7 @@
   "previousMessagePending": "Retry the previous message or start a new conversation.",
   "guestPreview": "This is a local preview. Sign in to use your account assistant and save conversations.",
   "preparingReply": "Preparing a reply…",
+  "thinkingReply": "Thinking it through… 🤔",
   "calculatingEstimate": "Calculating a demo estimate…",
   "quoteError": "Could not calculate the estimate. Check the server and try again.",
   "historyRefreshError": "Your message was saved, but the conversation list could not be refreshed.",

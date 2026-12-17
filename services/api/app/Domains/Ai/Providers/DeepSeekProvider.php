@@ -18,6 +18,9 @@ final class DeepSeekProvider implements AiProvider
     /** Models this app allows; anything else is a configuration mistake. */
     public const MODELS = ['deepseek-flash', 'deepseek-v4-pro'];
 
+    /** A full answer is never cut short: the console's lower setting was trimming real work mid-sentence. */
+    private const MIN_OUTPUT_TOKENS = 1536;
+
     public function __construct(private readonly ?int $configuredOutputTokens = null) {}
 
     public function id(): string
@@ -45,7 +48,10 @@ final class DeepSeekProvider implements AiProvider
         }
         // «ذكي» in the app: the stronger model, thinking first, room for a fuller answer.
         $smart = ($request->context['level'] ?? null) === 'smart';
-        $model = $smart ? 'deepseek-v4-pro' : $this->model();
+        // «تلقائي» with a hard ask (maths, a plan, code, several asks): think first. The owner and
+        // subscribers get the stronger model for it; everyone else thinks on the cheap one.
+        $thinks = $smart || (bool) ($request->context['think'] ?? false);
+        $model = $smart || ($thinks && (bool) ($request->context['strong'] ?? false)) ? 'deepseek-v4-pro' : $this->model();
         // A file made from the chat (FileMaker) is long: more room and more time.
         $file = isset($request->context['file']);
         $messages = array_map(fn ($message) => [
@@ -62,9 +68,10 @@ final class DeepSeekProvider implements AiProvider
         $reply = OpenAiChat::call(self::ENDPOINT, $key, [
             'model' => $model,
             'messages' => $messages,
-            'max_tokens' => $smart ? 4096 : max(1, min($file ? 8192 : 2048, $this->configuredOutputTokens ?? 512)),
-            'thinking' => ['type' => $smart ? 'enabled' : 'disabled'],
-        ], $file ? 140 : ($smart ? 90 : 45));
+            // Thinking tokens count toward the cap, so a thinking reply gets much more room.
+            'max_tokens' => $thinks ? ($file ? 12288 : 8192) : ($file ? 8192 : max(self::MIN_OUTPUT_TOKENS, min(2048, $this->configuredOutputTokens ?? 512))),
+            'thinking' => ['type' => $thinks ? 'enabled' : 'disabled'],
+        ], $file ? 160 : ($thinks ? 120 : 45));
 
         return new AiResult(text: $reply['text'], model: $model, usage: [
             'input_tokens' => $reply['input'],

@@ -21,6 +21,7 @@ class MessageBubble extends StatelessWidget {
     this.actions,
     this.image,
     this.typing = false,
+    this.thinking = false,
     this.reaction,
   });
 
@@ -40,6 +41,9 @@ class MessageBubble extends StatelessWidget {
   /// The octopus is writing: three moving dots instead of the text (the
   /// text stays for screen readers).
   final bool typing;
+
+  /// While typing, say in words that it is thinking (a hard ask takes longer).
+  final bool thinking;
 
   final bool fromUser;
   final String text;
@@ -123,7 +127,27 @@ class MessageBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ?image,
-          if (typing)
+          if (typing && thinking)
+            Semantics(
+              label: text,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const TypingDots(),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else if (typing)
             Semantics(label: text, child: const TypingDots())
           else
             LinkText(shown, style: const TextStyle(height: 1.55)),

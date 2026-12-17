@@ -136,6 +136,15 @@ class _Reply {
       typing = true,
       live = false;
 
+  /// A hard ask: the model thinks before it writes, shown with its own words.
+  _Reply.thinking()
+    : notice = ((l10n) => l10n.thinkingReply),
+      content = null,
+      id = null,
+      quote = null,
+      typing = true,
+      live = false;
+
   final bool typing;
   final bool live;
 
@@ -1764,6 +1773,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       : _Reply.live(shown);
                 });
               },
+        onThinking: pending.voice
+            ? null
+            : () {
+                if (!mounted || generation != _generation) return;
+                setState(() => _answers[pending.position] = _Reply.thinking());
+              },
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
@@ -3234,6 +3249,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                             fromUser: false,
                                             text: text,
                                             typing: reply.typing,
+                                            thinking:
+                                                reply.typing &&
+                                                text ==
+                                                    context.l10n.thinkingReply,
                                             actions:
                                                 reply.content == null ||
                                                     reply.live
