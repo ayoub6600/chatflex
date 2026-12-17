@@ -1424,5 +1424,10 @@
   "editMessage": "عدّل الرسالة",
   "copyMessage": "انسخ الرسالة",
   "stopReply": "وقّف",
-  "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة."
+  "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.",
+  "liveScreenHintAndroid": "اضغط «ابدأ» في رسالة الأندرويد. الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.",
+  "liveAskLook": "شنو قدامي؟",
+  "liveAskRead": "اقرالي",
+  "liveAskTranslate": "ترجملي",
+  "liveAskGuide": "خطوة بخطوة"
 }

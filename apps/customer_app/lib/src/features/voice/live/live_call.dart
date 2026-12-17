@@ -314,7 +314,8 @@ class LiveCall extends ChangeNotifier {
     final now = DateTime.now();
     final talking = now.difference(_heard) < const Duration(seconds: 2);
     final due = now.difference(_lastFrame) >= const Duration(seconds: 2);
-    if (changed || (talking && due)) {
+    if (changed || _forceFrame || (talking && due)) {
+      _forceFrame = false;
       _lastFrame = now;
       _framesSent++;
       _socket?.sink.add(liveVideoMessage(jpeg));
@@ -323,9 +324,60 @@ class LiveCall extends ChangeNotifier {
       final note = _pendingNote;
       if (note != null) {
         _pendingNote = null;
+        _noteTimer?.cancel();
         _socket?.sink.add(liveClientText(note));
+      } else if (changed && guiding) {
+        _watchGuide(now);
       }
     }
+  }
+
+  /// The next frame goes out even if the scene looks the same.
+  bool _forceFrame = false;
+  Timer? _noteTimer;
+
+  /// A quick button («شنو قدامي؟», «اقرالي»…): the note goes with the next
+  /// picture, so the octopus answers about what is in front of the person
+  /// right now. Without a picture within a few seconds it goes anyway.
+  void ask(String note) {
+    if (!_ready || _closing || state != LiveCallState.talking) return;
+    _pendingNote = note;
+    _forceFrame = true;
+    _noteTimer?.cancel();
+    _noteTimer = Timer(const Duration(seconds: 3), () {
+      final pending = _pendingNote;
+      if (pending == null || _closing) return;
+      _pendingNote = null;
+      _socket?.sink.add(liveClientText(pending));
+    });
+  }
+
+  /// «علّمني خطوة بخطوة»: the octopus guides one step at a time while it
+  /// watches, and speaks up by itself when it sees the step done or a mistake.
+  bool guiding = false;
+  DateTime _lastNudge = DateTime.fromMillisecondsSinceEpoch(0);
+
+  void setGuiding(bool on) {
+    if (guiding == on) return;
+    guiding = on;
+    _lastNudge = DateTime.now();
+    if (on) {
+      ask(guideStartNote);
+    } else if (_ready && !_closing) {
+      _socket?.sink.add(liveClientText(guideStopNote));
+    }
+    notifyListeners();
+  }
+
+  /// Gemini only talks when spoken to: while guiding, a clearly new picture
+  /// with the person quiet and the octopus silent gets it to look again,
+  /// at most every 12 seconds so it never chatters.
+  void _watchGuide(DateTime now) {
+    if (speaking) return;
+    if (now.difference(_heard) < const Duration(seconds: 3)) return;
+    if (now.difference(_lastNudge) < const Duration(seconds: 12)) return;
+    _lastNudge = now;
+    _socket?.sink.add(liveClientText(guideWatchNote));
   }
 
   /// What to tell the octopus with the first picture of the camera or screen.
@@ -339,6 +391,24 @@ class LiveCall extends ChangeNotifier {
 
   static const screenNote =
       '(الشخص شارك شاشة موبايله معاك توا، والصورة اللي وصلتك هي شاشته وتتبدل كل ما يتحرك، حتى وهو في تطبيقات ثانية. قوله باختصار شن تشوف في الشاشة، ووجّهه خطوة بخطوة: قوله وين يضغط بالضبط.)';
+
+  static const lookNote =
+      '(الشخص ضغط «شنو قدامي؟». قوله باختصار شن تشوف في الصورة توا، ولو فيه حاجة مهمة (تحذير، تاريخ صلاحية، سعر، خطر) نبّهه عليها.)';
+
+  static const readNote =
+      '(الشخص ضغط «اقرالي». اقراله الكتابة اللي في الصورة توا بالحرف وبالترتيب، والأرقام والأسعار والتواريخ بالضبط. لو هي فاتورة قوله المجموع وأهم البنود، ولو دوا قوله اسمه وجرعته وتاريخ صلاحيته. لو الكتابة مش واضحة قوله يقرّب ولا يثبّت ولا يشعل الضو.)';
+
+  static const translateNote =
+      '(الشخص ضغط «ترجملي». ترجمله بالليبي أي كتابة أجنبية تشوفها في الصورة توا (لافتة، علبة، منيو، ورقة)، جملة جملة. ولو الكتابة عربية اشرحله معناها باختصار.)';
+
+  static const guideStartNote =
+      '(الشخص شغّل «علّمني خطوة بخطوة» وانت تشوفه بالكاميرا. لو مش واضح شن يبي يدير اسأله. بعدين أعطيه خطوة وحدة بس في كل مرة، قصيرة وواضحة، واستنى لين يقول «تم» ولا تشوف في الصورة إنه دارها، وبعدها الخطوة اللي بعدها. لو شفت غلطة ولا خطر نبّهه فوراً.)';
+
+  static const guideWatchNote =
+      '(صورة جديدة من الكاميرا وانت توجّه فيه خطوة بخطوة. لو كمّل الخطوة قوله «ممتاز» والخطوة الجاية، ولو فيه غلطة ولا خطر نبّهه. ولو مازال يخدم فيها قوله كلمة تشجيع قصيرة بس.)';
+
+  static const guideStopNote =
+      '(الشخص وقّف «خطوة بخطوة». كمل معاه محادثة عادية.)';
 
   static const cameraNote =
       '(الشخص فتح الكاميرا توا. قوله باختصار شن تشوف قدامك، واسأله شن يبي يعرف عليه.)';
@@ -369,6 +439,7 @@ class LiveCall extends ChangeNotifier {
     _closing = true;
     _clock?.cancel();
     _quiet?.cancel();
+    _noteTimer?.cancel();
     speaking = false;
     _resetMouth();
     state = failed && !_ready ? LiveCallState.failed : LiveCallState.ended;
@@ -423,6 +494,7 @@ class LiveCall extends ChangeNotifier {
     'resumes': _audioResumes,
     'cut_off': _cutOff,
     'frames_sent': _framesSent,
+    'guided': guiding,
     'routes': _routes,
     'last_error': _lastAudioError,
     'speaker': speakerOn,

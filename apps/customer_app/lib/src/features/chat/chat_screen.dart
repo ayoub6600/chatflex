@@ -1637,10 +1637,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     if (_openingVoice) return;
     setState(() => _openingVoice = true);
-    // Gemini Live: a real phone-call feel where the server allows it (iPhone).
+    // Gemini Live: a real phone-call feel where the server allows it, with
+    // the camera and screen sharing (iPhone and Android alike).
     if (widget.voiceDevice == null &&
         !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android) &&
         await _api.liveCallAvailable()) {
       try {
         LiveRestart? next = LiveRestart(await savedLiveVoice());
