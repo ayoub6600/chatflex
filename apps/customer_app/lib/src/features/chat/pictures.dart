@@ -136,7 +136,7 @@ void openPicture(BuildContext context, String title, Uri url) {
               builder: (button) => IconButton(
                 key: const ValueKey('picture-viewer-save'),
                 tooltip: 'احفظ الصورة',
-                icon: const Icon(Icons.download_rounded),
+                icon: const Icon(Icons.download),
                 onPressed: () => PictureSaver.instance.save(button, url),
               ),
             ),
