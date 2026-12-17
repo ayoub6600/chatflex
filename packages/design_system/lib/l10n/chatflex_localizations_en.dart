@@ -3028,4 +3028,20 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get liveTaskSayYes => 'Say «yes» to confirm';
+
+  @override
+  String get liveScreenHintAndroid =>
+      'Tap \"Start\" in Android\'s message. The octopus sees your screen and keeps talking with you even outside the app.';
+
+  @override
+  String get liveAskLook => 'What\'s this?';
+
+  @override
+  String get liveAskRead => 'Read it';
+
+  @override
+  String get liveAskTranslate => 'Translate';
+
+  @override
+  String get liveAskGuide => 'Step by step';
 }

@@ -1428,5 +1428,10 @@
   "liveDriveChip": "سواقة",
   "liveDriveTooltip": "وضع السواقة: ردود قصيرة وكله بالصوت",
   "liveDriveMode": "وضع السواقة · كله بالصوت",
-  "liveTaskSayYes": "قول «ايه» باش يتأكد"
+  "liveTaskSayYes": "قول «ايه» باش يتأكد",
+  "liveScreenHintAndroid": "اضغط «ابدأ» في رسالة الأندرويد. الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.",
+  "liveAskLook": "شنو قدامي؟",
+  "liveAskRead": "اقرالي",
+  "liveAskTranslate": "ترجملي",
+  "liveAskGuide": "خطوة بخطوة"
 }

@@ -346,6 +346,33 @@ void main() {
       await pumpEventQueue();
       expect(sent, hasLength(before));
 
+      // «اقرالي»: the same scene still goes out, with the note after it.
+      call.ask(LiveCall.readNote);
+      call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 3]), changed: false);
+      await pumpEventQueue();
+      expect(sent, hasLength(before + 2));
+      expect(sent[sent.length - 2]['realtimeInput']['video'], isNotNull);
+      expect(
+        sent.last['clientContent']['turns'][0]['parts'][0]['text'],
+        LiveCall.readNote,
+      );
+
+      // «خطوة بخطوة»: on, then a new picture gets a look of its own.
+      call.setGuiding(true);
+      expect(call.guiding, isTrue);
+      call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 4]));
+      await pumpEventQueue();
+      expect(
+        sent.last['clientContent']['turns'][0]['parts'][0]['text'],
+        LiveCall.guideStartNote,
+      );
+      call.setGuiding(false);
+      await pumpEventQueue();
+      expect(
+        sent.last['clientContent']['turns'][0]['parts'][0]['text'],
+        LiveCall.guideStopNote,
+      );
+
       call.toggleMute();
       audio.mic.add(Uint8List.fromList([3, 4]));
       await pumpEventQueue();

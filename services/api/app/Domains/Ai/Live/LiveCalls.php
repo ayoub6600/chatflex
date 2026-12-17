@@ -118,9 +118,10 @@ final class LiveCalls
                 'silenceDurationMs' => max(300, (int) config('chatflex.live.silence_ms', 700)),
             ]];
             $setup['inputAudioTranscription'] = ['languageCodes' => array_values(array_unique(['ar', $translate ?? 'en']))];
-            // Camera frames at low detail (about 66 tokens each instead of 258), and old turns and
-            // frames dropped as the call grows, like the big assistants do for long video calls.
-            $setup['generationConfig']['mediaResolution'] = 'MEDIA_RESOLUTION_LOW';
+            // Camera frames at medium detail (about 258 tokens each): low (66) could not read a
+            // bill or a medicine box, and frames only go up when the scene changes. Old turns and
+            // frames are dropped as the call grows, like the big assistants do for long video calls.
+            $setup['generationConfig']['mediaResolution'] = 'MEDIA_RESOLUTION_MEDIUM';
             $setup['contextWindowCompression'] = ['slidingWindow' => new stdClass];
         } else {
             $setup['inputAudioTranscription'] = new stdClass;
@@ -182,6 +183,8 @@ final class LiveCalls
             ."- لو قاطعك، وقف واسمعه. ولو ما سمعتش كويس، قوله «ما سمعتكش مزبوط، عاودها؟».\n"
             ."- ما تقراش رموز ولا روابط ولا قوائم.\n"
             ."- لو الشخص فتح الكاميرا، تشوف اللي قدامه. احكيله شن تشوف بالضبط واشرحله اللي يسأل عليه (ورقة، فاتورة، شاشة، أكلة، حاجة يصلحها). لو الصورة مش واضحة قوله يقرّب ولا يثبّت.\n"
+            ."- لو طلب تقراله حاجة (فاتورة، علبة دوا، ورقة، لافتة)، اقرا الكتابة بالحرف والأرقام بالضبط، وما تخمّنش: اللي مش واضح قوله يقرّبه ولا يشعل الضو.\n"
+            ."- لو طلب توجيه (تصليح، طبخ، تركيب، جهاز)، أعطيه خطوة وحدة في كل مرة، واستنى يكملها وانت تشوف بالكاميرا، ونبّهه فوراً لو شفت غلطة ولا خطر.\n"
             ."- لو شارك شاشة موبايله، الصور اللي توصلك هي شاشته مباشرة (حتى وهو في تطبيقات ثانية). عندك القدرة تشوفها: ما تقولش أبداً إنك ما تقدرش تشوف. وجّهه خطوة بخطوة وين يضغط.\n"
             .($owner ? '- اللي يحكي معاك هو صاحب المنصة. لو طلب منك تتذكر تعليمات أو معلومة، استعمل الأداة '.self::REMEMBER_TOOL
                 ." وحط فيها التعليمات كاملة، وبعدها أكدله إنك حفظتها.\n" : '');

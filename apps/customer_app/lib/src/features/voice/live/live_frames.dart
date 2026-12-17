@@ -14,6 +14,7 @@ class RawFrame {
     required this.pixelStrides,
     required this.bgra,
     required this.rotation,
+    this.maxSide = liveFrameMaxSide,
   });
 
   final int width;
@@ -27,6 +28,10 @@ class RawFrame {
 
   /// Clockwise degrees that make the frame upright (the sensor angle).
   final int rotation;
+
+  /// Longest side once shrunk: [liveSharpFrameMaxSide] when the person asked
+  /// the octopus to read something.
+  final int maxSide;
 }
 
 /// A shrunk frame ready to send, and a tiny grey print of it to tell
@@ -41,12 +46,16 @@ class ShrunkFrame {
 /// big assistants send: enough to read and recognise, cheap in tokens.
 const liveFrameMaxSide = 512;
 
+/// «اقرالي» / «ترجملي»: one sharper frame, so small print (a bill, a
+/// medicine box, a sign) can be read word by word.
+const liveSharpFrameMaxSide = 1024;
+
 /// Shrinks a raw frame (nearest pixel, straight from the camera buffers) to
-/// at most [liveFrameMaxSide], turns it upright and encodes a JPEG.
+/// at most [RawFrame.maxSide], turns it upright and encodes a JPEG.
 ShrunkFrame shrinkFrame(RawFrame frame) {
   final scale = math.max(
     1.0,
-    math.max(frame.width, frame.height) / liveFrameMaxSide,
+    math.max(frame.width, frame.height) / frame.maxSide,
   );
   final outW = (frame.width / scale).floor();
   final outH = (frame.height / scale).floor();
