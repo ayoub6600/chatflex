@@ -118,11 +118,43 @@ class _DesktopPageState extends State<DesktopPage> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _agent.scan,
-                      icon: const Icon(Icons.search),
-                      label: const Text('دوّر على أبو غريس من جديد'),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _agent.scan,
+                            icon: const Icon(Icons.search),
+                            label: const Text('دوّر على أبو غريس من جديد'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: _agent.testDb,
+                          icon: const Icon(Icons.storage),
+                          label: const Text('فحص القاعدة'),
+                        ),
+                      ],
                     ),
+                    if (_agent.dbInfo.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          _agent.dbInfo,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: Colors.green.shade700,
+                          ),
+                        ),
+                      ),
+                    if (_agent.dbError.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: SelectableText(
+                          'خطأ القاعدة: ${_agent.dbError}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      ),
                   ],
                 ],
               ),

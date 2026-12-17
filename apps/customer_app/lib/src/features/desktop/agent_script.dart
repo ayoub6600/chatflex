@@ -108,7 +108,8 @@ switch ($Cmd) {
     Out @{ found = $found; data = ($data | Select-Object -First 20); conns = $conns; conn = ($conns | Select-Object -First 1); dirs = ($dirs | Select-Object -Unique) }
   }
   'try_conn' {
-    # Tries each candidate connection string read-only and returns the first that opens.
+    # Tries each candidate connection string read-only and returns the first that can actually
+    # run a query (not just open — Integrated Security can open but have no read rights).
     $ok = $null; $errors = @()
     foreach ($base in @($in.conns)) {
       if (-not $base) { continue }
@@ -117,22 +118,25 @@ switch ($Cmd) {
       if ($base -notmatch '(?i)Encrypt=') { $cand += ($base.TrimEnd(';') + ';TrustServerCertificate=true;Encrypt=false') }
       foreach ($cs in $cand) {
         try {
-          $c = New-Object Data.SqlClient.SqlConnection $cs; $c.ConnectionString = $cs
-          $c.Open(); $db = $c.Database; $c.Close()
+          $c = New-Object Data.SqlClient.SqlConnection $cs; $c.Open()
+          $cmd = $c.CreateCommand(); $cmd.CommandText = "SELECT TOP 1 TABLE_NAME FROM INFORMATION_SCHEMA.TABLES"; $cmd.CommandTimeout = 10
+          [void]$cmd.ExecuteScalar(); $c.Close()
           $ok = $cs; break
-        } catch { $errors += ($_.Exception.Message) }
+        } catch { $errors += ($_.Exception.Message); try { $c.Close() } catch {} }
       }
       if ($ok) { break }
     }
     Out @{ conn = $ok; errors = ($errors | Select-Object -First 4) }
   }
   'schema' {
-    $c = New-Object Data.SqlClient.SqlConnection $in.conn; $c.Open()
-    $cmd = $c.CreateCommand(); $cmd.CommandText = "SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS ORDER BY TABLE_NAME, ORDINAL_POSITION"
-    $rd = $cmd.ExecuteReader(); $t = [ordered]@{}
-    while ($rd.Read()) { $n = $rd.GetString(0); if (-not $t.Contains($n)) { $t[$n] = @() }; $t[$n] += $rd.GetString(1) }
-    $c.Close()
-    Out @{ schema = (($t.Keys | ForEach-Object { "$_(" + ($t[$_] -join ',') + ')' }) -join "`n") }
+    try {
+      $c = New-Object Data.SqlClient.SqlConnection $in.conn; $c.Open()
+      $cmd = $c.CreateCommand(); $cmd.CommandText = "SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS ORDER BY TABLE_NAME, ORDINAL_POSITION"; $cmd.CommandTimeout = 30
+      $rd = $cmd.ExecuteReader(); $t = [ordered]@{}
+      while ($rd.Read()) { $n = $rd.GetString(0); if (-not $t.Contains($n)) { $t[$n] = @() }; $t[$n] += $rd.GetString(1) }
+      $c.Close()
+      Out @{ schema = (($t.Keys | ForEach-Object { "$_(" + ($t[$_] -join ',') + ')' }) -join "`n"); tables = $t.Keys.Count }
+    } catch { try { $c.Close() } catch {}; Out @{ error = $_.Exception.Message } }
   }
   'databases' {
     $c = New-Object Data.SqlClient.SqlConnection $in.conn; $c.Open()
@@ -143,13 +147,15 @@ switch ($Cmd) {
   'sql' {
     $q = [string]$in.query
     if ($q -notmatch '^\s*(SELECT|WITH)\b' -or $q -match '(?i)\b(INSERT|UPDATE|DELETE|DROP|ALTER|EXEC|EXECUTE|MERGE|TRUNCATE|CREATE|GRANT|INTO)\b|;') { Out @{ error = 'قراية بس: SELECT واحد.' }; break }
-    $c = New-Object Data.SqlClient.SqlConnection $in.conn; $c.Open()
-    $cmd = $c.CreateCommand(); $cmd.CommandText = $q; $cmd.CommandTimeout = 20
-    $rd = $cmd.ExecuteReader(); $cols = @(0..($rd.FieldCount - 1) | ForEach-Object { $rd.GetName($_) })
-    $rows = @(($cols -join "`t")); $n = 0
-    while ($rd.Read() -and $n -lt 60) { $rows += (@(0..($rd.FieldCount - 1) | ForEach-Object { "$($rd.GetValue($_))" }) -join "`t"); $n++ }
-    $c.Close()
-    Out @{ rows = ($rows -join "`n") }
+    try {
+      $c = New-Object Data.SqlClient.SqlConnection $in.conn; $c.Open()
+      $cmd = $c.CreateCommand(); $cmd.CommandText = $q; $cmd.CommandTimeout = 20
+      $rd = $cmd.ExecuteReader(); $cols = @(0..($rd.FieldCount - 1) | ForEach-Object { $rd.GetName($_) })
+      $rows = @(($cols -join "`t")); $n = 0
+      while ($rd.Read() -and $n -lt 60) { $rows += (@(0..($rd.FieldCount - 1) | ForEach-Object { "$($rd.GetValue($_))" }) -join "`t"); $n++ }
+      $c.Close()
+      Out @{ rows = ($rows -join "`n") }
+    } catch { try { $c.Close() } catch {}; Out @{ error = $_.Exception.Message } }
   }
   'snapshot' {
     $h = Target; Front $h

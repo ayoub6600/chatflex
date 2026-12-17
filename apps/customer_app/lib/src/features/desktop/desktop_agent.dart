@@ -42,6 +42,11 @@ class DesktopAgent extends ChangeNotifier {
   List<Map<String, dynamic>> found = const [];
   String status = '';
 
+  /// Result of the last database self-test, shown on the computer page so the
+  /// person (and we) can see whether reading the database actually works.
+  String dbInfo = '';
+  String dbError = '';
+
   Future<void> start() async {
     if (!supported) return;
     final prefs = await SharedPreferences.getInstance();
@@ -120,31 +125,89 @@ class DesktopAgent extends ChangeNotifier {
           final working = t['conn'] as String?;
           if (working != null && working.isNotEmpty) {
             await setSqlConnection(working);
+          } else {
+            final errors = ((t['errors'] as List?) ?? const [])
+                .whereType<String>()
+                .toList();
+            if (errors.isNotEmpty) {
+              dbError = 'لقيت بيانات اتصال بس ما قدرتش نقرا منها: ${_clean(errors.first)}';
+            } else if (conns.isNotEmpty) {
+              dbError = 'ما قدرتش نتصل بالقاعدة ببيانات أبو غريس.';
+            }
           }
-        } catch (_) {}
+        } catch (e) {
+          dbError = _clean('$e');
+        }
       }
       status = found.isEmpty
           ? 'ما لقيتش أبو غريس. افتحها مرة وحدة وأنا نتعرف عليها.'
           : sqlConnection.isNotEmpty
               ? 'لقيت أبو غريس وقاعدة البيانات ✓'
-              : 'لقيت أبو غريس ✓ (القاعدة مش مربوطة بعد)';
+              : conns.isEmpty
+                  ? 'لقيت أبو غريس ✓ (ما لقيتش بيانات اتصال القاعدة — افتح أبو غريس وسجّل دخول)'
+                  : 'لقيت أبو غريس ✓ (القاعدة مش مربوطة بعد)';
     } catch (e) {
       status = 'ما قدرتش ندوّر: $e';
     }
     notifyListeners();
+    // Prove the database actually reads (and upload its map), so lookups run from it.
+    if (sqlConnection.isNotEmpty) await testDb();
   }
 
   Future<String?> _schema() async {
     if (_schemaSent || sqlConnection.isEmpty) return null;
     try {
       final r = await _run('schema', {'conn': sqlConnection});
-      _schemaSent = true;
-      return r['schema'] as String?;
-    } catch (_) {
-      _schemaSent = true;
+      final s = r['schema'] as String?;
+      if (s != null && s.isNotEmpty) {
+        _schemaSent = true;
+        dbError = '';
+        return s;
+      }
+      // Query failed or returned nothing: keep the error and try again next tick
+      // (don't mark it sent, so a transient failure doesn't stop us forever).
+      dbError = (r['error'] as String?) ?? dbError;
+      return null;
+    } catch (e) {
+      dbError = _clean('$e');
       return null;
     }
   }
+
+  /// Reads the database once to prove it works, and shows the result (or the real
+  /// error) on the computer page. Called after a scan and from the «فحص القاعدة» button.
+  Future<void> testDb() async {
+    if (sqlConnection.isEmpty) {
+      dbInfo = '';
+      dbError = 'القاعدة مش مربوطة.';
+      notifyListeners();
+      return;
+    }
+    dbInfo = 'قاعد نفحص القاعدة…';
+    dbError = '';
+    notifyListeners();
+    try {
+      final r = await _run('schema', {'conn': sqlConnection});
+      final s = r['schema'] as String?;
+      if (s != null && s.isNotEmpty) {
+        final tables = (r['tables'] as num?)?.toInt() ??
+            s.split('\n').where((l) => l.trim().isNotEmpty).length;
+        dbInfo = 'القاعدة شغّالة ✓ ($tables جدول)';
+        dbError = '';
+        _schemaSent = false; // make sure the fresh schema gets uploaded
+      } else {
+        dbInfo = '';
+        dbError = _clean((r['error'] as String?) ?? 'ما رجعتش جداول من القاعدة.');
+      }
+    } catch (e) {
+      dbInfo = '';
+      dbError = _clean('$e');
+    }
+    notifyListeners();
+  }
+
+  String _clean(String e) =>
+      e.replaceFirst('Exception: ', '').trim().split('\n').first;
 
   Future<void> _tick() async {
     if (_busy || !allowed) return;
