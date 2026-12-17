@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'message_bubble.dart';
+import 'picture_save.dart';
 
 /// One picture in a reply: `![title](url)`.
 typedef ReplyPicture = ({String title, Uri url});
@@ -62,6 +63,7 @@ class _Tile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: () => openPicture(context, picture.title, picture.url),
+      onLongPress: () => showPictureMenu(context, picture.url),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Stack(
@@ -129,6 +131,24 @@ void openPicture(BuildContext context, String title, Uri url) {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+          actions: [
+            Builder(
+              builder: (button) => IconButton(
+                key: const ValueKey('picture-viewer-save'),
+                tooltip: 'احفظ الصورة',
+                icon: const Icon(Icons.download_rounded),
+                onPressed: () => PictureSaver.instance.save(button, url),
+              ),
+            ),
+            Builder(
+              builder: (button) => IconButton(
+                key: const ValueKey('picture-viewer-share'),
+                tooltip: 'شارك الصورة',
+                icon: const Icon(Icons.ios_share_rounded),
+                onPressed: () => PictureSaver.instance.share(button, [url]),
+              ),
+            ),
+          ],
         ),
         body: Center(
           child: InteractiveViewer(
