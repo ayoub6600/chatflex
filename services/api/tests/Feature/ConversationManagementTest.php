@@ -36,6 +36,22 @@ class ConversationManagementTest extends TestCase
         $this->assertDatabaseHas('conversations', ['id' => $new->id]);
     }
 
+    public function test_customers_file_chats_in_folders(): void
+    {
+        $user = User::factory()->create();
+        $chat = Conversation::factory()->create(['user_id' => $user->id, 'title' => 'واجب']);
+        $token = $user->createToken('test')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/v1/conversations')->assertJsonPath('data.0.folder', null);
+        $this->withToken($token)->patchJson("/api/v1/conversations/{$chat->id}", ['folder' => '  الدراسة   والجامعة '])
+            ->assertOk()->assertJsonPath('data.folder', 'الدراسة والجامعة');
+        $this->withToken($token)->getJson('/api/v1/conversations')->assertJsonPath('data.0.folder', 'الدراسة والجامعة');
+        $this->withToken($token)->patchJson("/api/v1/conversations/{$chat->id}", ['folder' => str_repeat('ا', 41)])->assertUnprocessable();
+        $this->withToken($token)->patchJson("/api/v1/conversations/{$chat->id}", ['folder' => ''])->assertJsonPath('data.folder', null);
+        $this->withToken($token)->patchJson("/api/v1/conversations/{$chat->id}", ['folder' => 'شغل'])->assertJsonPath('data.folder', 'شغل');
+        $this->withToken($token)->patchJson("/api/v1/conversations/{$chat->id}", ['folder' => null])->assertJsonPath('data.folder', null);
+    }
+
     public function test_others_cannot_touch_a_chat(): void
     {
         $conversation = Conversation::factory()->create();

@@ -198,6 +198,52 @@ class MessageBubble extends StatelessWidget {
   }
 }
 
+/// Copy and edit under the customer's newest message, on the same side as
+/// the bubble.
+class UserMessageActions extends StatelessWidget {
+  const UserMessageActions({
+    super.key,
+    required this.onCopy,
+    required this.onEdit,
+  });
+
+  final VoidCallback onCopy;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        textDirection: TextDirection.ltr,
+        children: [
+          IconButton(
+            key: const ValueKey('user-message-copy'),
+            tooltip: l10n.copyMessage,
+            visualDensity: VisualDensity.compact,
+            iconSize: 17,
+            color: muted,
+            onPressed: onCopy,
+            icon: const Icon(Icons.copy_rounded),
+          ),
+          IconButton(
+            key: const ValueKey('user-message-edit'),
+            tooltip: l10n.editMessage,
+            visualDensity: VisualDensity.compact,
+            iconSize: 17,
+            color: muted,
+            onPressed: onEdit,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// The small row under a reply: copy, read aloud, 👍 👎 and ask again.
 class ReplyActions extends StatelessWidget {
   const ReplyActions({
