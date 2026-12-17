@@ -1420,5 +1420,9 @@
       }
     }
   },
-  "marketAskChat": "Ask the octopus about the market"
+  "marketAskChat": "Ask the octopus about the market",
+  "editMessage": "Edit message",
+  "copyMessage": "Copy message",
+  "stopReply": "Stop",
+  "replyStopped": "Stopped. Edit your message or send a new one."
 }

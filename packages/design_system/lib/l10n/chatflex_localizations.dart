@@ -5430,6 +5430,30 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Ask the octopus about the market'**
   String get marketAskChat;
+
+  /// No description provided for @editMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit message'**
+  String get editMessage;
+
+  /// No description provided for @copyMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy message'**
+  String get copyMessage;
+
+  /// No description provided for @stopReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get stopReply;
+
+  /// No description provided for @replyStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Edit your message or send a new one.'**
+  String get replyStopped;
 }
 
 class _ChatFlexLocalizationsDelegate

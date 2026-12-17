@@ -16,6 +16,7 @@ class FakeChatApi extends ChatFlexApiClient {
   bool failFirstSend = false;
   bool aiFailsFirst = false;
   bool voiceLimit = false;
+  Completer<void>? holdReply;
   final sentKeys = <String>[];
   final personas = <String?>[];
   final levels = <String?>[];
@@ -132,6 +133,7 @@ class FakeChatApi extends ChatFlexApiClient {
         type: DioExceptionType.badResponse,
       );
     }
+    if (holdReply != null) await holdReply!.future;
     if (failFirstSend && sentKeys.length == 1) {
       throw DioException(
         requestOptions: RequestOptions(path: '/messages'),
@@ -266,6 +268,41 @@ void main() {
       expect(find.text('وصل الرد التجريبي'), findsOneWidget);
       api.delayedRefresh!.complete([]);
       await tester.pump();
+    },
+  );
+
+  testWidgets(
+    'stop ends the wait and a long press puts the message back to edit',
+    (tester) async {
+      final api = FakeChatApi()..holdReply = Completer<void>();
+      await start(tester, api);
+      await tester.enterText(
+        find.byKey(const ValueKey('composer')),
+        'ارسم دكتور',
+      );
+      await tester.tap(find.byTooltip('إرسال'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('send-or-stop')));
+      await tester.pump();
+      expect(find.textContaining('وقّفت الطلب'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_upward_rounded), findsOneWidget);
+      // The answer that still comes back is ignored.
+      api.holdReply!.complete();
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('وصل الرد التجريبي'), findsNothing);
+
+      await tester.longPress(find.text('ارسم دكتور'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('message-edit')));
+      await tester.pumpAndSettle();
+      final box = tester.widget<TextField>(
+        find.byKey(const ValueKey('composer')),
+      );
+      expect(box.controller!.text, 'ارسم دكتور');
     },
   );
 }

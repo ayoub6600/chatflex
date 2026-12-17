@@ -153,7 +153,7 @@ class _DrawingCardState extends State<DrawingCard> {
 
   void _dragMove(DragUpdateDetails details) {
     _drag += details.delta;
-    if (_drag.distance < 14) return;
+    if (_drag.distance < 10) return;
     final turned = _turn(
       _drag.dx.abs() > _drag.dy.abs()
           ? math.Point(_drag.dx > 0 ? 1 : -1, 0)
@@ -161,10 +161,6 @@ class _DrawingCardState extends State<DrawingCard> {
     );
     if (turned) HapticFeedback.selectionClick();
     _drag = Offset.zero;
-  }
-
-  void _turnByButton(math.Point<int> to) {
-    if (_turn(to)) HapticFeedback.selectionClick();
   }
 
   /// A tap turns toward the side of the board that was tapped.
@@ -225,8 +221,6 @@ class _DrawingCardState extends State<DrawingCard> {
                 );
               },
             ),
-            const SizedBox(height: 8),
-            _Pad(onTurn: _turnByButton),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -235,8 +229,8 @@ class _DrawingCardState extends State<DrawingCard> {
                     _failed
                         ? 'ما قدرتش نوصل للسيرفر'
                         : widget.file
-                        ? 'قاعد نجهّز الملف… العب الدودة لين نكمّل 🐍'
-                        : 'قاعد نرسم… العب الدودة لين نكمّل 🐍',
+                        ? 'قاعد نجهّز الملف… حرّك الدودة بصبعك لين نكمّل 🐍'
+                        : 'قاعد نرسم… حرّك الدودة بصبعك لين نكمّل 🐍',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -339,58 +333,4 @@ class _BoardPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BoardPainter oldDelegate) => true;
-}
-
-/// Arrow buttons under the board, laid out the same in Arabic and English.
-class _Pad extends StatelessWidget {
-  const _Pad({required this.onTurn});
-
-  final ValueChanged<math.Point<int>> onTurn;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    Widget key(IconData icon, math.Point<int> to, String label) => Padding(
-      padding: const EdgeInsets.all(3),
-      child: Material(
-        color: scheme.surfaceContainerHighest,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTapDown: (_) => onTurn(to),
-          onTap: () {},
-          child: SizedBox.square(
-            dimension: 46,
-            child: Icon(icon, semanticLabel: label, color: scheme.onSurface),
-          ),
-        ),
-      ),
-    );
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          key(Icons.keyboard_arrow_up_rounded, const math.Point(0, -1), 'فوق'),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              key(
-                Icons.keyboard_arrow_left_rounded,
-                const math.Point(-1, 0),
-                'يسار',
-              ),
-              const SizedBox(width: 46),
-              key(
-                Icons.keyboard_arrow_right_rounded,
-                const math.Point(1, 0),
-                'يمين',
-              ),
-            ],
-          ),
-          key(Icons.keyboard_arrow_down_rounded, const math.Point(0, 1), 'تحت'),
-        ],
-      ),
-    );
-  }
 }
