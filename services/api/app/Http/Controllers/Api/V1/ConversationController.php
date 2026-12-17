@@ -573,6 +573,35 @@ class ConversationController extends Controller
         return response()->json(['data' => ['id' => $row->id, 'content' => $row->content]]);
     }
 
+    /**
+     * A button under a drawn picture: «حسّن الدقة», «فرّغ الخلفية» or «4 اختيارات ثانية». Adds the
+     * customer's tap and a reply that is still drawing; the app then draws it like any picture.
+     */
+    public function improvePicture(Request $request, int $conversation, int $message, string $picture, string $action): JsonResponse
+    {
+        $owned = $this->owned($request, $conversation);
+        $row = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
+        $job = ImageMaker::actionJob($action, (string) $row->content, $picture);
+        abort_if($job === null, 422, 'This picture can not be changed.');
+        [$asked, $answer] = match ($action) {
+            'hd' => ['✨ حسّن دقة الصورة', 'تمام، نكبّرها ونوضّح تفاصيلها ✨'],
+            'bg' => ['✂️ فرّغ خلفية الصورة', 'تمام، نشيل الخلفية ونحطها على أبيض نظيف ✂️'],
+            default => ['🎨 ورّيني 4 اختيارات ثانية', 'هذي 4 اختيارات جديدة لنفس الفكرة 🎨'],
+        };
+        [$userMessage, $reply] = DB::transaction(function () use ($owned, $asked, $answer, $job) {
+            $userMessage = $owned->messages()->create(['role' => 'user', 'content' => $asked]);
+            $reply = $owned->messages()->create(['role' => 'assistant', 'content' => $answer.ImageMaker::pending($job)]);
+            $owned->touch();
+
+            return [$userMessage, $reply];
+        });
+
+        return response()->json(['data' => [
+            'user' => ['id' => $userMessage->id, 'content' => $userMessage->content],
+            'assistant' => ['id' => $reply->id, 'content' => $reply->content],
+        ]], 201);
+    }
+
     /** A picture ChatFlex drew; the long random name is the only key. */
     public function picture(string $name): Response
     {

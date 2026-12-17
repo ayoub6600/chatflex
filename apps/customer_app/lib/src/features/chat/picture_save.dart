@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
@@ -90,23 +91,68 @@ class PictureSaver {
     _ => 'image/jpeg',
   };
 
-  Future<List<XFile>> _files(List<Uri> urls) async => [
+  Future<List<XFile>> _files(List<Uri> urls, {bool mark = false}) async => [
     for (final (i, url) in urls.indexed)
       await () async {
-        final name = fileName(url, i);
-        return XFile.fromData(
-          await _fetch(url),
-          name: name,
-          mimeType: _mime(name),
-        );
+        var name = fileName(url, i);
+        var bytes = await _fetch(url);
+        if (mark) {
+          bytes = await watermark(bytes);
+          name = name.replaceFirst(RegExp(r'\.\w+$'), '.png');
+        }
+        return XFile.fromData(bytes, name: name, mimeType: _mime(name));
       }(),
   ];
+
+  /// The picture with a small «ChatFlex 🐙» in its bottom corner, at its
+  /// full size (PNG). The picture is returned as it was if it can't be read.
+  static Future<Uint8List> watermark(Uint8List bytes) async {
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      final picture = (await codec.getNextFrame()).image;
+      final width = picture.width.toDouble();
+      final height = picture.height.toDouble();
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)..drawImage(picture, Offset.zero, Paint());
+      final size = (width / 28).clamp(14.0, 64.0);
+      final text = TextPainter(
+        text: TextSpan(
+          text: 'ChatFlex 🐙',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: .85),
+            fontSize: size,
+            fontWeight: FontWeight.w700,
+            shadows: const [Shadow(blurRadius: 6, color: Colors.black54)],
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      text.paint(
+        canvas,
+        Offset(
+          width - text.width - size * .8,
+          height - text.height - size * .6,
+        ),
+      );
+      final marked = await recorder.endRecording().toImage(
+        picture.width,
+        picture.height,
+      );
+      final png = await marked.toByteData(format: ui.ImageByteFormat.png);
+      picture.dispose();
+      marked.dispose();
+      return png == null ? bytes : png.buffer.asUint8List();
+    } catch (_) {
+      return bytes;
+    }
+  }
 
   /// «شارك»: the original picture files, with the reply's words as caption.
   Future<void> share(
     BuildContext context,
     List<Uri> urls, {
     String? text,
+    bool mark = false,
   }) async {
     final origin = _origin(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
@@ -116,14 +162,14 @@ class PictureSaver {
       return;
     }
     try {
-      await _share(await _files(urls), text, origin);
+      await _share(await _files(urls, mark: mark), text, origin);
     } catch (_) {
       messenger?.showSnackBar(SnackBar(content: Text(failed)));
     }
   }
 
   /// «احفظ»: straight into the gallery where the phone allows it.
-  Future<void> save(BuildContext context, Uri url) async {
+  Future<void> save(BuildContext context, Uri url, {bool mark = false}) async {
     final origin = _origin(context);
     final messenger = ScaffoldMessenger.maybeOf(context);
     final failed = context.l10n.requestFailed;
@@ -132,8 +178,9 @@ class PictureSaver {
       return;
     }
     try {
-      final name = fileName(url, 0);
-      final bytes = await _fetch(url);
+      final file = (await _files([url], mark: mark)).single;
+      final name = file.name;
+      final bytes = await file.readAsBytes();
       if (await _gallery(bytes, name)) {
         messenger
           ?..hideCurrentSnackBar()
