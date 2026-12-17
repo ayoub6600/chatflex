@@ -1417,5 +1417,9 @@
         "type": "String"
       }
     }
-  }
+  },
+  "editMessage": "عدّل الرسالة",
+  "copyMessage": "انسخ الرسالة",
+  "stopReply": "وقّف",
+  "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة."
 }

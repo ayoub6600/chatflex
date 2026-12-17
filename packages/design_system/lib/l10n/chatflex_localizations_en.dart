@@ -3003,4 +3003,16 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get marketAskChat => 'Ask the octopus about the market';
+
+  @override
+  String get editMessage => 'Edit message';
+
+  @override
+  String get copyMessage => 'Copy message';
+
+  @override
+  String get stopReply => 'Stop';
+
+  @override
+  String get replyStopped => 'Stopped. Edit your message or send a new one.';
 }

@@ -28,9 +28,11 @@ void main() {
     await tester.drag(find.byType(CustomPaint).first, const Offset(0, -120));
     await tester.pump(const Duration(milliseconds: 200));
     expect(scroll.offset, 0);
-    expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsOneWidget);
-    expect(find.byIcon(Icons.keyboard_arrow_left_rounded), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
+    // Finger only: no arrow buttons under the board.
+    expect(find.byIcon(Icons.keyboard_arrow_up_rounded), findsNothing);
+    expect(find.byIcon(Icons.keyboard_arrow_left_rounded), findsNothing);
+    await tester.drag(find.byType(CustomPaint).first, const Offset(120, 0));
+    await tester.pump(const Duration(milliseconds: 200));
 
     drawn.complete('done');
     await tester.pump(const Duration(seconds: 1));
