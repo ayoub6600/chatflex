@@ -18,7 +18,7 @@ void main() {
   testWidgets('appearance choice is saved and restored on this device', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'first_tour_seen_v1': true});
+    SharedPreferences.setMockInitialValues({});
     tester.view.physicalSize = const Size(1440, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

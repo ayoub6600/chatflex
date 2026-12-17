@@ -86,7 +86,7 @@ void main() {
   testWidgets('the Libyan tools can be turned off on the plugins page', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({'first_tour_seen_v1': true});
+    SharedPreferences.setMockInitialValues({});
     FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
     addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
     tester.view.physicalSize = const Size(1200, 1800);

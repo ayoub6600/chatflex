@@ -54,10 +54,11 @@ import 'message_bubble.dart';
 import 'picture_save.dart';
 import 'picture_viewer.dart';
 import 'pictures.dart';
-import 'first_tour.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
 import 'snap_lens.dart';
+import 'chat_folders.dart';
+import 'first_run_tour.dart';
 import 'starters.dart';
 
 class _PendingText {
@@ -188,7 +189,13 @@ class ChatScreen extends StatefulWidget {
     this.pickPhoto,
     this.push,
     this.shares,
+    this.tour,
   });
+
+  /// The three-step welcome on first open. Null: shown in the real app
+  /// (no test [api]) only.
+  @visibleForTesting
+  final bool? tour;
 
   /// «شارك لـ ChatFlex»: what other apps share. Null = the iOS Share Extension.
   @visibleForTesting
@@ -328,7 +335,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     if (kIsWeb) unawaited(PendingInvite.capture(Uri.base));
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
-    unawaited(_restoreSession().whenComplete(_listenForShares));
+    unawaited(
+      _restoreSession().whenComplete(() {
+        _listenForShares();
+        if (mounted &&
+            (widget.tour ?? (widget.api == null && FirstRunTour.automatic))) {
+          unawaited(FirstRunTour.maybeShow(context));
+        }
+      }),
+    );
     _push.listen(_openFromNotification);
   }
 
@@ -445,7 +460,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           unawaited(_refreshBalance());
           unawaited(_loadMemory());
           _registerPush();
-          unawaited(_showTourOnce());
         }
       } catch (error) {
         // Offline: stay signed in and show what was saved on the phone.
@@ -465,7 +479,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Pin, rename or delete a chat from the side list.
+  /// Pin, rename, file in a folder or delete a chat from the side list.
   Future<void> _manageConversation(
     Map<String, dynamic> chat,
     String action,
@@ -481,6 +495,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           final title = await _askTitle(chat['title'] as String);
           if (title == null) return;
           await _api.updateConversation(id, title: title);
+        case 'folder':
+          final folder = await showModalBottomSheet<String>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (context) => FolderSheet(
+              current: folderOf(chat),
+              folders: foldersIn(_history),
+            ),
+          );
+          if (folder == null) return;
+          await _api.updateConversation(id, folder: folder);
         case 'delete':
           final sure = await showDialog<bool>(
             context: context,
@@ -695,7 +721,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         unawaited(_cache.saveUser(_user!));
         _registerPush();
         unawaited(_loadMemory());
-        unawaited(_showTourOnce());
         if (_messages.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.guestMessagesUnsaved)),
@@ -862,7 +887,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// Long press on the customer's own message.
   void _userMessageMenu(int turn) {
     if (turn >= _messages.length) return;
-    final text = _messages[turn].replaceFirst(RegExp(r'\n📎 .*$'), '');
+    final text = _ownText(turn);
     final waiting = _busy && turn == _messages.length - 1;
     HapticFeedback.mediumImpact();
     showModalBottomSheet<void>(
@@ -888,12 +913,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               title: Text(sheet.l10n.editMessage),
               onTap: () {
                 Navigator.pop(sheet);
-                if (waiting) _stopReply();
-                _input.value = TextEditingValue(
-                  text: text,
-                  selection: TextSelection.collapsed(offset: text.length),
-                );
-                _composerFocus.requestFocus();
+                _editMessage(turn);
               },
             ),
             ListTile(
@@ -902,13 +922,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               title: Text(sheet.l10n.copyMessage),
               onTap: () {
                 Navigator.pop(sheet);
-                unawaited(Clipboard.setData(ClipboardData(text: text)));
+                unawaited(_copyReply(text));
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  /// The customer's own words, without the attached file line.
+  String _ownText(int turn) =>
+      _messages[turn].replaceFirst(RegExp(r'\n📎 .*$'), '');
+
+  /// Puts the customer's message back in the box to change and resend.
+  void _editMessage(int turn) {
+    if (turn >= _messages.length) return;
+    if (_busy && turn == _messages.length - 1) _stopReply();
+    final text = _ownText(turn);
+    _input.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    _composerFocus.requestFocus();
   }
 
   Future<void> _copyReply(String text) async {
@@ -1009,14 +1045,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// for the customer to finish; the others add a new turn that draws.
   Future<void> _pictureAction(Uri url, PictureAction action) async {
     if (action == PictureAction.edit) {
-      const text = 'عدّل الصورة: ';
-      setState(() {
-        _input.value = const TextEditingValue(
-          text: text,
-          selection: TextSelection.collapsed(offset: text.length),
-        );
-      });
-      _composerFocus.requestFocus();
+      _prefill('عدّل الصورة: ');
       return;
     }
     final conversation = _conversationId;
@@ -1052,12 +1081,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
-  }
-
-  /// A new customer's first visit: three short cards on what ChatFlex does.
-  Future<void> _showTourOnce() async {
-    if (!await FirstTour.due() || !mounted) return;
-    await FirstTour.show(context, onTry: _prefill);
   }
 
   /// Opens «ألبومي».
@@ -1214,6 +1237,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         selection: TextSelection.collapsed(offset: text.length),
       );
     });
+  }
+
+  /// A welcome card: ready examples go straight away, the others wait in
+  /// the message box for the customer to finish.
+  void _useExample(WelcomeExample example) {
+    _input.text = example.prompt;
+    _input.selection = TextSelection.collapsed(offset: example.prompt.length);
+    if (example.send) {
+      unawaited(_send());
+    } else {
+      _composerFocus.requestFocus();
+    }
   }
 
   Future<void> _send() async {
@@ -1713,10 +1748,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     if (_openingVoice) return;
     setState(() => _openingVoice = true);
-    // Gemini Live: a real phone-call feel where the server allows it (iPhone).
+    // Gemini Live: a real phone-call feel where the server allows it, with
+    // the camera and screen sharing (iPhone and Android alike).
     if (widget.voiceDevice == null &&
         !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android) &&
         await _api.liveCallAvailable()) {
       try {
         LiveRestart? next = LiveRestart(await savedLiveVoice());
@@ -2385,7 +2422,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   /// The «+» menu, like ChatGPT's: a rounded glass card with camera,
-  /// photos and files on top and the extras below.
+  /// photos and files on top, then «ساعدني في» and the app's sections in
+  /// a tidy row of four.
   void _attachments() {
     if (_user == null) {
       _offerAccount(advanced: true);
@@ -2435,22 +2473,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
             );
 
-        Widget section(String title) => Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(10, 14, 10, 2),
-            child: Text(
-              title,
-              style: TextStyle(
-                color: scheme.onSurfaceVariant,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: .2,
-              ),
-            ),
-          ),
-        );
-
         Widget row(
           Key key,
           IconData icon,
@@ -2459,14 +2481,82 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           VoidCallback onTap,
         ) => ListTile(
           key: key,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-          leading: Icon(icon),
+          dense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundColor: ChatFlexColors.orange.withValues(alpha: .14),
+            child: Icon(icon, size: 20, color: ChatFlexColors.orange),
+          ),
           title: Text(
             title,
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
           ),
-          subtitle: Text(subtitle),
+          subtitle: Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           onTap: onTap,
+        );
+
+        // A titled group, so the menu reads in sections instead of one
+        // long list.
+        Widget section(String title) => Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 14, 8, 4),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        );
+
+        // A small square for the app's sections, four in a row.
+        Widget mini(
+          Key key,
+          IconData icon,
+          String label,
+          Color color,
+          VoidCallback onTap,
+        ) => Expanded(
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(16),
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+              child: Column(
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: .15),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Icon(icon, color: color),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         );
 
         return SafeArea(
@@ -2515,56 +2605,45 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           ],
                         ),
                         section(tr(context, 'الصور والتصميم', 'Pictures')),
-                        row(
-                          const ValueKey('attach-draw'),
-                          Icons.brush_rounded,
-                          tr(context, 'ارسم صورة', 'Draw a picture'),
-                          tr(
-                            context,
-                            'اوصف اللي تبيه بالليبي وتطلعلك صورة، أو 4 اختيارات.',
-                            'Describe it and get a picture, or four options.',
-                          ),
-                          () => run(() => _prefill('ارسملي ')),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            mini(
+                              const ValueKey('attach-draw'),
+                              Icons.brush_rounded,
+                              tr(context, 'ارسم صورة', 'Draw'),
+                              const Color(0xFFEC4899),
+                              () => run(() => _prefill('ارسملي ')),
+                            ),
+                            mini(
+                              const ValueKey('attach-ad'),
+                              Icons.campaign_rounded,
+                              tr(context, 'إعلان لمحلك', 'Shop ad'),
+                              const Color(0xFFF59E0B),
+                              () => run(() => _prefill('صمملي إعلان لمحلي: ')),
+                            ),
+                            mini(
+                              const ValueKey('attach-cutout'),
+                              Icons.content_cut_rounded,
+                              tr(context, 'فرّغ منتج', 'Cut out'),
+                              const Color(0xFF14B8A6),
+                              () => run(() {
+                                _prefill(
+                                  'فرّغلي المنتج اللي في الصورة وحطه على خلفية بيضاء',
+                                );
+                                _choosePhoto(camera: false);
+                              }),
+                            ),
+                            mini(
+                              const ValueKey('attach-album'),
+                              Icons.photo_library_rounded,
+                              tr(context, 'ألبومي', 'Album'),
+                              const Color(0xFF6366F1),
+                              () => run(_openAlbum),
+                            ),
+                          ],
                         ),
-                        row(
-                          const ValueKey('attach-ad'),
-                          Icons.campaign_rounded,
-                          tr(context, 'صمّم إعلان لمحلك', 'Design a shop ad'),
-                          tr(
-                            context,
-                            'منتج + سعر + عنوان بخط عربي صحيح، مربع أو ستوري.',
-                            'Product, price and headline, square or story.',
-                          ),
-                          () => run(() => _prefill('صمملي إعلان لمحلي: ')),
-                        ),
-                        row(
-                          const ValueKey('attach-cutout'),
-                          Icons.content_cut_rounded,
-                          tr(context, 'فرّغ خلفية منتج', 'Cut out a product'),
-                          tr(
-                            context,
-                            'صوّر المنتج ونحطه على خلفية بيضاء نظيفة للبيع.',
-                            'Snap a product and get it on clean white.',
-                          ),
-                          () => run(() {
-                            _prefill(
-                              'فرّغلي المنتج اللي في الصورة وحطه على خلفية بيضاء',
-                            );
-                            _choosePhoto(camera: false);
-                          }),
-                        ),
-                        row(
-                          const ValueKey('attach-album'),
-                          Icons.photo_library_rounded,
-                          tr(context, 'ألبومي', 'My album'),
-                          tr(
-                            context,
-                            'كل الصور اللي رسمتها أو وريتهالك، مع بحث.',
-                            'Every picture, with search.',
-                          ),
-                          () => run(_openAlbum),
-                        ),
-                        section(tr(context, 'أدوات', 'Tools')),
+                        section(tr(context, 'ساعدني في', 'Help me with')),
                         row(
                           const ValueKey('attach-snap'),
                           Icons.center_focus_strong_rounded,
@@ -2586,39 +2665,42 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           l10n.plusWebSearchDetail,
                           () => run(() => setState(() => _webSearch = true)),
                         ),
-                        if (_user != null)
-                          row(
-                            const ValueKey('attach-study'),
-                            Icons.school_rounded,
-                            tr(context, 'وضع الدراسة', 'Study mode'),
-                            tr(
-                              context,
-                              'شرح خطوة بخطوة، امتحانات تجريبية وملخصات الملازم.',
-                              'Step-by-step help, practice exams, note summaries.',
+                        section(tr(context, 'أقسام التطبيق', 'App sections')),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (_user != null)
+                              mini(
+                                const ValueKey('attach-study'),
+                                Icons.school_rounded,
+                                tr(context, 'الدراسة', 'Study'),
+                                const Color(0xFF3B82F6),
+                                () => run(_openStudy),
+                              ),
+                            mini(
+                              const ValueKey('attach-market'),
+                              Icons.query_stats_rounded,
+                              l10n.marketTitle,
+                              const Color(0xFF16A34A),
+                              () => run(_openMarket),
                             ),
-                            () => run(_openStudy),
-                          ),
-                        row(
-                          const ValueKey('attach-market'),
-                          Icons.query_stats_rounded,
-                          l10n.marketTitle,
-                          l10n.marketSubtitle,
-                          () => run(_openMarket),
+                            mini(
+                              const ValueKey('attach-stories'),
+                              Icons.auto_stories_rounded,
+                              l10n.storiesTitle,
+                              const Color(0xFFA855F7),
+                              () => run(_openStories),
+                            ),
+                            mini(
+                              const ValueKey('attach-plugins'),
+                              Icons.extension_outlined,
+                              l10n.plusPlugins,
+                              ChatFlexColors.orange,
+                              () => run(_openPlugins),
+                            ),
+                          ],
                         ),
-                        row(
-                          const ValueKey('attach-stories'),
-                          Icons.auto_stories_rounded,
-                          l10n.storiesTitle,
-                          l10n.storiesIntro,
-                          () => run(_openStories),
-                        ),
-                        row(
-                          const ValueKey('attach-plugins'),
-                          Icons.extension_outlined,
-                          l10n.plusPlugins,
-                          l10n.pluginsIntro,
-                          () => run(_openPlugins),
-                        ),
+                        const SizedBox(height: 4),
                       ],
                     ),
                   ),
@@ -2887,74 +2969,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   ),
                                                 ),
                                                 SizedBox(height: 18),
-                                                Wrap(
-                                                  alignment:
-                                                      WrapAlignment.center,
-                                                  spacing: 8,
-                                                  runSpacing: 8,
-                                                  children: [
-                                                    ActionChip(
-                                                      key: const ValueKey(
-                                                        'starter-snap',
-                                                      ),
-                                                      avatar: Icon(
-                                                        Icons
-                                                            .center_focus_strong_rounded,
-                                                        size: 18,
-                                                        color: ChatFlexColors
-                                                            .orange,
-                                                      ),
-                                                      label: Text(
-                                                        context.l10n.snapTitle,
-                                                      ),
-                                                      side: BorderSide(
-                                                        color: ChatFlexColors
-                                                            .orange,
-                                                      ),
-                                                      backgroundColor: scheme
-                                                          .surfaceContainer
-                                                          .withValues(
-                                                            alpha: .55,
-                                                          ),
-                                                      shape: StadiumBorder(),
-                                                      onPressed:
-                                                          _snapAndUnderstand,
+                                                WelcomeCards(
+                                                  examples: welcomeExamplesFor(
+                                                    _persona,
+                                                    context.l10n,
+                                                  ),
+                                                  onExample: _useExample,
+                                                  leading: WelcomeCard(
+                                                    key: const ValueKey(
+                                                      'starter-snap',
                                                     ),
-                                                    for (final (icon, text)
-                                                        in startersFor(
-                                                          _persona,
-                                                          context.l10n,
-                                                        ))
-                                                      ActionChip(
-                                                        avatar: Icon(
-                                                          icon,
-                                                          size: 18,
-                                                          color: ChatFlexColors
-                                                              .orange,
-                                                        ),
-                                                        label: Text(text),
-                                                        side: BorderSide(
-                                                          color: Colors.white
-                                                              .withValues(
-                                                                alpha: .14,
-                                                              ),
-                                                        ),
-                                                        backgroundColor: scheme
-                                                            .surfaceContainer
-                                                            .withValues(
-                                                              alpha: .55,
-                                                            ),
-                                                        shape: StadiumBorder(),
-                                                        onPressed: () {
-                                                          _input.text = text;
-                                                          _input.selection =
-                                                              TextSelection.collapsed(
-                                                                offset:
-                                                                    text.length,
-                                                              );
-                                                        },
-                                                      ),
-                                                  ],
+                                                    icon: Icons
+                                                        .center_focus_strong_rounded,
+                                                    title:
+                                                        context.l10n.snapTitle,
+                                                    subtitle: tr(
+                                                      context,
+                                                      'صوّر وافهم أي حاجة',
+                                                      'Snap and understand',
+                                                    ),
+                                                    highlight: true,
+                                                    onTap: _snapAndUnderstand,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -2988,15 +3024,38 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 ),
                                                 onLongPress: () =>
                                                     _userMessageMenu(turn),
-                                                child: MessageBubble(
-                                                  fromUser: true,
-                                                  reaction: _reactions[turn],
-                                                  text: _messages[turn],
-                                                  image: _photos[turn] == null
-                                                      ? null
-                                                      : _photoView(
-                                                          _photos[turn]!,
-                                                        ),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: [
+                                                    MessageBubble(
+                                                      fromUser: true,
+                                                      reaction:
+                                                          _reactions[turn],
+                                                      text: _messages[turn],
+                                                      image:
+                                                          _photos[turn] == null
+                                                          ? null
+                                                          : _photoView(
+                                                              _photos[turn]!,
+                                                            ),
+                                                    ),
+                                                    // The newest message shows
+                                                    // copy and edit plainly, so
+                                                    // nobody has to know about
+                                                    // the long press.
+                                                    if (turn ==
+                                                        _messages.length - 1)
+                                                      UserMessageActions(
+                                                        onCopy: () =>
+                                                            _copyReply(
+                                                              _ownText(turn),
+                                                            ),
+                                                        onEdit: () =>
+                                                            _editMessage(turn),
+                                                      ),
+                                                  ],
                                                 ),
                                               );
                                             }

@@ -1424,5 +1424,10 @@
   "editMessage": "Edit message",
   "copyMessage": "Copy message",
   "stopReply": "Stop",
-  "replyStopped": "Stopped. Edit your message or send a new one."
+  "replyStopped": "Stopped. Edit your message or send a new one.",
+  "liveScreenHintAndroid": "Tap \"Start\" in Android's message. The octopus sees your screen and keeps talking with you even outside the app.",
+  "liveAskLook": "What's this?",
+  "liveAskRead": "Read it",
+  "liveAskTranslate": "Translate",
+  "liveAskGuide": "Step by step"
 }
