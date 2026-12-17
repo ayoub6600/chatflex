@@ -86,10 +86,17 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     final screen = _screen;
     if (screen == null) return;
     if (!_sharing) {
-      ScaffoldMessenger.maybeOf(context)
-          ?.showSnackBar(SnackBar(content: Text(context.l10n.liveScreenHint)));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            ScreenShare.android
+                ? context.l10n.liveScreenHintAndroid
+                : context.l10n.liveScreenHint,
+          ),
+        ),
+      );
     }
-    // Apple's own sheet starts or stops the broadcast.
+    // The system's own sheet or dialog starts or stops sharing.
     await screen.pick();
   }
 
@@ -105,9 +112,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   void _leave() {
     if (_left || !mounted) return;
     _left = true;
-    // Only Apple's own sheet can stop a screen broadcast: show it with
-    // «Stop Broadcast» so sharing ends with the call.
-    if (_sharing) unawaited(_screen?.pick());
+    // Sharing ends with the call (on iPhone, Apple's sheet with «Stop Broadcast»).
+    if (_sharing) unawaited(_screen?.stop());
     Navigator.of(context).maybePop();
   }
 
@@ -143,7 +149,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   }
 
   Future<void> _restart(LiveRestart next) async {
-    if (_sharing) unawaited(_screen?.pick());
+    if (_sharing) unawaited(_screen?.stop());
     await call.hangUp();
     if (mounted) Navigator.of(context).pop(next);
   }
@@ -151,9 +157,21 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   /// The camera is open: the octopus sees what is in front of the person.
   bool _camera = false;
 
+  final _cameraControl = LiveCameraController();
+
   void _toggleCamera() {
     setState(() => _camera = !_camera);
-    if (_camera) call.cameraOpened();
+    if (_camera) {
+      call.cameraOpened();
+    } else {
+      call.setGuiding(false);
+    }
+  }
+
+  /// «اقرالي» and «ترجملي» want small print: one sharp frame from the camera.
+  void _askSharp(String note) {
+    if (_camera) _cameraControl.requestSharp();
+    call.ask(note);
   }
 
   Future<void> _hangUp() async {
@@ -291,11 +309,13 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                           Expanded(
                             child: Center(
                               child: LiveCameraView(
+                                controller: _cameraControl,
                                 onFrame: (jpeg, {required changed}) =>
                                     call.sendFrame(jpeg, changed: changed),
                                 onFailed: () {
                                   if (!mounted) return;
                                   setState(() => _camera = false);
+                                  call.setGuiding(false);
                                   ScaffoldMessenger.maybeOf(context)
                                       ?.showSnackBar(
                                         SnackBar(
@@ -318,6 +338,51 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                       ),
                     ),
             ),
+            // Quick asks about what the octopus sees, like the big assistants.
+            if ((_camera || _sharing) &&
+                call.state == LiveCallState.talking &&
+                translate == null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+                child: Wrap(
+                  key: const ValueKey('live-vision-asks'),
+                  alignment: WrapAlignment.center,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    chip(
+                      key: const ValueKey('live-ask-look'),
+                      tooltip: l10n.liveAskLook,
+                      icon: Icons.visibility_rounded,
+                      label: l10n.liveAskLook,
+                      onPressed: () => call.ask(LiveCall.lookNote),
+                    ),
+                    chip(
+                      key: const ValueKey('live-ask-read'),
+                      tooltip: l10n.liveAskRead,
+                      icon: Icons.document_scanner_rounded,
+                      label: l10n.liveAskRead,
+                      onPressed: () => _askSharp(LiveCall.readNote),
+                    ),
+                    chip(
+                      key: const ValueKey('live-ask-translate'),
+                      tooltip: l10n.liveAskTranslate,
+                      icon: Icons.g_translate_rounded,
+                      label: l10n.liveAskTranslate,
+                      onPressed: () => _askSharp(LiveCall.translateNote),
+                    ),
+                    if (_camera)
+                      chip(
+                        key: const ValueKey('live-ask-guide'),
+                        tooltip: l10n.liveAskGuide,
+                        icon: Icons.checklist_rounded,
+                        label: l10n.liveAskGuide,
+                        active: call.guiding,
+                        onPressed: () => call.setGuiding(!call.guiding),
+                      ),
+                  ],
+                ),
+              ),
             Text(
               _status(l10n),
               key: const ValueKey('live-status'),

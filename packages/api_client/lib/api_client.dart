@@ -458,10 +458,18 @@ class ChatFlexApiClient {
     String? title,
     bool? pinned,
     String? persona,
+
+    /// A folder name; an empty string takes the chat out of its folder.
+    String? folder,
   }) async {
     await _dio.patch<Map<String, dynamic>>(
       '/api/v1/conversations/$id',
-      data: {'title': ?title, 'pinned': ?pinned, 'persona': ?persona},
+      data: {
+        'title': ?title,
+        'pinned': ?pinned,
+        'persona': ?persona,
+        'folder': ?folder,
+      },
     );
   }
 

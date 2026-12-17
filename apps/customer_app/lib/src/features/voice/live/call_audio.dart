@@ -1,8 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:record/record.dart';
 
-/// The live call's audio on the phone (iOS `CallAudio` in AppDelegate.swift):
+/// The live call's audio on the phone (iOS `CallAudio` in AppDelegate.swift,
+/// Android `CallAudio.kt`):
 /// one echo-cancelled unit records the mic (16 kHz PCM16) and plays the
 /// octopus (24 kHz PCM16), so the customer can interrupt on the loudspeaker.
 abstract class CallAudioPort {
@@ -25,8 +28,20 @@ class NativeCallAudio implements CallAudioPort {
       _stream ??= _events.receiveBroadcastStream().cast<Object?>();
 
   @override
-  Future<void> start({required bool speaker}) =>
-      _methods.invokeMethod('start', {'speaker': speaker});
+  Future<void> start({required bool speaker}) async {
+    // iOS asks for the mic by itself; Android needs the question first.
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      final recorder = AudioRecorder();
+      try {
+        if (!await recorder.hasPermission()) {
+          throw StateError('microphone permission refused');
+        }
+      } finally {
+        unawaited(recorder.dispose());
+      }
+    }
+    await _methods.invokeMethod('start', {'speaker': speaker});
+  }
 
   @override
   Future<void> play(Uint8List pcm24k) =>
