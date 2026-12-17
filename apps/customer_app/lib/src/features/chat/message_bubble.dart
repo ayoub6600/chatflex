@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:design_system/design_system.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import 'pictures.dart';
 
 /// One chat bubble. The octopus and its replies always sit on the LEFT and the
 /// customer's messages on the RIGHT, whatever the language direction, like
@@ -17,7 +20,21 @@ class MessageBubble extends StatelessWidget {
     this.actions,
     this.image,
     this.typing = false,
+    this.reaction,
   });
+
+  /// The octopus's emoji on the customer's message, like a friend's «لايك».
+  final String? reaction;
+
+  /// The reply while the model is still writing: hides the `[[…]]` notes
+  /// meant for the server, including one that is only half written.
+  static String whileWriting(String raw) {
+    var text = raw.replaceAll(RegExp(r'\[\[[^\]]*\]\]'), '');
+    final open = text.indexOf('[[');
+    if (open >= 0) text = text.substring(0, open);
+    if (text.endsWith('[')) text = text.substring(0, text.length - 1);
+    return text.trimLeft();
+  }
 
   /// The octopus is writing: three moving dots instead of the text (the
   /// text stays for screen readers).
@@ -31,9 +48,30 @@ class MessageBubble extends StatelessWidget {
   /// A photo shown above the text (customer messages).
   final Widget? image;
 
+  /// `[[DRAW:…]]` in a reply: a picture the octopus is still drawing.
+  static final drawing = RegExp(r'\n*\[\[DRAW:[^\]\n]*\]\]');
+
+  /// Whether the pending `[[DRAW:…]]` job is a file (PDF, slides, a page…)
+  /// rather than a picture.
+  static bool makesFile(String content) {
+    final match = RegExp(r'\[\[DRAW:([A-Za-z0-9_\-]+)\]\]').firstMatch(content);
+    if (match == null) return false;
+    try {
+      final job = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(match.group(1)!))),
+      );
+      return job is Map && job['file'] is String;
+    } on FormatException {
+      return false;
+    }
+  }
+
+  /// `[[DREW:…]]` and other notes kept in a reply for the octopus, not shown.
+  static final _notes = RegExp(r'\n*\[\[[A-Z]+:[^\]\n]*\]\]');
+
   /// `![title](https://…)` lines in a reply: pictures the octopus shows.
   static final _picture = RegExp(
-    r'\n*!\[([^\]\n]{0,120})\]\((https://[^\s)]+)\)',
+    r'\n*!\[([^\]\n]{0,300})\]\((https://[^\s)]+)\)',
   );
 
   @override
@@ -42,9 +80,10 @@ class MessageBubble extends StatelessWidget {
     final pictures = fromUser
         ? const <RegExpMatch>[]
         : _picture.allMatches(text).toList();
+    final cleaned = fromUser ? text : text.replaceAll(_notes, '').trimRight();
     final shown = pictures.isEmpty
-        ? text
-        : text.replaceAll(_picture, '').trimRight();
+        ? cleaned
+        : cleaned.replaceAll(_picture, '').trimRight();
     final bubble = Container(
       constraints: const BoxConstraints(maxWidth: 560),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -74,10 +113,15 @@ class MessageBubble extends StatelessWidget {
             Semantics(label: text, child: const TypingDots())
           else
             LinkText(shown, style: const TextStyle(height: 1.55)),
-          for (final picture in pictures)
-            ShownPicture(
-              title: picture.group(1) ?? '',
-              url: Uri.parse(picture.group(2)!),
+          if (pictures.isNotEmpty)
+            PictureGallery(
+              pictures: [
+                for (final picture in pictures)
+                  (
+                    title: picture.group(1) ?? '',
+                    url: Uri.parse(picture.group(2)!),
+                  ),
+              ],
             ),
           ...extras,
         ],
@@ -88,8 +132,23 @@ class MessageBubble extends StatelessWidget {
         key: const ValueKey('bubble-user'),
         alignment: Alignment.centerRight,
         child: Padding(
-          padding: const EdgeInsets.only(left: 36, bottom: 14),
-          child: bubble,
+          padding: EdgeInsets.only(
+            left: 36,
+            bottom: reaction == null ? 14 : 24,
+          ),
+          child: reaction == null
+              ? bubble
+              : Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    bubble,
+                    Positioned(
+                      left: 10,
+                      bottom: -16,
+                      child: _Reaction(reaction!),
+                    ),
+                  ],
+                ),
         ),
       );
     }
@@ -308,24 +367,7 @@ class ShownPicture extends StatelessWidget {
   final String title;
   final Uri url;
 
-  void _open(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        fullscreenDialog: true,
-        builder: (context) => Scaffold(
-          backgroundColor: Colors.black,
-          appBar: AppBar(
-            backgroundColor: Colors.black,
-            foregroundColor: Colors.white,
-            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-          body: Center(
-            child: InteractiveViewer(child: Image.network(url.toString())),
-          ),
-        ),
-      ),
-    );
-  }
+  void _open(BuildContext context) => openPicture(context, title, url);
 
   @override
   Widget build(BuildContext context) {
@@ -463,6 +505,42 @@ class _TypingDotsState extends State<TypingDots>
             shape: BoxShape.circle,
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A small emoji badge that pops onto the customer's bubble.
+class _Reaction extends StatelessWidget {
+  const _Reaction(this.emoji);
+
+  final String emoji;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return TweenAnimationBuilder<double>(
+      key: ValueKey('reaction-$emoji'),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.elasticOut,
+      builder: (context, value, child) =>
+          Transform.scale(scale: value, child: child),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: scheme.surface, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x22000000),
+              blurRadius: 6,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Text(emoji, style: const TextStyle(fontSize: 15)),
       ),
     );
   }

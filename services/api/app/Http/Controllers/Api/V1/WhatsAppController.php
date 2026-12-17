@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Data\AiAdmissionDenied;
+use App\Domains\Shop\ShopAssistant;
 use App\Domains\WhatsApp\WhatsAppBusiness;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,11 @@ class WhatsAppController extends Controller
         'upload_failed' => ['ما قدرناش نرفع التسجيل الصوتي. جرّب مرة ثانية.', 502],
         'no_balance' => ['رصيدك ما يكفيش لرسالة قالب. اشحن من المحفظة في شات فليكس وارجع ابعث.', 402],
         'send_failed' => ['واتساب ما قبلش الرسالة. جرّب بعد شوية.', 502],
+        'bad_state' => ['الرابط هذا انتهى. ارجع لشات فلكس وافتح الربط من جديد.', 422],
+        'token_failed' => ['ميتا ما كمّلتش الربط. جرّب مرة ثانية.', 502],
+        'signup_incomplete' => ['الربط ما كملش في صفحة ميتا. عاود من الأول وكمّل لين آخر خطوة.', 422],
+        'number_taken' => ['الرقم هذا مربوط بحساب ثاني في شات فلكس.', 409],
+        'subscribe_failed' => ['ما قدرناش نوصّلو رسايل الرقم لشات فلكس. جرّب مرة ثانية.', 502],
     ];
 
     public function addNumber(Request $request, WhatsAppBusiness $whatsapp): JsonResponse
@@ -45,6 +51,30 @@ class WhatsAppController extends Controller
         $data = $request->validate(['code' => ['required', 'string', 'regex:/^\d{6}$/']]);
 
         return $this->guard(fn () => $whatsapp->verifyNumber($request->user(), $data['code']));
+    }
+
+    /** The page that opens Meta's Embedded Signup («يخدم في الزوز»), reached from the app's link. */
+    public function connectPage(Request $request, WhatsAppBusiness $whatsapp): Response
+    {
+        $state = (string) $request->query('state', '');
+        $valid = strlen($state) <= 2000 && $whatsapp->coexistAvailable() && $whatsapp->stateUser($state) !== null;
+
+        return response()->view('whatsapp.connect', [
+            'valid' => $valid, 'state' => $valid ? $state : '',
+            'appId' => (string) config('chatflex.whatsapp.app_id'), 'configId' => (string) config('chatflex.whatsapp.signup_config_id'),
+            'version' => (string) (config('chatflex.whatsapp.graph_version') ?: 'v21.0'),
+        ], $valid ? 200 : 400);
+    }
+
+    /** The signup page hands over Meta's one-time code and the IDs Meta reported. */
+    public function connect(Request $request, WhatsAppBusiness $whatsapp): JsonResponse
+    {
+        $data = $request->validate([
+            'state' => ['required', 'string', 'max:2000'], 'code' => ['required', 'string', 'max:1000'],
+            'waba_id' => ['nullable', 'string', 'regex:/^\d{5,40}$/'], 'phone_number_id' => ['nullable', 'string', 'regex:/^\d{5,40}$/'],
+        ]);
+
+        return $this->guard(fn () => $whatsapp->completeCoexist($data['state'], $data['code'], $data['waba_id'] ?? null, $data['phone_number_id'] ?? null));
     }
 
     /** Meta checks the webhook address once with the verify token. */
@@ -68,14 +98,15 @@ class WhatsAppController extends Controller
 
     public function conversations(Request $request, WhatsAppBusiness $whatsapp): JsonResponse
     {
-        return response()->json(['data' => $whatsapp->conversations($request->user())]);
+        return response()->json(['data' => app(ShopAssistant::class)->decorate($request->user()->id, 'whatsapp', $whatsapp->conversations($request->user()))]);
     }
 
     public function messages(Request $request, WhatsAppBusiness $whatsapp, string $waId): JsonResponse
     {
         $response = $this->guard(fn () => $whatsapp->messages($request->user(), $waId));
         if ($response->isOk()) {
-            $response->setData($response->getData(true) + ['open' => $whatsapp->canReplyFree($request->user(), $waId)]);
+            $response->setData($response->getData(true) + ['open' => $whatsapp->canReplyFree($request->user(), $waId)]
+                + app(ShopAssistant::class)->state($request->user()->id, 'whatsapp', $waId));
         }
 
         return $response;

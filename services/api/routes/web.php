@@ -2,17 +2,23 @@
 
 use App\Http\Controllers\AdminAiSettingsController;
 use App\Http\Controllers\AdminBillingController;
+use App\Http\Controllers\AdminLiboFeedbackController;
 use App\Http\Controllers\AdminPronunciationController;
 use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\Console\ActivityController;
 use App\Http\Controllers\Console\ConversationsController;
+use App\Http\Controllers\Console\ErrorsController;
 use App\Http\Controllers\Console\LypayController;
+use App\Http\Controllers\Console\NanoLiboController;
 use App\Http\Controllers\Console\OverviewController;
 use App\Http\Controllers\Console\SalesController;
+use App\Http\Controllers\Console\SpendController;
 use App\Http\Controllers\Console\SystemController;
+use App\Http\Controllers\Console\UnmetRequestsController;
 use App\Http\Controllers\Console\UsersController;
 use App\Http\Middleware\EnsureAdminSession;
 use App\Http\Middleware\RequireAdminHttps;
@@ -32,13 +38,22 @@ Route::get('/windows', function () {
     return response()->download($file, 'ChatFlex-Windows.zip');
 })->middleware('throttle:20,1');
 
+// A friend's invite link: opens the web app with the code, which it keeps and enters after sign-up.
+Route::get('/i/{code}', function (string $code) {
+    return redirect('/app/?ref='.rawurlencode(strtoupper($code)));
+})->where('code', '[A-Za-z0-9]{4,12}')->middleware('throttle:60,1');
+
 // Public pages Google and Apple ask for (sign-in consent, App Store).
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
 
+// Meta's Embedded Signup for a number that stays in the WhatsApp Business app («يخدم في الزوز»).
+Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectPage'])->name('whatsapp.connect')->middleware('throttle:20,1');
+
 Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () {
     Route::get('/auth/csrf', [AdminSessionController::class, 'csrf'])->middleware('throttle:60,1');
     Route::post('/auth/login', [AdminSessionController::class, 'login'])->middleware('throttle:5,1');
+    Route::post('/auth/google', [AdminSessionController::class, 'google'])->middleware('throttle:10,1');
     Route::middleware([EnsureAdminSession::class, AuthenticateSession::class, 'throttle:60,1'])->group(function () {
         Route::get('/auth/me', [AdminSessionController::class, 'me']);
         Route::post('/auth/logout', [AdminSessionController::class, 'logout']);
@@ -53,6 +68,9 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
         Route::post('/api/teaching/lessons', [AdminTeachingController::class, 'storeLesson'])->middleware('throttle:30,1');
         Route::put('/api/teaching/lessons/{id}', [AdminTeachingController::class, 'updateLesson'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/api/teaching/export', [AdminTeachingController::class, 'export']);
+        Route::get('/api/teaching/feedback', [AdminLiboFeedbackController::class, 'index']);
+        Route::post('/api/teaching/feedback/{id}/review', [AdminLiboFeedbackController::class, 'review'])->whereNumber('id')->middleware('throttle:120,1,libo-review');
+        Route::get('/api/teaching/feedback/export', [AdminLiboFeedbackController::class, 'export'])->middleware('throttle:10,1,libo-export');
         Route::get('/api/speech/pronunciations', [AdminPronunciationController::class, 'index']);
         Route::post('/api/speech/pronunciations', [AdminPronunciationController::class, 'store'])->middleware('throttle:60,1');
         Route::put('/api/speech/pronunciations/{id}', [AdminPronunciationController::class, 'update'])->whereNumber('id')->middleware('throttle:60,1');
@@ -76,6 +94,7 @@ Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () 
 // Owner console pages (users, conversations, activity, sales, settings).
 Route::prefix('admin/api/console')->middleware([RequireAdminHttps::class, EnsureAdminSession::class, AuthenticateSession::class, 'throttle:120,1'])->group(function () {
     Route::get('/overview', OverviewController::class);
+    Route::get('/spend', SpendController::class);
     Route::get('/users', [UsersController::class, 'index']);
     Route::get('/users/{id}', [UsersController::class, 'show'])->whereNumber('id');
     Route::post('/users/{id}/suspend', [UsersController::class, 'suspend'])->whereNumber('id');
@@ -99,7 +118,21 @@ Route::prefix('admin/api/console')->middleware([RequireAdminHttps::class, Ensure
     Route::get('/lypay/{id}/receipt', [LypayController::class, 'receipt'])->whereNumber('id');
     Route::post('/lypay/{id}/approve', [LypayController::class, 'approve'])->whereNumber('id');
     Route::post('/lypay/{id}/reject', [LypayController::class, 'reject'])->whereNumber('id');
+    Route::get('/errors', [ErrorsController::class, 'index']);
+    Route::put('/errors/{id}', [ErrorsController::class, 'update'])->whereNumber('id');
+    Route::get('/unmet', [UnmetRequestsController::class, 'index']);
+    Route::post('/unmet/solve', [UnmetRequestsController::class, 'solve'])->middleware('throttle:20,1,console-unmet');
+    Route::post('/unmet/dismiss', [UnmetRequestsController::class, 'dismiss']);
+    Route::post('/unmet/reopen', [UnmetRequestsController::class, 'reopen']);
     Route::get('/system', [SystemController::class, 'show']);
     Route::put('/account/profile', [SystemController::class, 'updateProfile'])->middleware('throttle:10,1,console-profile');
     Route::put('/account/password', [SystemController::class, 'changePassword'])->middleware('throttle:5,1,console-password');
+});
+
+// «صور نانو ليبو»: many pictures in a row from the phone, so a higher limit than the pages above.
+Route::prefix('admin/api/console/nano-libo')->middleware([RequireAdminHttps::class, EnsureAdminSession::class, AuthenticateSession::class, 'throttle:600,1,console-nano-libo'])->group(function () {
+    Route::get('/photos', [NanoLiboController::class, 'index']);
+    Route::post('/photos', [NanoLiboController::class, 'store']);
+    Route::get('/photos/{id}', [NanoLiboController::class, 'photo'])->whereNumber('id');
+    Route::delete('/photos/{id}', [NanoLiboController::class, 'destroy'])->whereNumber('id');
 });

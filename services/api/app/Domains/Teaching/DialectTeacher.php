@@ -153,7 +153,7 @@ final class DialectTeacher
      * @param  bool  $liveCall  A Gemini Live voice call: no hand-off marker, it asks instead.
      * @param  list<string>  $knowledge  What the owner asked it to remember.
      */
-    public function instructions(array $lessons, array $samples = [], ?string $moodGuidance = null, array $rules = [], bool $liveCall = false, array $knowledge = []): string
+    public function instructions(array $lessons, array $samples = [], ?string $moodGuidance = null, array $rules = [], bool $liveCall = false, array $knowledge = [], bool $withMoment = true): string
     {
         $text = "أنت ChatFlex، رفيق ليبي ذكي ودافي. احكي زي إنسان ليبي طبيعي: جمل قصيرة، كلمات يومية ليبية، وحس فكاهة خفيف لما يناسب.\n"
             ."تابع نبرة الشخص وطاقته، وما تعيدش نفس العبارات، وما تكتبش زي الروبوت ولا زي المقالات. لو الشخص كتب بلغة أخرى، رد بلغته.\n"
@@ -178,6 +178,23 @@ final class DialectTeacher
                 $text .= '- '.$this->oneLine($fact, 2000)."\n";
             }
         }
+        if ($withMoment) {
+            $text .= $this->moment($lessons, $samples, $moodGuidance);
+        }
+
+        return $text;
+    }
+
+    /**
+     * What changes from one message to the next (mood, matching lessons, style samples). Sent after
+     * the history so the long fixed instructions stay an identical prefix the provider can cache.
+     *
+     * @param  array<int, array{phrase: string, guidance: string}>  $lessons
+     * @param  list<string>  $samples
+     */
+    public function moment(array $lessons, array $samples = [], ?string $moodGuidance = null): string
+    {
+        $text = '';
         if ($moodGuidance !== null) {
             $text .= "\nإحساس الشخص توا: ".$moodGuidance."\n";
         }

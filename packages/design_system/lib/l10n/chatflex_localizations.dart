@@ -81,8 +81,7 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1754,7 +1751,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @dailyTrialReached.
   ///
   /// In en, this message translates to:
-  /// **'You reached your daily request limit. It resets at midnight UTC.'**
+  /// **'You used today\'s free messages. They reset at midnight UTC, or invite a friend for free messages, or subscribe.'**
   String get dailyTrialReached;
 
   /// No description provided for @platformTrialReached.
@@ -2959,7 +2956,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @personaTeacher.
   ///
   /// In en, this message translates to:
-  /// **'Teacher'**
+  /// **'Patient teacher'**
   String get personaTeacher;
 
   /// No description provided for @personaTrader.
@@ -3009,6 +3006,150 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Modes & templates'**
   String get personaAndTemplates;
+
+  /// No description provided for @personaJoker.
+  ///
+  /// In en, this message translates to:
+  /// **'Libyan joker'**
+  String get personaJoker;
+
+  /// No description provided for @personaJokerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Helpful, with a Libyan sense of humor'**
+  String get personaJokerHint;
+
+  /// No description provided for @personaFormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Formal'**
+  String get personaFormal;
+
+  /// No description provided for @personaFormalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Polite, tidy wording for work and paperwork'**
+  String get personaFormalHint;
+
+  /// No description provided for @personaSheikh.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind elder'**
+  String get personaSheikh;
+
+  /// No description provided for @personaSheikhHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisdom, Libyan proverbs and warm advice'**
+  String get personaSheikhHint;
+
+  /// No description provided for @personaPerChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved for this chat. Each chat can have its own personality.'**
+  String get personaPerChat;
+
+  /// No description provided for @memoryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My memory'**
+  String get memoryTitle;
+
+  /// No description provided for @memoryIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'When it is on, the octopus remembers what you tell it about yourself (city, tastes, family names, coming events) and asks about them later, like a friend. Everything shows here and you can edit or delete it.'**
+  String get memoryIntro;
+
+  /// No description provided for @memoryToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Let the octopus remember me'**
+  String get memoryToggle;
+
+  /// No description provided for @memoryToggleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept in your account only. Nobody else sees it.'**
+  String get memoryToggleHint;
+
+  /// No description provided for @memoryOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory is off: nothing new is saved and nothing below is used.'**
+  String get memoryOff;
+
+  /// No description provided for @memoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'It doesn\'t know anything about you yet. Tell it in a chat, or add something here.'**
+  String get memoryEmpty;
+
+  /// No description provided for @memoryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add something'**
+  String get memoryAdd;
+
+  /// No description provided for @memoryAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example: I live in Tripoli and take my coffee without sugar'**
+  String get memoryAddHint;
+
+  /// No description provided for @memoryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get memoryEdit;
+
+  /// No description provided for @memoryDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get memoryDelete;
+
+  /// No description provided for @memoryClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything'**
+  String get memoryClear;
+
+  /// No description provided for @memoryClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete everything the octopus knows about you? This can\'t be undone.'**
+  String get memoryClearConfirm;
+
+  /// No description provided for @memoryWillAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Will ask: {question}'**
+  String memoryWillAsk(String question);
+
+  /// No description provided for @memoryRemembered.
+  ///
+  /// In en, this message translates to:
+  /// **'🧠 Remembered. You\'ll find it in «My memory»'**
+  String get memoryRemembered;
+
+  /// No description provided for @memoryLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your memory. Try again shortly.'**
+  String get memoryLoadError;
+
+  /// No description provided for @memoryInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Want the octopus to remember you?'**
+  String get memoryInvite;
+
+  /// No description provided for @memoryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {max}'**
+  String memoryCount(int count, int max);
 
   /// No description provided for @recharge.
   ///
@@ -3163,13 +3304,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @inviteJoined.
   ///
   /// In en, this message translates to:
-  /// **'Done! You\'ll both get the gift with your first plan.'**
+  /// **'Done! Free gift messages added 🎁 and your friend earns a share when you buy a plan.'**
   String get inviteJoined;
 
   /// No description provided for @inviteJoinedNote.
   ///
   /// In en, this message translates to:
-  /// **'You joined with a friend\'s code; the gift comes with your first plan.'**
+  /// **'You joined with a friend\'s code and got free gift messages 🎁'**
   String get inviteJoinedNote;
 
   /// No description provided for @inviteCodeUnknown.
@@ -4012,6 +4153,54 @@ abstract class ChatFlexLocalizations {
   /// **'Couldn\'t save it.'**
   String get offerSaveFailed;
 
+  /// No description provided for @offerStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status: {status}'**
+  String offerStatus(String status);
+
+  /// No description provided for @offerRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get offerRefresh;
+
+  /// No description provided for @offerCancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get offerCancelOrder;
+
+  /// No description provided for @offerCancelAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this order?'**
+  String get offerCancelAsk;
+
+  /// No description provided for @offerCancelYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, cancel'**
+  String get offerCancelYes;
+
+  /// No description provided for @offerCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Order cancelled'**
+  String get offerCancelled;
+
+  /// No description provided for @offerExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer expired. Ask again for a fresh price.'**
+  String get offerExpired;
+
+  /// No description provided for @offerDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done ✅'**
+  String get offerDone;
+
   /// No description provided for @offerHome.
   ///
   /// In en, this message translates to:
@@ -4053,6 +4242,36 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.'**
   String get waLinkIntro;
+
+  /// No description provided for @waCoexistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Number in WhatsApp Business? Keep it working in both'**
+  String get waCoexistTitle;
+
+  /// No description provided for @waCoexistDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Your number keeps working in the WhatsApp Business app on your phone, and the shop assistant answers customers with you. Just scan Meta\'s code in the app, no SMS code needed.'**
+  String get waCoexistDetail;
+
+  /// No description provided for @waCoexistButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Link my WhatsApp Business number'**
+  String get waCoexistButton;
+
+  /// No description provided for @waCoexistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish on Meta\'s page, then come back to ChatFlex.'**
+  String get waCoexistHint;
+
+  /// No description provided for @waNewNumberTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Or link a new number without WhatsApp'**
+  String get waNewNumberTitle;
 
   /// No description provided for @waCountryCode.
   ///
@@ -4191,6 +4410,1026 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Instagram'**
   String get metaInstagram;
+
+  /// No description provided for @waitingForNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Weak connection… your message is saved and goes out by itself.'**
+  String get waitingForNetwork;
+
+  /// No description provided for @searchInChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Search chats'**
+  String get searchInChats;
+
+  /// No description provided for @noSearchResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get noSearchResults;
+
+  /// No description provided for @devicesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed-in devices'**
+  String get devicesTitle;
+
+  /// No description provided for @devicesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'See where you\'re signed in'**
+  String get devicesHint;
+
+  /// No description provided for @thisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get thisDevice;
+
+  /// No description provided for @signOutDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get signOutDevice;
+
+  /// No description provided for @signOutOtherDevices.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of all other devices'**
+  String get signOutOtherDevices;
+
+  /// No description provided for @devicesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load devices. Pull to try again.'**
+  String get devicesLoadError;
+
+  /// No description provided for @paymentMethodsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge cards, Moamalat, LYPay'**
+  String get paymentMethodsHint;
+
+  /// No description provided for @usagePlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages left and your plan'**
+  String get usagePlanHint;
+
+  /// No description provided for @accountSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get accountSection;
+
+  /// No description provided for @settingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Language, look, Face ID'**
+  String get settingsHint;
+
+  /// No description provided for @inviteGiftIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Every friend who joins with your code and starts chatting gives you {inviter} free messages, and they get {friend} as a gift.'**
+  String inviteGiftIntro(int inviter, int friend);
+
+  /// No description provided for @inviteBonusLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Your extra free messages'**
+  String get inviteBonusLeft;
+
+  /// No description provided for @inviteBonusStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends who chatted: {friends} · Messages earned: {messages}'**
+  String inviteBonusStats(int friends, int messages);
+
+  /// No description provided for @inviteBonusNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used after your free daily messages run out. They never expire.'**
+  String get inviteBonusNote;
+
+  /// No description provided for @inviteShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the invite'**
+  String get inviteShare;
+
+  /// No description provided for @inviteShareLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Try ChatFlex, the AI that speaks Libyan 🐙 Join from this link and get {friend} free messages: {link}\nInvite code: {code}'**
+  String inviteShareLink(int friend, String link, String code);
+
+  /// No description provided for @inviteWelcomeGift.
+  ///
+  /// In en, this message translates to:
+  /// **'You joined with a friend\'s invite 🎁 Free gift messages added.'**
+  String get inviteWelcomeGift;
+
+  /// No description provided for @inviteForFreeMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Not paying? Invite a friend for free messages 🎁'**
+  String get inviteForFreeMessages;
+
+  /// No description provided for @dailyBonusCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Plus {count} extra free messages from invites'**
+  String dailyBonusCount(int count);
+
+  /// No description provided for @shopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop assistant'**
+  String get shopTitle;
+
+  /// No description provided for @shopIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Teach the assistant about your shop and it answers your customers on WhatsApp, Messenger and Instagram. Each reply uses one message from your plan.'**
+  String get shopIntro;
+
+  /// No description provided for @shopAutoReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-reply to customers'**
+  String get shopAutoReply;
+
+  /// No description provided for @shopAutoReplyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When a customer needs you, the assistant pauses and notifies you. When you reply yourself it stays quiet for two hours.'**
+  String get shopAutoReplyHint;
+
+  /// No description provided for @shopInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop info'**
+  String get shopInfo;
+
+  /// No description provided for @shopName.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop name'**
+  String get shopName;
+
+  /// No description provided for @shopAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'What do you sell? (short)'**
+  String get shopAbout;
+
+  /// No description provided for @shopHours.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening hours'**
+  String get shopHours;
+
+  /// No description provided for @shopAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get shopAddress;
+
+  /// No description provided for @shopDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery and its price'**
+  String get shopDelivery;
+
+  /// No description provided for @shopPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get shopPayment;
+
+  /// No description provided for @shopGreeting.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome message (optional)'**
+  String get shopGreeting;
+
+  /// No description provided for @shopNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Other notes for the assistant'**
+  String get shopNotes;
+
+  /// No description provided for @shopSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get shopSave;
+
+  /// No description provided for @shopSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved ✅'**
+  String get shopSaved;
+
+  /// No description provided for @shopProducts.
+  ///
+  /// In en, this message translates to:
+  /// **'Products and prices'**
+  String get shopProducts;
+
+  /// No description provided for @shopAddProduct.
+  ///
+  /// In en, this message translates to:
+  /// **'Add product'**
+  String get shopAddProduct;
+
+  /// No description provided for @shopProductName.
+  ///
+  /// In en, this message translates to:
+  /// **'Product name'**
+  String get shopProductName;
+
+  /// No description provided for @shopPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Price (LYD)'**
+  String get shopPrice;
+
+  /// No description provided for @shopProductDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Details (optional)'**
+  String get shopProductDetail;
+
+  /// No description provided for @shopAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Available'**
+  String get shopAvailable;
+
+  /// No description provided for @shopFaqs.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer questions'**
+  String get shopFaqs;
+
+  /// No description provided for @shopAddFaq.
+  ///
+  /// In en, this message translates to:
+  /// **'Add question'**
+  String get shopAddFaq;
+
+  /// No description provided for @shopQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Question'**
+  String get shopQuestion;
+
+  /// No description provided for @shopAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get shopAnswer;
+
+  /// No description provided for @shopDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get shopDelete;
+
+  /// No description provided for @shopTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the assistant'**
+  String get shopTry;
+
+  /// No description provided for @shopTryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask something as a customer…'**
+  String get shopTryHint;
+
+  /// No description provided for @shopTryHandoff.
+  ///
+  /// In en, this message translates to:
+  /// **'Here the assistant would hand the customer to you.'**
+  String get shopTryHandoff;
+
+  /// No description provided for @shopBotOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant on'**
+  String get shopBotOn;
+
+  /// No description provided for @shopBotPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant paused'**
+  String get shopBotPaused;
+
+  /// No description provided for @shopBotOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant off for this customer'**
+  String get shopBotOff;
+
+  /// No description provided for @shopNeedsHuman.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs you'**
+  String get shopNeedsHuman;
+
+  /// No description provided for @shopBotResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume assistant'**
+  String get shopBotResume;
+
+  /// No description provided for @shopBotStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop assistant'**
+  String get shopBotStop;
+
+  /// No description provided for @shopByBot.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant'**
+  String get shopByBot;
+
+  /// No description provided for @shopOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up'**
+  String get shopOpen;
+
+  /// No description provided for @feedbackTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer ratings'**
+  String get feedbackTab;
+
+  /// No description provided for @feedbackIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve good replies and write the right reply for bad ones. Only what you approve is used to train Libo.'**
+  String get feedbackIntro;
+
+  /// No description provided for @feedbackPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you'**
+  String get feedbackPending;
+
+  /// No description provided for @feedbackApproved.
+  ///
+  /// In en, this message translates to:
+  /// **'Approved'**
+  String get feedbackApproved;
+
+  /// No description provided for @feedbackRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Rejected'**
+  String get feedbackRejected;
+
+  /// No description provided for @noFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings here.'**
+  String get noFeedback;
+
+  /// No description provided for @feedbackCustomerAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer wrote'**
+  String get feedbackCustomerAsked;
+
+  /// No description provided for @feedbackAssistantSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Assistant replied'**
+  String get feedbackAssistantSaid;
+
+  /// No description provided for @feedbackCustomerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer note: {note}'**
+  String feedbackCustomerNote(String note);
+
+  /// No description provided for @feedbackIdealLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'The right reply (needed for 👎)'**
+  String get feedbackIdealLabel;
+
+  /// No description provided for @feedbackApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve for Libo'**
+  String get feedbackApprove;
+
+  /// No description provided for @feedbackReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get feedbackReject;
+
+  /// No description provided for @feedbackUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to review'**
+  String get feedbackUndo;
+
+  /// No description provided for @feedbackNeedsIdeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the right reply before approving a 👎.'**
+  String get feedbackNeedsIdeal;
+
+  /// No description provided for @feedbackDownloadSft.
+  ///
+  /// In en, this message translates to:
+  /// **'Download training examples'**
+  String get feedbackDownloadSft;
+
+  /// No description provided for @feedbackDownloadPreference.
+  ///
+  /// In en, this message translates to:
+  /// **'Download better/worse pairs'**
+  String get feedbackDownloadPreference;
+
+  /// No description provided for @feedbackDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded {count} examples.'**
+  String feedbackDownloaded(int count);
+
+  /// No description provided for @badReplyNoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What should the reply have been?'**
+  String get badReplyNoteTitle;
+
+  /// No description provided for @badReplyNoteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write the reply you expected, or what was wrong (optional)'**
+  String get badReplyNoteHint;
+
+  /// No description provided for @badReplyNoteSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get badReplyNoteSend;
+
+  /// No description provided for @badReplyNoteSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get badReplyNoteSkip;
+
+  /// No description provided for @translateChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Interpreter'**
+  String get translateChip;
+
+  /// No description provided for @translateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Live interpreter'**
+  String get translateTitle;
+
+  /// No description provided for @translatePickTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate with which language?'**
+  String get translatePickTitle;
+
+  /// No description provided for @translatePickHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.'**
+  String get translatePickHint;
+
+  /// No description provided for @translateMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Live interpreter · Libyan ⇄ {language}'**
+  String translateMode(String language);
+
+  /// No description provided for @translateExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to normal voice chat'**
+  String get translateExit;
+
+  /// No description provided for @translateChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change language'**
+  String get translateChange;
+
+  /// No description provided for @translateListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening… either of you can talk'**
+  String get translateListening;
+
+  /// No description provided for @translateSpeaking.
+  ///
+  /// In en, this message translates to:
+  /// **'Translating…'**
+  String get translateSpeaking;
+
+  /// No description provided for @snapTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Snap & understand'**
+  String get snapTitle;
+
+  /// No description provided for @snapMenuDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice, medicine, car fault, menu… snap it and we explain'**
+  String get snapMenuDetail;
+
+  /// No description provided for @snapIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick what you\'re snapping; we read the text and tell you what matters.'**
+  String get snapIntro;
+
+  /// No description provided for @snapAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Anything'**
+  String get snapAny;
+
+  /// No description provided for @snapInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice'**
+  String get snapInvoice;
+
+  /// No description provided for @snapMedicine.
+  ///
+  /// In en, this message translates to:
+  /// **'Medicine'**
+  String get snapMedicine;
+
+  /// No description provided for @snapCar.
+  ///
+  /// In en, this message translates to:
+  /// **'Car'**
+  String get snapCar;
+
+  /// No description provided for @snapMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get snapMenu;
+
+  /// No description provided for @snapPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get snapPaper;
+
+  /// No description provided for @snapTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get snapTakePhoto;
+
+  /// No description provided for @snapFromPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from photos'**
+  String get snapFromPhotos;
+
+  /// No description provided for @snapReadyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{kind}: ask something specific, or just send it'**
+  String snapReadyHint(String kind);
+
+  /// No description provided for @snapAnyQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What is this? Explain what matters'**
+  String get snapAnyQuestion;
+
+  /// No description provided for @snapInvoiceQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Check this invoice: items, total, and any mistakes?'**
+  String get snapInvoiceQuestion;
+
+  /// No description provided for @snapMedicineQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What is this medicine for, and what are the warnings?'**
+  String get snapMedicineQuestion;
+
+  /// No description provided for @snapCarQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What does this mean on my car? Can I keep driving?'**
+  String get snapCarQuestion;
+
+  /// No description provided for @snapMenuQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'What should I order from this menu?'**
+  String get snapMenuQuestion;
+
+  /// No description provided for @snapPaperQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Summarise this paper. What do I need to do?'**
+  String get snapPaperQuestion;
+
+  /// No description provided for @storiesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kids\' stories'**
+  String get storiesTitle;
+
+  /// No description provided for @storiesIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.'**
+  String get storiesIntro;
+
+  /// No description provided for @storiesChildName.
+  ///
+  /// In en, this message translates to:
+  /// **'Child\'s name'**
+  String get storiesChildName;
+
+  /// No description provided for @storiesAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get storiesAge;
+
+  /// No description provided for @storiesAgeSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'3 to 5'**
+  String get storiesAgeSmall;
+
+  /// No description provided for @storiesAgeMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'6 to 8'**
+  String get storiesAgeMiddle;
+
+  /// No description provided for @storiesAgeBig.
+  ///
+  /// In en, this message translates to:
+  /// **'9 to 12'**
+  String get storiesAgeBig;
+
+  /// No description provided for @storiesTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'What is it about?'**
+  String get storiesTheme;
+
+  /// No description provided for @storyThemeSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Bedtime'**
+  String get storyThemeSleep;
+
+  /// No description provided for @storyThemeCourage.
+  ///
+  /// In en, this message translates to:
+  /// **'Courage'**
+  String get storyThemeCourage;
+
+  /// No description provided for @storyThemeHonesty.
+  ///
+  /// In en, this message translates to:
+  /// **'Honesty'**
+  String get storyThemeHonesty;
+
+  /// No description provided for @storyThemeSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing'**
+  String get storyThemeSharing;
+
+  /// No description provided for @storyThemeClean.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeping clean'**
+  String get storyThemeClean;
+
+  /// No description provided for @storyThemeSpace.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get storyThemeSpace;
+
+  /// No description provided for @storyThemeSea.
+  ///
+  /// In en, this message translates to:
+  /// **'The sea'**
+  String get storyThemeSea;
+
+  /// No description provided for @storyThemeDesert.
+  ///
+  /// In en, this message translates to:
+  /// **'The desert'**
+  String get storyThemeDesert;
+
+  /// No description provided for @storyThemeAnimals.
+  ///
+  /// In en, this message translates to:
+  /// **'Animals'**
+  String get storyThemeAnimals;
+
+  /// No description provided for @storiesLesson.
+  ///
+  /// In en, this message translates to:
+  /// **'Something to learn (optional)'**
+  String get storiesLesson;
+
+  /// No description provided for @storiesTell.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the story'**
+  String get storiesTell;
+
+  /// No description provided for @storiesWriting.
+  ///
+  /// In en, this message translates to:
+  /// **'The octopus is writing the story…'**
+  String get storiesWriting;
+
+  /// No description provided for @storiesListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get storiesListen;
+
+  /// No description provided for @storiesStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get storiesStop;
+
+  /// No description provided for @storiesAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'New story'**
+  String get storiesAnother;
+
+  /// No description provided for @storiesNameMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the child\'s name first'**
+  String get storiesNameMissing;
+
+  /// No description provided for @storiesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t write the story right now. Try again shortly.'**
+  String get storiesFailed;
+
+  /// No description provided for @storiesPhoneVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'The natural voice isn\'t available right now, so the phone\'s voice will read it.'**
+  String get storiesPhoneVoice;
+
+  /// No description provided for @storiesConversationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s story'**
+  String storiesConversationTitle(String name);
+
+  /// No description provided for @marketTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s market'**
+  String get marketTitle;
+
+  /// No description provided for @marketSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar, gold and fuel, with an alert when a price hits your number'**
+  String get marketSubtitle;
+
+  /// No description provided for @marketDollar.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar (parallel market)'**
+  String get marketDollar;
+
+  /// No description provided for @marketCash.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get marketCash;
+
+  /// No description provided for @marketBank.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheques'**
+  String get marketBank;
+
+  /// No description provided for @marketPerDollar.
+  ///
+  /// In en, this message translates to:
+  /// **'LYD per dollar'**
+  String get marketPerDollar;
+
+  /// No description provided for @marketWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get marketWeek;
+
+  /// No description provided for @marketGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold (per gram)'**
+  String get marketGold;
+
+  /// No description provided for @marketKarat.
+  ///
+  /// In en, this message translates to:
+  /// **'{karat}K'**
+  String marketKarat(String karat);
+
+  /// No description provided for @marketGoldNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate, from the world price (\${ounce}/oz) and the dollar rate, without workmanship'**
+  String marketGoldNote(String ounce);
+
+  /// No description provided for @marketFuel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fuel'**
+  String get marketFuel;
+
+  /// No description provided for @marketFuelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'State price at Brega stations'**
+  String get marketFuelNote;
+
+  /// No description provided for @marketPerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'LYD / {unit}'**
+  String marketPerUnit(String unit);
+
+  /// No description provided for @marketUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {time}'**
+  String marketUpdated(String time);
+
+  /// No description provided for @marketUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available now'**
+  String get marketUnavailable;
+
+  /// No description provided for @marketLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load prices. Pull down to try again.'**
+  String get marketLoadFailed;
+
+  /// No description provided for @marketAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'My alerts'**
+  String get marketAlerts;
+
+  /// No description provided for @marketAlertsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an alert and get a notification when a price reaches your number.'**
+  String get marketAlertsEmpty;
+
+  /// No description provided for @marketAlertsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to set alerts.'**
+  String get marketAlertsSignIn;
+
+  /// No description provided for @marketAddAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'New alert'**
+  String get marketAddAlert;
+
+  /// No description provided for @marketAlertItem.
+  ///
+  /// In en, this message translates to:
+  /// **'For what?'**
+  String get marketAlertItem;
+
+  /// No description provided for @marketAlertThreshold.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me when it reaches'**
+  String get marketAlertThreshold;
+
+  /// No description provided for @marketAlertNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {price}'**
+  String marketAlertNow(String price);
+
+  /// No description provided for @marketAlertSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Set alert'**
+  String get marketAlertSave;
+
+  /// No description provided for @marketAlertAbove.
+  ///
+  /// In en, this message translates to:
+  /// **'When it rises to {price}'**
+  String marketAlertAbove(String price);
+
+  /// No description provided for @marketAlertBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'When it falls to {price}'**
+  String marketAlertBelow(String price);
+
+  /// No description provided for @marketAlertFired.
+  ///
+  /// In en, this message translates to:
+  /// **'Reached {price} ✓'**
+  String marketAlertFired(String price);
+
+  /// No description provided for @marketAlertRearm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on again'**
+  String get marketAlertRearm;
+
+  /// No description provided for @marketAlertDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get marketAlertDelete;
+
+  /// No description provided for @marketAlertSame.
+  ///
+  /// In en, this message translates to:
+  /// **'That\'s today\'s price; pick a higher or lower number.'**
+  String get marketAlertSame;
+
+  /// No description provided for @marketAlertTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the maximum of 10 alerts. Delete one first.'**
+  String get marketAlertTooMany;
+
+  /// No description provided for @marketAlertInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a valid number, e.g. 11.5'**
+  String get marketAlertInvalid;
+
+  /// No description provided for @marketAlertFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t set the alert, try again.'**
+  String get marketAlertFailed;
+
+  /// No description provided for @marketItemUsd.
+  ///
+  /// In en, this message translates to:
+  /// **'Dollar'**
+  String get marketItemUsd;
+
+  /// No description provided for @marketItemGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold {karat}K'**
+  String marketItemGold(String karat);
+
+  /// No description provided for @marketAskChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask the octopus about the market'**
+  String get marketAskChat;
 }
 
 class _ChatFlexLocalizationsDelegate

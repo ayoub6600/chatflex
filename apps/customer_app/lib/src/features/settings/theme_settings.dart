@@ -70,7 +70,10 @@ class ThemeSettingsScope extends InheritedNotifier<ThemeSettings> {
 }
 
 class AppearanceSettings extends StatelessWidget {
-  const AppearanceSettings({super.key});
+  const AppearanceSettings({super.key, this.onMemory});
+
+  /// Opens «ذاكرتي»; null when signed out.
+  final VoidCallback? onMemory;
 
   @override
   Widget build(BuildContext context) {
@@ -102,6 +105,17 @@ class AppearanceSettings extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (onMemory != null) ...[
+              ListTile(
+                key: const ValueKey('settings-memory'),
+                leading: const Text('🧠', style: TextStyle(fontSize: 22)),
+                title: Text(context.l10n.memoryTitle),
+                subtitle: Text(context.l10n.memoryToggle),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: onMemory,
+              ),
+              const Divider(),
+            ],
             ListTile(
               leading: const Icon(Icons.translate_rounded),
               title: Text(context.l10n.language),

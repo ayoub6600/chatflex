@@ -5,6 +5,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../chat/pictures.dart';
 import 'voice_session.dart';
 
 /// Full-screen, hands-free voice conversation with the ChatFlex octopus.
@@ -399,11 +400,47 @@ class _Captions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const ivory = ChatFlexColors.warmIvory;
     final showYou =
         session.transcript.isNotEmpty &&
         [VoicePhase.listening, VoicePhase.thinking].contains(session.phase);
-    final text = showYou ? session.transcript : session.reply;
+    final picture = _picture.firstMatch(session.reply);
+    final text = showYou
+        ? session.transcript
+        : session.reply.replaceAll(_picture, '').replaceAll(_notes, '').trim();
+    if (!showYou && picture != null) {
+      // «وريني» during a call: the picture shows while the octopus talks about it.
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(
+            onTap: () => openPicture(
+              context,
+              picture.group(1) ?? '',
+              Uri.parse(picture.group(2)!),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.network(
+                picture.group(2)!,
+                height: 170,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stack) => const SizedBox(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          _line(text, showYou),
+        ],
+      );
+    }
+    return _line(text, showYou);
+  }
+
+  static final _picture = RegExp(r'!\[([^\]\n]{0,300})\]\((https://[^\s)]+)\)');
+  static final _notes = RegExp(r'\[\[[^\]]*\]\]');
+
+  Widget _line(String text, bool showYou) {
+    const ivory = ChatFlexColors.warmIvory;
     // Fixed height so the octopus never jumps while words come in.
     return SizedBox(
       height: 76,

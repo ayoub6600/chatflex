@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
+import 'package:chatflex_customer/src/features/chat/message_bubble.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -19,13 +21,18 @@ class RatingApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
+    int? opener,
     String? level,
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
+    void Function(String text)? onText,
   }) async {
     final result = await super.sendMessage(
       id,
@@ -43,11 +50,25 @@ class RatingApi extends FakeChatApi {
   Future<void> rateMessage(
     int conversationId,
     int messageId,
-    String rating,
-  ) async => ratings.add('$conversationId/$messageId/$rating');
+    String rating, {
+    String? comment,
+  }) async => ratings.add(
+    '$conversationId/$messageId/$rating${comment == null ? '' : '/$comment'}',
+  );
 }
 
 void main() {
+  test('a pending file is told apart from a pending picture', () {
+    String marker(String json) =>
+        'هيا\n\n[[DRAW:${base64Url.encode(utf8.encode(json)).replaceAll('=', '')}]]';
+    expect(
+      MessageBubble.makesFile(marker('{"file":"pdf","t":"ملخص","p":"x"}')),
+      isTrue,
+    );
+    expect(MessageBubble.makesFile(marker('{"n":1,"p":"a cat"}')), isFalse);
+    expect(MessageBubble.makesFile('بدون ملف'), isFalse);
+  });
+
   Future<RatingApi> chat(
     WidgetTester tester,
     TextDirection direction,
@@ -65,7 +86,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'أهلاً');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلاً');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     return api;
@@ -109,15 +130,24 @@ void main() {
     expect(device.spoken, ['وصل الرد التجريبي']);
 
     await tester.tap(find.byKey(const ValueKey('reply-down-0')));
+    await tester.pumpAndSettle();
+    expect(api.ratings, ['3/11/down']);
+    expect(find.text('شن كان المفروض يكون الرد؟'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('bad-reply-note')),
+      ' الجو تمام الحمد لله ',
+    );
+    await tester.tap(find.byKey(const ValueKey('bad-reply-send')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(api.ratings, ['3/11/down']);
+    expect(api.ratings, ['3/11/down', '3/11/down/الجو تمام الحمد لله']);
     expect(find.text('شكرًا، وصلت ملاحظتك ونصلحوا الرد'), findsOneWidget);
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('reply-down-0')));
     await tester.pump();
     expect(api.ratings.last, '3/11/none');
 
-    await tester.enterText(find.byType(TextField), 'مسودة');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'مسودة');
     await tester.tap(find.byKey(const ValueKey('reply-again-0')));
     await tester.pumpAndSettle();
     expect(api.sentKeys.length, 2);

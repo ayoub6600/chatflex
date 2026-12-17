@@ -3,6 +3,7 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:api_client/api_client.dart';
+import 'package:clock/clock.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
@@ -15,12 +16,18 @@ import 'package:image_picker/image_picker.dart';
 
 import '../links/offer_card.dart';
 import '../desktop/desktop_agent.dart';
+import '../market/market_page.dart';
+import '../stories/story_page.dart';
 import '../plugins/plugins_page.dart';
+import '../study/study_common.dart';
+import '../study/study_page.dart';
 import '../auth/auth_screen.dart';
 import '../auth/account_email_panel.dart';
+import '../auth/devices_page.dart';
 import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
+import 'dictation_bar.dart';
 import '../voice/natural_voice.dart';
 import '../notifications/push_registration.dart';
 import '../share/shared_inbox.dart';
@@ -29,6 +36,7 @@ import '../settings/theme_settings.dart';
 import '../usage/card_payment.dart';
 import '../usage/invite_page.dart';
 import '../usage/lypay_page.dart';
+import '../usage/pending_invite.dart';
 import '../usage/subscribe_sheet.dart';
 import '../usage/usage_sheet.dart';
 import '../usage/wallet_sheet.dart';
@@ -36,11 +44,15 @@ import '../../core/api_configuration.dart';
 import '../voice/live/live_call.dart';
 import '../voice/live/live_call_screen.dart';
 import '../voice/live/voice_choice.dart';
+import '../voice/live/translate_language.dart';
 import 'chat_cache.dart';
-import 'conversation_search.dart';
+import '../memory/memory_page.dart';
+import 'chat_sidebar.dart';
+import 'drawing_card.dart';
 import 'message_bubble.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
+import 'snap_lens.dart';
 import 'starters.dart';
 
 class _PendingText {
@@ -52,16 +64,26 @@ class _PendingText {
     this.conversationId, {
     this.voice = false,
     this.persona,
+    this.studySubject,
+    this.studyGrade,
     this.level,
     this.search = false,
     this.photo,
     this.document,
     this.documentName,
+    this.opener,
+    this.lens,
   });
+
+  /// The warm question from «ذاكرتي» this new chat opened with.
+  final int? opener;
+  final String? lens;
   final Uint8List? document;
   final String? documentName;
   final String content;
   final String? persona;
+  final String? studySubject;
+  final String? studyGrade;
   final String? level;
   final bool search;
   final Uint8List? photo;
@@ -83,12 +105,22 @@ class _PendingText {
 class _Reply {
   _Reply.server(this.content, {this.id, this.rating, this.quote})
     : notice = null,
-      typing = false;
+      typing = false,
+      live = false;
+
+  /// The reply as the model is still writing it (no actions yet).
+  _Reply.live(this.content)
+    : notice = null,
+      id = null,
+      quote = null,
+      typing = false,
+      live = true;
   _Reply.notice(this.notice)
     : content = null,
       id = null,
       quote = null,
-      typing = false;
+      typing = false,
+      live = false;
 
   /// The reply is being written: shown as moving dots.
   _Reply.typing()
@@ -96,9 +128,11 @@ class _Reply {
       content = null,
       id = null,
       quote = null,
-      typing = true;
+      typing = true,
+      live = false;
 
   final bool typing;
+  final bool live;
 
   /// An order a linked app prepared, shown as a card with «تأكيد».
   final Map<String, dynamic>? quote;
@@ -190,11 +224,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   /// A photo for the octopus to look at, waiting in the message box.
   PickedPhoto? _photo;
 
+  /// «صوّر وافهم»: what the photo is of, when it came from that sheet.
+  SnapLens? _lens;
+
   /// A PDF, Word or text file attached to the next message.
   ({Uint8List bytes, String name})? _document;
 
   /// Photos shown in the chat, by turn.
   final _photos = <int, _Photo>{};
+  final _scaffold = GlobalKey<ScaffoldState>();
+
+  /// The octopus's emoji on a customer message (👍 ❤️ 😂 …), by turn.
+  final _reactions = <int, String>{};
+
+  /// Quiet retries after a weak connection, so waits grow: 3, 6, 12… s.
+  int _networkTries = 0;
   final _photoBytes = <String, Future<Uint8List>>{};
   String? _filename;
   Uint8List? _quotedImage;
@@ -210,11 +254,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   int _guestReplies = 0;
   bool _voiceLimitHit = false;
   _PendingText? _pendingText;
-  final ChatPersona _persona = ChatPersona.chat;
+  ChatPersona _persona = ChatPersona.chat;
+
+  /// «ذاكرتي»: on/off (null until known) and a question waiting for a new chat.
+  bool? _memoryEnabled;
+  Map<String, dynamic>? _opener;
   ReplyLevel _level = ReplyLevel.auto;
 
   /// «ابحث في الويب» is on for the next messages (from the + menu).
   bool _webSearch = false;
+
+  /// «وضع الدراسة» is on: replies follow the tutor rules for this subject.
+  StudyChatRequest? _study;
 
   /// The Libyan tools extension (dollar, prayer times, weather), on by default.
   bool _libyaTools = true;
@@ -259,6 +310,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _newChat();
     setState(() {
       _user = null;
+      _opener = null;
+      _memoryEnabled = null;
       _history = [];
       _balance = null;
     });
@@ -271,6 +324,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (mounted) _libyaTools = on;
     });
     WidgetsBinding.instance.addObserver(this);
+    if (kIsWeb) unawaited(PendingInvite.capture(Uri.base));
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
     unawaited(_restoreSession().whenComplete(_listenForShares));
     _push.listen(_openFromNotification);
@@ -323,12 +377,38 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _loadConversation(conversation);
     } else if (data['screen'] == 'wallet') {
       _wallet();
+    } else if (data['screen'] == 'invite') {
+      _invite();
+    } else if (data['screen'] == 'market') {
+      _openMarket();
+    } else if (data['screen'] == 'study') {
+      _openStudy();
     }
   }
 
-  void _registerPush() => unawaited(
-    _push.register(_api, locale: Localizations.localeOf(context).languageCode),
-  );
+  void _registerPush() {
+    unawaited(
+      _push.register(
+        _api,
+        locale: Localizations.localeOf(context).languageCode,
+      ),
+    );
+    unawaited(_redeemPendingInvite());
+  }
+
+  /// Opened from a friend's invite link: their code is entered after sign-in,
+  /// and the welcome gift of free messages is announced.
+  Future<void> _redeemPendingInvite() async {
+    try {
+      if (!await PendingInvite.redeem(_api.joinReferral) || !mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.inviteWelcomeGift)));
+      unawaited(_refreshBalance());
+    } catch (_) {
+      // Offline: the code stays on the device for next time.
+    }
+  }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -361,6 +441,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             _offline = false;
           });
           unawaited(_refreshBalance());
+          unawaited(_loadMemory());
           _registerPush();
         }
       } catch (error) {
@@ -454,6 +535,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (_user != null) {
       showModalBottomSheet<void>(
         context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(context).height * .9,
+        ),
         builder: (sheetContext) => SafeArea(
           child: SingleChildScrollView(
             child: Column(
@@ -464,6 +550,50 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   user: _user!,
                   onUpdated: (user) {
                     if (mounted) setState(() => _user = user);
+                  },
+                ),
+                const Divider(),
+                ListTile(
+                  key: const ValueKey('account-usage'),
+                  leading: const Icon(Icons.donut_small_rounded),
+                  title: Text(context.l10n.usagePlan),
+                  subtitle: Text(context.l10n.usagePlanHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _usage();
+                  },
+                ),
+                ListTile(
+                  key: const ValueKey('account-payments'),
+                  leading: const Icon(Icons.credit_card_rounded),
+                  title: Text(context.l10n.plansPayments),
+                  subtitle: Text(context.l10n.paymentMethodsHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _wallet();
+                  },
+                ),
+                ListTile(
+                  key: const ValueKey('account-devices'),
+                  leading: const Icon(Icons.devices_rounded),
+                  title: Text(context.l10n.devicesTitle),
+                  subtitle: Text(context.l10n.devicesHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => DevicesPage(api: _api),
+                      ),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.settings_outlined),
+                  title: Text(context.l10n.settings),
+                  subtitle: Text(context.l10n.settingsHint),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _settings();
                   },
                 ),
                 const Divider(),
@@ -511,6 +641,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         _newChat();
                         setState(() {
                           _user = null;
+                          _opener = null;
+                          _memoryEnabled = null;
                           _history = [];
                           _offline = false;
                           _balance = null;
@@ -559,6 +691,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         });
         unawaited(_cache.saveUser(_user!));
         _registerPush();
+        unawaited(_loadMemory());
         if (_messages.isNotEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.guestMessagesUnsaved)),
@@ -621,13 +754,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (fromPhone) _offline = true;
       _conversationId = id;
       _loadingConversation = false;
+      final storedPersona = _history
+          .where((chat) => chat['id'] == id)
+          .firstOrNull?['persona'];
+      _persona = ChatPersona.fromApi(storedPersona);
+      // A study chat opens with the tutor on again.
+      _study = storedPersona == 'study'
+          ? _study ??
+                StudyChatRequest(
+                  subject: 'general',
+                  subjectName: tr(context, 'وضع الدراسة', 'Study mode'),
+                )
+          : null;
       _messages.clear();
       _answers.clear();
       _photos.clear();
+      _reactions.clear();
       for (var i = 0; i + 1 < loaded.length; i += 2) {
         final question = loaded[i];
         if (question['has_image'] == true && question['id'] is int) {
           _photos[_messages.length] = _Photo.remote(id, question['id'] as int);
+        }
+        if (question['reaction'] case final String reaction) {
+          _reactions[_messages.length] = reaction;
         }
         _messages.add(question['content'] as String);
         final reply = loaded[i + 1];
@@ -636,6 +785,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             reply['content'] as String,
             id: reply['id'] is int ? reply['id'] as int : null,
             rating: reply['rating'] as String?,
+            quote: reply['quote'] is Map<String, dynamic>
+                ? reply['quote'] as Map<String, dynamic>
+                : null,
           ),
         );
       }
@@ -704,6 +856,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _retryTimer?.cancel();
     _desktopTimer?.cancel();
     unawaited(_shares?.dispose());
+    _dictationLimitTimer?.cancel();
+    _dictationRestart?.cancel();
     if (_dictating) unawaited(_dictationDevice.cancelListening());
     if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
     _input.dispose();
@@ -712,6 +866,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   bool _dictating = false;
   double _dictationLevel = 0;
+  String _dictationBefore = '';
+
+  /// How long one dictation may stay open. The phone's recognizer gives up
+  /// after a pause or about a minute, so it is quietly started again until
+  /// the customer taps stop or this time is up.
+  static const dictationLimit = Duration(minutes: 5);
+
+  /// False once dictation is stopped, so the recognizer is not restarted.
+  bool _dictationKeepGoing = false;
+  int _dictationRun = 0;
+  Timer? _dictationLimitTimer;
+  Timer? _dictationRestart;
+
+  /// Closes dictation for good: no restart, no more words.
+  void _endDictation() {
+    _dictationKeepGoing = false;
+    _dictationLimitTimer?.cancel();
+    _dictationRestart?.cancel();
+    if (_dictating && mounted) setState(() => _dictating = false);
+    _dictating = false;
+  }
 
   /// The reply being read aloud by the phone voice, if any.
   int? _readingAloud;
@@ -761,6 +936,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     try {
       await _api.rateMessage(conversation, id, rating);
       if (next == 'down') {
+        // Optional: what the reply should have been. It helps teach Libo.
+        final note = mounted ? await _askBadReplyNote() : null;
+        if (note != null && reply.rating == 'down') {
+          await _api.rateMessage(conversation, id, 'down', comment: note);
+        }
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(SnackBar(content: Text(l10n.badReplyThanks)));
@@ -769,6 +949,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (mounted) setState(() => reply.rating = before);
       messenger.showSnackBar(SnackBar(content: Text(l10n.requestFailed)));
     }
+  }
+
+  Future<String?> _askBadReplyNote() async {
+    final note = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const _BadReplyNoteSheet(),
+    );
+    final text = note?.trim() ?? '';
+    return text.isEmpty ? null : text;
   }
 
   /// Send the last question again for a fresh answer.
@@ -784,12 +975,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       widget.voiceDevice ?? DeviceVoice.instance;
 
   /// Speak instead of typing: the words land in the message box, to edit
-  /// or send. Tap again to stop.
+  /// or send. It keeps listening through pauses for up to [dictationLimit].
+  /// Tap again to stop.
   Future<void> _toggleDictation() async {
     final device = _dictationDevice;
     if (_dictating) {
+      // Late words from the last breath still land; only restarts stop.
+      _dictationKeepGoing = false;
+      _dictationLimitTimer?.cancel();
+      _dictationRestart?.cancel();
       await device.stopListening();
-      if (mounted) setState(() => _dictating = false);
+      _endDictation();
       return;
     }
     FocusManager.instance.primaryFocus?.unfocus();
@@ -804,54 +1000,120 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           (locales.isEmpty ? null : locales.first);
       if (locale == null) throw const VoiceDeviceFailure(VoiceProblem.language);
       if (!mounted) return;
+      _dictationBefore = _input.text;
       final before = _input.text.trimRight();
-      final base = before.isEmpty ? '' : '$before ';
+      var base = before.isEmpty ? '' : '$before ';
+      final run = ++_dictationRun;
+      final timer = clock.stopwatch()..start();
+      var quickEnds = 0;
+      bool current() => mounted && _dictating && run == _dictationRun;
       setState(() {
         _dictating = true;
         _dictationLevel = 0;
       });
-      void finish() {
-        if (mounted) setState(() => _dictating = false);
+      _dictationKeepGoing = true;
+      _dictationLimitTimer?.cancel();
+      _dictationLimitTimer = Timer(dictationLimit, () {
+        if (!current()) return;
+        _dictationKeepGoing = false;
+        unawaited(device.stopListening().whenComplete(_endDictation));
+      });
+
+      Future<void> stretch() async {
+        var heard = '';
+        var ended = false;
+        final startedAt = timer.elapsed;
+        void stretchEnded() {
+          if (ended) return;
+          ended = true;
+          if (!current()) return;
+          final words = heard.trim();
+          if (words.isNotEmpty) base = '$base$words ';
+          if (!_dictationKeepGoing) {
+            _endDictation();
+            return;
+          }
+          // A recognizer that ends at once again and again is broken (no
+          // permission, no service): stop instead of spinning.
+          final quick =
+              words.isEmpty &&
+              timer.elapsed - startedAt < const Duration(seconds: 1);
+          quickEnds = quick ? quickEnds + 1 : 0;
+          final left = dictationLimit - timer.elapsed;
+          if (quickEnds >= 5 || left < const Duration(seconds: 2)) {
+            _endDictation();
+            return;
+          }
+          // A short breath lets the phone's recognizer settle first.
+          _dictationRestart?.cancel();
+          _dictationRestart = Timer(const Duration(milliseconds: 350), () {
+            if (!current() || !_dictationKeepGoing) return;
+            unawaited(
+              stretch().catchError((Object _) {
+                if (run == _dictationRun) _endDictation();
+              }),
+            );
+          });
+        }
+
+        await device.listen(
+          locale: locale,
+          listenFor: dictationLimit - timer.elapsed,
+          onResult: (words, _) {
+            if (!current()) return;
+            heard = words;
+            final text = '$base$words';
+            _input.value = TextEditingValue(
+              text: text,
+              selection: TextSelection.collapsed(offset: text.length),
+            );
+          },
+          onLevel: (level) {
+            if (current()) {
+              setState(() => _dictationLevel = level.clamp(0.0, 1.0));
+            }
+          },
+          onDone: stretchEnded,
+          onError: stretchEnded,
+        );
       }
 
-      await device.listen(
-        locale: locale,
-        onResult: (words, _) {
-          if (!mounted || !_dictating) return;
-          final text = '$base$words';
-          _input.value = TextEditingValue(
-            text: text,
-            selection: TextSelection.collapsed(offset: text.length),
-          );
-        },
-        onLevel: (level) {
-          if (mounted && _dictating) {
-            setState(() => _dictationLevel = level.clamp(0.0, 1.0));
-          }
-        },
-        onDone: finish,
-        onError: finish,
-      );
+      await stretch();
     } catch (_) {
       if (!mounted) return;
-      setState(() => _dictating = false);
+      _endDictation();
       messenger.showSnackBar(
         SnackBar(content: Text(l10n.voicePermissionError)),
       );
     }
   }
 
+  /// ✕ while talking: stop and put the box back as it was.
+  void _cancelDictation() {
+    if (!_dictating) return;
+    unawaited(_dictationDevice.cancelListening());
+    final text = _dictationBefore;
+    _endDictation();
+    setState(() {
+      _input.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    });
+  }
+
   Future<void> _send() async {
     // Sending ends dictation, so late words can't refill the cleared box.
     if (_dictating) {
-      _dictating = false;
+      _endDictation();
       unawaited(_dictationDevice.cancelListening());
     }
     final photo = _photo;
     final document = _document;
     var value = _input.text.trim();
+    final lens = photo == null ? null : _lens;
     if (value.isEmpty && photo != null) {
-      value = context.l10n.photoDefaultQuestion;
+      value = lens?.question(context.l10n) ?? context.l10n.photoDefaultQuestion;
     }
     if (value.isEmpty && document != null) {
       value = context.l10n.documentDefaultQuestion;
@@ -870,6 +1132,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() {
       if (photo != null) _photos[_messages.length] = _Photo.local(photo.bytes);
       _photo = null;
+      _lens = null;
       _document = null;
       _messages.add(document == null ? value : '$value\n📎 ${document.name}');
       _answers.add(
@@ -897,13 +1160,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _newKey(),
         _conversationId,
         persona: _personaName,
+        studySubject: _study?.subject,
+        studyGrade: _study?.grade,
         level: _levelName,
+        opener: _conversationId == null ? (_opener?['id'] as int?) : null,
         search: _webSearch && photo == null && document == null,
         photo: photo?.bytes,
         document: document?.bytes,
         documentName: document?.name,
+        lens: lens?.apiName,
       );
       _pendingText = pending;
+      if (pending.opener != null) setState(() => _opener = null);
       await _dispatchText(pending, generation);
       return;
     }
@@ -1072,6 +1340,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _PendingText pending,
     int generation, {
     void Function(int, int)? onDelivered,
+    void Function(int, String)? onVoiceText,
   }) async {
     if (!mounted || generation != _generation || _busy && pending.canRetry) {
       return null;
@@ -1102,17 +1371,44 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         requestKey: pending.messageKey,
         voice: pending.voice,
         persona: pending.persona,
+        studySubject: pending.studySubject,
+        studyGrade: pending.studyGrade,
         level: pending.level,
+        opener: pending.opener,
         search: pending.search,
         photo: pending.photo,
         document: pending.document,
         documentName: pending.documentName,
+        lens: pending.lens,
         tools: _libyaTools,
+        // Typed chats show the reply as it is written, like a person typing.
+        // Voice replies stream too, so the voice can start at the first sentence.
+        onText: pending.voice
+            ? (onVoiceText == null
+                  ? null
+                  : (text) {
+                      if (!mounted || generation != _generation) return;
+                      onVoiceText(id, MessageBubble.whileWriting(text));
+                    })
+            : (text) {
+                if (!mounted || generation != _generation) return;
+                final shown = MessageBubble.whileWriting(text);
+                setState(() {
+                  _answers[pending.position] = shown.isEmpty
+                      ? _Reply.typing()
+                      : _Reply.live(shown);
+                });
+              },
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
+      _networkTries = 0;
       if (messageId is int) onDelivered?.call(id, messageId);
       setState(() {
+        final reaction = result.first['reaction'];
+        if (reaction is String && result.length > 1) {
+          _reactions[pending.position] = reaction;
+        }
         final quote = result.last['quote'];
         _answers[pending.position] = _Reply.server(
           result.last['content'] as String,
@@ -1123,6 +1419,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _awaitingReply = false;
         _offline = false;
       });
+      if (result.last['remembered'] is int) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(context.l10n.memoryRemembered),
+              action: SnackBarAction(
+                label: context.l10n.memoryTitle,
+                onPressed: _openMemory,
+              ),
+            ),
+          );
+      }
       unawaited(_refreshBalance());
       final answer = result.last['content'];
       if (answer is String &&
@@ -1136,11 +1445,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           setState(() => _setHistory(history));
         }
       } catch (_) {
-        if (mounted && generation == _generation) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.historyRefreshError)),
-          );
-        }
+        // The chat list catches up on the next refresh; no need to bother anyone.
       }
       return result.last['content'] as String;
     } catch (error) {
@@ -1162,6 +1467,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             providerFailed ||
             (status == 409 && data is Map && data['status'] == 'failed');
         if (failedNow) pending.messageKey = _newKey();
+        final quiet = offline || (status == null && !inProgress);
+        if (!quiet && quotaCode == null) {
+          unawaited(
+            _api.reportError(
+              kind: 'reply_failed',
+              code: '${status ?? 'network'}',
+              message: data is Map ? '${data['message'] ?? ''}' : '$error',
+              platform: defaultTargetPlatform.name,
+              context: {'failed': failedNow, 'voice': pending.voice},
+            ),
+          );
+        }
         final retryable =
             status == null ||
             inProgress ||
@@ -1184,7 +1501,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               'voice_limit' => l10n.voiceLimitReached,
               _ =>
                 offline
-                    ? l10n.offlineQueued
+                    ? l10n.waitingForNetwork
                     : failedNow
                     ? l10n.replyFailedRetry
                     : retryable
@@ -1194,8 +1511,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           );
           if (!retryable) _pendingText = null;
         });
-        // The AI stumbled: one quiet try again before asking the person.
-        if (failedNow && pending.rescues < 1) {
+        // A weak connection: a calm «saved, goes out by itself» instead of
+        // an error, and quiet resends that wait a little longer each time.
+        if (offline && !pending.voice) {
+          if (_networkTries == 2) {
+            unawaited(
+              _api.reportError(
+                kind: 'network',
+                code: error is DioException ? error.type.name : 'unknown',
+                message: 'Reply waited for a weak connection',
+                platform: defaultTargetPlatform.name,
+              ),
+            );
+          }
+        }
+        // The AI stumbled: quiet tries again before asking the person.
+        if (failedNow && pending.rescues < 2) {
           pending.rescues++;
           _answers[pending.position] = _Reply.typing();
           _retryTimer?.cancel();
@@ -1203,8 +1534,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         }
         // No internet: try again by itself every little while.
         if (offline && !pending.voice) {
+          final wait = Duration(seconds: 3 << _networkTries.clamp(0, 3));
+          _networkTries++;
           _retryTimer?.cancel();
-          _retryTimer = Timer(const Duration(seconds: 15), _retryWaiting);
+          _retryTimer = Timer(wait, _retryWaiting);
         }
         // Free messages ran out: show the plans so the customer can subscribe.
         if (!pending.voice &&
@@ -1227,6 +1560,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Future<String?> _sendVoice(
     String text, {
     void Function(int, int)? onDelivered,
+    void Function(int, String)? onVoiceText,
   }) async {
     if (!mounted ||
         _user == null ||
@@ -1244,6 +1578,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _conversationId,
       voice: true,
       persona: _personaName,
+      studySubject: _study?.subject,
+      studyGrade: _study?.grade,
       level: _levelName,
     );
     final generation = _generation;
@@ -1254,7 +1590,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _busy = true;
       _awaitingReply = true;
     });
-    return _dispatchText(pending, generation, onDelivered: onDelivered);
+    return _dispatchText(
+      pending,
+      generation,
+      onDelivered: onDelivered,
+      onVoiceText: onVoiceText,
+    );
   }
 
   Future<void> _openVoice() async {
@@ -1270,18 +1611,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         defaultTargetPlatform == TargetPlatform.iOS &&
         await _api.liveCallAvailable()) {
       try {
-        LiveVoice? voice = await savedLiveVoice();
-        // Picking another voice reopens the voice chat in that voice.
-        while (voice != null && mounted) {
-          final call = LiveCall(api: _api, voice: voice.id);
+        LiveRestart? next = LiveRestart(await savedLiveVoice());
+        // Picking another voice, or the interpreter, reopens the voice chat
+        // that way.
+        while (next != null && mounted) {
+          final current = next;
+          final call = LiveCall(
+            api: _api,
+            voice: current.voice.id,
+            translate: current.translate,
+          );
           try {
             unawaited(call.start());
-            final current = voice;
             if (!mounted) return;
-            voice = await Navigator.of(context).push<LiveVoice>(
+            next = await Navigator.of(context).push<LiveRestart>(
               MaterialPageRoute(
                 fullscreenDialog: true,
-                builder: (_) => LiveCallScreen(call: call, voice: current),
+                builder: (_) => LiveCallScreen(
+                  call: call,
+                  voice: current.voice,
+                  translate: current.translate,
+                ),
               ),
             );
           } finally {
@@ -1324,6 +1674,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           : greeting;
       int? conversation;
       int? message;
+      int? writing;
       final VoiceDevice device;
       if (widget.voiceDevice != null) {
         device = widget.voiceDevice!;
@@ -1336,6 +1687,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               throw StateError('No saved assistant reply');
             }
             return _api.speech(conversation!, message!);
+          },
+          // Starts talking at the first sentence, then reads only the rest.
+          preview: (sentence) {
+            if (writing == null) throw StateError('No conversation');
+            return _api.speechPreview(writing!, sentence);
+          },
+          renderRest: (after) {
+            if (conversation == null || message == null) {
+              throw StateError('No saved assistant reply');
+            }
+            return _api.speech(conversation!, message!, after: after);
           },
           greetingAudio: _api.greetingSpeech,
           playback: NaturalSpeechPlayback(),
@@ -1356,6 +1718,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               conversation = conversationId;
               message = messageId;
             },
+            onVoiceText: natural == null
+                ? null
+                : (conversationId, text) {
+                    final sentence = firstSpokenSentence(text);
+                    if (sentence == null) return;
+                    writing = conversationId;
+                    session?.earlySentence(sentence);
+                  },
           );
           if (answer == null && _voiceLimitHit) throw const VoiceLimitReached();
           return answer;
@@ -1426,7 +1796,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   /// A photo for the octopus to look at, from the camera or the gallery.
-  Future<void> _choosePhoto({required bool camera}) async {
+  Future<void> _choosePhoto({required bool camera, SnapLens? lens}) async {
     if (_user == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l10n.photoSignIn)));
@@ -1439,6 +1809,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (picked.bytes.length > 6 * 1024 * 1024) throw StateError('size');
       setState(() {
         _photo = picked;
+        _lens = lens;
         // One kind of picture at a time: the photo replaces an invoice.
         _image = null;
         _filename = null;
@@ -1507,6 +1878,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         setState(() {
           _document = (bytes: bytes, name: file.name);
           _photo = null;
+          _lens = null;
         });
       }
     } catch (_) {
@@ -1596,13 +1968,74 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _messages.clear();
       _answers.clear();
       _photos.clear();
+      _reactions.clear();
       _photo = null;
+      _lens = null;
       _image = null;
       _filename = null;
       _quotedImage = null;
       _requestKey = null;
       _pendingText = null;
+      _persona = ChatPersona.chat;
+      _study = null;
     });
+    unawaited(_loadMemory());
+  }
+
+  /// «ذاكرتي»: whether memory is on, and a warm question for a new chat.
+  Future<void> _loadMemory() async {
+    if (_user == null) return;
+    try {
+      final state = await _api.memory();
+      if (mounted && _user != null) _applyMemory(state);
+    } catch (_) {
+      // Old server or offline: the chat works the same without it.
+    }
+  }
+
+  void _applyMemory(Map<String, dynamic> state) {
+    final opener = state['opener'];
+    setState(() {
+      _memoryEnabled = state['enabled'] == true;
+      _opener = _conversationId == null && opener is Map
+          ? opener.cast<String, dynamic>()
+          : null;
+    });
+  }
+
+  void _openMemory() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MemoryPage(api: _api, onChanged: _applyMemory),
+      ),
+    );
+  }
+
+  /// Another personality for this chat, kept on the chat by the server.
+  void _openPersonas() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => GlassSheet(
+        child: PersonaSheet(
+          selected: _persona,
+          onPersona: (persona) {
+            if (persona == _persona && _study == null) return;
+            setState(() => (_persona = persona, _study = null));
+            final id = _conversationId;
+            if (id == null) return;
+            unawaited(
+              _api
+                  .updateConversation(id, persona: persona.apiName)
+                  .then((_) => _refreshHistory())
+                  .catchError((_) {}),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   /// Shown when a free account has used today's voice time.
@@ -1651,8 +2084,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
-  String? get _personaName =>
-      _persona == ChatPersona.chat ? null : _persona.apiName;
+  String get _personaName => _study != null ? 'study' : _persona.apiName;
 
   String? get _levelName => _level == ReplyLevel.auto ? null : _level.apiName;
 
@@ -1753,6 +2185,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   static const _lowBalanceAt = 10;
 
+  void _invite() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InvitePage(
+          access: ReferralAccess(load: _api.referral, join: _api.joinReferral),
+        ),
+      ),
+    );
+  }
+
   void _subscribe() {
     if (_user == null || !mounted) return;
     showModalBottomSheet<void>(
@@ -1763,21 +2205,75 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         maxHeight: MediaQuery.sizeOf(context).height * .85,
       ),
       backgroundColor: Colors.transparent,
-      builder: (_) => GlassSheet(
+      builder: (sheetContext) => GlassSheet(
         child: SubscribeSheet(
           plans: _api.customerPlans,
           wallet: _api.wallet,
           redeem: _api.redeemCard,
+          onInvite: () {
+            Navigator.pop(sheetContext);
+            _invite();
+          },
         ),
       ),
     );
   }
+
+  /// «وضع الدراسة»: exams and summaries on their own screens; explaining
+  /// happens here in a new chat with the tutor rules on.
+  Future<void> _openStudy() async {
+    if (_user == null) return;
+    final request = await Navigator.of(context).push<StudyChatRequest>(
+      MaterialPageRoute(
+        builder: (_) => StudyPage(api: _api, onSubscribe: _subscribe),
+      ),
+    );
+    if (request == null || !mounted) return;
+    _newChat();
+    setState(() => _study = request);
+    final prompt = request.prompt;
+    if (prompt != null && prompt.isNotEmpty) {
+      _input.text = prompt;
+      await _send();
+    }
+  }
+
+  void _openMarket() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => MarketPage(api: _api, signedIn: _user != null),
+      ),
+    );
+  }
+
+  Future<void> _openStories() => Navigator.of(context)
+      .push(MaterialPageRoute<void>(builder: (_) => StoryPage.forApi(_api)));
 
   Future<void> _openPlugins() async {
     await Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => PluginsPage(api: _api)));
     final on = await libyaToolsOn();
     if (mounted) setState(() => _libyaTools = on);
+  }
+
+  /// «صوّر وافهم»: pick what it is (invoice, medicine, car, menu…), then
+  /// snap it; the octopus reads it and answers what matters, in Libyan.
+  void _snapAndUnderstand() {
+    if (_user == null) {
+      _offerAccount(advanced: true);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SnapLensSheet(
+        onPick: (lens, {required camera}) {
+          Navigator.pop(sheetContext);
+          _choosePhoto(camera: camera, lens: lens);
+        },
+      ),
+    );
   }
 
   /// The «+» menu, like ChatGPT's: a rounded glass card with camera,
@@ -1890,6 +2386,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                         ),
                         const SizedBox(height: 6),
                         row(
+                          const ValueKey('attach-snap'),
+                          Icons.center_focus_strong_rounded,
+                          l10n.snapTitle,
+                          l10n.snapMenuDetail,
+                          () => run(_snapAndUnderstand),
+                        ),
+                        row(
                           const ValueKey('attach-invoice'),
                           Icons.receipt_long_outlined,
                           l10n.addImage,
@@ -1902,6 +2405,32 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           l10n.plusWebSearch,
                           l10n.plusWebSearchDetail,
                           () => run(() => setState(() => _webSearch = true)),
+                        ),
+                        if (_user != null)
+                          row(
+                            const ValueKey('attach-study'),
+                            Icons.school_rounded,
+                            tr(context, 'وضع الدراسة', 'Study mode'),
+                            tr(
+                              context,
+                              'شرح خطوة بخطوة، امتحانات تجريبية وملخصات الملازم.',
+                              'Step-by-step help, practice exams, note summaries.',
+                            ),
+                            () => run(_openStudy),
+                          ),
+                        row(
+                          const ValueKey('attach-market'),
+                          Icons.query_stats_rounded,
+                          l10n.marketTitle,
+                          l10n.marketSubtitle,
+                          () => run(_openMarket),
+                        ),
+                        row(
+                          const ValueKey('attach-stories'),
+                          Icons.auto_stories_rounded,
+                          l10n.storiesTitle,
+                          l10n.storiesIntro,
+                          () => run(_openStories),
                         ),
                         row(
                           const ValueKey('attach-plugins'),
@@ -1927,193 +2456,70 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (inDrawer) Navigator.pop(context);
     }
 
-    return SizedBox(
-      width: 280,
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainer,
-        child: SafeArea(
-          child: Column(
-            children: [
-              ListTile(
-                leading: ChatFlexMark(size: 42),
-                title: Text(
-                  'ChatFlex',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
-                subtitle: Text(context.l10n.yourAiSpace),
-              ),
-              Divider(),
-              ListTile(
-                leading: Icon(Icons.edit_square),
-                title: Text(context.l10n.newConversation),
-                onTap: () {
-                  _newChat();
-                  closeDrawer();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.search),
-                title: Text(context.l10n.searchConversations),
-                onTap: () async {
-                  closeDrawer();
-                  if (_user == null) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.l10n.searchSignIn)),
-                    );
-                    return;
-                  }
-                  final id = await showDialog<int>(
-                    context: context,
-                    builder: (_) => ConversationSearch(api: _api),
-                  );
-                  if (id != null && mounted) await _loadConversation(id);
-                },
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(16, 20, 16, 8),
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Text(
-                    context.l10n.conversations,
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              Expanded(
-                child: _user != null
-                    ? (_history.isEmpty
-                          ? Padding(
-                              padding: EdgeInsets.all(16),
-                              child: Text(context.l10n.noSavedConversations),
-                            )
-                          : ListView.builder(
-                              itemCount: _history.length,
-                              itemBuilder: (context, index) {
-                                final chat = _history[index];
-                                final id = chat['id'] as int;
-                                final pinned = chat['pinned'] == true;
-                                return ListTile(
-                                  key: ValueKey('conversation-$id'),
-                                  selected: id == _conversationId,
-                                  leading: Icon(
-                                    pinned
-                                        ? Icons.push_pin_rounded
-                                        : Icons.chat_bubble_outline,
-                                    color: pinned
-                                        ? ChatFlexColors.orange
-                                        : null,
-                                  ),
-                                  title: Text(
-                                    chat['title'] as String,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  trailing: PopupMenuButton<String>(
-                                    key: ValueKey('conversation-menu-$id'),
-                                    tooltip: context.l10n.conversationOptions,
-                                    icon: Icon(Icons.more_horiz_rounded),
-                                    onSelected: (action) =>
-                                        _manageConversation(chat, action),
-                                    itemBuilder: (context) => [
-                                      PopupMenuItem(
-                                        value: 'pin',
-                                        child: Text(
-                                          pinned
-                                              ? context.l10n.unpinConversation
-                                              : context.l10n.pinConversation,
-                                        ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'rename',
-                                        child: Text(
-                                          context.l10n.renameConversation,
-                                        ),
-                                      ),
-                                      PopupMenuItem(
-                                        value: 'delete',
-                                        child: Text(
-                                          context.l10n.deleteConversation,
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .error,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  onTap: () {
-                                    closeDrawer();
-                                    _loadConversation(id);
-                                  },
-                                );
-                              },
-                            ))
-                    : _messages.isEmpty
-                    ? Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text(context.l10n.conversationPlaceholder),
-                      )
-                    : ListTile(
-                        leading: Icon(Icons.chat_bubble_outline),
-                        title: Text(
-                          _messages.first,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        onTap: closeDrawer,
-                      ),
-              ),
-              ListTile(
-                leading: Icon(Icons.person_outline),
-                title: Text(
-                  _user == null
-                      ? context.l10n.signIn
-                      : context.l10n.accountNamed(_user!['name'] as Object),
-                ),
-                subtitle: Text(
-                  _user == null
-                      ? context.l10n.saveConversations
-                      : context.l10n.manageSession,
-                ),
-                onTap: () {
-                  closeDrawer();
-                  _openAccount();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.donut_small_rounded),
-                title: Text(context.l10n.usagePlan),
-                onTap: () {
-                  closeDrawer();
-                  _usage();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.credit_card_outlined),
-                title: Text(context.l10n.plansPayments),
-                subtitle: Text(context.l10n.inDevelopment),
-                onTap: () {
-                  closeDrawer();
-                  _usage();
-                },
-              ),
-              ListTile(
-                leading: Icon(Icons.settings_outlined),
-                title: Text(context.l10n.settings),
-                subtitle: Text(context.l10n.languageAppearance),
-                onTap: () {
-                  closeDrawer();
-                  showModalBottomSheet<void>(
-                    context: context,
-                    showDragHandle: true,
-                    builder: (_) => AppearanceSettings(),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
+    return ChatSidebar(
+      api: _api,
+      user: _user,
+      history: _history,
+      selectedId: _conversationId,
+      unitsLeft: _unitsLeft,
+      lowBalance: _lowBalance,
+      guestPreview: _messages.isEmpty ? null : _messages.first,
+      onNewChat: () {
+        _newChat();
+        closeDrawer();
+      },
+      onOpen: (id) {
+        closeDrawer();
+        _loadConversation(id);
+      },
+      onManage: _manageConversation,
+      onRefresh: _refreshHistory,
+      onWallet: () {
+        closeDrawer();
+        _wallet();
+      },
+      onAccount: () {
+        closeDrawer();
+        _openAccount();
+      },
+      onSettings: () {
+        closeDrawer();
+        _settings();
+      },
+      onStudy: _user == null
+          ? null
+          : () {
+              closeDrawer();
+              _openStudy();
+            },
+      onMarket: () {
+        closeDrawer();
+        _openMarket();
+      },
+    );
+  }
+
+  /// Pull down on the chats: fresh list and balance from the server.
+  Future<void> _refreshHistory() async {
+    if (_user == null) return;
+    try {
+      final history = await _api.conversations();
+      if (mounted) setState(() => _setHistory(history));
+    } catch (_) {}
+    await _refreshBalance();
+  }
+
+  void _settings() {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => AppearanceSettings(
+        onMemory: _user == null
+            ? null
+            : () {
+                Navigator.pop(context);
+                _openMemory();
+              },
       ),
     );
   }
@@ -2123,9 +2529,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final scheme = Theme.of(context).colorScheme;
     final wide = MediaQuery.sizeOf(context).width >= 900;
     final compact = MediaQuery.sizeOf(context).width < 500;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
     return Scaffold(
+      key: _scaffold,
       extendBodyBehindAppBar: true,
-      drawer: wide ? null : Drawer(child: _sidebar(inDrawer: true)),
+      // The chats panel always slides in from the left, Arabic too.
+      drawer: wide || rtl ? null : Drawer(child: _sidebar(inDrawer: true)),
+      endDrawer: wide || !rtl ? null : Drawer(child: _sidebar(inDrawer: true)),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         scrolledUnderElevation: 0,
@@ -2161,53 +2571,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                 ],
               ),
+        // In Arabic the menu button sits on the left too, by the chats panel.
+        automaticallyImplyLeading: !rtl,
         actions: [
-          const LanguageMenu(),
           if (_user != null)
-            if (compact)
-              IconButton(
-                key: const ValueKey('wallet-button'),
-                tooltip: context.l10n.wallet,
-                onPressed: _wallet,
-                icon: Badge(
-                  key: const ValueKey('balance-badge'),
-                  isLabelVisible: _unitsLeft != null,
-                  backgroundColor: _lowBalance || (_unitsLeft ?? 1) == 0
-                      ? Colors.red.shade600
-                      : ChatFlexColors.orange,
-                  label: Text('${_unitsLeft ?? ''}'),
-                  child: const Icon(Icons.account_balance_wallet_rounded),
-                ),
-              )
-            else
-              TextButton.icon(
-                key: const ValueKey('wallet-button'),
-                onPressed: _wallet,
-                icon: Icon(Icons.account_balance_wallet_rounded, size: 18),
-                label: Text(
-                  _unitsLeft == null
-                      ? context.l10n.wallet
-                      : context.l10n.walletWithBalance(_unitsLeft!),
-                  key: const ValueKey('balance-label'),
-                ),
-              ),
-          if (compact)
             IconButton(
-              tooltip: context.l10n.usage,
-              onPressed: _usage,
-              icon: const Icon(Icons.donut_small_rounded),
-            )
-          else
-            TextButton.icon(
-              onPressed: _usage,
-              icon: Icon(Icons.donut_small_rounded, size: 18),
-              label: Text(context.l10n.usage),
+              key: const ValueKey('open-personas'),
+              tooltip: _persona.label(context.l10n),
+              onPressed: _openPersonas,
+              icon: Text(_persona.emoji, style: const TextStyle(fontSize: 22)),
             ),
           IconButton(
             tooltip: context.l10n.newConversation,
             onPressed: _newChat,
             icon: Icon(Icons.edit_square),
           ),
+          if (rtl && !wide)
+            IconButton(
+              key: const ValueKey('open-chats'),
+              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+              onPressed: () => _scaffold.currentState?.openEndDrawer(),
+              icon: const Icon(Icons.menu_rounded),
+            ),
         ],
       ),
       body: Builder(
@@ -2220,6 +2605,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               SafeArea(
                 top: false,
                 child: Row(
+                  // The chats panel stays on the left in Arabic as well.
+                  textDirection: TextDirection.ltr,
                   children: [
                     if (wide)
                       Padding(
@@ -2278,7 +2665,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                       stops: const [.55, 1],
                                                     ).createShader(bounds),
                                                 child: Text(
-                                                  context.l10n.howCanWeHelp,
+                                                  _opener?['text'] as String? ??
+                                                      context.l10n.howCanWeHelp,
                                                   textAlign: TextAlign.center,
                                                   style: Theme.of(context)
                                                       .textTheme
@@ -2290,6 +2678,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                       ),
                                                 ),
                                               ),
+                                              if (_memoryEnabled == false)
+                                                TextButton.icon(
+                                                  key: const ValueKey(
+                                                    'memory-invite',
+                                                  ),
+                                                  onPressed: _openMemory,
+                                                  icon: const Text('🧠'),
+                                                  label: Text(
+                                                    context.l10n.memoryInvite,
+                                                  ),
+                                                ),
                                               SizedBox(height: 10),
                                               Text(
                                                 context.l10n.chatIntro,
@@ -2306,6 +2705,31 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 spacing: 8,
                                                 runSpacing: 8,
                                                 children: [
+                                                  ActionChip(
+                                                    key: const ValueKey(
+                                                      'starter-snap',
+                                                    ),
+                                                    avatar: Icon(
+                                                      Icons
+                                                          .center_focus_strong_rounded,
+                                                      size: 18,
+                                                      color:
+                                                          ChatFlexColors.orange,
+                                                    ),
+                                                    label: Text(
+                                                      context.l10n.snapTitle,
+                                                    ),
+                                                    side: BorderSide(
+                                                      color:
+                                                          ChatFlexColors.orange,
+                                                    ),
+                                                    backgroundColor: scheme
+                                                        .surfaceContainer
+                                                        .withValues(alpha: .55),
+                                                    shape: StadiumBorder(),
+                                                    onPressed:
+                                                        _snapAndUnderstand,
+                                                  ),
                                                   for (final (icon, text)
                                                       in startersFor(
                                                         _persona,
@@ -2369,6 +2793,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                           if (user) {
                                             return MessageBubble(
                                               fromUser: true,
+                                              reaction: _reactions[turn],
                                               text: _messages[turn],
                                               image: _photos[turn] == null
                                                   ? null
@@ -2385,7 +2810,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                             fromUser: false,
                                             text: text,
                                             typing: reply.typing,
-                                            actions: reply.content == null
+                                            actions:
+                                                reply.content == null ||
+                                                    reply.live
                                                 ? null
                                                 : ReplyActions(
                                                     index: turn,
@@ -2423,8 +2850,40 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         : null,
                                                   ),
                                             extras: [
+                                              if (reply.id != null &&
+                                                  !reply.live &&
+                                                  _conversationId != null &&
+                                                  MessageBubble.drawing
+                                                      .hasMatch(
+                                                        reply.content ?? '',
+                                                      ))
+                                                DrawingCard(
+                                                  key: ValueKey(
+                                                    'draw-${reply.id}',
+                                                  ),
+                                                  draw: () => _api.drawImage(
+                                                    _conversationId!,
+                                                    reply.id!,
+                                                  ),
+                                                  board: _api.snakeBoard,
+                                                  file: MessageBubble.makesFile(
+                                                    reply.content ?? '',
+                                                  ),
+                                                  onDone: (content) => setState(
+                                                    () => _answers[turn] =
+                                                        _Reply.server(
+                                                          content,
+                                                          id: reply.id,
+                                                          rating: reply.rating,
+                                                          quote: reply.quote,
+                                                        ),
+                                                  ),
+                                                ),
                                               if (reply.quote != null)
                                                 OfferCard(
+                                                  key: ValueKey(
+                                                    'offer-${reply.quote!['id']}',
+                                                  ),
                                                   api: _api,
                                                   quote: reply.quote!,
                                                 ),
@@ -2578,9 +3037,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   SizedBox(width: 10),
                                                   Expanded(
                                                     child: Text(
-                                                      context
-                                                          .l10n
-                                                          .photoReadyHint,
+                                                      _lens == null
+                                                          ? context
+                                                                .l10n
+                                                                .photoReadyHint
+                                                          : context.l10n
+                                                                .snapReadyHint(
+                                                                  _lens!.label(
+                                                                    context
+                                                                        .l10n,
+                                                                  ),
+                                                                ),
                                                       style: TextStyle(
                                                         color: scheme
                                                             .onSurfaceVariant,
@@ -2592,9 +3059,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         .l10n
                                                         .removeImage,
                                                     icon: Icon(Icons.close),
-                                                    onPressed: () => setState(
-                                                      () => _photo = null,
-                                                    ),
+                                                    onPressed: () =>
+                                                        setState(() {
+                                                          _photo = null;
+                                                          _lens = null;
+                                                        }),
                                                   ),
                                                 ],
                                               ),
@@ -2648,6 +3117,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               ),
                                             ),
                                           TextField(
+                                            key: const ValueKey('composer'),
                                             controller: _input,
                                             minLines: 1,
                                             maxLines: 5,
@@ -2655,9 +3125,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               context,
                                             ),
                                             decoration: InputDecoration(
-                                              hintText: context
-                                                  .l10n
-                                                  .messagePlaceholder,
+                                              hintText: _dictating
+                                                  ? context.l10n.listeningStatus
+                                                  : _study != null
+                                                  ? tr(
+                                                      context,
+                                                      'صوّر المسألة ولا اكتب سؤالك في ${_study!.subjectName}…',
+                                                      'Snap or type your ${_study!.subjectName} question…',
+                                                    )
+                                                  : context
+                                                        .l10n
+                                                        .messagePlaceholder,
                                               filled: false,
                                               border: InputBorder.none,
                                               enabledBorder: InputBorder.none,
@@ -2669,82 +3147,116 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   ),
                                             ),
                                           ),
-                                          Row(
-                                            textDirection: TextDirection.ltr,
-                                            children: [
-                                              IconButton(
-                                                tooltip:
-                                                    context.l10n.addAttachment,
-                                                onPressed: _attachments,
-                                                onLongPress: _attachments,
-                                                icon: Icon(
-                                                  Icons
-                                                      .add_circle_outline_rounded,
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Align(
-                                                  alignment:
-                                                      Alignment.centerLeft,
-                                                  child: Row(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      Flexible(
-                                                        child: TextButton.icon(
-                                                          key: const ValueKey(
-                                                            'level-button',
-                                                          ),
-                                                          onPressed:
-                                                              _openLevels,
-                                                          icon: Icon(
-                                                            _level.icon,
-                                                            size: 16,
-                                                          ),
-                                                          label: Text(
-                                                            _level.label(
-                                                              context.l10n,
-                                                            ),
-                                                            maxLines: 1,
-                                                            overflow:
-                                                                TextOverflow
-                                                                    .ellipsis,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                      if (_webSearch)
-                                                        InputChip(
-                                                          key: const ValueKey(
-                                                            'search-chip',
-                                                          ),
-                                                          avatar: const Icon(
-                                                            Icons
-                                                                .travel_explore_rounded,
-                                                            size: 16,
-                                                          ),
-                                                          label: Text(
-                                                            context
-                                                                .l10n
-                                                                .searchChip,
-                                                          ),
-                                                          visualDensity:
-                                                              VisualDensity
-                                                                  .compact,
-                                                          onDeleted: () =>
-                                                              setState(
-                                                                () =>
-                                                                    _webSearch =
-                                                                        false,
-                                                              ),
-                                                        ),
-                                                    ],
+                                          if (_dictating)
+                                            DictationBar(
+                                              level: _dictationLevel,
+                                              cancelTooltip:
+                                                  context.l10n.cancel,
+                                              doneTooltip:
+                                                  context.l10n.stopDictation,
+                                              onCancel: _cancelDictation,
+                                              onDone: _toggleDictation,
+                                            )
+                                          else
+                                            Row(
+                                              textDirection: TextDirection.ltr,
+                                              children: [
+                                                IconButton(
+                                                  tooltip: context
+                                                      .l10n
+                                                      .addAttachment,
+                                                  onPressed: _attachments,
+                                                  onLongPress: _attachments,
+                                                  icon: Icon(
+                                                    Icons
+                                                        .add_circle_outline_rounded,
                                                   ),
                                                 ),
-                                              ),
-                                              ListeningPulse(
-                                                on: _dictating,
-                                                level: _dictationLevel,
-                                                child: IconButton(
+                                                Expanded(
+                                                  child: Align(
+                                                    alignment:
+                                                        Alignment.centerLeft,
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        Flexible(
+                                                          child: TextButton.icon(
+                                                            key: const ValueKey(
+                                                              'level-button',
+                                                            ),
+                                                            onPressed:
+                                                                _openLevels,
+                                                            icon: Icon(
+                                                              _level.icon,
+                                                              size: 16,
+                                                            ),
+                                                            label: Text(
+                                                              _level.label(
+                                                                context.l10n,
+                                                              ),
+                                                              maxLines: 1,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        if (_study != null)
+                                                          InputChip(
+                                                            key: const ValueKey(
+                                                              'study-chip',
+                                                            ),
+                                                            avatar: const Icon(
+                                                              Icons
+                                                                  .school_rounded,
+                                                              size: 16,
+                                                            ),
+                                                            label: Text(
+                                                              _study!
+                                                                  .subjectName,
+                                                            ),
+                                                            visualDensity:
+                                                                VisualDensity
+                                                                    .compact,
+                                                            onPressed:
+                                                                _openStudy,
+                                                            onDeleted: () =>
+                                                                setState(
+                                                                  () => _study =
+                                                                      null,
+                                                                ),
+                                                          ),
+                                                        if (_webSearch)
+                                                          InputChip(
+                                                            key: const ValueKey(
+                                                              'search-chip',
+                                                            ),
+                                                            avatar: const Icon(
+                                                              Icons
+                                                                  .travel_explore_rounded,
+                                                              size: 16,
+                                                            ),
+                                                            label: Text(
+                                                              context
+                                                                  .l10n
+                                                                  .searchChip,
+                                                            ),
+                                                            visualDensity:
+                                                                VisualDensity
+                                                                    .compact,
+                                                            onDeleted: () =>
+                                                                setState(
+                                                                  () =>
+                                                                      _webSearch =
+                                                                          false,
+                                                                ),
+                                                          ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                                IconButton(
                                                   key: const ValueKey(
                                                     'dictation-button',
                                                   ),
@@ -2781,51 +3293,52 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                               .mic_none_rounded,
                                                   ),
                                                 ),
-                                              ),
-                                              IconButton(
-                                                tooltip: context
-                                                    .l10n
-                                                    .voiceConversation,
-                                                onPressed:
-                                                    _busy ||
-                                                        _loadingConversation ||
-                                                        _pendingText != null ||
-                                                        _image != null
-                                                    ? null
-                                                    : _openVoice,
-                                                style: IconButton.styleFrom(
-                                                  backgroundColor:
-                                                      ChatFlexColors.orange
-                                                          .withValues(
-                                                            alpha: .12,
-                                                          ),
-                                                  foregroundColor:
-                                                      ChatFlexColors.orange,
+                                                IconButton(
+                                                  tooltip: context
+                                                      .l10n
+                                                      .voiceConversation,
+                                                  onPressed:
+                                                      _busy ||
+                                                          _loadingConversation ||
+                                                          _pendingText !=
+                                                              null ||
+                                                          _image != null
+                                                      ? null
+                                                      : _openVoice,
+                                                  style: IconButton.styleFrom(
+                                                    backgroundColor:
+                                                        ChatFlexColors.orange
+                                                            .withValues(
+                                                              alpha: .12,
+                                                            ),
+                                                    foregroundColor:
+                                                        ChatFlexColors.orange,
+                                                  ),
+                                                  icon: Icon(
+                                                    Icons.graphic_eq_rounded,
+                                                  ),
                                                 ),
-                                                icon: Icon(
-                                                  Icons.graphic_eq_rounded,
+                                                SizedBox(width: 6),
+                                                IconButton.filled(
+                                                  tooltip: context.l10n.send,
+                                                  onPressed:
+                                                      _busy ||
+                                                          _loadingConversation
+                                                      ? null
+                                                      : _send,
+                                                  style: IconButton.styleFrom(
+                                                    backgroundColor:
+                                                        ChatFlexColors
+                                                            .orangeStrong,
+                                                    foregroundColor:
+                                                        Colors.white,
+                                                  ),
+                                                  icon: Icon(
+                                                    Icons.arrow_upward_rounded,
+                                                  ),
                                                 ),
-                                              ),
-                                              SizedBox(width: 6),
-                                              IconButton.filled(
-                                                tooltip: context.l10n.send,
-                                                onPressed:
-                                                    _busy ||
-                                                        _loadingConversation
-                                                    ? null
-                                                    : _send,
-                                                style: IconButton.styleFrom(
-                                                  backgroundColor:
-                                                      ChatFlexColors
-                                                          .orangeStrong,
-                                                  foregroundColor: Colors.white,
-                                                ),
-                                                icon: Icon(
-                                                  Icons.arrow_upward_rounded,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
+                                              ],
+                                            ),
                                         ],
                                       ),
                                     ),
@@ -2905,72 +3418,73 @@ class _RenameDialogState extends State<_RenameDialog> {
   );
 }
 
-/// While listening: a thin line next to the mic that swells with the voice,
-/// like Claude's voice input (flat when quiet).
-class ListeningPulse extends StatefulWidget {
-  const ListeningPulse({
-    super.key,
-    required this.on,
-    required this.child,
-    this.level = 0,
-  });
-
-  final bool on;
-  final Widget child;
-
-  /// Mic loudness, 0 to 1.
-  final double level;
+/// After a 👎: "what should the reply have been?" (optional). The answer
+/// reaches the owner's review and, once approved, teaches Libo.
+class _BadReplyNoteSheet extends StatefulWidget {
+  const _BadReplyNoteSheet();
 
   @override
-  State<ListeningPulse> createState() => _ListeningPulseState();
+  State<_BadReplyNoteSheet> createState() => _BadReplyNoteSheetState();
 }
 
-class _ListeningPulseState extends State<ListeningPulse> {
-  static const _bars = 18;
-  final _levels = List<double>.filled(_bars, 0, growable: true);
+class _BadReplyNoteSheetState extends State<_BadReplyNoteSheet> {
+  final _note = TextEditingController();
 
   @override
-  void didUpdateWidget(ListeningPulse old) {
-    super.didUpdateWidget(old);
-    if (!widget.on) {
-      _levels.fillRange(0, _bars, 0);
-    } else if (widget.level != old.level) {
-      _levels
-        ..removeAt(0)
-        ..add(widget.level.clamp(0.0, 1.0));
-    }
+  void dispose() {
+    _note.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.on) return widget.child;
-    final color = Theme.of(context).colorScheme.onSurface;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          key: const ValueKey('listening-wave'),
-          width: 64,
-          height: 28,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            textDirection: TextDirection.ltr,
+    final l10n = context.l10n;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.badReplyNoteTitle,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('bad-reply-note'),
+            controller: _note,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 5,
+            maxLength: 1000,
+            decoration: InputDecoration(
+              hintText: l10n.badReplyNoteHint,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              for (final level in _levels)
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 120),
-                  width: 2,
-                  height: 2 + 24 * level,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: .75),
-                    borderRadius: BorderRadius.circular(1),
-                  ),
-                ),
+              TextButton(
+                key: const ValueKey('bad-reply-skip'),
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.badReplyNoteSkip),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                key: const ValueKey('bad-reply-send'),
+                onPressed: () => Navigator.pop(context, _note.text),
+                child: Text(l10n.badReplyNoteSend),
+              ),
             ],
           ),
-        ),
-        widget.child,
-      ],
+        ],
+      ),
     );
   }
 }

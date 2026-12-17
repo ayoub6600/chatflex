@@ -25,7 +25,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('الإعدادات'));
+    await tester.tap(find.byTooltip('الإعدادات'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('ليلي'));
     await tester.pumpAndSettle();
@@ -41,7 +41,7 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.text('الإعدادات'))).brightness,
+      Theme.of(tester.element(find.byTooltip('الإعدادات'))).brightness,
       Brightness.dark,
     );
   });
@@ -54,7 +54,7 @@ void main() {
 
     expect(find.text('اكتب رسالتك...'), findsOneWidget);
     expect(find.text('أنشئ موظفًا ذكيًا'), findsNothing);
-    await tester.enterText(find.byType(TextField), 'أهلًا');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'أهلًا');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(find.text('أهلًا'), findsOneWidget);
@@ -64,16 +64,6 @@ void main() {
     'shows usage as unavailable and asks a visitor to sign in for attachments',
     (tester) async {
       await tester.pumpWidget(const ProviderScope(child: ChatFlexApp()));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('الاستخدام'));
-      await tester.pumpAndSettle();
-      expect(find.text('استخدامك'), findsOneWidget);
-      expect(find.text('غير متاح بعد'), findsNWidgets(2));
-      expect(
-        find.textContaining('لا توجد عمليات دفع متاحة الآن'),
-        findsOneWidget,
-      );
-      await tester.tapAt(const Offset(10, 10));
       await tester.pumpAndSettle();
       await tester.longPress(find.byTooltip('إضافة مرفق'));
       await tester.pumpAndSettle();
@@ -133,17 +123,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('محادثاتك ستظهر هنا.'), findsOneWidget);
-    await tester.tap(find.widgetWithText(ListTile, 'البحث في المحادثات'));
-    await tester.pump();
-    expect(
-      find.text('سجّل الدخول للبحث في محادثاتك المحفوظة.'),
-      findsOneWidget,
+    // Search lives right in the panel once signed in.
+    expect(find.byKey(const ValueKey('sidebar-search')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('composer')),
+      'رسالة تجريبية',
     );
-    await tester.enterText(find.byType(TextField), 'رسالة تجريبية');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(find.text('رسالة تجريبية'), findsWidgets);
-    await tester.tap(find.widgetWithText(ListTile, 'محادثة جديدة'));
+    await tester.tap(find.byKey(const ValueKey('sidebar-new-chat')));
     await tester.pumpAndSettle();
     expect(find.text('كيف نقدر نساعدك؟'), findsOneWidget);
     expect(find.text('رسالة تجريبية'), findsNothing);

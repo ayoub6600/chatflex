@@ -1,5 +1,6 @@
 <?php
 
+use App\Domains\Monitoring\AppErrors;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('api/*', 'admin/*') || $request->expectsJson() ? null : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Light error tracking: every unexpected server error lands in the owner console («الأخطاء»).
+        $exceptions->report(fn (Throwable $e) => AppErrors::exception($e));
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

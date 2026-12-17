@@ -939,7 +939,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get dailyTrialReached =>
-      'You reached your daily request limit. It resets at midnight UTC.';
+      'You used today\'s free messages. They reset at midnight UTC, or invite a friend for free messages, or subscribe.';
 
   @override
   String get platformTrialReached =>
@@ -1630,7 +1630,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get personaTranslator => 'Translator';
 
   @override
-  String get personaTeacher => 'Teacher';
+  String get personaTeacher => 'Patient teacher';
 
   @override
   String get personaTrader => 'Trader';
@@ -1657,6 +1657,91 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get personaAndTemplates => 'Modes & templates';
+
+  @override
+  String get personaJoker => 'Libyan joker';
+
+  @override
+  String get personaJokerHint => 'Helpful, with a Libyan sense of humor';
+
+  @override
+  String get personaFormal => 'Formal';
+
+  @override
+  String get personaFormalHint => 'Polite, tidy wording for work and paperwork';
+
+  @override
+  String get personaSheikh => 'Kind elder';
+
+  @override
+  String get personaSheikhHint => 'Wisdom, Libyan proverbs and warm advice';
+
+  @override
+  String get personaPerChat =>
+      'Saved for this chat. Each chat can have its own personality.';
+
+  @override
+  String get memoryTitle => 'My memory';
+
+  @override
+  String get memoryIntro =>
+      'When it is on, the octopus remembers what you tell it about yourself (city, tastes, family names, coming events) and asks about them later, like a friend. Everything shows here and you can edit or delete it.';
+
+  @override
+  String get memoryToggle => 'Let the octopus remember me';
+
+  @override
+  String get memoryToggleHint =>
+      'Kept in your account only. Nobody else sees it.';
+
+  @override
+  String get memoryOff =>
+      'Memory is off: nothing new is saved and nothing below is used.';
+
+  @override
+  String get memoryEmpty =>
+      'It doesn\'t know anything about you yet. Tell it in a chat, or add something here.';
+
+  @override
+  String get memoryAdd => 'Add something';
+
+  @override
+  String get memoryAddHint =>
+      'For example: I live in Tripoli and take my coffee without sugar';
+
+  @override
+  String get memoryEdit => 'Edit';
+
+  @override
+  String get memoryDelete => 'Delete';
+
+  @override
+  String get memoryClear => 'Delete everything';
+
+  @override
+  String get memoryClearConfirm =>
+      'Delete everything the octopus knows about you? This can\'t be undone.';
+
+  @override
+  String memoryWillAsk(String question) {
+    return 'Will ask: $question';
+  }
+
+  @override
+  String get memoryRemembered =>
+      '🧠 Remembered. You\'ll find it in «My memory»';
+
+  @override
+  String get memoryLoadError =>
+      'Couldn\'t load your memory. Try again shortly.';
+
+  @override
+  String get memoryInvite => 'Want the octopus to remember you?';
+
+  @override
+  String memoryCount(int count, int max) {
+    return '$count of $max';
+  }
 
   @override
   String get recharge => 'Recharge';
@@ -1746,11 +1831,11 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get inviteJoined =>
-      'Done! You\'ll both get the gift with your first plan.';
+      'Done! Free gift messages added 🎁 and your friend earns a share when you buy a plan.';
 
   @override
   String get inviteJoinedNote =>
-      'You joined with a friend\'s code; the gift comes with your first plan.';
+      'You joined with a friend\'s code and got free gift messages 🎁';
 
   @override
   String get inviteCodeUnknown => 'That code doesn\'t exist. Check it.';
@@ -2212,6 +2297,32 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get offerSaveFailed => 'Couldn\'t save it.';
 
   @override
+  String offerStatus(String status) {
+    return 'Status: $status';
+  }
+
+  @override
+  String get offerRefresh => 'Refresh';
+
+  @override
+  String get offerCancelOrder => 'Cancel order';
+
+  @override
+  String get offerCancelAsk => 'Cancel this order?';
+
+  @override
+  String get offerCancelYes => 'Yes, cancel';
+
+  @override
+  String get offerCancelled => 'Order cancelled';
+
+  @override
+  String get offerExpired => 'This offer expired. Ask again for a fresh price.';
+
+  @override
+  String get offerDone => 'Done ✅';
+
+  @override
   String get offerHome => 'Home';
 
   @override
@@ -2233,6 +2344,24 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   @override
   String get waLinkIntro =>
       'Use a number that is not open in the WhatsApp app on any phone. Meta sends a code to it by SMS or call.';
+
+  @override
+  String get waCoexistTitle =>
+      'Number in WhatsApp Business? Keep it working in both';
+
+  @override
+  String get waCoexistDetail =>
+      'Your number keeps working in the WhatsApp Business app on your phone, and the shop assistant answers customers with you. Just scan Meta\'s code in the app, no SMS code needed.';
+
+  @override
+  String get waCoexistButton => 'Link my WhatsApp Business number';
+
+  @override
+  String get waCoexistHint =>
+      'Finish on Meta\'s page, then come back to ChatFlex.';
+
+  @override
+  String get waNewNumberTitle => 'Or link a new number without WhatsApp';
 
   @override
   String get waCountryCode => 'Country code';
@@ -2304,4 +2433,574 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get metaInstagram => 'Instagram';
+
+  @override
+  String get waitingForNetwork =>
+      'Weak connection… your message is saved and goes out by itself.';
+
+  @override
+  String get searchInChats => 'Search chats';
+
+  @override
+  String get noSearchResults => 'Nothing found';
+
+  @override
+  String get devicesTitle => 'Signed-in devices';
+
+  @override
+  String get devicesHint => 'See where you\'re signed in';
+
+  @override
+  String get thisDevice => 'This device';
+
+  @override
+  String get signOutDevice => 'Sign out';
+
+  @override
+  String get signOutOtherDevices => 'Sign out of all other devices';
+
+  @override
+  String get devicesLoadError => 'Couldn\'t load devices. Pull to try again.';
+
+  @override
+  String get paymentMethodsHint => 'Recharge cards, Moamalat, LYPay';
+
+  @override
+  String get usagePlanHint => 'Messages left and your plan';
+
+  @override
+  String get accountSection => 'Account';
+
+  @override
+  String get settingsHint => 'Language, look, Face ID';
+
+  @override
+  String inviteGiftIntro(int inviter, int friend) {
+    return 'Every friend who joins with your code and starts chatting gives you $inviter free messages, and they get $friend as a gift.';
+  }
+
+  @override
+  String get inviteBonusLeft => 'Your extra free messages';
+
+  @override
+  String inviteBonusStats(int friends, int messages) {
+    return 'Friends who chatted: $friends · Messages earned: $messages';
+  }
+
+  @override
+  String get inviteBonusNote =>
+      'Used after your free daily messages run out. They never expire.';
+
+  @override
+  String get inviteShare => 'Send the invite';
+
+  @override
+  String inviteShareLink(int friend, String link, String code) {
+    return 'Try ChatFlex, the AI that speaks Libyan 🐙 Join from this link and get $friend free messages: $link\nInvite code: $code';
+  }
+
+  @override
+  String get inviteWelcomeGift =>
+      'You joined with a friend\'s invite 🎁 Free gift messages added.';
+
+  @override
+  String get inviteForFreeMessages =>
+      'Not paying? Invite a friend for free messages 🎁';
+
+  @override
+  String dailyBonusCount(int count) {
+    return 'Plus $count extra free messages from invites';
+  }
+
+  @override
+  String get shopTitle => 'Shop assistant';
+
+  @override
+  String get shopIntro =>
+      'Teach the assistant about your shop and it answers your customers on WhatsApp, Messenger and Instagram. Each reply uses one message from your plan.';
+
+  @override
+  String get shopAutoReply => 'Auto-reply to customers';
+
+  @override
+  String get shopAutoReplyHint =>
+      'When a customer needs you, the assistant pauses and notifies you. When you reply yourself it stays quiet for two hours.';
+
+  @override
+  String get shopInfo => 'Shop info';
+
+  @override
+  String get shopName => 'Shop name';
+
+  @override
+  String get shopAbout => 'What do you sell? (short)';
+
+  @override
+  String get shopHours => 'Opening hours';
+
+  @override
+  String get shopAddress => 'Address';
+
+  @override
+  String get shopDelivery => 'Delivery and its price';
+
+  @override
+  String get shopPayment => 'Payment methods';
+
+  @override
+  String get shopGreeting => 'Welcome message (optional)';
+
+  @override
+  String get shopNotes => 'Other notes for the assistant';
+
+  @override
+  String get shopSave => 'Save';
+
+  @override
+  String get shopSaved => 'Saved ✅';
+
+  @override
+  String get shopProducts => 'Products and prices';
+
+  @override
+  String get shopAddProduct => 'Add product';
+
+  @override
+  String get shopProductName => 'Product name';
+
+  @override
+  String get shopPrice => 'Price (LYD)';
+
+  @override
+  String get shopProductDetail => 'Details (optional)';
+
+  @override
+  String get shopAvailable => 'Available';
+
+  @override
+  String get shopFaqs => 'Customer questions';
+
+  @override
+  String get shopAddFaq => 'Add question';
+
+  @override
+  String get shopQuestion => 'Question';
+
+  @override
+  String get shopAnswer => 'Answer';
+
+  @override
+  String get shopDelete => 'Delete';
+
+  @override
+  String get shopTry => 'Try the assistant';
+
+  @override
+  String get shopTryHint => 'Ask something as a customer…';
+
+  @override
+  String get shopTryHandoff =>
+      'Here the assistant would hand the customer to you.';
+
+  @override
+  String get shopBotOn => 'Assistant on';
+
+  @override
+  String get shopBotPaused => 'Assistant paused';
+
+  @override
+  String get shopBotOff => 'Assistant off for this customer';
+
+  @override
+  String get shopNeedsHuman => 'Needs you';
+
+  @override
+  String get shopBotResume => 'Resume assistant';
+
+  @override
+  String get shopBotStop => 'Stop assistant';
+
+  @override
+  String get shopByBot => 'Assistant';
+
+  @override
+  String get shopOpen => 'Set up';
+
+  @override
+  String get feedbackTab => 'Customer ratings';
+
+  @override
+  String get feedbackIntro =>
+      'Approve good replies and write the right reply for bad ones. Only what you approve is used to train Libo.';
+
+  @override
+  String get feedbackPending => 'Waiting for you';
+
+  @override
+  String get feedbackApproved => 'Approved';
+
+  @override
+  String get feedbackRejected => 'Rejected';
+
+  @override
+  String get noFeedback => 'No ratings here.';
+
+  @override
+  String get feedbackCustomerAsked => 'Customer wrote';
+
+  @override
+  String get feedbackAssistantSaid => 'Assistant replied';
+
+  @override
+  String feedbackCustomerNote(String note) {
+    return 'Customer note: $note';
+  }
+
+  @override
+  String get feedbackIdealLabel => 'The right reply (needed for 👎)';
+
+  @override
+  String get feedbackApprove => 'Approve for Libo';
+
+  @override
+  String get feedbackReject => 'Reject';
+
+  @override
+  String get feedbackUndo => 'Back to review';
+
+  @override
+  String get feedbackNeedsIdeal =>
+      'Write the right reply before approving a 👎.';
+
+  @override
+  String get feedbackDownloadSft => 'Download training examples';
+
+  @override
+  String get feedbackDownloadPreference => 'Download better/worse pairs';
+
+  @override
+  String feedbackDownloaded(int count) {
+    return 'Downloaded $count examples.';
+  }
+
+  @override
+  String get badReplyNoteTitle => 'What should the reply have been?';
+
+  @override
+  String get badReplyNoteHint =>
+      'Write the reply you expected, or what was wrong (optional)';
+
+  @override
+  String get badReplyNoteSend => 'Send';
+
+  @override
+  String get badReplyNoteSkip => 'Skip';
+
+  @override
+  String get translateChip => 'Interpreter';
+
+  @override
+  String get translateTitle => 'Live interpreter';
+
+  @override
+  String get translatePickTitle => 'Translate with which language?';
+
+  @override
+  String get translatePickHint =>
+      'Speak Libyan and the octopus says it to the other person in their language, then translates their reply back. Put the phone between you.';
+
+  @override
+  String translateMode(String language) {
+    return 'Live interpreter · Libyan ⇄ $language';
+  }
+
+  @override
+  String get translateExit => 'Back to normal voice chat';
+
+  @override
+  String get translateChange => 'Change language';
+
+  @override
+  String get translateListening => 'Listening… either of you can talk';
+
+  @override
+  String get translateSpeaking => 'Translating…';
+
+  @override
+  String get snapTitle => 'Snap & understand';
+
+  @override
+  String get snapMenuDetail =>
+      'Invoice, medicine, car fault, menu… snap it and we explain';
+
+  @override
+  String get snapIntro =>
+      'Pick what you\'re snapping; we read the text and tell you what matters.';
+
+  @override
+  String get snapAny => 'Anything';
+
+  @override
+  String get snapInvoice => 'Invoice';
+
+  @override
+  String get snapMedicine => 'Medicine';
+
+  @override
+  String get snapCar => 'Car';
+
+  @override
+  String get snapMenu => 'Menu';
+
+  @override
+  String get snapPaper => 'Paper';
+
+  @override
+  String get snapTakePhoto => 'Take photo';
+
+  @override
+  String get snapFromPhotos => 'Choose from photos';
+
+  @override
+  String snapReadyHint(String kind) {
+    return '$kind: ask something specific, or just send it';
+  }
+
+  @override
+  String get snapAnyQuestion => 'What is this? Explain what matters';
+
+  @override
+  String get snapInvoiceQuestion =>
+      'Check this invoice: items, total, and any mistakes?';
+
+  @override
+  String get snapMedicineQuestion =>
+      'What is this medicine for, and what are the warnings?';
+
+  @override
+  String get snapCarQuestion =>
+      'What does this mean on my car? Can I keep driving?';
+
+  @override
+  String get snapMenuQuestion => 'What should I order from this menu?';
+
+  @override
+  String get snapPaperQuestion => 'Summarise this paper. What do I need to do?';
+
+  @override
+  String get storiesTitle => 'Kids\' stories';
+
+  @override
+  String get storiesIntro =>
+      'A brand-new story every time, read aloud in a warm Libyan voice, starring your child by name.';
+
+  @override
+  String get storiesChildName => 'Child\'s name';
+
+  @override
+  String get storiesAge => 'Age';
+
+  @override
+  String get storiesAgeSmall => '3 to 5';
+
+  @override
+  String get storiesAgeMiddle => '6 to 8';
+
+  @override
+  String get storiesAgeBig => '9 to 12';
+
+  @override
+  String get storiesTheme => 'What is it about?';
+
+  @override
+  String get storyThemeSleep => 'Bedtime';
+
+  @override
+  String get storyThemeCourage => 'Courage';
+
+  @override
+  String get storyThemeHonesty => 'Honesty';
+
+  @override
+  String get storyThemeSharing => 'Sharing';
+
+  @override
+  String get storyThemeClean => 'Keeping clean';
+
+  @override
+  String get storyThemeSpace => 'Space';
+
+  @override
+  String get storyThemeSea => 'The sea';
+
+  @override
+  String get storyThemeDesert => 'The desert';
+
+  @override
+  String get storyThemeAnimals => 'Animals';
+
+  @override
+  String get storiesLesson => 'Something to learn (optional)';
+
+  @override
+  String get storiesTell => 'Tell the story';
+
+  @override
+  String get storiesWriting => 'The octopus is writing the story…';
+
+  @override
+  String get storiesListen => 'Listen';
+
+  @override
+  String get storiesStop => 'Stop';
+
+  @override
+  String get storiesAnother => 'New story';
+
+  @override
+  String get storiesNameMissing => 'Type the child\'s name first';
+
+  @override
+  String get storiesFailed =>
+      'We couldn\'t write the story right now. Try again shortly.';
+
+  @override
+  String get storiesPhoneVoice =>
+      'The natural voice isn\'t available right now, so the phone\'s voice will read it.';
+
+  @override
+  String storiesConversationTitle(String name) {
+    return '$name\'s story';
+  }
+
+  @override
+  String get marketTitle => 'Today\'s market';
+
+  @override
+  String get marketSubtitle =>
+      'Dollar, gold and fuel, with an alert when a price hits your number';
+
+  @override
+  String get marketDollar => 'Dollar (parallel market)';
+
+  @override
+  String get marketCash => 'Cash';
+
+  @override
+  String get marketBank => 'Cheques';
+
+  @override
+  String get marketPerDollar => 'LYD per dollar';
+
+  @override
+  String get marketWeek => 'Last 7 days';
+
+  @override
+  String get marketGold => 'Gold (per gram)';
+
+  @override
+  String marketKarat(String karat) {
+    return '${karat}K';
+  }
+
+  @override
+  String marketGoldNote(String ounce) {
+    return 'Approximate, from the world price (\$$ounce/oz) and the dollar rate, without workmanship';
+  }
+
+  @override
+  String get marketFuel => 'Fuel';
+
+  @override
+  String get marketFuelNote => 'State price at Brega stations';
+
+  @override
+  String marketPerUnit(String unit) {
+    return 'LYD / $unit';
+  }
+
+  @override
+  String marketUpdated(String time) {
+    return 'Updated $time';
+  }
+
+  @override
+  String get marketUnavailable => 'Not available now';
+
+  @override
+  String get marketLoadFailed =>
+      'Couldn\'t load prices. Pull down to try again.';
+
+  @override
+  String get marketAlerts => 'My alerts';
+
+  @override
+  String get marketAlertsEmpty =>
+      'Set an alert and get a notification when a price reaches your number.';
+
+  @override
+  String get marketAlertsSignIn => 'Sign in to set alerts.';
+
+  @override
+  String get marketAddAlert => 'New alert';
+
+  @override
+  String get marketAlertItem => 'For what?';
+
+  @override
+  String get marketAlertThreshold => 'Tell me when it reaches';
+
+  @override
+  String marketAlertNow(String price) {
+    return 'Now: $price';
+  }
+
+  @override
+  String get marketAlertSave => 'Set alert';
+
+  @override
+  String marketAlertAbove(String price) {
+    return 'When it rises to $price';
+  }
+
+  @override
+  String marketAlertBelow(String price) {
+    return 'When it falls to $price';
+  }
+
+  @override
+  String marketAlertFired(String price) {
+    return 'Reached $price ✓';
+  }
+
+  @override
+  String get marketAlertRearm => 'Turn on again';
+
+  @override
+  String get marketAlertDelete => 'Delete';
+
+  @override
+  String get marketAlertSame =>
+      'That\'s today\'s price; pick a higher or lower number.';
+
+  @override
+  String get marketAlertTooMany =>
+      'You have the maximum of 10 alerts. Delete one first.';
+
+  @override
+  String get marketAlertInvalid => 'Type a valid number, e.g. 11.5';
+
+  @override
+  String get marketAlertFailed => 'Couldn\'t set the alert, try again.';
+
+  @override
+  String get marketItemUsd => 'Dollar';
+
+  @override
+  String marketItemGold(String karat) {
+    return 'Gold ${karat}K';
+  }
+
+  @override
+  String get marketAskChat => 'Ask the octopus about the market';
 }

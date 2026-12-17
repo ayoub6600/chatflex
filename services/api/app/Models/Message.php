@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Message extends Model
 {
-    protected $fillable = ['role', 'content'];
+    protected $fillable = ['role', 'content', 'reaction'];
 
     /** @use HasFactory<MessageFactory> */
     use HasFactory;

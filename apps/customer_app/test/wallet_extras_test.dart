@@ -147,7 +147,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('low-balance')), findsOneWidget);
     expect(find.text('باقيلك 4 رسالة بس. اشحن باش ما تتقطعش.'), findsOneWidget);
-    expect(find.text('4'), findsOneWidget);
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).openEndDrawer();
+    await tester.pumpAndSettle();
+    expect(find.text('المحفظة · 4'), findsOneWidget);
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).closeEndDrawer();
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('إغلاق'));
     await tester.pump();
     expect(find.byKey(const ValueKey('low-balance')), findsNothing);
@@ -162,6 +166,8 @@ void main() {
     await tester.pumpWidget(_app(ChatScreen(api: BalanceApi(120))));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('low-balance')), findsNothing);
-    expect(find.text('120'), findsOneWidget);
+    tester.state<ScaffoldState>(find.byType(Scaffold).first).openEndDrawer();
+    await tester.pumpAndSettle();
+    expect(find.text('المحفظة · 120'), findsOneWidget);
   });
 }

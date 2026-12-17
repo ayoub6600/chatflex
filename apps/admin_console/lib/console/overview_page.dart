@@ -2,6 +2,7 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import 'console_api.dart';
+import 'spend_card.dart';
 import 'widgets.dart';
 
 /// Where an overview card leads.
@@ -132,6 +133,13 @@ class _OverviewPageState extends State<OverviewPage> {
               onTap: () => widget.onNavigate(ConsoleDestination.teaching),
             ),
             StatCard(
+              icon: Icons.lightbulb_outline,
+              label: tx.tabUnmet,
+              value: formatNumber(asInt(teaching['unmet_open'])),
+              highlight: asInt(teaching['unmet_open']) > 0,
+              onTap: () => widget.onNavigate(ConsoleDestination.activity),
+            ),
+            StatCard(
               icon: Icons.bolt_outlined,
               label: tx.aiToday,
               value: formatNumber(asInt(chats['requests_today'])),
@@ -149,6 +157,7 @@ class _OverviewPageState extends State<OverviewPage> {
           ],
         ),
         const SizedBox(height: 16),
+        SpendCard(api: widget.api),
         SectionCard(
           title: tx.last14Days,
           trailing: Wrap(

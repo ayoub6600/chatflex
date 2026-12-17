@@ -2,6 +2,7 @@
 
 namespace App\Domains\Ai\Speech;
 
+use App\Domains\Teaching\LibyanDialect;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -23,7 +24,7 @@ final class GeminiSpeech implements SpeechSynthesizer
 
     public const FALLBACK_MODEL = 'gemini-3.8-flash-lite-tts';
 
-    public const PROFILE = 'gemini-fola-v3';
+    public const PROFILE = 'gemini-fola-v4';
 
     public const LIMITED_SECONDS = 60;
 
@@ -36,14 +37,16 @@ final class GeminiSpeech implements SpeechSynthesizer
     public const FALLBACK_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models/'.self::FALLBACK_MODEL.':generateContent';
 
     /** Short and in Arabic, the way it reads best: a Libyan voice note, not a newsreader. */
-    private const PERSONA = 'اقرأ هذا الكلام بلهجة ليبية عامة، طبيعي ودافي، كأنه فويس واتساب من صاحبك. '
-        .'مش فصحى ومش مذيع أخبار: نَفَس طبيعي، وقفات خفيفة، وضغط خفيف على الكلمات المهمة.';
+    private const PERSONA = 'اقرأ هذا الكلام كأنك ليبي أصلي تبعت فويس واتساب لصاحبك، طبيعي ودافي. '
+        .LibyanDialect::ACCENT_GUIDE
+        .'نَفَس طبيعي، وقفات خفيفة، وضغط خفيف على الكلمات المهمة.';
 
     private const STYLES = [
         'warm' => 'بنبرة دافية وودودة',
         'happy' => 'بفرحة وابتسامة، فرحان من قلبك للي تحكي معاه',
         'sad' => 'بهدوء وحنية، شوية أبطأ، زي صاحب يواسي صاحبه',
         'calm' => 'بهدوء وطمأنينة، على مهلك',
+        'story' => 'زي جدة حنونة تحكي قصة لطفل قبل النوم: على مهلك، بحنية ودهشة، وغيّر صوتك شوية مع كل شخصية',
     ];
 
     public function profile(): string

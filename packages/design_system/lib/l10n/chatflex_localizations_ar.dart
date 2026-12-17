@@ -917,7 +917,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get dailyTrialReached =>
-      'وصلت لحد الطلبات اليومي لحسابك. يتجدد الحد عند منتصف الليل بتوقيت UTC.';
+      'كمّلت رسايلك المجانية اليوم. ترجع بعد نص الليل بتوقيت UTC، أو اعزم صاحب وخذ رسايل مجانية، أو اشترك.';
 
   @override
   String get platformTrialReached =>
@@ -1592,7 +1592,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get personaTranslator => 'مترجم';
 
   @override
-  String get personaTeacher => 'معلّم';
+  String get personaTeacher => 'معلّم صبور';
 
   @override
   String get personaTrader => 'تاجر';
@@ -1617,6 +1617,87 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get personaAndTemplates => 'الأوضاع والقوالب';
+
+  @override
+  String get personaJoker => 'مزّاح ليبي';
+
+  @override
+  String get personaJokerHint => 'يضحكك ويفيدك، بالنكتة الليبية';
+
+  @override
+  String get personaFormal => 'رسمي';
+
+  @override
+  String get personaFormalHint => 'كلام مهذب ومرتب للشغل والمعاملات';
+
+  @override
+  String get personaSheikh => 'شيخ طيب';
+
+  @override
+  String get personaSheikhHint => 'حكمة وأمثال ليبية ونصيحة بمحبة';
+
+  @override
+  String get personaPerChat =>
+      'الشخصية تتحفظ للمحادثة هذي، وكل محادثة تقدر تعطيها شخصية.';
+
+  @override
+  String get memoryTitle => 'ذاكرتي';
+
+  @override
+  String get memoryIntro =>
+      'لما تفعّلها، الأخطبوط يتذكر اللي تقوله عن روحك (مدينتك، ذوقك، أسماء عيلتك، مناسباتك) ويسألك عليهم بعدين كيف صاحب. كل شي يبان هنا وتقدر تعدله أو تمسحه.';
+
+  @override
+  String get memoryToggle => 'خلي الأخطبوط يتذكرني';
+
+  @override
+  String get memoryToggleHint => 'تتحفظ في حسابك بس، وما يشوفهاش حد غيرك.';
+
+  @override
+  String get memoryOff =>
+      'الذاكرة طافية: ما يتحفظ شي جديد، واللي فوق ما يتستعملش.';
+
+  @override
+  String get memoryEmpty =>
+      'ما يعرف عليك حتى حاجة لين توا. احكيله عن روحك في الدردشة، أو زيد هنا.';
+
+  @override
+  String get memoryAdd => 'زيد حاجة';
+
+  @override
+  String get memoryAddHint => 'مثلاً: ساكن في طرابلس، ونحب القهوة بدون سكر';
+
+  @override
+  String get memoryEdit => 'عدّل';
+
+  @override
+  String get memoryDelete => 'امسح';
+
+  @override
+  String get memoryClear => 'امسح كل شي';
+
+  @override
+  String get memoryClearConfirm =>
+      'تمسح كل اللي يعرفه الأخطبوط عليك؟ ما يرجعش.';
+
+  @override
+  String memoryWillAsk(String question) {
+    return 'بيسألك: $question';
+  }
+
+  @override
+  String get memoryRemembered => '🧠 تذكرتها، تلقاها في «ذاكرتي»';
+
+  @override
+  String get memoryLoadError => 'ما قدرناش نجيبو الذاكرة، جرّب بعد شوية.';
+
+  @override
+  String get memoryInvite => 'تبي الأخطبوط يتذكرك؟';
+
+  @override
+  String memoryCount(int count, int max) {
+    return '$count من $max';
+  }
 
   @override
   String get recharge => 'اشحن';
@@ -1704,10 +1785,11 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get inviteJoin => 'ثبّت الكود';
 
   @override
-  String get inviteJoined => 'تمام! الهدية توصلكم مع أول باقة تشريها.';
+  String get inviteJoined =>
+      'تمام! خذيت رسايل مجانية هدية 🎁 وكل ما تشري باقة صاحبك ياخذ نصيبه.';
 
   @override
-  String get inviteJoinedNote => 'دخلت بكود صاحبك، والهدية توصلكم مع أول باقة.';
+  String get inviteJoinedNote => 'دخلت بكود صاحبك وخذيت رسايل مجانية هدية 🎁';
 
   @override
   String get inviteCodeUnknown => 'الكود هذا مش موجود. تأكد منه.';
@@ -2159,6 +2241,32 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get offerSaveFailed => 'ما قدرناش نحفظوه.';
 
   @override
+  String offerStatus(String status) {
+    return 'الحالة: $status';
+  }
+
+  @override
+  String get offerRefresh => 'حدّث';
+
+  @override
+  String get offerCancelOrder => 'إلغاء الطلب';
+
+  @override
+  String get offerCancelAsk => 'متأكد تبي تلغي الطلب؟';
+
+  @override
+  String get offerCancelYes => 'إيه، ألغيه';
+
+  @override
+  String get offerCancelled => 'تلغى الطلب';
+
+  @override
+  String get offerExpired => 'العرض هذا انتهى. اطلب من جديد باش ياخذ سعر جديد.';
+
+  @override
+  String get offerDone => 'وصل ✅';
+
+  @override
   String get offerHome => 'البيت';
 
   @override
@@ -2180,6 +2288,22 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   @override
   String get waLinkIntro =>
       'استعمل رقم مش مفتوح في تطبيق واتساب على أي تلفون. ميتا تبعتله كود برسالة ولا مكالمة.';
+
+  @override
+  String get waCoexistTitle => 'رقمك في واتساب بزنس؟ خلّيه يخدم في الزوز';
+
+  @override
+  String get waCoexistDetail =>
+      'رقمك يقعد شغال في تطبيق واتساب بزنس على تليفونك زي ما هو، ومساعد المحل يرد على الزباين معاك. تمسح كود من ميتا في التطبيق وخلاص، من غير كود برسالة.';
+
+  @override
+  String get waCoexistButton => 'اربط رقم واتساب بزنس';
+
+  @override
+  String get waCoexistHint => 'كمّل في صفحة ميتا، وبعدها ارجع لشات فلكس.';
+
+  @override
+  String get waNewNumberTitle => 'ولا اربط رقم جديد ما فيهش واتساب';
 
   @override
   String get waCountryCode => 'رمز الدولة';
@@ -2250,4 +2374,569 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get metaInstagram => 'إنستغرام';
+
+  @override
+  String get waitingForNetwork =>
+      'النت ضعيف شوية… رسالتك محفوظة وبتوصل بروحها.';
+
+  @override
+  String get searchInChats => 'ابحث في المحادثات';
+
+  @override
+  String get noSearchResults => 'ما لقيت شي';
+
+  @override
+  String get devicesTitle => 'الأجهزة المتصلة';
+
+  @override
+  String get devicesHint => 'شوف وين حسابك مفتوح';
+
+  @override
+  String get thisDevice => 'هذا الجهاز';
+
+  @override
+  String get signOutDevice => 'اطلع منه';
+
+  @override
+  String get signOutOtherDevices => 'اطلع من باقي الأجهزة';
+
+  @override
+  String get devicesLoadError => 'ما قدرتش نجيب الأجهزة. اسحب لتحت وجرّب.';
+
+  @override
+  String get paymentMethodsHint => 'كروت الشحن، معاملات، LYPay';
+
+  @override
+  String get usagePlanHint => 'الرسايل الباقية وباقتك';
+
+  @override
+  String get accountSection => 'الحساب';
+
+  @override
+  String get settingsHint => 'اللغة، الشكل، قفل الوجه';
+
+  @override
+  String inviteGiftIntro(int inviter, int friend) {
+    return 'كل صاحب يدخل بكودك ويبدا يدردش، تاخذ $inviter رسالة مجانية، وهو ياخذ $friend رسالة هدية.';
+  }
+
+  @override
+  String get inviteBonusLeft => 'رسايلك المجانية الزيادة';
+
+  @override
+  String inviteBonusStats(int friends, int messages) {
+    return 'صحابك اللي دردشوا: $friends · ربحت منهم $messages رسالة';
+  }
+
+  @override
+  String get inviteBonusNote =>
+      'تنصرف بعد ما تكمّل رسايلك المجانية اليومية، وما تنتهيش.';
+
+  @override
+  String get inviteShare => 'ابعت الدعوة لصحابك';
+
+  @override
+  String inviteShareLink(int friend, String link, String code) {
+    return 'جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 ادخل من الرابط وخذ $friend رسالة هدية: $link\nكود الدعوة: $code';
+  }
+
+  @override
+  String get inviteWelcomeGift => 'دخلت بدعوة صاحبك 🎁 خذيت رسايل مجانية هدية.';
+
+  @override
+  String get inviteForFreeMessages =>
+      'ما تبيش تدفع؟ اعزم صاحبك وخذ رسايل مجانية 🎁';
+
+  @override
+  String dailyBonusCount(int count) {
+    return 'وعندك $count رسالة مجانية زيادة من دعوة صحابك';
+  }
+
+  @override
+  String get shopTitle => 'مساعد المحل';
+
+  @override
+  String get shopIntro =>
+      'علّم المساعد على محلك، وهو يرد على زباينك في واتساب وماسنجر وإنستغرام بالليبي. كل رد يتخصم رسالة من باقتك.';
+
+  @override
+  String get shopAutoReply => 'الرد الآلي على الزباين';
+
+  @override
+  String get shopAutoReplyHint =>
+      'لما تحتاج إنت، المساعد يوقف مع الزبون ويبعتلك تنبيه. ولما ترد بنفسك يسكت ساعتين.';
+
+  @override
+  String get shopInfo => 'معلومات المحل';
+
+  @override
+  String get shopName => 'اسم المحل';
+
+  @override
+  String get shopAbout => 'شن تبيعوا؟ (وصف قصير)';
+
+  @override
+  String get shopHours => 'أوقات العمل';
+
+  @override
+  String get shopAddress => 'العنوان';
+
+  @override
+  String get shopDelivery => 'التوصيل وسعره';
+
+  @override
+  String get shopPayment => 'طرق الدفع';
+
+  @override
+  String get shopGreeting => 'رسالة الترحيب (اختيارية)';
+
+  @override
+  String get shopNotes => 'ملاحظات ثانية للمساعد';
+
+  @override
+  String get shopSave => 'احفظ';
+
+  @override
+  String get shopSaved => 'تحفظ ✅';
+
+  @override
+  String get shopProducts => 'المنتجات والأسعار';
+
+  @override
+  String get shopAddProduct => 'ضيف منتج';
+
+  @override
+  String get shopProductName => 'اسم المنتج';
+
+  @override
+  String get shopPrice => 'السعر بالدينار';
+
+  @override
+  String get shopProductDetail => 'تفاصيل (اختيارية)';
+
+  @override
+  String get shopAvailable => 'متوفر';
+
+  @override
+  String get shopFaqs => 'أسئلة الزباين';
+
+  @override
+  String get shopAddFaq => 'ضيف سؤال';
+
+  @override
+  String get shopQuestion => 'السؤال';
+
+  @override
+  String get shopAnswer => 'الجواب';
+
+  @override
+  String get shopDelete => 'امسح';
+
+  @override
+  String get shopTry => 'جرّب المساعد';
+
+  @override
+  String get shopTryHint => 'اكتب سؤال كأنك زبون…';
+
+  @override
+  String get shopTryHandoff => 'هنا المساعد بيحوّل الزبون ليك.';
+
+  @override
+  String get shopBotOn => 'المساعد يرد';
+
+  @override
+  String get shopBotPaused => 'المساعد واقف';
+
+  @override
+  String get shopBotOff => 'المساعد طافي مع الزبون هذا';
+
+  @override
+  String get shopNeedsHuman => 'يحتاجك';
+
+  @override
+  String get shopBotResume => 'رجّع المساعد';
+
+  @override
+  String get shopBotStop => 'وقّف المساعد';
+
+  @override
+  String get shopByBot => 'المساعد';
+
+  @override
+  String get shopOpen => 'جهّز';
+
+  @override
+  String get feedbackTab => 'تقييمات الزباين';
+
+  @override
+  String get feedbackIntro =>
+      'اعتمد الردود الباهية، واكتب الرد الصح للي غلط فيها. اللي تعتمده بس يتعلّم منه ليبو.';
+
+  @override
+  String get feedbackPending => 'تستناك';
+
+  @override
+  String get feedbackApproved => 'معتمدة';
+
+  @override
+  String get feedbackRejected => 'مرفوضة';
+
+  @override
+  String get noFeedback => 'ما فيش تقييمات هنا.';
+
+  @override
+  String get feedbackCustomerAsked => 'الزبون كتب';
+
+  @override
+  String get feedbackAssistantSaid => 'رد المساعد';
+
+  @override
+  String feedbackCustomerNote(String note) {
+    return 'ملاحظة الزبون: $note';
+  }
+
+  @override
+  String get feedbackIdealLabel => 'الرد الصح (لازم للـ 👎)';
+
+  @override
+  String get feedbackApprove => 'اعتمده لليبو';
+
+  @override
+  String get feedbackReject => 'ارفض';
+
+  @override
+  String get feedbackUndo => 'رجّعه للمراجعة';
+
+  @override
+  String get feedbackNeedsIdeal => 'اكتب الرد الصح قبل ما تعتمد رد عليه 👎.';
+
+  @override
+  String get feedbackDownloadSft => 'نزّل أمثلة التدريب';
+
+  @override
+  String get feedbackDownloadPreference => 'نزّل أزواج (الصح مقابل الغلط)';
+
+  @override
+  String feedbackDownloaded(int count) {
+    return 'تنزّل $count مثال.';
+  }
+
+  @override
+  String get badReplyNoteTitle => 'شن كان المفروض يكون الرد؟';
+
+  @override
+  String get badReplyNoteHint =>
+      'اكتب الرد اللي كنت تستناه، ولا شن الغلط (اختياري)';
+
+  @override
+  String get badReplyNoteSend => 'ابعث';
+
+  @override
+  String get badReplyNoteSkip => 'تخطّى';
+
+  @override
+  String get translateChip => 'ترجمان';
+
+  @override
+  String get translateTitle => 'ترجمان فوري';
+
+  @override
+  String get translatePickTitle => 'مع شن لغة تبي نترجم؟';
+
+  @override
+  String get translatePickHint =>
+      'احكي بالليبي والأخطبوط ينطقها للطرف الثاني بلغته، ولما يرد يترجملك بالليبي. حط التلفون بيناتكم.';
+
+  @override
+  String translateMode(String language) {
+    return 'ترجمان فوري · ليبي ⇄ $language';
+  }
+
+  @override
+  String get translateExit => 'رجّع المحادثة العادية';
+
+  @override
+  String get translateChange => 'غيّر اللغة';
+
+  @override
+  String get translateListening => 'نسمع… احكي انت ولا هو';
+
+  @override
+  String get translateSpeaking => 'نترجم…';
+
+  @override
+  String get snapTitle => 'صوّر وافهم';
+
+  @override
+  String get snapMenuDetail =>
+      'فاتورة، دواء، عطل سيارة، منيو… صوّرها ونفهمهالك';
+
+  @override
+  String get snapIntro =>
+      'اختار شن بتصوّر، ونقرالك المكتوب ونقولك اللي يهمك بالليبي.';
+
+  @override
+  String get snapAny => 'أي حاجة';
+
+  @override
+  String get snapInvoice => 'فاتورة';
+
+  @override
+  String get snapMedicine => 'دواء';
+
+  @override
+  String get snapCar => 'سيارة';
+
+  @override
+  String get snapMenu => 'منيو';
+
+  @override
+  String get snapPaper => 'ورقة';
+
+  @override
+  String get snapTakePhoto => 'صوّر توا';
+
+  @override
+  String get snapFromPhotos => 'اختار من الصور';
+
+  @override
+  String snapReadyHint(String kind) {
+    return '$kind: اسأل على حاجة معينة، ولا ابعتها كيف ما هي';
+  }
+
+  @override
+  String get snapAnyQuestion => 'شن هذا؟ فهّمني اللي يهمني فيه';
+
+  @override
+  String get snapInvoiceQuestion =>
+      'راجعلي الفاتورة هذي: الأصناف والمجموع، وفيه غلط ولا لا؟';
+
+  @override
+  String get snapMedicineQuestion =>
+      'شن هو الدواء هذا ولشن يستعملوه؟ وشن التحذيرات؟';
+
+  @override
+  String get snapCarQuestion =>
+      'شن معناها الحاجة هذي في السيارة؟ نكمل نسوق ولا نوقف؟';
+
+  @override
+  String get snapMenuQuestion => 'شن تنصحني نطلب من المنيو هذا؟';
+
+  @override
+  String get snapPaperQuestion => 'لخصلي الورقة هذي، وشن المطلوب مني؟';
+
+  @override
+  String get storiesTitle => 'قصص الأطفال';
+
+  @override
+  String get storiesIntro =>
+      'قصة جديدة كل مرة بصوت ليبي حنون، وبطلها ولدك ولا بنتك باسمه.';
+
+  @override
+  String get storiesChildName => 'اسم الطفل';
+
+  @override
+  String get storiesAge => 'العمر';
+
+  @override
+  String get storiesAgeSmall => 'من 3 لـ 5';
+
+  @override
+  String get storiesAgeMiddle => 'من 6 لـ 8';
+
+  @override
+  String get storiesAgeBig => 'من 9 لـ 12';
+
+  @override
+  String get storiesTheme => 'على شن القصة؟';
+
+  @override
+  String get storyThemeSleep => 'قصة نوم';
+
+  @override
+  String get storyThemeCourage => 'الشجاعة';
+
+  @override
+  String get storyThemeHonesty => 'الصدق';
+
+  @override
+  String get storyThemeSharing => 'المشاركة';
+
+  @override
+  String get storyThemeClean => 'النظافة';
+
+  @override
+  String get storyThemeSpace => 'الفضاء';
+
+  @override
+  String get storyThemeSea => 'البحر';
+
+  @override
+  String get storyThemeDesert => 'الصحرا';
+
+  @override
+  String get storyThemeAnimals => 'الحيوانات';
+
+  @override
+  String get storiesLesson => 'حاجة تبيه يتعلمها (اختياري)';
+
+  @override
+  String get storiesTell => 'احكيلي القصة';
+
+  @override
+  String get storiesWriting => 'الأخطبوط يألّف في القصة…';
+
+  @override
+  String get storiesListen => 'اسمعها';
+
+  @override
+  String get storiesStop => 'وقّف';
+
+  @override
+  String get storiesAnother => 'قصة جديدة';
+
+  @override
+  String get storiesNameMissing => 'اكتب اسم الطفل الأول';
+
+  @override
+  String get storiesFailed => 'ما قدرناش نكتبوا القصة توا، جرّب بعد شوية.';
+
+  @override
+  String get storiesPhoneVoice =>
+      'الصوت الطبيعي مش متاح توا، نقراها بصوت التلفون.';
+
+  @override
+  String storiesConversationTitle(String name) {
+    return 'قصة $name';
+  }
+
+  @override
+  String get marketTitle => 'سوق اليوم';
+
+  @override
+  String get marketSubtitle =>
+      'الدولار والذهب والمحروقات، ونبهك لما السعر يوصل رقمك';
+
+  @override
+  String get marketDollar => 'الدولار في السوق';
+
+  @override
+  String get marketCash => 'كاش';
+
+  @override
+  String get marketBank => 'صكوك';
+
+  @override
+  String get marketPerDollar => 'دينار للدولار';
+
+  @override
+  String get marketWeek => 'آخر 7 أيام';
+
+  @override
+  String get marketGold => 'الذهب (للجرام)';
+
+  @override
+  String marketKarat(String karat) {
+    return 'عيار $karat';
+  }
+
+  @override
+  String marketGoldNote(String ounce) {
+    return 'تقريبي من السعر العالمي ($ounce\$ للأونصة) وسعر الدولار، بدون مصنعية';
+  }
+
+  @override
+  String get marketFuel => 'المحروقات';
+
+  @override
+  String get marketFuelNote => 'سعر الدولة في محطات البريقة';
+
+  @override
+  String marketPerUnit(String unit) {
+    return 'دينار / $unit';
+  }
+
+  @override
+  String marketUpdated(String time) {
+    return 'آخر تحديث $time';
+  }
+
+  @override
+  String get marketUnavailable => 'مش متوفر توا';
+
+  @override
+  String get marketLoadFailed =>
+      'ما قدرناش نجيبو الأسعار. اسحب لتحت باش تعاود.';
+
+  @override
+  String get marketAlerts => 'تنبيهاتي';
+
+  @override
+  String get marketAlertsEmpty =>
+      'حط تنبيه وأنا نبعتلك إشعار لما السعر يوصل الرقم اللي تبيه.';
+
+  @override
+  String get marketAlertsSignIn => 'سجّل دخول باش تحط تنبيهات.';
+
+  @override
+  String get marketAddAlert => 'تنبيه جديد';
+
+  @override
+  String get marketAlertItem => 'على شنو؟';
+
+  @override
+  String get marketAlertThreshold => 'نبهني لما يوصل';
+
+  @override
+  String marketAlertNow(String price) {
+    return 'السعر توا: $price';
+  }
+
+  @override
+  String get marketAlertSave => 'حط التنبيه';
+
+  @override
+  String marketAlertAbove(String price) {
+    return 'لما يطلع لـ $price';
+  }
+
+  @override
+  String marketAlertBelow(String price) {
+    return 'لما ينزل لـ $price';
+  }
+
+  @override
+  String marketAlertFired(String price) {
+    return 'وصل $price ✓';
+  }
+
+  @override
+  String get marketAlertRearm => 'شغّله مرة ثانية';
+
+  @override
+  String get marketAlertDelete => 'امسح';
+
+  @override
+  String get marketAlertSame => 'هذا هو السعر توا، حط رقم أعلى أو أقل.';
+
+  @override
+  String get marketAlertTooMany =>
+      'وصلت لأقصى عدد تنبيهات (10). امسح واحد قبل.';
+
+  @override
+  String get marketAlertInvalid => 'اكتب رقم صحيح، مثلا 11.5';
+
+  @override
+  String get marketAlertFailed => 'ما تحطش التنبيه، جرب مرة ثانية.';
+
+  @override
+  String get marketItemUsd => 'الدولار';
+
+  @override
+  String marketItemGold(String karat) {
+    return 'ذهب عيار $karat';
+  }
+
+  @override
+  String get marketAskChat => 'اسأل الأخطبوط عن السوق';
 }

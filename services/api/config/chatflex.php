@@ -70,6 +70,13 @@ return [
         'key_path' => env('APNS_KEY_PATH'),
         'bundle_id' => env('APNS_BUNDLE_ID', 'com.chatflex.chatflexCustomer'),
     ],
+    // Photos: Gemini Flash answers the owner always, and paid plans only when the Gemini key has
+    // billing (chatflex.live.paid_key), because the free AI Studio tier may use what it sees.
+    'vision' => [
+        'gemini_model' => env('CHATFLEX_VISION_GEMINI_MODEL', 'gemini-3.8-flash'),
+        'gemini_timeout_seconds' => (int) env('CHATFLEX_VISION_GEMINI_TIMEOUT', 15),
+        'gemini_for_paid' => (bool) env('CHATFLEX_VISION_GEMINI_FOR_PAID', env('CHATFLEX_LIVE_PAID_KEY', false)),
+    ],
     'openrouter_free' => [
         'api_key' => env('OPENROUTER_API_KEY'),
         'model' => env('CHATFLEX_OPENROUTER_FREE_MODEL', 'openrouter/free'),
@@ -78,11 +85,29 @@ return [
         'max_output_tokens' => (int) env('CHATFLEX_OPENROUTER_MAX_OUTPUT_TOKENS', 512),
         // Tries per message; the free router picks another model each time.
         'attempts' => (int) env('CHATFLEX_OPENROUTER_ATTEMPTS', 3),
+        // Live (streamed) replies: seconds a free model gets to start writing, and to finish trying,
+        // before the fallback provider (DeepSeek) answers instead.
+        'first_token_seconds' => (float) env('CHATFLEX_FREE_FIRST_TOKEN_SECONDS', 2),
+        'budget_seconds' => (float) env('CHATFLEX_FREE_BUDGET_SECONDS', 3),
     ],
     // «ابحث في الويب»: Gemini grounding with Google Search on the voice key (same free-tier rules as live).
     // Extensions: the Libyan tools (dollar, prayer times, weather) need no key.
     'tools' => [
         'enabled' => (bool) env('CHATFLEX_TOOLS_ENABLED', true),
+    ],
+    // «سوق اليوم»: dollar (our Telegram feed), gold (world price, free, no key) and Brega fuel prices.
+    'market' => [
+        'enabled' => (bool) env('CHATFLEX_MARKET_ENABLED', true),
+        'gold_url' => env('CHATFLEX_GOLD_URL', 'https://api.gold-api.com/price/XAU'),
+        'gold_refresh_minutes' => (int) env('CHATFLEX_GOLD_REFRESH_MINUTES', 10),
+        // Libyan shops sell above the world price; the owner can add a percentage here.
+        'gold_premium_percent' => (float) env('CHATFLEX_GOLD_PREMIUM_PERCENT', 0),
+        // State prices (thousandths of a dinar). Change here when Brega's prices change.
+        'fuel' => [
+            ['code' => 'petrol', 'name_ar' => 'بنزين', 'name_en' => 'Petrol', 'unit_ar' => 'لتر', 'unit_en' => 'liter', 'price_milli' => (int) env('CHATFLEX_FUEL_PETROL_MILLI', 150)],
+            ['code' => 'diesel', 'name_ar' => 'نافطة (ديزل)', 'name_en' => 'Diesel', 'unit_ar' => 'لتر', 'unit_en' => 'liter', 'price_milli' => (int) env('CHATFLEX_FUEL_DIESEL_MILLI', 150)],
+            ['code' => 'gas', 'name_ar' => 'كوشة غاز', 'name_en' => 'Gas cylinder', 'unit_ar' => 'أسطوانة', 'unit_en' => 'cylinder', 'price_milli' => (int) env('CHATFLEX_FUEL_GAS_MILLI', 0)],
+        ],
     ],
     // Plugins that use the customer's own account (OAuth): each shows "soon" until its keys are set.
     'plugins' => [
@@ -111,12 +136,54 @@ return [
         'verify_token' => env('CHATFLEX_META_WEBHOOK_VERIFY_TOKEN'),
         'graph_version' => env('CHATFLEX_META_GRAPH_VERSION', 'v21.0'),
         'template_units' => (int) env('CHATFLEX_WHATSAPP_TEMPLATE_UNITS', 10),
+        // «يخدم في الزوز»: Meta's Embedded Signup for a number that stays in the WhatsApp Business app
+        // (coexistence). The configuration ID comes from Facebook Login for Business in the Meta app.
+        'app_id' => env('CHATFLEX_META_APP_ID'),
+        'signup_config_id' => env('CHATFLEX_WHATSAPP_SIGNUP_CONFIG_ID'),
+    ],
+    // «وضع الدراسة»: recorded lectures and the tutors marketplace.
+    'study' => [
+        'transcribe_model' => env('CHATFLEX_TRANSCRIBE_MODEL', 'whisper-1'),
+        // A lecture costs one message for each started block of this many minutes.
+        'lecture_block_minutes' => (int) env('CHATFLEX_LECTURE_BLOCK_MINUTES', 15),
+        // Free accounts (no paid messages) may send lectures up to this long.
+        'free_lecture_minutes' => (int) env('CHATFLEX_FREE_LECTURE_MINUTES', 15),
+        'lectures_per_day' => (int) env('CHATFLEX_LECTURES_PER_DAY', 3),
+        'tutor_commission_percent' => (float) env('CHATFLEX_TUTOR_COMMISSION_PERCENT', 15),
     ],
     'search' => [
         'enabled' => (bool) env('CHATFLEX_SEARCH_ENABLED', true),
         'model' => env('CHATFLEX_SEARCH_MODEL', 'gemini-3.8-flash'),
         // Google gives 5,000 free searches a month; stay under it.
         'monthly_limit' => (int) env('CHATFLEX_SEARCH_MONTHLY_LIMIT', 4500),
+        // «ورّيني»: real pictures from the whole web (Brave gives about 1,000 free searches a month).
+        'brave_key' => env('CHATFLEX_BRAVE_SEARCH_KEY'),
+    ],
+    // «اصنع لي صورة»: «نانو ليبو» first when it is set up, then Pollinations (free, no key needed; a free key
+    // from enter.pollinations.ai lifts the per-server limit). Gemini's image model (Nano Banana, pay per picture,
+    // CHATFLEX_IMAGE_GEMINI=true) only draws for plan pictures and the owner: hard jobs first, else when Libo fails.
+    // «ديرلي PDF / باوربوينت / محاكي»: files made from the chat, per customer per day (the owner has no limit).
+    'files' => [
+        'daily_per_user' => (int) env('CHATFLEX_FILES_DAILY_PER_USER', 10),
+    ],
+    'images' => [
+        'daily_per_user' => (int) env('CHATFLEX_IMAGE_DAILY_PER_USER', 5),
+        // Free messages for last week's best snake player (the game played while a picture is drawn).
+        'snake_prize' => (int) env('CHATFLEX_SNAKE_PRIZE', 50),
+        'pollinations_key' => env('CHATFLEX_POLLINATIONS_KEY'),
+        'gemini' => (bool) env('CHATFLEX_IMAGE_GEMINI', false),
+        'gemini_model' => env('CHATFLEX_IMAGE_GEMINI_MODEL', 'gemini-3.1-flash-image'),
+        // Google bills each Nano Banana picture (no wallet to top up); this is our own estimate for the console.
+        'gemini_cost_usd' => (float) env('CHATFLEX_IMAGE_GEMINI_COST_USD', 0.04),
+        // Optional monthly ceiling for Nano Banana in USD: the console warns near it (0 = no ceiling).
+        'gemini_monthly_budget_usd' => (float) env('CHATFLEX_IMAGE_GEMINI_MONTHLY_BUDGET_USD', 0),
+        // «نانو ليبو»: our own picture model (FLUX.2 klein 4B + Libyan LoRA, tools/nano_libo). Tried first when set.
+        'nano_libo' => [
+            'url' => env('CHATFLEX_NANO_LIBO_URL'),
+            'key' => env('CHATFLEX_NANO_LIBO_KEY'),
+            // GPU seconds per picture × GPU price; an estimate for the console.
+            'cost_usd' => (float) env('CHATFLEX_NANO_LIBO_COST_USD', 0.002),
+        ],
     ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.
@@ -133,6 +200,11 @@ return [
     'referral' => [
         'percent' => (float) env('CHATFLEX_REFERRAL_PERCENT', 1),
         'months' => (int) env('CHATFLEX_REFERRAL_MONTHS', 3),
+        // Free extra messages (on top of the 1% share): the friend on joining, the inviter once the friend really chats.
+        'friend_messages' => (int) env('CHATFLEX_REFERRAL_FRIEND_MESSAGES', 10),
+        'inviter_messages' => (int) env('CHATFLEX_REFERRAL_INVITER_MESSAGES', 20),
+        // At most this many friends a month earn the inviter messages, so fake accounts can't farm them.
+        'monthly_rewarded_friends' => (int) env('CHATFLEX_REFERRAL_MONTHLY_REWARDED_FRIENDS', 30),
     ],
     // Visitors chat without an account: free models only, capped per day for everyone.
     'guest' => [
@@ -142,6 +214,11 @@ return [
     'deepseek' => [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),
+        // USD per million tokens (peak price of deepseek-flash, so the console's estimate errs high).
+        'input_per_million' => (float) env('CHATFLEX_DEEPSEEK_INPUT_PER_MILLION', 0.3),
+        'output_per_million' => (float) env('CHATFLEX_DEEPSEEK_OUTPUT_PER_MILLION', 1.2),
+        // The console says «زيد فلوس» when the wallet is below this or would run out within a week.
+        'low_balance_usd' => (float) env('CHATFLEX_DEEPSEEK_LOW_BALANCE_USD', 1),
     ],
     // Amazon Bedrock (Nova 2 Lite by default), used by the Plus tier. Pay per use: nothing is billed until a subscriber chats.
     'bedrock' => [

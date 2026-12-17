@@ -376,7 +376,7 @@
   "keyPresenceNote": "حالة المفتاح تعني وجوده فقط؛ نجاح الربط يحتاج تجربة حقيقية. المفاتيح تُدار على السيرفر.",
   "dailyTrialRequests": "طلباتك اليوم",
   "dailyTrialInactive": "الحصة اليومية للمزوّد الحقيقي غير مفعّلة في المعاينة المحلية.",
-  "dailyTrialReached": "وصلت لحد الطلبات اليومي لحسابك. يتجدد الحد عند منتصف الليل بتوقيت UTC.",
+  "dailyTrialReached": "كمّلت رسايلك المجانية اليوم. ترجع بعد نص الليل بتوقيت UTC، أو اعزم صاحب وخذ رسايل مجانية، أو اشترك.",
   "platformTrialReached": "وصلت المنصة لحد التجربة اليومي. حاول بعد تجدد الحد عند منتصف الليل بتوقيت UTC.",
   "aiSettingsChanged": "تغيّرت إعدادات المساعد. أعد المحاولة بنفس الرسالة.",
   "integerRange": "أدخل عددًا من {min} إلى {max}.",
@@ -768,7 +768,7 @@
   "askAgain": "اسأل مرة ثانية",
   "personaChat": "دردشة",
   "personaTranslator": "مترجم",
-  "personaTeacher": "معلّم",
+  "personaTeacher": "معلّم صبور",
   "personaTrader": "تاجر",
   "personaChatHint": "صاحبك اللي يفهمك في أي حاجة",
   "personaTranslatorHint": "يترجم بين الليبي والإنجليزي ويشرح",
@@ -777,6 +777,30 @@
   "personaTitle": "شن تبي الأخطبوط يكون؟",
   "templatesTitle": "قوالب جاهزة",
   "personaAndTemplates": "الأوضاع والقوالب",
+  "personaJoker": "مزّاح ليبي",
+  "personaJokerHint": "يضحكك ويفيدك، بالنكتة الليبية",
+  "personaFormal": "رسمي",
+  "personaFormalHint": "كلام مهذب ومرتب للشغل والمعاملات",
+  "personaSheikh": "شيخ طيب",
+  "personaSheikhHint": "حكمة وأمثال ليبية ونصيحة بمحبة",
+  "personaPerChat": "الشخصية تتحفظ للمحادثة هذي، وكل محادثة تقدر تعطيها شخصية.",
+  "memoryTitle": "ذاكرتي",
+  "memoryIntro": "لما تفعّلها، الأخطبوط يتذكر اللي تقوله عن روحك (مدينتك، ذوقك، أسماء عيلتك، مناسباتك) ويسألك عليهم بعدين كيف صاحب. كل شي يبان هنا وتقدر تعدله أو تمسحه.",
+  "memoryToggle": "خلي الأخطبوط يتذكرني",
+  "memoryToggleHint": "تتحفظ في حسابك بس، وما يشوفهاش حد غيرك.",
+  "memoryOff": "الذاكرة طافية: ما يتحفظ شي جديد، واللي فوق ما يتستعملش.",
+  "memoryEmpty": "ما يعرف عليك حتى حاجة لين توا. احكيله عن روحك في الدردشة، أو زيد هنا.",
+  "memoryAdd": "زيد حاجة",
+  "memoryAddHint": "مثلاً: ساكن في طرابلس، ونحب القهوة بدون سكر",
+  "memoryEdit": "عدّل",
+  "memoryDelete": "امسح",
+  "memoryClear": "امسح كل شي",
+  "memoryClearConfirm": "تمسح كل اللي يعرفه الأخطبوط عليك؟ ما يرجعش.",
+  "memoryWillAsk": "بيسألك: {question}",
+  "memoryRemembered": "🧠 تذكرتها، تلقاها في «ذاكرتي»",
+  "memoryLoadError": "ما قدرناش نجيبو الذاكرة، جرّب بعد شوية.",
+  "memoryInvite": "تبي الأخطبوط يتذكرك؟",
+  "memoryCount": "{count} من {max}",
   "recharge": "اشحن",
   "walletWithBalance": "المحفظة · {count}",
   "balanceLow": "باقيلك {count} رسالة بس. اشحن باش ما تتقطعش.",
@@ -802,8 +826,8 @@
   "inviteStats": "صحابك اللي دخلوا: {invited} · اللي جابولك هدية: {rewarded}",
   "inviteEnterTitle": "عندك كود من صاحب؟",
   "inviteJoin": "ثبّت الكود",
-  "inviteJoined": "تمام! الهدية توصلكم مع أول باقة تشريها.",
-  "inviteJoinedNote": "دخلت بكود صاحبك، والهدية توصلكم مع أول باقة.",
+  "inviteJoined": "تمام! خذيت رسايل مجانية هدية 🎁 وكل ما تشري باقة صاحبك ياخذ نصيبه.",
+  "inviteJoinedNote": "دخلت بكود صاحبك وخذيت رسايل مجانية هدية 🎁",
   "inviteCodeUnknown": "الكود هذا مش موجود. تأكد منه.",
   "inviteCodeSelf": "ما تقدرش تستعمل كودك انت.",
   "inviteCodeClosed": "الكود يتحط بس في أول أيام الحساب وقبل أول باقة.",
@@ -1019,6 +1043,14 @@
   "offerSaveHint": "مثلاً: البيت، الخدمة",
   "offerSaved": "تم الحفظ ✅ المرة الجاية قول اسمه بس.",
   "offerSaveFailed": "ما قدرناش نحفظوه.",
+  "offerStatus": "الحالة: {status}",
+  "offerRefresh": "حدّث",
+  "offerCancelOrder": "إلغاء الطلب",
+  "offerCancelAsk": "متأكد تبي تلغي الطلب؟",
+  "offerCancelYes": "إيه، ألغيه",
+  "offerCancelled": "تلغى الطلب",
+  "offerExpired": "العرض هذا انتهى. اطلب من جديد باش ياخذ سعر جديد.",
+  "offerDone": "وصل ✅",
   "offerHome": "البيت",
   "offerWork": "الخدمة",
   "offerCancel": "إلغاء",
@@ -1050,6 +1082,11 @@
   "waOpenInbox": "المحادثات",
   "waLinkTitle": "ربط واتساب",
   "waLinkIntro": "استعمل رقم مش مفتوح في تطبيق واتساب على أي تلفون. ميتا تبعتله كود برسالة ولا مكالمة.",
+  "waCoexistTitle": "رقمك في واتساب بزنس؟ خلّيه يخدم في الزوز",
+  "waCoexistDetail": "رقمك يقعد شغال في تطبيق واتساب بزنس على تليفونك زي ما هو، ومساعد المحل يرد على الزباين معاك. تمسح كود من ميتا في التطبيق وخلاص، من غير كود برسالة.",
+  "waCoexistButton": "اربط رقم واتساب بزنس",
+  "waCoexistHint": "كمّل في صفحة ميتا، وبعدها ارجع لشات فلكس.",
+  "waNewNumberTitle": "ولا اربط رقم جديد ما فيهش واتساب",
   "waCountryCode": "رمز الدولة",
   "waNumber": "الرقم",
   "waBusinessName": "اسم النشاط (زي ما يشوفه الزباين)",
@@ -1072,5 +1109,313 @@
   "waSend": "ابعت",
   "waError": "صار مشكل. جرّب مرة ثانية.",
   "metaMessenger": "ماسنجر",
-  "metaInstagram": "إنستغرام"
+  "metaInstagram": "إنستغرام",
+  "waitingForNetwork": "النت ضعيف شوية… رسالتك محفوظة وبتوصل بروحها.",
+  "searchInChats": "ابحث في المحادثات",
+  "noSearchResults": "ما لقيت شي",
+  "devicesTitle": "الأجهزة المتصلة",
+  "devicesHint": "شوف وين حسابك مفتوح",
+  "thisDevice": "هذا الجهاز",
+  "signOutDevice": "اطلع منه",
+  "signOutOtherDevices": "اطلع من باقي الأجهزة",
+  "devicesLoadError": "ما قدرتش نجيب الأجهزة. اسحب لتحت وجرّب.",
+  "paymentMethodsHint": "كروت الشحن، معاملات، LYPay",
+  "usagePlanHint": "الرسايل الباقية وباقتك",
+  "accountSection": "الحساب",
+  "settingsHint": "اللغة، الشكل، قفل الوجه",
+  "inviteGiftIntro": "كل صاحب يدخل بكودك ويبدا يدردش، تاخذ {inviter} رسالة مجانية، وهو ياخذ {friend} رسالة هدية.",
+  "@inviteGiftIntro": {
+    "placeholders": {
+      "inviter": {
+        "type": "int"
+      },
+      "friend": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBonusLeft": "رسايلك المجانية الزيادة",
+  "inviteBonusStats": "صحابك اللي دردشوا: {friends} · ربحت منهم {messages} رسالة",
+  "@inviteBonusStats": {
+    "placeholders": {
+      "friends": {
+        "type": "int"
+      },
+      "messages": {
+        "type": "int"
+      }
+    }
+  },
+  "inviteBonusNote": "تنصرف بعد ما تكمّل رسايلك المجانية اليومية، وما تنتهيش.",
+  "inviteShare": "ابعت الدعوة لصحابك",
+  "inviteShareLink": "جرّب تشات فليكس، الذكاء الاصطناعي اللي يحكي ليبي 🐙 ادخل من الرابط وخذ {friend} رسالة هدية: {link}\nكود الدعوة: {code}",
+  "@inviteShareLink": {
+    "placeholders": {
+      "friend": {
+        "type": "int"
+      },
+      "link": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "inviteWelcomeGift": "دخلت بدعوة صاحبك 🎁 خذيت رسايل مجانية هدية.",
+  "inviteForFreeMessages": "ما تبيش تدفع؟ اعزم صاحبك وخذ رسايل مجانية 🎁",
+  "dailyBonusCount": "وعندك {count} رسالة مجانية زيادة من دعوة صحابك",
+  "@dailyBonusCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "shopTitle": "مساعد المحل",
+  "shopIntro": "علّم المساعد على محلك، وهو يرد على زباينك في واتساب وماسنجر وإنستغرام بالليبي. كل رد يتخصم رسالة من باقتك.",
+  "shopAutoReply": "الرد الآلي على الزباين",
+  "shopAutoReplyHint": "لما تحتاج إنت، المساعد يوقف مع الزبون ويبعتلك تنبيه. ولما ترد بنفسك يسكت ساعتين.",
+  "shopInfo": "معلومات المحل",
+  "shopName": "اسم المحل",
+  "shopAbout": "شن تبيعوا؟ (وصف قصير)",
+  "shopHours": "أوقات العمل",
+  "shopAddress": "العنوان",
+  "shopDelivery": "التوصيل وسعره",
+  "shopPayment": "طرق الدفع",
+  "shopGreeting": "رسالة الترحيب (اختيارية)",
+  "shopNotes": "ملاحظات ثانية للمساعد",
+  "shopSave": "احفظ",
+  "shopSaved": "تحفظ ✅",
+  "shopProducts": "المنتجات والأسعار",
+  "shopAddProduct": "ضيف منتج",
+  "shopProductName": "اسم المنتج",
+  "shopPrice": "السعر بالدينار",
+  "shopProductDetail": "تفاصيل (اختيارية)",
+  "shopAvailable": "متوفر",
+  "shopFaqs": "أسئلة الزباين",
+  "shopAddFaq": "ضيف سؤال",
+  "shopQuestion": "السؤال",
+  "shopAnswer": "الجواب",
+  "shopDelete": "امسح",
+  "shopTry": "جرّب المساعد",
+  "shopTryHint": "اكتب سؤال كأنك زبون…",
+  "shopTryHandoff": "هنا المساعد بيحوّل الزبون ليك.",
+  "shopBotOn": "المساعد يرد",
+  "shopBotPaused": "المساعد واقف",
+  "shopBotOff": "المساعد طافي مع الزبون هذا",
+  "shopNeedsHuman": "يحتاجك",
+  "shopBotResume": "رجّع المساعد",
+  "shopBotStop": "وقّف المساعد",
+  "shopByBot": "المساعد",
+  "shopOpen": "جهّز",
+  "feedbackTab": "تقييمات الزباين",
+  "feedbackIntro": "اعتمد الردود الباهية، واكتب الرد الصح للي غلط فيها. اللي تعتمده بس يتعلّم منه ليبو.",
+  "feedbackPending": "تستناك",
+  "feedbackApproved": "معتمدة",
+  "feedbackRejected": "مرفوضة",
+  "noFeedback": "ما فيش تقييمات هنا.",
+  "feedbackCustomerAsked": "الزبون كتب",
+  "feedbackAssistantSaid": "رد المساعد",
+  "feedbackCustomerNote": "ملاحظة الزبون: {note}",
+  "@feedbackCustomerNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackIdealLabel": "الرد الصح (لازم للـ 👎)",
+  "feedbackApprove": "اعتمده لليبو",
+  "feedbackReject": "ارفض",
+  "feedbackUndo": "رجّعه للمراجعة",
+  "feedbackNeedsIdeal": "اكتب الرد الصح قبل ما تعتمد رد عليه 👎.",
+  "feedbackDownloadSft": "نزّل أمثلة التدريب",
+  "feedbackDownloadPreference": "نزّل أزواج (الصح مقابل الغلط)",
+  "feedbackDownloaded": "تنزّل {count} مثال.",
+  "@feedbackDownloaded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "badReplyNoteTitle": "شن كان المفروض يكون الرد؟",
+  "badReplyNoteHint": "اكتب الرد اللي كنت تستناه، ولا شن الغلط (اختياري)",
+  "badReplyNoteSend": "ابعث",
+  "badReplyNoteSkip": "تخطّى",
+  "translateChip": "ترجمان",
+  "translateTitle": "ترجمان فوري",
+  "translatePickTitle": "مع شن لغة تبي نترجم؟",
+  "translatePickHint": "احكي بالليبي والأخطبوط ينطقها للطرف الثاني بلغته، ولما يرد يترجملك بالليبي. حط التلفون بيناتكم.",
+  "translateMode": "ترجمان فوري · ليبي ⇄ {language}",
+  "translateExit": "رجّع المحادثة العادية",
+  "translateChange": "غيّر اللغة",
+  "translateListening": "نسمع… احكي انت ولا هو",
+  "translateSpeaking": "نترجم…",
+  "snapTitle": "صوّر وافهم",
+  "snapMenuDetail": "فاتورة، دواء، عطل سيارة، منيو… صوّرها ونفهمهالك",
+  "snapIntro": "اختار شن بتصوّر، ونقرالك المكتوب ونقولك اللي يهمك بالليبي.",
+  "snapAny": "أي حاجة",
+  "snapInvoice": "فاتورة",
+  "snapMedicine": "دواء",
+  "snapCar": "سيارة",
+  "snapMenu": "منيو",
+  "snapPaper": "ورقة",
+  "snapTakePhoto": "صوّر توا",
+  "snapFromPhotos": "اختار من الصور",
+  "snapReadyHint": "{kind}: اسأل على حاجة معينة، ولا ابعتها كيف ما هي",
+  "snapAnyQuestion": "شن هذا؟ فهّمني اللي يهمني فيه",
+  "snapInvoiceQuestion": "راجعلي الفاتورة هذي: الأصناف والمجموع، وفيه غلط ولا لا؟",
+  "snapMedicineQuestion": "شن هو الدواء هذا ولشن يستعملوه؟ وشن التحذيرات؟",
+  "snapCarQuestion": "شن معناها الحاجة هذي في السيارة؟ نكمل نسوق ولا نوقف؟",
+  "snapMenuQuestion": "شن تنصحني نطلب من المنيو هذا؟",
+  "snapPaperQuestion": "لخصلي الورقة هذي، وشن المطلوب مني؟",
+  "storiesTitle": "قصص الأطفال",
+  "storiesIntro": "قصة جديدة كل مرة بصوت ليبي حنون، وبطلها ولدك ولا بنتك باسمه.",
+  "storiesChildName": "اسم الطفل",
+  "storiesAge": "العمر",
+  "storiesAgeSmall": "من 3 لـ 5",
+  "storiesAgeMiddle": "من 6 لـ 8",
+  "storiesAgeBig": "من 9 لـ 12",
+  "storiesTheme": "على شن القصة؟",
+  "storyThemeSleep": "قصة نوم",
+  "storyThemeCourage": "الشجاعة",
+  "storyThemeHonesty": "الصدق",
+  "storyThemeSharing": "المشاركة",
+  "storyThemeClean": "النظافة",
+  "storyThemeSpace": "الفضاء",
+  "storyThemeSea": "البحر",
+  "storyThemeDesert": "الصحرا",
+  "storyThemeAnimals": "الحيوانات",
+  "storiesLesson": "حاجة تبيه يتعلمها (اختياري)",
+  "storiesTell": "احكيلي القصة",
+  "storiesWriting": "الأخطبوط يألّف في القصة…",
+  "storiesListen": "اسمعها",
+  "storiesStop": "وقّف",
+  "storiesAnother": "قصة جديدة",
+  "storiesNameMissing": "اكتب اسم الطفل الأول",
+  "storiesFailed": "ما قدرناش نكتبوا القصة توا، جرّب بعد شوية.",
+  "storiesPhoneVoice": "الصوت الطبيعي مش متاح توا، نقراها بصوت التلفون.",
+  "storiesConversationTitle": "قصة {name}",
+  "marketTitle": "سوق اليوم",
+  "marketSubtitle": "الدولار والذهب والمحروقات، ونبهك لما السعر يوصل رقمك",
+  "marketDollar": "الدولار في السوق",
+  "marketCash": "كاش",
+  "marketBank": "صكوك",
+  "marketPerDollar": "دينار للدولار",
+  "marketWeek": "آخر 7 أيام",
+  "marketGold": "الذهب (للجرام)",
+  "marketKarat": "عيار {karat}",
+  "marketGoldNote": "تقريبي من السعر العالمي ({ounce}$ للأونصة) وسعر الدولار، بدون مصنعية",
+  "marketFuel": "المحروقات",
+  "marketFuelNote": "سعر الدولة في محطات البريقة",
+  "marketPerUnit": "دينار / {unit}",
+  "marketUpdated": "آخر تحديث {time}",
+  "marketUnavailable": "مش متوفر توا",
+  "marketLoadFailed": "ما قدرناش نجيبو الأسعار. اسحب لتحت باش تعاود.",
+  "marketAlerts": "تنبيهاتي",
+  "marketAlertsEmpty": "حط تنبيه وأنا نبعتلك إشعار لما السعر يوصل الرقم اللي تبيه.",
+  "marketAlertsSignIn": "سجّل دخول باش تحط تنبيهات.",
+  "marketAddAlert": "تنبيه جديد",
+  "marketAlertItem": "على شنو؟",
+  "marketAlertThreshold": "نبهني لما يوصل",
+  "marketAlertNow": "السعر توا: {price}",
+  "marketAlertSave": "حط التنبيه",
+  "marketAlertAbove": "لما يطلع لـ {price}",
+  "marketAlertBelow": "لما ينزل لـ {price}",
+  "marketAlertFired": "وصل {price} ✓",
+  "marketAlertRearm": "شغّله مرة ثانية",
+  "marketAlertDelete": "امسح",
+  "marketAlertSame": "هذا هو السعر توا، حط رقم أعلى أو أقل.",
+  "marketAlertTooMany": "وصلت لأقصى عدد تنبيهات (10). امسح واحد قبل.",
+  "marketAlertInvalid": "اكتب رقم صحيح، مثلا 11.5",
+  "marketAlertFailed": "ما تحطش التنبيه، جرب مرة ثانية.",
+  "marketItemUsd": "الدولار",
+  "marketItemGold": "ذهب عيار {karat}",
+  "marketAskChat": "اسأل الأخطبوط عن السوق",
+  "@marketKarat": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketGoldNote": {
+    "placeholders": {
+      "ounce": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketPerUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketUpdated": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertNow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertAbove": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertBelow": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketAlertFired": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "@marketItemGold": {
+    "placeholders": {
+      "karat": {
+        "type": "String"
+      }
+    }
+  },
+  "@translateMode": {
+    "placeholders": {
+      "language": {
+        "type": "String"
+      }
+    }
+  },
+  "@snapReadyHint": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "@storiesConversationTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -33,5 +33,9 @@ Artisan::command('chatflex:admin {email} {--revoke}', function () {
 
 Schedule::command('chatflex:speech-prune')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('plans:remind')->hourly()->withoutOverlapping();
+Schedule::command('games:snake-reward')->weeklyOn(1, '00:10')->timezone('Africa/Tripoli')->withoutOverlapping();
 Schedule::command('moamalat:reconcile')->everyTwoMinutes()->withoutOverlapping(10);
 Schedule::command('rates:lyd')->everyMinute()->withoutOverlapping(2);
+Schedule::command('market:watch')->everyMinute()->withoutOverlapping(2);
+Schedule::command('study:remind')->everyFifteenMinutes()->withoutOverlapping(5);
+Schedule::command('study:parents-weekly')->weeklyOn(5, '17:00')->timezone('Africa/Tripoli')->withoutOverlapping();

@@ -51,13 +51,18 @@ class HistoryApi extends FakeChatApi {
     required String requestKey,
     bool voice = false,
     String? persona,
+    String? studySubject,
+    String? studyGrade,
+    int? opener,
     String? level,
     bool search = false,
     Uint8List? photo,
     String photoName = 'photo.jpg',
     Uint8List? document,
     String? documentName,
+    String? lens,
     bool tools = true,
+    void Function(String text)? onText,
   }) async {
     sentKeys.add(requestKey);
     if (offline) throw _offline();
@@ -68,7 +73,12 @@ class HistoryApi extends FakeChatApi {
   }
 
   @override
-  Future<void> updateConversation(int id, {String? title, bool? pinned}) async {
+  Future<void> updateConversation(
+    int id, {
+    String? title,
+    bool? pinned,
+    String? persona,
+  }) async {
     calls.add(['update', id, ?title, ?pinned].join(' '));
     chats = [
       for (final chat in chats)
@@ -162,7 +172,7 @@ void main() {
     final api = HistoryApi();
     await start(tester, api);
     api.offline = true;
-    await tester.enterText(find.byType(TextField), 'سلام');
+    await tester.enterText(find.byKey(const ValueKey('composer')), 'سلام');
     await tester.tap(find.byTooltip('إرسال'));
     await tester.pumpAndSettle();
     expect(find.textContaining('رسالتك محفوظة'), findsOneWidget);

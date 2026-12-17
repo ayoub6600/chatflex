@@ -120,8 +120,8 @@ class DialectTeachingTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.1.content', DialectTeacher::HOLDING_REPLY);
 
         Http::assertSent(fn ($request) => $request['messages'][0]['role'] === 'system'
-            && str_contains($request['messages'][0]['content'], '«هلبا»: تعني كثير.')
-            && ! str_contains($request['messages'][0]['content'], 'سر'));
+            && str_contains(implode("\n", array_column(array_filter($request['messages'], fn ($m) => $m['role'] === 'system'), 'content')), '«هلبا»: تعني كثير.')
+            && ! str_contains(implode("\n", array_column(array_filter($request['messages'], fn ($m) => $m['role'] === 'system'), 'content')), 'سر'));
         $this->assertDatabaseHas('ai_escalations', ['reason' => 'ما فهمتش «نطرّش»']);
     }
 

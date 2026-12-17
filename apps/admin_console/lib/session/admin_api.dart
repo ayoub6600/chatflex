@@ -95,6 +95,37 @@ class AdminApi extends ChatFlexApiClient {
     return DialectLesson.fromJson(result.data!['data'] as Map<String, dynamic>);
   }
 
+  Future<RatedReplyPage> ratedReplies({String status = 'pending'}) async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/teaching/feedback',
+      queryParameters: {'status': status},
+    );
+    return RatedReplyPage.fromJson(result.data!);
+  }
+
+  /// [decision] is approve, reject or pending (back to review).
+  Future<void> reviewRatedReply(
+    int id, {
+    required String decision,
+    String? idealReply,
+  }) async {
+    final token = await _csrf();
+    await http.post<void>(
+      '/admin/api/teaching/feedback/$id/review',
+      data: {'decision': decision, 'ideal_reply': ?idealReply, '_token': token},
+    );
+  }
+
+  /// Approved examples as JSON Lines ([kind] is sft or preference).
+  Future<String> exportRatedReplies(String kind) async {
+    final result = await http.get<String>(
+      '/admin/api/teaching/feedback/export',
+      queryParameters: {'kind': kind},
+      options: Options(responseType: ResponseType.plain),
+    );
+    return result.data ?? '';
+  }
+
   Future<void> dismissEscalation(int id) async {
     final token = await _csrf();
     await http.post<void>(
@@ -374,6 +405,34 @@ class AdminApi extends ChatFlexApiClient {
         'password': password,
         '_token': csrf.data!['csrf_token'],
       },
+    );
+    return result.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The public Google web client id, or null when Google sign-in is off.
+  Future<String?> googleWebClientId() async {
+    try {
+      final result = await http.get<Map<String, dynamic>>(
+        '/api/v1/auth/social/config',
+      );
+      final google = (result.data?['data'] as Map?)?['google'];
+      final id = google is Map ? google['web_client_id'] : null;
+      return id is String && id.trim().isNotEmpty ? id.trim() : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Opens an owner session from a Google ID token. The server only admits an
+  /// existing admin account.
+  Future<Map<String, dynamic>> loginWithGoogle(String idToken) async {
+    if (!secureAuthenticationTransport) {
+      throw StateError('HTTPS required');
+    }
+    final csrf = await http.get<Map<String, dynamic>>('/admin/auth/csrf');
+    final result = await http.post<Map<String, dynamic>>(
+      '/admin/auth/google',
+      data: {'id_token': idToken, '_token': csrf.data!['csrf_token']},
     );
     return result.data!['data'] as Map<String, dynamic>;
   }

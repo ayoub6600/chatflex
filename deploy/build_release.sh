@@ -27,5 +27,7 @@ done
 rm -rf "$STAGE/tests" "$STAGE/.env" "$STAGE/storage" "$STAGE/database/database.sqlite"
 echo "$SHA" > "$STAGE/REVISION"
 mkdir -p "$ROOT/$OUT"
-tar -czf "$ROOT/$OUT/chatflex-$SHA.tar.gz" -C "$(dirname "$STAGE")" chatflex
+# No macOS AppleDouble (._*) files or extended attributes in the tarball.
+find "$STAGE" -name '._*' -delete
+COPYFILE_DISABLE=1 tar -czf "$ROOT/$OUT/chatflex-$SHA.tar.gz" -C "$(dirname "$STAGE")" chatflex
 echo "$ROOT/$OUT/chatflex-$SHA.tar.gz"

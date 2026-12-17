@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'admin_api.dart';
+import 'google_button.dart';
 
 class AdminGate extends StatefulWidget {
   const AdminGate({super.key, required this.api, required this.dashboard});
@@ -22,6 +27,8 @@ class _AdminGateState extends State<AdminGate> {
   bool _busy = false;
   bool _submitted = false;
   String Function(ChatFlexLocalizations)? _error;
+  bool _googleReady = false;
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _googleEvents;
 
   @override
   void initState() {
@@ -30,6 +37,48 @@ class _AdminGateState extends State<AdminGate> {
       if (mounted) setState(() => _user = null);
     };
     _restore();
+    _prepareGoogle();
+  }
+
+  Future<void> _prepareGoogle() async {
+    if (!kIsWeb) return;
+    final clientId = await widget.api.googleWebClientId();
+    if (clientId == null) return;
+    try {
+      await GoogleSignIn.instance.initialize(clientId: clientId);
+    } catch (_) {
+      return;
+    }
+    _googleEvents = GoogleSignIn.instance.authenticationEvents.listen((event) {
+      if (event is GoogleSignInAuthenticationEventSignIn) {
+        final token = event.user.authentication.idToken;
+        if (token != null) _loginWithGoogle(token);
+      }
+    }, onError: (_) {});
+    if (mounted) setState(() => _googleReady = true);
+  }
+
+  Future<void> _loginWithGoogle(String idToken) async {
+    if (_busy || _user != null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final user = await widget.api.loginWithGoogle(idToken);
+      if (mounted) setState(() => _user = user);
+    } catch (_) {
+      unawaited(GoogleSignIn.instance.signOut().catchError((_) {}));
+      if (mounted) {
+        setState(
+          () => _error = (l10n) => l10n.localeName.startsWith('ar')
+              ? 'حساب جوجل هذا ما عندهش صلاحية الإدارة. استعمل حساب جوجل اللي بنفس إيميل الأدمن.'
+              : 'This Google account has no owner access. Use the Google account with the admin email.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _restore() async {
@@ -65,6 +114,9 @@ class _AdminGateState extends State<AdminGate> {
   Future<void> _logout() async {
     try {
       await widget.api.logout();
+      if (_googleReady) {
+        unawaited(GoogleSignIn.instance.signOut().catchError((_) {}));
+      }
       if (mounted) setState(() => _user = null);
     } catch (_) {
       if (mounted) {
@@ -78,6 +130,7 @@ class _AdminGateState extends State<AdminGate> {
   @override
   void dispose() {
     widget.api.onSessionLost = null;
+    _googleEvents?.cancel();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -116,6 +169,30 @@ class _AdminGateState extends State<AdminGate> {
                   SizedBox(height: 8),
                   Text(context.l10n.adminLoginIntro),
                   SizedBox(height: 24),
+                  if (_googleReady) ...[
+                    Center(
+                      child: googleSignInButton(
+                        locale: Localizations.localeOf(context).languageCode,
+                        width: 384,
+                      ),
+                    ),
+                    SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(child: Divider()),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 12),
+                          child: Text(
+                            Localizations.localeOf(context).languageCode == 'ar'
+                                ? 'أو بالإيميل'
+                                : 'or with email',
+                          ),
+                        ),
+                        Expanded(child: Divider()),
+                      ],
+                    ),
+                    SizedBox(height: 20),
+                  ],
                   TextFormField(
                     controller: _email,
                     textDirection: TextDirection.ltr,

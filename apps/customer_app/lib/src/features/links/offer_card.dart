@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
@@ -48,6 +50,101 @@ class _OfferCardState extends State<OfferCard> {
   String? _ordered;
   bool _failed = false;
 
+  /// The order once placed: status, status_ar, can_cancel, active.
+  Map<String, dynamic>? _order;
+
+  /// Asks the app for the order's status while it is still on its way.
+  Timer? _poll;
+  int _polls = 0;
+
+  /// An offer reopened after its time ran out.
+  late final bool _expired = widget.quote['state'] == 'expired';
+
+  @override
+  void initState() {
+    super.initState();
+    final order = widget.quote['order'];
+    if (widget.quote['state'] == 'ordered') {
+      _ordered = '';
+      _order = order is Map<String, dynamic> ? order : null;
+      _watch();
+    }
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  /// Every 20 seconds for up to 40 minutes, only while the order is active.
+  void _watch() {
+    _poll?.cancel();
+    if (_order?['active'] != true) return;
+    _poll = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (++_polls > 120) {
+        _poll?.cancel();
+        return;
+      }
+      unawaited(_track(quiet: true));
+    });
+  }
+
+  Future<void> _track({bool quiet = false}) async {
+    final id = _quote['id'];
+    if (id is! int || (_busy && !quiet)) return;
+    if (!quiet) setState(() => _busy = true);
+    try {
+      final order = await widget.api.orderStatus(id);
+      if (!mounted) return;
+      setState(() => _order = order);
+      if (order['active'] != true) _poll?.cancel();
+    } catch (_) {
+      // The next check or a tap on «حدّث» tries again.
+    } finally {
+      if (mounted && !quiet) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _cancel() async {
+    final id = _quote['id'];
+    if (id is! int || _busy) return;
+    final l10n = context.l10n;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.offerCancelAsk),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(l10n.offerNo),
+          ),
+          FilledButton(
+            key: const ValueKey('offer-cancel-yes'),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(l10n.offerCancelYes),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      final order = await widget.api.cancelOrder(id);
+      if (!mounted) return;
+      setState(() => _order = order);
+      _poll?.cancel();
+    } catch (error) {
+      final reason = _reasonOf(error);
+      if (mounted && reason != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(reason)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   /// The app's own reason, such as «عندك رحلة مفتوحة».
   String? _reason;
 
@@ -70,9 +167,12 @@ class _OfferCardState extends State<OfferCard> {
       if (!mounted) return;
       setState(() {
         _ordered = '${order['summary'] ?? ''}'.trim();
+        final placed = order['order'];
+        _order = placed is Map<String, dynamic> ? placed : null;
         final place = order['save_place'];
         _savePlace = place is Map && _point(place) != null ? place : null;
       });
+      _watch();
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -265,6 +365,7 @@ class _OfferCardState extends State<OfferCard> {
                   : '${l10n.offerOrdered} $_ordered',
               key: const ValueKey('offer-ordered'),
             ),
+            if (_order != null) _status(context),
             if (_savePlace != null && _saved == null) ...[
               const SizedBox(height: 8),
               Text(l10n.offerSaveAsk, key: const ValueKey('offer-save-ask')),
@@ -291,7 +392,9 @@ class _OfferCardState extends State<OfferCard> {
                 key: const ValueKey('offer-save-result'),
                 style: small,
               ),
-          ] else if (_failed)
+          ] else if (_expired)
+            Text(l10n.offerExpired, key: const ValueKey('offer-expired'))
+          else if (_failed)
             Text(
               _reason ?? l10n.offerFailed,
               key: const ValueKey('offer-failed'),
@@ -306,6 +409,63 @@ class _OfferCardState extends State<OfferCard> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(l10n.offerConfirm),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+extension on _OfferCardState {
+  /// «الحالة: السائق جاي» with «حدّث» and, while the app allows it, «إلغاء الطلب».
+  Widget _status(BuildContext context) {
+    final l10n = context.l10n;
+    final order = _order!;
+    final cancelled =
+        '${order['status']}' == 'cancelled' ||
+        '${order['status']}' == 'canceled';
+    final said = '${order['status_ar'] ?? ''}'.trim();
+    final text = cancelled
+        ? (said.isEmpty ? l10n.offerCancelled : said)
+        : said.isNotEmpty
+        ? said
+        : (order['active'] == true ? '' : l10n.offerDone);
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          if (order['active'] == true)
+            const Padding(
+              padding: EdgeInsetsDirectional.only(end: 8),
+              child: SizedBox.square(
+                dimension: 10,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: ChatFlexColors.orange,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          Expanded(
+            child: Text(
+              text.isEmpty ? '' : l10n.offerStatus(text),
+              key: const ValueKey('offer-status'),
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (order['active'] == true)
+            IconButton(
+              key: const ValueKey('offer-refresh'),
+              tooltip: l10n.offerRefresh,
+              onPressed: _busy ? null : () => _track(),
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+            ),
+          if (order['can_cancel'] == true)
+            TextButton(
+              key: const ValueKey('offer-cancel'),
+              onPressed: _busy ? null : _cancel,
+              child: Text(l10n.offerCancelOrder),
             ),
         ],
       ),

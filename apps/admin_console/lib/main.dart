@@ -9,6 +9,7 @@ import 'console/billing_section.dart';
 import 'console/console_api.dart';
 import 'console/console_text.dart';
 import 'console/conversations_page.dart';
+import 'console/nano_libo_page.dart';
 import 'console/overview_page.dart';
 import 'console/settings_page.dart';
 import 'console/users_page.dart';
@@ -97,6 +98,7 @@ enum _Section {
   models,
   teaching,
   activity,
+  nanoLibo,
   settings,
 }
 
@@ -139,6 +141,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
       ),
       _Section.teaching => (tx.navTeaching, Icons.school_outlined),
       _Section.activity => (tx.navActivity, Icons.history_rounded),
+      _Section.nanoLibo => (
+        tx.ar ? 'صور نانو ليبو' : 'Nano Libo pictures',
+        Icons.add_photo_alternate_outlined,
+      ),
       _Section.settings => (tx.navSettings, Icons.settings_outlined),
     };
   }
@@ -311,6 +317,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       _Section.models => _modelCatalog(),
       _Section.teaching => TeachingPanel(api: console.admin),
       _Section.activity => ActivityPage(api: console),
+      _Section.nanoLibo => NanoLiboPage(api: console),
       _Section.settings => SettingsPage(
         api: console,
         userName: _userName,

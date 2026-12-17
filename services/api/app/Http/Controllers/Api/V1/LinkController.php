@@ -27,6 +27,11 @@ class LinkController extends Controller
 
             return response()->json(['data' => app(MetaPages::class)->authorizeLinks($request->user())]);
         }
+        if ($app === 'whatsapp') {
+            abort_unless(app(WhatsAppBusiness::class)->coexistAvailable(), 404);
+
+            return response()->json(['data' => app(WhatsAppBusiness::class)->startCoexist($request->user())]);
+        }
         if (in_array($app, Plugins::PLUGINS, true)) {
             $plugins = app(Plugins::class);
             abort_unless($plugins->available($app), 404);
@@ -96,6 +101,26 @@ class LinkController extends Controller
         $order = $links->confirm($request->user(), $quote);
         if ($order === null) {
             return response()->json(['code' => 'quote_unavailable', 'message' => 'This offer expired or the app refused it.', 'message_ar' => $links->lastError], 422);
+        }
+
+        return response()->json(['data' => $order]);
+    }
+
+    /** «وين وصل طلبي؟» on the card: the order's status from the partner app. */
+    public function track(Request $request, LinkedApps $links, int $quote): JsonResponse
+    {
+        $order = $links->track($request->user(), $quote);
+        abort_if($order === null, 404);
+
+        return response()->json(['data' => $order]);
+    }
+
+    /** «إلغاء الطلب» on the card, while the partner app still allows it. */
+    public function cancel(Request $request, LinkedApps $links, int $quote): JsonResponse
+    {
+        $order = $links->cancel($request->user(), $quote);
+        if ($order === null) {
+            return response()->json(['code' => 'cancel_refused', 'message' => 'The app did not cancel this order.', 'message_ar' => $links->lastError], 422);
         }
 
         return response()->json(['data' => $order]);

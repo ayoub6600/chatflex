@@ -7,6 +7,12 @@ import 'package:async/async.dart';
 import 'package:chatflex_customer/src/features/voice/live/call_audio.dart';
 import 'package:chatflex_customer/src/features/voice/live/live_call.dart';
 import 'package:chatflex_customer/src/features/voice/live/live_protocol.dart';
+import 'package:chatflex_customer/src/features/voice/live/translate_language.dart';
+import 'package:chatflex_customer/src/features/voice/live/live_call_screen.dart';
+import 'package:chatflex_customer/src/features/voice/live/voice_choice.dart';
+import 'package:design_system/design_system.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stream_channel/stream_channel.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -24,8 +30,14 @@ class _Api extends ChatFlexApiClient {
   int? endedSeconds;
   List<Map<String, String>> transcript = const [];
 
+  String? translated;
+
   @override
-  Future<Map<String, dynamic>> startLiveCall({String? voice}) async => {
+  Future<Map<String, dynamic>> startLiveCall({
+    String? voice,
+    String? translate,
+  }) async => {
+    'translate': translated = translate,
     'session_id': 7,
     'token': 'auth_tokens/one',
     'ws_url': 'wss://live.example/ws',
@@ -320,4 +332,95 @@ void main() {
       call.dispose();
     },
   );
+
+  test(
+    'interpreter mode asks for the language and opens as a translator',
+    () async {
+      final api = _Api();
+      final audio = _Audio();
+      final controller = StreamChannelController<dynamic>();
+      final sent = <Map<String, dynamic>>[];
+      controller.foreign.stream.listen(
+        (message) =>
+            sent.add(jsonDecode(message as String) as Map<String, dynamic>),
+      );
+      final turkish = translateLanguageByCode('tr')!;
+      final call = LiveCall(
+        api: api,
+        audio: audio,
+        translate: turkish,
+        connect: (_) => _Socket(controller.local),
+      );
+
+      await call.start();
+      expect(api.translated, 'tr');
+      controller.foreign.sink.add(jsonEncode({'setupComplete': {}}));
+      await pumpEventQueue();
+      final opening =
+          sent[1]['clientContent']['turns'][0]['parts'][0]['text'] as String;
+      expect(opening, LiveCall.interpreterOpening(turkish));
+      expect(opening, contains('Turkish'));
+      await call.hangUp();
+      expect(api.callUsage['translate'], 'tr');
+      expect(translateLanguages.map((language) => language.code).toSet(), {
+        'en',
+        'tr',
+        'it',
+        'fr',
+        'de',
+        'es',
+        'zh',
+        'ru',
+      });
+    },
+  );
+
+  testWidgets('the interpreter screen shows both languages and goes back', (
+    tester,
+  ) async {
+    final call = LiveCall(
+      api: _Api(),
+      audio: _Audio(),
+      translate: translateLanguageByCode('it'),
+      connect: (_) => throw StateError('not started'),
+    );
+    LiveRestart? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await Navigator.of(context).push<LiveRestart>(
+                MaterialPageRoute(
+                  builder: (_) => LiveCallScreen(
+                    call: call,
+                    voice: liveVoices.first,
+                    translate: call.translate,
+                  ),
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.textContaining('Italiano'), findsWidgets);
+    expect(find.textContaining('ترجمان فوري'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('live-translate-exit')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(result, isNotNull);
+    expect(result!.translate, isNull);
+    expect(result!.voice.id, liveVoices.first.id);
+  });
 }

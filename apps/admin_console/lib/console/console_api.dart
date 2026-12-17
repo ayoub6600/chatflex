@@ -119,6 +119,41 @@ class ConsoleApi {
   }
 
   Future<Json> overview() async => (await _get('/overview'))['data'] as Json;
+  Future<Json> spend() async => (await _get('/spend'))['data'] as Json;
+
+  Future<Json> nanoLiboPhotos({String? category}) async =>
+      (await _get('/nano-libo/photos', {'category': category}))['data'] as Json;
+
+  /// Sends one training picture for «نانو ليبو».
+  Future<void> uploadNanoLiboPhoto({
+    required String category,
+    required String consent,
+    String? note,
+    required String name,
+    required Uint8List bytes,
+  }) async {
+    try {
+      await _http.post<Map<String, dynamic>>(
+        '$_base/nano-libo/photos',
+        data: FormData.fromMap({
+          '_token': await _csrf(),
+          'category': category,
+          'consent': consent,
+          if (note != null && note.isNotEmpty) 'note': note,
+          'photo': MultipartFile.fromBytes(bytes, filename: name),
+        }),
+      );
+    } catch (error) {
+      throw ConsoleFailure.from(error);
+    }
+  }
+
+  Future<void> deleteNanoLiboPhoto(int id) async =>
+      _send('DELETE', '/nano-libo/photos/$id');
+
+  /// The picture's address, for showing it with the admin session cookie.
+  String nanoLiboPhotoUrl(int id) =>
+      '${_http.options.baseUrl}$_base/nano-libo/photos/$id';
 
   Future<PageResult> users({
     String? search,
@@ -171,6 +206,37 @@ class ConsoleApi {
       PageResult.fromJson(
         await _get('/activity/requests', {'status': status, 'page': page}),
       );
+
+  Future<PageResult> errors({String status = 'open', int page = 1}) async =>
+      PageResult.fromJson(
+        await _get('/errors', {'status': status, 'page': page}),
+      );
+
+  Future<void> updateError(int id, String status, String note) =>
+      _send('PUT', '/errors/$id', {'status': status, 'note': note});
+
+  Future<PageResult> unmetRequests({
+    String status = 'open',
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/unmet', {'status': status, 'page': page}),
+  );
+
+  /// Teaches the assistant how to handle this kind of request; with
+  /// [answerCustomers] it goes back to each waiting customer with a new answer.
+  Future<Json> solveUnmet(String key, String how, bool answerCustomers) async =>
+      (await _send('POST', '/unmet/solve', {
+            'key': key,
+            'how': how,
+            'answer_customers': answerCustomers,
+          }))['data']
+          as Json;
+
+  Future<void> dismissUnmet(String key) =>
+      _send('POST', '/unmet/dismiss', {'key': key});
+
+  Future<void> reopenUnmet(String key) =>
+      _send('POST', '/unmet/reopen', {'key': key});
 
   Future<PageResult> auditLog({String? event, int page = 1}) async =>
       PageResult.fromJson(

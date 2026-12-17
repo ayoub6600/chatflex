@@ -2,13 +2,18 @@
 
 namespace App\Domains\WhatsApp;
 
+use App\Domains\Billing\Units;
 use App\Domains\Inbox\ReplyDrafter;
+use App\Domains\Shop\ShopAssistant;
 use App\Models\User;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -20,6 +25,12 @@ use Throwable;
  * *suggests* replies; the merchant reads each one and taps send (Meta does not allow a general-purpose
  * AI assistant on WhatsApp, only a business serving its own customers). Text and voice go out only
  * inside the free 24-hour customer-service window; templates outside it are paid from ChatFlex units.
+ *
+ * «يخدم في الزوز» (coexistence): a merchant who already uses the WhatsApp Business app keeps the number
+ * there. They scan Meta's QR code in Embedded Signup, the number joins the Cloud API on their own
+ * WhatsApp Business account, and both work together: customers' messages reach the app and ChatFlex,
+ * replies the merchant types in the app come back to us as echoes and pause the assistant. We keep
+ * Meta's business token for that account and never deregister the number (that would cut the app off).
  */
 final class WhatsAppBusiness
 {
@@ -33,18 +44,28 @@ final class WhatsAppBusiness
             && filled(config('chatflex.whatsapp.app_secret'));
     }
 
-    /** @return array{app: string, name: string, status: string, account: ?string} */
+    public const COEXIST = 'coexist';
+
+    /** Whether Embedded Signup for the WhatsApp Business app (coexistence) is configured. */
+    public function coexistAvailable(): bool
+    {
+        return filled(config('chatflex.whatsapp.app_id')) && filled(config('chatflex.whatsapp.app_secret'))
+            && filled(config('chatflex.whatsapp.signup_config_id'));
+    }
+
+    /** @return array{app: string, name: string, status: string, account: ?string, coexist: bool, mode: ?string} */
     public function overview(User $user): array
     {
         $row = $this->account($user);
         $status = match (true) {
             $row?->status === 'active' => 'linked',
             $row !== null => 'pending',
-            default => $this->available() ? 'available' : 'soon',
+            default => $this->available() || $this->coexistAvailable() ? 'available' : 'soon',
         };
 
         return ['app' => 'whatsapp', 'name' => self::NAME, 'status' => $status,
-            'account' => $row ? trim(($row->name ?? '').' '.($row->display_phone ?? '')) : null];
+            'account' => $row ? trim(($row->name ?? '').' '.($row->display_phone ?? '')) : null,
+            'coexist' => $this->coexistAvailable(), 'mode' => $row?->mode];
     }
 
     /**
@@ -107,10 +128,122 @@ final class WhatsAppBusiness
         return $this->overview($user);
     }
 
+    /**
+     * The page that runs Meta's Embedded Signup for a number in the WhatsApp Business app.
+     *
+     * @return array{url: string, app_url: null}
+     */
+    public function startCoexist(User $user): array
+    {
+        if (! $this->coexistAvailable()) {
+            throw new RuntimeException('not_available');
+        }
+        $state = Crypt::encryptString(json_encode(['u' => $user->id, 'a' => 'whatsapp', 'n' => Str::random(20), 'e' => now()->addMinutes(30)->timestamp]));
+
+        return ['url' => route('whatsapp.connect', ['state' => $state]), 'app_url' => null];
+    }
+
+    /** Who started this signup, or null when the link is forged or expired. */
+    public function stateUser(string $state): ?int
+    {
+        try {
+            $data = json_decode(Crypt::decryptString($state), true, flags: JSON_THROW_ON_ERROR);
+        } catch (Throwable) {
+            return null;
+        }
+
+        return ($data['a'] ?? null) === 'whatsapp' && ($data['e'] ?? 0) >= now()->timestamp && is_int($data['u'] ?? null) ? $data['u'] : null;
+    }
+
+    /**
+     * Embedded Signup finished: swap Meta's code for the business token, subscribe our app to the
+     * merchant's WhatsApp Business account and keep the number. The app keeps working as before.
+     *
+     * @return array<string, mixed> the merchant's overview
+     */
+    public function completeCoexist(string $state, string $code, ?string $wabaId, ?string $phoneNumberId): array
+    {
+        $userId = $this->stateUser($state) ?? throw new RuntimeException('bad_state');
+        $user = User::query()->find($userId) ?? throw new RuntimeException('bad_state');
+        if (! $this->coexistAvailable()) {
+            throw new RuntimeException('not_available');
+        }
+        $token = Http::timeout(20)->get($this->graph('oauth/access_token'), [
+            'client_id' => config('chatflex.whatsapp.app_id'), 'client_secret' => config('chatflex.whatsapp.app_secret'), 'code' => $code,
+        ])->json('access_token');
+        if (! is_string($token) || $token === '') {
+            throw new RuntimeException('token_failed');
+        }
+        $business = Http::withToken($token)->timeout(20);
+        // Meta's browser message with the IDs can be lost; the token itself names the account it was granted for.
+        $wabaId ??= $this->grantedWaba($token);
+        if ($wabaId === null) {
+            throw new RuntimeException('signup_incomplete');
+        }
+        $phone = $phoneNumberId !== null
+            ? $business->get($this->graph($phoneNumberId), ['fields' => 'id,display_phone_number,verified_name'])->json()
+            : $business->get($this->graph("$wabaId/phone_numbers"), ['fields' => 'id,display_phone_number,verified_name'])->json('data.0');
+        $phoneNumberId = is_array($phone) && is_string($phone['id'] ?? null) ? $phone['id'] : $phoneNumberId;
+        if ($phoneNumberId === null || ! preg_match('/^\d{5,40}$/', $phoneNumberId)) {
+            throw new RuntimeException('signup_incomplete');
+        }
+        if (DB::table('whatsapp_accounts')->where('phone_number_id', $phoneNumberId)->where('user_id', '!=', $user->id)->exists()) {
+            throw new RuntimeException('number_taken');
+        }
+        $subscribed = $business->post($this->graph("$wabaId/subscribed_apps"));
+        if ($subscribed->failed()) {
+            Log::warning('WhatsApp coexist subscribe refused', ['status' => $subscribed->status(), 'code' => $subscribed->json('error.code')]);
+            throw new RuntimeException('subscribe_failed');
+        }
+        $display = is_array($phone) && is_string($phone['display_phone_number'] ?? null) ? $phone['display_phone_number'] : null;
+        DB::table('whatsapp_accounts')->updateOrInsert(['user_id' => $user->id], [
+            'waba_id' => $wabaId, 'phone_number_id' => $phoneNumberId, 'status' => 'active', 'mode' => self::COEXIST,
+            'access_token' => Crypt::encryptString($token),
+            'display_phone' => $display !== null ? '+'.preg_replace('/\D/', '', $display) : null,
+            'name' => is_array($phone) && is_string($phone['verified_name'] ?? null) ? mb_substr($phone['verified_name'], 0, 190) : null,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+        // Meta allows the contact and chat-history sync only in the first 24 hours; ask for both now.
+        foreach (['smb_app_state_sync', 'history'] as $sync) {
+            $res = $business->post($this->graph("$phoneNumberId/smb_app_data"), ['messaging_product' => 'whatsapp', 'sync_type' => $sync]);
+            if ($res->failed()) {
+                Log::warning('WhatsApp coexist sync refused', ['sync' => $sync, 'status' => $res->status(), 'code' => $res->json('error.code')]);
+            }
+        }
+
+        return $this->overview($user);
+    }
+
+    private function grantedWaba(string $token): ?string
+    {
+        $scopes = Http::timeout(20)->get($this->graph('debug_token'), [
+            'input_token' => $token, 'access_token' => config('chatflex.whatsapp.app_id').'|'.config('chatflex.whatsapp.app_secret'),
+        ])->json('data.granular_scopes');
+        foreach (is_array($scopes) ? $scopes : [] as $scope) {
+            $id = ($scope['scope'] ?? null) === 'whatsapp_business_management' ? ($scope['target_ids'][0] ?? null) : null;
+            if (is_string($id) && preg_match('/^\d{5,40}$/', $id)) {
+                return $id;
+            }
+        }
+
+        return null;
+    }
+
     public function unlink(User $user): void
     {
         $row = $this->account($user);
         if ($row === null) {
+            return;
+        }
+        if ($row->mode === self::COEXIST) {
+            // Stop our webhook only. Deregistering would take the number away from the merchant's app.
+            try {
+                $this->api($row)->delete($this->graph("{$row->waba_id}/subscribed_apps"));
+            } catch (Throwable) {
+                // Forget it here anyway.
+            }
+            DB::table('whatsapp_accounts')->where('id', $row->id)->delete();
+
             return;
         }
         try {
@@ -139,6 +272,16 @@ final class WhatsAppBusiness
                 if ($account === null) {
                     continue;
                 }
+                if (($change['field'] ?? 'messages') === 'smb_message_echoes') {
+                    $this->storeEchoes($account, $value['message_echoes'] ?? []);
+
+                    continue;
+                }
+                if (($change['field'] ?? 'messages') === 'history') {
+                    $this->storeHistory($account, $value['history'] ?? []);
+
+                    continue;
+                }
                 $names = collect($value['contacts'] ?? [])->mapWithKeys(fn ($c) => [(string) ($c['wa_id'] ?? '') => $c['profile']['name'] ?? null]);
                 foreach ($value['messages'] ?? [] as $m) {
                     $type = (string) ($m['type'] ?? 'unknown');
@@ -146,7 +289,7 @@ final class WhatsAppBusiness
                     if ($from === '' || DB::table('whatsapp_messages')->where('wamid', $m['id'] ?? '')->exists()) {
                         continue;
                     }
-                    DB::table('whatsapp_messages')->insert([
+                    $messageId = DB::table('whatsapp_messages')->insertGetId([
                         'whatsapp_account_id' => $account->id, 'wa_id' => mb_substr($from, 0, 32),
                         'contact_name' => is_string($names[$from] ?? null) ? mb_substr($names[$from], 0, 190) : null,
                         'direction' => 'in', 'type' => mb_substr($type, 0, 16),
@@ -154,6 +297,9 @@ final class WhatsAppBusiness
                         'wamid' => isset($m['id']) ? mb_substr((string) $m['id'], 0, 128) : null,
                         'created_at' => now(), 'updated_at' => now(),
                     ]);
+                    if ($type === 'text') {
+                        app(ShopAssistant::class)->queue('whatsapp', (int) $account->user_id, mb_substr($from, 0, 32), $messageId);
+                    }
                 }
                 foreach ($value['statuses'] ?? [] as $s) {
                     if (isset($s['id'], $s['status'])) {
@@ -163,6 +309,59 @@ final class WhatsAppBusiness
                 }
             }
         }
+    }
+
+    /** Replies the merchant typed in the WhatsApp Business app: show them and let the merchant lead. */
+    private function storeEchoes(object $account, array $echoes): void
+    {
+        foreach ($echoes as $m) {
+            $to = preg_replace('/\D/', '', (string) ($m['to'] ?? ''));
+            if ($to === '' || ! isset($m['id']) || DB::table('whatsapp_messages')->where('wamid', (string) $m['id'])->exists()) {
+                continue;
+            }
+            $type = (string) ($m['type'] ?? 'unknown');
+            DB::table('whatsapp_messages')->insert([
+                'whatsapp_account_id' => $account->id, 'wa_id' => mb_substr($to, 0, 32), 'direction' => 'out',
+                'type' => mb_substr($type, 0, 16), 'body' => self::textOf($m, $type),
+                'media_id' => isset($m[$type]['id']) ? mb_substr((string) $m[$type]['id'], 0, 64) : null,
+                'wamid' => mb_substr((string) $m['id'], 0, 128), 'status' => 'sent', 'by_bot' => false,
+                'created_at' => self::at($m), 'updated_at' => now(),
+            ]);
+            app(ShopAssistant::class)->humanReplied((int) $account->user_id, 'whatsapp', mb_substr($to, 0, 32));
+        }
+    }
+
+    /** Past chats from the WhatsApp Business app (Meta sends them once, after signup). Never answered. */
+    private function storeHistory(object $account, array $chunks): void
+    {
+        foreach ($chunks as $chunk) {
+            foreach ($chunk['threads'] ?? [] as $thread) {
+                $customer = preg_replace('/\D/', '', (string) ($thread['id'] ?? ''));
+                if ($customer === '') {
+                    continue;
+                }
+                foreach ($thread['messages'] ?? [] as $m) {
+                    if (! isset($m['id']) || DB::table('whatsapp_messages')->where('wamid', (string) $m['id'])->exists()) {
+                        continue;
+                    }
+                    $type = (string) ($m['type'] ?? 'unknown');
+                    $incoming = preg_replace('/\D/', '', (string) ($m['from'] ?? '')) === $customer;
+                    DB::table('whatsapp_messages')->insert([
+                        'whatsapp_account_id' => $account->id, 'wa_id' => mb_substr($customer, 0, 32), 'direction' => $incoming ? 'in' : 'out',
+                        'type' => mb_substr($type, 0, 16), 'body' => self::textOf($m, $type),
+                        'wamid' => mb_substr((string) $m['id'], 0, 128), 'status' => $incoming ? null : 'sent', 'by_bot' => false,
+                        'created_at' => self::at($m), 'updated_at' => now(),
+                    ]);
+                }
+            }
+        }
+    }
+
+    private static function at(array $m): Carbon
+    {
+        $ts = $m['timestamp'] ?? null;
+
+        return is_numeric($ts) && (int) $ts > 0 && (int) $ts <= now()->timestamp ? Carbon::createFromTimestamp((int) $ts) : now();
     }
 
     /** @return list<array<string, mixed>> one row per customer, newest first */
@@ -189,7 +388,8 @@ final class WhatsAppBusiness
 
         return DB::table('whatsapp_messages')->where('whatsapp_account_id', $account->id)->where('wa_id', $waId)
             ->orderByDesc('id')->limit(200)->get()->reverse()->values()
-            ->map(fn ($m) => ['id' => $m->id, 'direction' => $m->direction, 'type' => $m->type, 'body' => $m->body, 'status' => $m->status, 'at' => (string) $m->created_at])
+            ->map(fn ($m) => ['id' => $m->id, 'direction' => $m->direction, 'type' => $m->type, 'body' => $m->body, 'status' => $m->status,
+                'by_bot' => (bool) $m->by_bot, 'at' => (string) $m->created_at])
             ->all();
     }
 
@@ -201,11 +401,16 @@ final class WhatsAppBusiness
         return $account !== null && $this->windowOpen($account->id, $waId);
     }
 
-    public function sendText(User $user, string $waId, string $text): array
+    /** @param bool $byBot sent by the shop assistant; a reply typed by the merchant pauses the assistant for this customer */
+    public function sendText(User $user, string $waId, string $text, bool $byBot = false): array
     {
         $account = $this->requireOpen($user, $waId);
+        $sent = $this->send($account, $waId, 'text', ['text' => ['preview_url' => false, 'body' => $text]], $text, null, $byBot);
+        if (! $byBot) {
+            app(ShopAssistant::class)->humanReplied($user->id, 'whatsapp', $waId);
+        }
 
-        return $this->send($account, $waId, 'text', ['text' => ['preview_url' => false, 'body' => $text]], $text);
+        return $sent;
     }
 
     /** A voice note: OGG/OPUS shows in WhatsApp as a recorded voice message. */
@@ -214,12 +419,14 @@ final class WhatsAppBusiness
         $account = $this->requireOpen($user, $waId);
         $ogg = str_contains((string) $file->getMimeType(), 'ogg') || str_contains((string) $file->getMimeType(), 'opus');
         $mime = $ogg ? 'audio/ogg' : 'audio/mp4';
-        $up = $this->api()->attach('file', fopen($file->getRealPath(), 'r'), $ogg ? 'voice.ogg' : 'voice.m4a', ['Content-Type' => $mime])
+        $up = $this->api($account)->attach('file', fopen($file->getRealPath(), 'r'), $ogg ? 'voice.ogg' : 'voice.m4a', ['Content-Type' => $mime])
             ->post($this->graph("{$account->phone_number_id}/media"), ['messaging_product' => 'whatsapp', 'type' => $mime]);
         $mediaId = $up->json('id');
         if ($up->failed() || ! is_string($mediaId)) {
             throw new RuntimeException('upload_failed');
         }
+
+        app(ShopAssistant::class)->humanReplied($user->id, 'whatsapp', $waId);
 
         return $this->send($account, $waId, 'audio', ['audio' => ['id' => $mediaId] + ($ogg ? ['voice' => true] : [])], null, $mediaId);
     }
@@ -245,56 +452,30 @@ final class WhatsAppBusiness
     public function sendTemplate(User $user, string $waId, string $template, string $language, array $params): array
     {
         $account = $this->requireAccount($user);
+        if ($account->mode === self::COEXIST) {
+            // The merchant's own WhatsApp Business account: Meta bills them directly, not our units.
+            return $this->send($account, $waId, 'template',
+                ['template' => ['name' => $template, 'language' => ['code' => $language]]
+                    + ($params === [] ? [] : ['components' => [['type' => 'body', 'parameters' => array_map(fn ($p) => ['type' => 'text', 'text' => $p], $params)]]])],
+                $template.($params ? ': '.implode(' | ', $params) : '')) + ['units' => 0];
+        }
         $cost = max(1, (int) config('chatflex.whatsapp.template_units', 10));
-        $taken = DB::transaction(fn () => $this->charge($user->id, $cost));
+        $units = app(Units::class);
+        $taken = DB::transaction(fn () => $units->take($user->id, $cost, 'whatsapp_template'));
         $components = $params === [] ? [] : [['type' => 'body', 'parameters' => array_map(fn ($p) => ['type' => 'text', 'text' => $p], $params)]];
         try {
             return $this->send($account, $waId, 'template',
                 ['template' => ['name' => $template, 'language' => ['code' => $language]] + ($components ? ['components' => $components] : [])],
                 $template.($params ? ': '.implode(' | ', $params) : '')) + ['units' => $cost];
         } catch (RuntimeException $e) {
-            DB::transaction(function () use ($user, $taken) {
-                foreach ($taken as $subscriptionId => $units) {
-                    DB::table('subscriptions')->where('id', $subscriptionId)->increment('units_remaining', $units, ['updated_at' => now()]);
-                    DB::table('ledger_entries')->insert(['user_id' => $user->id, 'subscription_id' => $subscriptionId, 'kind' => 'refund',
-                        'units' => $units, 'reason' => 'whatsapp_template_failed', 'created_at' => now()]);
-                }
-            });
+            $units->refund($user->id, $taken, 'whatsapp_template_failed');
             throw $e;
         }
     }
 
-    /**
-     * Takes units from the subscriptions ending soonest. Must run inside a transaction.
-     *
-     * @return array<int, int> units taken per subscription id
-     */
-    private function charge(int $userId, int $units): array
+    private function send(object $account, string $waId, string $type, array $content, ?string $body, ?string $mediaId = null, bool $byBot = false): array
     {
-        $subscriptions = DB::table('subscriptions')->where('user_id', $userId)->where('ends_at', '>', now())
-            ->where('units_remaining', '>', 0)->orderBy('ends_at')->orderBy('id')->lockForUpdate()->get(['id', 'units_remaining']);
-        if ((int) $subscriptions->sum('units_remaining') < $units) {
-            throw new RuntimeException('no_balance');
-        }
-        $taken = [];
-        foreach ($subscriptions as $subscription) {
-            if ($units === 0) {
-                break;
-            }
-            $take = min($units, (int) $subscription->units_remaining);
-            DB::table('subscriptions')->where('id', $subscription->id)->decrement('units_remaining', $take, ['updated_at' => now()]);
-            DB::table('ledger_entries')->insert(['user_id' => $userId, 'subscription_id' => $subscription->id, 'kind' => 'consume',
-                'units' => -$take, 'reason' => 'whatsapp_template', 'created_at' => now()]);
-            $taken[$subscription->id] = $take;
-            $units -= $take;
-        }
-
-        return $taken;
-    }
-
-    private function send(object $account, string $waId, string $type, array $content, ?string $body, ?string $mediaId = null): array
-    {
-        $res = $this->api()->post($this->graph("{$account->phone_number_id}/messages"),
+        $res = $this->api($account)->post($this->graph("{$account->phone_number_id}/messages"),
             ['messaging_product' => 'whatsapp', 'recipient_type' => 'individual', 'to' => $waId, 'type' => $type] + $content);
         $wamid = $res->json('messages.0.id');
         if ($res->failed() || ! is_string($wamid)) {
@@ -303,11 +484,11 @@ final class WhatsAppBusiness
         }
         $id = DB::table('whatsapp_messages')->insertGetId([
             'whatsapp_account_id' => $account->id, 'wa_id' => $waId, 'direction' => 'out', 'type' => $type,
-            'body' => $body, 'media_id' => $mediaId, 'wamid' => mb_substr($wamid, 0, 128), 'status' => 'sent',
+            'body' => $body, 'media_id' => $mediaId, 'wamid' => mb_substr($wamid, 0, 128), 'status' => 'sent', 'by_bot' => $byBot,
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        return ['id' => $id, 'direction' => 'out', 'type' => $type, 'body' => $body, 'status' => 'sent', 'at' => (string) now()];
+        return ['id' => $id, 'direction' => 'out', 'type' => $type, 'body' => $body, 'status' => 'sent', 'by_bot' => $byBot, 'at' => (string) now()];
     }
 
     private function account(User $user): ?object
@@ -347,9 +528,13 @@ final class WhatsAppBusiness
             ->whereNotNull('contact_name')->orderByDesc('id')->value('contact_name');
     }
 
-    private function api(): PendingRequest
+    /** Our platform token, or the merchant's business token for a coexistence number. */
+    private function api(?object $account = null): PendingRequest
     {
-        return Http::withToken((string) config('chatflex.whatsapp.token'))->timeout(20);
+        $token = $account !== null && ($account->mode ?? null) === self::COEXIST && is_string($account->access_token ?? null)
+            ? Crypt::decryptString($account->access_token) : (string) config('chatflex.whatsapp.token');
+
+        return Http::withToken($token)->timeout(20);
     }
 
     private function graph(string $path): string

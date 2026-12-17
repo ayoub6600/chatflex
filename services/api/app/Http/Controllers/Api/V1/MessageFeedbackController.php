@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
  * A customer's 👍 / 👎 on one assistant reply. A 👎 puts the exchange in the owner's
  * "teach the dialect" queue so the owner can correct it; taking the 👎 back removes
  * that question again while the owner has not answered it yet.
+ *
+ * The customer may add a short note (what was wrong, or the reply they expected). Every rating
+ * waits in the owner's «تقييمات الزباين» review before it can become Libo training data.
  */
 class MessageFeedbackController extends Controller
 {
@@ -20,11 +23,15 @@ class MessageFeedbackController extends Controller
 
     public function store(Request $request, int $conversation, int $message): JsonResponse
     {
-        $data = $request->validate(['rating' => ['required', 'string', 'in:up,down,none']]);
+        $data = $request->validate([
+            'rating' => ['required', 'string', 'in:up,down,none'],
+            'comment' => ['sometimes', 'nullable', 'string', 'max:1000'],
+        ]);
+        $comment = trim((string) ($data['comment'] ?? '')) ?: null;
         $owned = Conversation::where('user_id', $request->user()->id)->whereNull('hidden_at')->findOrFail($conversation);
         $reply = Message::where('conversation_id', $owned->id)->where('role', 'assistant')->findOrFail($message);
 
-        DB::transaction(function () use ($data, $owned, $reply, $request): void {
+        DB::transaction(function () use ($data, $comment, $owned, $reply, $request): void {
             $existing = DB::table('message_feedback')->where('message_id', $reply->id)->lockForUpdate()->first();
             $this->withdrawQuestion($existing?->escalation_id);
             if ($data['rating'] === 'none') {
@@ -39,13 +46,17 @@ class MessageFeedbackController extends Controller
                 $escalation = DB::table('ai_escalations')->insertGetId([
                     'conversation_id' => $owned->id, 'user_message_id' => $question?->id,
                     'assistant_message_id' => $reply->id, 'question' => $question?->content ?? $reply->content,
-                    'reason' => self::REASON, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
+                    'reason' => $comment === null ? self::REASON : mb_substr(self::REASON.' — «'.$comment.'»', 0, 300), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }
-            DB::table('message_feedback')->updateOrInsert(['message_id' => $reply->id], [
-                'user_id' => $request->user()->id, 'rating' => $data['rating'] === 'up' ? 1 : -1,
-                'escalation_id' => $escalation, 'created_at' => $existing?->created_at ?? now(), 'updated_at' => now(),
-            ]);
+            $rating = $data['rating'] === 'up' ? 1 : -1;
+            $row = ['user_id' => $request->user()->id, 'rating' => $rating, 'comment' => $comment,
+                'escalation_id' => $escalation, 'created_at' => $existing?->created_at ?? now(), 'updated_at' => now()];
+            // A changed rating or note goes back to the owner for review.
+            if ($existing === null || (int) $existing->rating !== $rating || $existing->comment !== $comment) {
+                $row += ['review_status' => 'pending', 'ideal_reply' => null, 'reviewed_by' => null, 'reviewed_at' => null];
+            }
+            DB::table('message_feedback')->updateOrInsert(['message_id' => $reply->id], $row);
         });
 
         return response()->json(['data' => ['message_id' => $reply->id, 'rating' => $data['rating']]]);
