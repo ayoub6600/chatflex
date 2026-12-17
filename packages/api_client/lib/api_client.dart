@@ -1257,6 +1257,72 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// Voice typing: which strong engine this account gets (null = the phone's own),
+  /// whether the final fixing pass is on, and seconds left today.
+  Future<Map<String, dynamic>> dictationConfig() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/dictation',
+      options: Options(receiveTimeout: const Duration(seconds: 8)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// One spoken phrase (WAV) to text. [before] is what is already written.
+  /// [partial] is an early look while the phrase is still being spoken.
+  Future<String> dictationTranscribe(
+    Uint8List wav, {
+    String language = 'ar',
+    String before = '',
+    bool partial = false,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/dictation/transcribe',
+      data: FormData.fromMap({
+        'audio': MultipartFile.fromBytes(wav, filename: 'phrase.wav'),
+        'language': language,
+        if (before.isNotEmpty)
+          'before': before.length > 600
+              ? before.substring(before.length - 600)
+              : before,
+        if (partial) 'partial': '1',
+      }),
+      options: Options(
+        sendTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 25),
+      ),
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['text']
+            as String? ??
+        '';
+  }
+
+  /// The pass after ✓: fixed text and the words it still doubts.
+  Future<({String text, List<String> unsure})> dictationPolish(
+    String text, {
+    String phone = '',
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/dictation/polish',
+      data: {'text': text, if (phone.isNotEmpty) 'phone': phone},
+      options: Options(receiveTimeout: const Duration(seconds: 25)),
+    );
+    final data = response.data!['data'] as Map<String, dynamic>;
+    return (
+      text: data['text'] as String? ?? text,
+      unsure: (data['unsure'] as List? ?? const [])
+          .whereType<String>()
+          .toList(),
+    );
+  }
+
+  /// The customer fixed a dictated word: the owner may teach it to everyone.
+  Future<void> dictationLearn(String heard, String written) async {
+    await _dio.post<Map<String, dynamic>>(
+      '/api/v1/dictation/learn',
+      data: {'heard': heard, 'written': written},
+    );
+  }
+
   /// «لخّصلي المحاضرة»: a recorded lecture becomes a summary with cards.
   Future<Map<String, dynamic>> studyCreateLecture({
     required String subject,

@@ -85,6 +85,44 @@ class _TeachingApi extends AdminApi {
 
   final pronunciationRows = <Pronunciation>[];
   final deleted = <int>[];
+  final dictationRows = <DictationWord>[
+    const DictationWord(
+      id: 1,
+      heard: 'قرقارش',
+      written: 'ڨرڨارش',
+      active: false,
+      source: 'customer',
+      times: 3,
+    ),
+  ];
+
+  @override
+  Future<List<DictationWord>> dictationWords() async => List.of(dictationRows);
+
+  @override
+  Future<DictationWord> saveDictationWord({
+    int? id,
+    required String? heard,
+    required String written,
+    required bool active,
+  }) async {
+    final old = dictationRows.where((row) => row.id == id).firstOrNull;
+    final entry = DictationWord(
+      id: id ?? dictationRows.length + 1,
+      heard: heard,
+      written: written,
+      active: active,
+      source: old?.source ?? 'owner',
+      times: old?.times ?? 1,
+    );
+    final at = dictationRows.indexWhere((row) => row.id == entry.id);
+    if (at >= 0) {
+      dictationRows[at] = entry;
+    } else {
+      dictationRows.add(entry);
+    }
+    return entry;
+  }
 
   @override
   Future<List<Pronunciation>> pronunciations() async =>
@@ -406,5 +444,34 @@ void main() {
     await tester.pumpAndSettle();
     expect(api.deleted, [1]);
     expect(find.text('ما فيش كلمات لتوا.'), findsOneWidget);
+  });
+
+  testWidgets('owner switches on a customer fix and teaches a new word', (
+    tester,
+  ) async {
+    final api = _TeachingApi();
+    await tester.pumpWidget(_app(api, 'ar'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('قاموس الإملاء'));
+    await tester.tap(find.text('قاموس الإملاء'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 كلمة تستنى فيك'), findsOneWidget);
+    expect(find.textContaining('صلّحها زبون ×3'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch).last);
+    await tester.pumpAndSettle();
+    expect(api.dictationRows.single.active, isTrue);
+
+    await tester.tap(find.byKey(const ValueKey('dictation-word-add')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('dictation-word-written')),
+      'ChatFlex',
+    );
+    await tester.tap(find.byKey(const ValueKey('dictation-word-save')));
+    await tester.pumpAndSettle();
+    expect(api.dictationRows.last.heard, isNull);
+    expect(api.dictationRows.last.written, 'ChatFlex');
+    expect(find.text('ChatFlex'), findsOneWidget);
   });
 }

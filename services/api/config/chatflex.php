@@ -211,6 +211,18 @@ return [
         'enabled' => (bool) env('CHATFLEX_GUEST_ENABLED', true),
         'daily_limit' => (int) env('CHATFLEX_GUEST_DAILY_LIMIT', 500),
     ],
+    // Voice typing («الإملاء»): a strong engine hears the words, then a short pass fixes them.
+    // Groq's Whisper large v3 is free (rate-limited) and never trains on the audio; OpenAI is the
+    // paid backup; the free Gemini key only for people allowed on it (Google may read free-tier content).
+    'dictation' => [
+        'groq_key' => env('GROQ_API_KEY'),
+        'groq_model' => env('CHATFLEX_DICTATION_GROQ_MODEL', 'whisper-large-v3'),
+        'openai_model' => env('CHATFLEX_DICTATION_OPENAI_MODEL', 'gpt-4o-transcribe'),
+        // Seconds of speech a day per account (the owner has no limit).
+        'daily_seconds' => (int) env('CHATFLEX_DICTATION_DAILY_SECONDS', 1800),
+        // The fixing pass after the customer taps ✓ (DeepSeek, a few hundred tokens).
+        'polish' => (bool) env('CHATFLEX_DICTATION_POLISH', true),
+    ],
     'deepseek' => [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),
