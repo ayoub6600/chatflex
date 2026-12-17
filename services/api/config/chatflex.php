@@ -74,6 +74,7 @@ return [
     // billing (chatflex.live.paid_key), because the free AI Studio tier may use what it sees.
     'vision' => [
         'gemini_model' => env('CHATFLEX_VISION_GEMINI_MODEL', 'gemini-3.8-flash'),
+        'gemini_timeout_seconds' => (int) env('CHATFLEX_VISION_GEMINI_TIMEOUT', 15),
         'gemini_for_paid' => (bool) env('CHATFLEX_VISION_GEMINI_FOR_PAID', env('CHATFLEX_LIVE_PAID_KEY', false)),
     ],
     'openrouter_free' => [
