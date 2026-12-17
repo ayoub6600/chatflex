@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domains\Ai\Search\ImageMaker;
 use App\Domains\Billing\Wallet;
+use App\Models\Message;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -175,5 +176,31 @@ class PicturesTest extends TestCase
         $this->assertSame(1, preg_match(ImageMaker::PENDING, $second['content'], $match));
         $this->assertSame('a rider at night', ImageMaker::decode($match[1])['p']);
         $this->assertStringStartsWith('تمام', $second['content']);
+    }
+
+    public function test_same_man_from_his_photo_redraws_that_photo_and_never_shows_the_prompt(): void
+    {
+        Storage::fake('local');
+        $note = '(رسمت صورة: Waist-up vertical portrait of the exact same man from the reference photo, professional studio-quality result. '
+            .str_repeat('Keep his entire head and face 100% identical to the reference, change ONLY the background and clothes: a white dentist lab coat. ', 6).'elegant composition)';
+        [$token, $id] = $this->chat(['أهلا', "باهي يا أيوب، هاني نعاودها توا 👌\n\n".$note]);
+        $photo = 'chat-images/'.$id.'/1-abc.png';
+        Storage::disk('local')->put($photo, base64_decode(self::PNG));
+        (new Message)->forceFill(['conversation_id' => $id, 'role' => 'user', 'content' => 'هذي صورتي', 'image_path' => $photo])->save();
+
+        $reply = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'عاودها', 'request_key' => (string) Str::uuid()])->json('data.1');
+        $this->assertStringNotContainsString('Waist-up', preg_replace(ImageMaker::PENDING, '', $reply['content']));
+        $this->assertStringNotContainsString('رسمت صورة', $reply['content']);
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $reply['content'], $match));
+        $job = ImageMaker::decode($match[1]);
+        $this->assertStringStartsWith('Waist-up vertical portrait of the exact same man', $job['p']);
+        $this->assertStringEndsWith('elegant composition', $job['p']);
+        $this->assertTrue(Storage::disk('local')->exists('generated/'.$job['src']));
+
+        config(['chatflex.images.nano_libo.url' => 'https://libo.example/draw', 'chatflex.images.nano_libo.key' => 'nk']);
+        Http::fake(['libo.example/*' => Http::response(base64_decode(self::PNG), 200, ['Content-Type' => 'image/jpeg'])]);
+        $drawn = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$reply['id']}/draw")->assertOk()->json();
+        $this->assertStringContainsString('/api/v1/pictures/', json_encode($drawn, JSON_UNESCAPED_SLASHES));
+        Http::assertSent(fn (ClientRequest $r) => $r->url() === 'https://libo.example/draw' && is_string($r['image'] ?? null) && $r['image'] !== '');
     }
 }

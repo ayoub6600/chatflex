@@ -25,9 +25,11 @@ use Throwable;
  */
 final class ImageMaker
 {
-    public const PENDING = '/\n*\[\[DRAW:([A-Za-z0-9_\-]{1,1400})\]\]/u';
+    public const PENDING = '/\n*\[\[DRAW:([A-Za-z0-9_\-]{1,4000})\]\]/u';
 
-    private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,400})\]\]/u';
+    private const DREW = '/\[\[DREW:(\d{1,7}):([^\]\n]{1,2000})\]\]/u';
+
+    private const REFERENCE = '/\b(reference (photo|image|picture)|(exact )?same (man|woman|person|boy|girl|face)|from the (photo|picture) (he|she|they) sent|keep (his|her|their) (face|head))\b/i';
 
     private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
 
@@ -90,9 +92,11 @@ final class ImageMaker
         // A reply that only looks finished (a picture link it made up, a copied [[DREW:…]] note,
         // a file link) becomes a real job instead of a broken picture.
         $reply = (string) preg_replace(self::OWN_PICTURE, '', $reply);
-        $reply = (string) preg_replace('/^\s*\[\[DREW:\d{0,7}:?([^\]\n]{1,400})\]\]\s*$/mu', '[[DRAW]] $1', $reply);
+        $reply = (string) preg_replace('/^\s*\[\[DREW:\d{0,7}:?([^\]\n]{1,3000})\]\]\s*$/mu', '[[DRAW]] $1', $reply);
         // The history note copied back as if it were the answer (old and new wording): draw it for real.
-        $reply = (string) preg_replace('/^.*?(?:\(رسمت صورة:|\[ملاحظة: وصف الصورة اللي رسمتها قبل:)\s*([^\n]{1,400}?)[)\]]?\s*$/mu', '[[DRAW]] $1', $reply);
+        $reply = (string) preg_replace('/^.*?(?:\(رسمت صورة:|\[ملاحظة: وصف الصورة اللي رسمتها قبل:)\s*([^\n]{1,3000}?)[)\]]?\s*$/mu', '[[DRAW]] $1', $reply);
+        // Whatever is left of such a note (cut over several lines) is never shown as text.
+        $reply = (string) preg_replace('/(?:\(رسمت صورة:|\[ملاحظة: وصف الصورة اللي رسمتها قبل:)[^\n]*/u', '', $reply);
         $reply = (string) preg_replace_callback(self::OWN_FILE, fn ($m) => "\n[[MAKE]] {$m[2]} | {$m[1]} | {$m[1]}\n", $reply);
         foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
             $trimmed = ltrim($line);
@@ -109,6 +113,10 @@ final class ImageMaker
                 continue;
             }
             $words = trim(str_replace(['[', ']'], ' ', mb_substr($trimmed, mb_strlen($marker))), " :：-\t");
+            // «the same man from the reference photo»: redraw the photo the customer sent, not a stranger.
+            if (in_array($marker, ['[[DRAW]]', '[[EDIT]]'], true) && preg_match(self::REFERENCE, $words) === 1) {
+                $marker = '[[RESTYLE]]';
+            }
             $job ??= $words === '' ? null : $this->job($marker, $words, $conversationId, $photo);
         }
         $text = trim(implode("\n", $kept));
@@ -155,14 +163,16 @@ final class ImageMaker
             $words = $parts[3].', advertising background, clean empty space for text at the bottom, no text, no letters, no logos';
         } elseif ($marker === '[[RESTYLE]]') {
             $source = $photo();
-            if ($source === null) {
+            if ($source === null && preg_match(self::REFERENCE, $words) !== 1) {
                 return null;
             }
-            $job['src'] = $source;
-            $words = 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
+            if ($source !== null) {
+                $job['src'] = $source;
+            }
+            $words = preg_match(self::REFERENCE, $words) === 1 ? $words : 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
         }
 
-        return $job + ['p' => mb_substr($words, 0, 400), 'seed' => $seed, 'w' => $width, 'h' => $height];
+        return $job + ['p' => mb_substr($words, 0, 1200), 'seed' => $seed, 'w' => $width, 'h' => $height];
     }
 
     /** @return array<string, mixed>|null */
@@ -304,6 +314,18 @@ final class ImageMaker
         }
 
         return null;
+    }
+
+    /** The last photo the customer sent in this chat (for «same man, new clothes»), kept for drawing. */
+    public static function lastPhoto(int $conversationId): ?string
+    {
+        $path = Message::where('conversation_id', $conversationId)->where('role', 'user')->whereNotNull('image_path')
+            ->latest('id')->value('image_path');
+        if (! is_string($path) || ! Storage::disk('local')->exists($path)) {
+            return null;
+        }
+
+        return self::keep((string) Storage::disk('local')->get($path), pathinfo($path, PATHINFO_EXTENSION) ?: 'jpg');
     }
 
     public static function keep(string $bytes, string $extension): string
