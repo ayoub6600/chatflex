@@ -2,6 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
+import 'package:dio/dio.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
@@ -114,34 +117,158 @@ class _Tile extends StatelessWidget {
   }
 }
 
-/// A picture on its own screen, to zoom in.
+/// A picture on its own screen, to zoom in, save or share.
 void openPicture(BuildContext context, String title, Uri url) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
-      builder: (context) => Scaffold(
+      builder: (context) => _PictureScreen(title: title, url: url),
+    ),
+  );
+}
+
+/// The picture's own file, as drawn: full size, nothing written on it.
+Future<XFile> pictureFile(Uri url) async {
+  final response = await Dio().get<List<int>>(
+    url.toString(),
+    options: Options(responseType: ResponseType.bytes),
+  );
+  final name = url.pathSegments.isEmpty ? '' : url.pathSegments.last;
+  final png = name.toLowerCase().endsWith('.png');
+  return XFile.fromData(
+    Uint8List.fromList(response.data!),
+    mimeType: png ? 'image/png' : 'image/jpeg',
+    name:
+        'chatflex-${DateTime.now().millisecondsSinceEpoch}.${png ? 'png' : 'jpg'}',
+  );
+}
+
+/// Sends the picture file itself (not a card with words) to WhatsApp,
+/// Instagram, or «Save Image» on iPhone.
+Future<void> sharePicture(
+  BuildContext context,
+  Uri url, {
+  String? text,
+  Rect? origin,
+}) async {
+  final file = await pictureFile(url);
+  await SharePlus.instance.share(
+    ShareParams(files: [file], text: text, sharePositionOrigin: origin),
+  );
+}
+
+class _PictureScreen extends StatefulWidget {
+  const _PictureScreen({required this.title, required this.url});
+
+  final String title;
+  final Uri url;
+
+  @override
+  State<_PictureScreen> createState() => _PictureScreenState();
+}
+
+class _PictureScreenState extends State<_PictureScreen> {
+  bool _working = false;
+
+  Rect? _origin() {
+    final box = context.findRenderObject() as RenderBox?;
+    return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  Future<void> _run(Future<void> Function() job) async {
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      await job();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.requestFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
+
+  /// Android saves the full-size file where the person picks (Pictures,
+  /// Downloads) and it shows in the gallery; iPhone saves to Photos through
+  /// «Save Image» in the share sheet.
+  Future<void> _save() => _run(() async {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      final file = await pictureFile(widget.url);
+      final saved = await FilePicker.saveFile(
+        fileName: file.name,
+        bytes: await file.readAsBytes(),
+        mimeType: file.mimeType ?? 'image/jpeg',
+        dialogTitle: 'حفظ الصورة',
+      );
+      if (saved != null && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('انحفظت الصورة بجودتها الكاملة')),
+        );
+      }
+    } else {
+      await sharePicture(context, widget.url, origin: _origin());
+    }
+  });
+
+  Future<void> _share() =>
+      _run(() => sharePicture(context, widget.url, origin: _origin()));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
         backgroundColor: Colors.black,
-        appBar: AppBar(
-          backgroundColor: Colors.black,
-          foregroundColor: Colors.white,
-          title: Text(
-            title.startsWith('AD::') ? '' : title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+        foregroundColor: Colors.white,
+        title: Text(
+          widget.title.startsWith('AD::') ? '' : widget.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
-        body: Center(
-          child: InteractiveViewer(
-            child: Image.network(
-              url.toString(),
-              errorBuilder: (context, error, stack) =>
-                  const Icon(Icons.image_not_supported_outlined),
-            ),
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          maxScale: 6,
+          child: Image.network(
+            widget.url.toString(),
+            errorBuilder: (context, error, stack) =>
+                const Icon(Icons.image_not_supported_outlined),
           ),
         ),
       ),
-    ),
-  );
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  key: const ValueKey('picture-save'),
+                  onPressed: _working ? null : _save,
+                  icon: const Icon(Icons.download_rounded),
+                  label: const Text('حفظ'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  key: const ValueKey('picture-share'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: _working ? null : _share,
+                  icon: const Icon(Icons.ios_share_rounded),
+                  label: const Text('شارك'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// «صمملي إعلان»: the drawn background with the shop's Arabic words on it,

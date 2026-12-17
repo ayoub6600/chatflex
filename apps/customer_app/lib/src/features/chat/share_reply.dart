@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'pictures.dart';
+
 /// How a reply leaves the app; replaced in tests.
 typedef ShareSender = Future<void> Function({
   String? text,
@@ -17,7 +19,24 @@ Future<void> _systemShare({String? text, List<XFile>? files, Rect? origin}) =>
       ShareParams(text: text, files: files, sharePositionOrigin: origin),
     );
 
+/// `[[DREW:…]]` notes (the English drawing prompt) and other notes for the
+/// octopus: never part of what is shared.
+final _notes = RegExp(r'\n*\[\[[A-Z0-9]+:[^\n]*?\]\]');
+
+/// `![title](https://…)`: a picture in the reply.
+final _picture = RegExp(r'\n*!\[([^\]\n]{0,300})\]\((https://[^\s)]+)\)');
+
+/// The reply as a person reads it: no notes, no picture links.
+String shareableText(String answer) =>
+    answer.replaceAll(_notes, '').replaceAll(_picture, '').trim();
+
+/// The pictures in a reply, in order.
+List<Uri> sharedPictures(String answer) => [
+  for (final m in _picture.allMatches(answer)) ?Uri.tryParse(m.group(2)!),
+];
+
 /// A preview of the branded card with "share as picture" and "share as text".
+/// A reply with a drawing shares the drawing itself, full size.
 Future<void> showShareReply(
   BuildContext context, {
   required String question,
@@ -64,8 +83,29 @@ class _ShareReplySheetState extends State<_ShareReplySheet> {
     return box == null ? null : box.localToGlobal(Offset.zero) & box.size;
   }
 
-  String get _text =>
-      '${widget.answer}\n\n— ${context.l10n.sharedFromChatFlex} 🐙';
+  late final String _clean = shareableText(widget.answer);
+  late final List<Uri> _pictures = sharedPictures(widget.answer);
+
+  String get _text => _clean.isEmpty
+      ? '— ${context.l10n.sharedFromChatFlex} 🐙'
+      : '$_clean\n\n— ${context.l10n.sharedFromChatFlex} 🐙';
+
+  Future<void> _drawing() async {
+    if (_working) return;
+    setState(() => _working = true);
+    try {
+      final files = [for (final url in _pictures) await pictureFile(url)];
+      await widget.send(files: files, origin: _origin());
+      if (mounted) Navigator.pop(context);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(context.l10n.requestFailed)));
+      }
+    } finally {
+      if (mounted) setState(() => _working = false);
+    }
+  }
 
   Future<void> _asText() async {
     await widget.send(text: _text, origin: _origin());
@@ -112,33 +152,67 @@ class _ShareReplySheetState extends State<_ShareReplySheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            RepaintBoundary(
-              key: _card,
-              child: ShareCard(
-                question: widget.question,
-                answer: widget.answer,
+            if (_pictures.isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 360),
+                  child: Image.network(
+                    _pictures.first.toString(),
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const ValueKey('share-image'),
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(50),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const ValueKey('share-drawing'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                onPressed: _working ? null : _drawing,
+                icon: const Icon(Icons.photo_outlined),
+                label: Text(
+                  _pictures.length > 1 ? 'شارك الصور' : 'شارك الصورة',
+                ),
               ),
-              onPressed: _working ? null : _asPicture,
-              icon: const Icon(Icons.image_outlined),
-              label: Text(l10n.shareAsImage),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              key: const ValueKey('share-text'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+              if (_clean.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  key: const ValueKey('share-text'),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: _working ? null : _asText,
+                  icon: const Icon(Icons.notes_rounded),
+                  label: Text(l10n.shareAsText),
+                ),
+              ],
+            ] else ...[
+              RepaintBoundary(
+                key: _card,
+                child: ShareCard(question: widget.question, answer: _clean),
               ),
-              onPressed: _working ? null : _asText,
-              icon: const Icon(Icons.notes_rounded),
-              label: Text(l10n.shareAsText),
-            ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const ValueKey('share-image'),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(50),
+                ),
+                onPressed: _working ? null : _asPicture,
+                icon: const Icon(Icons.image_outlined),
+                label: Text(l10n.shareAsImage),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                key: const ValueKey('share-text'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                onPressed: _working ? null : _asText,
+                icon: const Icon(Icons.notes_rounded),
+                label: Text(l10n.shareAsText),
+              ),
+            ],
           ],
         ),
       ),
