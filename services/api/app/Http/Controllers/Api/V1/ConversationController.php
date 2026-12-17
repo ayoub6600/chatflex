@@ -350,6 +350,15 @@ class ConversationController extends Controller
                     $reply['text'] = '👇';
                 }
             }
+            if ($desktop !== null && $reply['escalate']) {
+                // Their computer is connected, so a request it couldn't understand is almost always a
+                // task for that computer (أبو غريس: a price, stock, statement…). Run it there instead of
+                // escalating to the team — the merchant's own message is the instruction.
+                app(DesktopAgent::class)->queue($request->user(), $conversation->id, ['goal' => mb_substr($data['content'], 0, 600), 'deliver' => 'chat']);
+                $reply['escalate'] = false;
+                $reply['reason'] = null;
+                $reply['text'] = '🖥️ قاعد نخدم على الكمبيوتر… النتيجة توصلك هنا.';
+            }
             if ($desktop !== null && ! $reply['escalate']) {
                 ['text' => $reply['text'], 'job' => $pcJob, 'stop' => $pcStop] = DesktopAgent::extract($reply['text']);
                 if ($pcStop) {
