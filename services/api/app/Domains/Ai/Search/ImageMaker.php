@@ -58,6 +58,8 @@ final class ImageMaker
             ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في «[ملاحظة: وصف الصورة اللي رسمتها قبل: …]») مع التعديل\n"
             ."[[AD]] square أو story | العنوان بالعربي (قصير) | سطر ثاني بالعربي (سعر، تخفيض، رقم) | وصف الخلفية بالإنجليزي بدون كتابة: لما يطلب إعلان أو تصميم لمحل أو منتج (story لما يقول ستوري)\n"
             ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)\n"
+            ."كتابة عربي داخل الصورة (لافتة، اسم محل، اسم دكتور): ما تحطهاش في الوصف الإنجليزي، حطها في آخر السطر بعد | (مثلا: [[DRAW]] dentist clinic with a blank sign on the wall | مصحة التوفيق | الدكتور عثمان القلال)، والتطبيق يكتبها بخط عربي صحيح فوق الصورة.\n"
+            ."لما ترسم نفس الشخص من صورته: اوصف بس اللي باين في صورته، وما تزيدش حاجة مش فيها (نظارة، شنب، قبعة)، وما تكتبش «if present».\n"
             .'كل صورة جديدة لازم سطر [[DRAW]] جديد: ما تكتبش رابط صورة ولا ![…](…) من عندك أبدا، الصورة تطلع وحدها من السطر.'."\n"
             .self::LIBYAN."\n";
     }
@@ -150,6 +152,15 @@ final class ImageMaker
         $seed = random_int(1, 999999);
         [$width, $height] = self::SIZES['square'];
         $job = ['n' => 1];
+        // «… | مصحة التوفيق | الدكتور عثمان القلال»: drawing models garble Arabic letters, so the words
+        // are kept apart and the app writes them over the picture in a real Arabic font.
+        if ($marker !== '[[AD]]' && str_contains($words, '|')) {
+            $parts = array_values(array_filter(array_map('trim', explode('|', $words)), fn ($part) => $part !== ''));
+            $words = ($parts[0] ?? '').', no text, no letters, no writing on signs or walls';
+            if (isset($parts[1])) {
+                $job['ad'] = ['h' => mb_substr($parts[1], 0, 60), 's' => mb_substr($parts[2] ?? '', 0, 80)];
+            }
+        }
         if ($marker === '[[DRAW4]]') {
             $job['n'] = 4;
         } elseif ($marker === '[[EDIT]]') {
@@ -176,6 +187,11 @@ final class ImageMaker
             }
             $words = $source === null || preg_match(self::REFERENCE, $words) === 1 ? $words
                 : 'Redraw this exact person or photo as: '.$words.'. Keep the face, pose and identity.';
+            if ($source !== null) {
+                // The prompt writer sometimes adds «glasses if present»: only what is in the photo.
+                $words = (string) preg_replace('/,?\s*(wearing\s+)?[a-z ]{0,30}\bif (present|any|visible)\b/i', '', $words)
+                    .'. Do not add glasses, hats, jewellery or any feature that is not in the reference photo.';
+            }
         }
 
         return $job + ['p' => mb_substr($words, 0, 1200), 'seed' => $seed, 'w' => $width, 'h' => $height];
