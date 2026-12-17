@@ -49,7 +49,7 @@ class LiveCallTest extends TestCase
             ->assertJsonPath('data.setup.generationConfig.speechConfig.voiceConfig.prebuiltVoiceConfig.voiceName', 'Sulafat')
             ->assertJsonPath('data.setup.realtimeInputConfig.automaticActivityDetection.silenceDurationMs', 800)
             ->assertJsonPath('data.setup.realtimeInputConfig.automaticActivityDetection.startOfSpeechSensitivity', 'START_SENSITIVITY_LOW')
-            ->assertJsonPath('data.setup.generationConfig.mediaResolution', 'MEDIA_RESOLUTION_LOW')
+            ->assertJsonPath('data.setup.generationConfig.mediaResolution', 'MEDIA_RESOLUTION_MEDIUM')
             ->assertDontSee('server-live-secret');
         // Empty objects stay objects: Google refuses [] there.
         $this->assertStringContainsString('"outputAudioTranscription":{}', $response->getContent());

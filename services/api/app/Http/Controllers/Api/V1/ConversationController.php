@@ -20,6 +20,7 @@ use App\Domains\Ai\Streaming\ReplyStream;
 use App\Domains\Ai\Tools\LibyanTools;
 use App\Domains\Ai\Vision\PhotoLens;
 use App\Domains\Ai\Vision\VisionRouter;
+use App\Domains\Billing\GiftCards;
 use App\Domains\Billing\Referrals;
 use App\Domains\Billing\Wallet;
 use App\Domains\Desktop\DesktopAgent;
@@ -284,7 +285,7 @@ class ConversationController extends Controller
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
-                        .($isOwner ? DialectTeacher::ownerMemoryInstruction() : '')
+                        .($isOwner ? DialectTeacher::ownerMemoryInstruction().GiftCards::instruction() : '')
                         .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
                     'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
@@ -299,6 +300,10 @@ class ConversationController extends Controller
                 $answer = trim((string) preg_replace(self::REACT_PATTERN, '', $answer));
             }
             $reply = $teacher->interpret($answer);
+            // «اصنع لي كروت»: the owner picks plan, count and form from buttons; the numbers are never the model's.
+            if ($isOwner && $lessonCommand === null && ! $voiceMode && ! $reply['escalate']) {
+                $reply['text'] = GiftCards::extract($reply['text'], $data['content']);
+            }
             // «طلبات ما تنفذتش»: it couldn't do what was asked; the owner sees it and teaches it the best way.
             $unmet = ['category' => null, 'need' => null];
             if (! $reply['escalate']) {

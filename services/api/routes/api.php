@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\OwnerCardsController;
 use App\Http\Controllers\Api\V1\PicturesController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
@@ -88,6 +89,9 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/devices', [PushDeviceController::class, 'destroy'])->middleware('throttle:20,1');
         Route::post('/referral', [ReferralController::class, 'store'])->middleware('throttle:10,1');
         Route::post('/billing/redeem', [BillingController::class, 'redeem'])->middleware('throttle:5,1,billing-redeem');
+        // «اصنع لي كروت» from the owner's chat.
+        Route::get('/owner/cards/options', [OwnerCardsController::class, 'options'])->middleware('throttle:60,1');
+        Route::post('/owner/cards', [OwnerCardsController::class, 'store'])->middleware('throttle:20,1');
         Route::get('/billing/card/options', [CardPaymentController::class, 'options'])->middleware('throttle:60,1');
         Route::post('/billing/card', [CardPaymentController::class, 'start'])->middleware('throttle:10,1');
         Route::get('/billing/card/{payment}', [CardPaymentController::class, 'status'])->middleware('throttle:60,1');
