@@ -119,19 +119,28 @@ class DesktopAgent extends ChangeNotifier {
           .toList();
       // أبو غريس تتصل بقاعدتها بنفسها، فناخذوا نفس بيانات اتصالها ونقروا بيها (قراية بس).
       final conns = ((r['conns'] as List?) ?? const []).whereType<String>().toList();
-      if (sqlConnection.isEmpty && conns.isNotEmpty) {
+      // Re-test every candidate, and the saved connection too: a previously saved
+      // connection that can't actually read must not block adopting a better one.
+      final candidates = <String>[
+        ...conns,
+        if (sqlConnection.isNotEmpty) sqlConnection,
+      ];
+      if (candidates.isNotEmpty) {
         try {
-          final t = await _run('try_conn', {'conns': conns});
+          final t = await _run('try_conn', {'conns': candidates});
           final working = t['conn'] as String?;
           if (working != null && working.isNotEmpty) {
-            await setSqlConnection(working);
+            if (working != sqlConnection) await setSqlConnection(working);
           } else {
+            // Nothing can read: drop a dead saved connection so it stops masking the
+            // problem (and so the next scan tries fresh).
+            if (sqlConnection.isNotEmpty) await setSqlConnection('');
             final errors = ((t['errors'] as List?) ?? const [])
                 .whereType<String>()
                 .toList();
             if (errors.isNotEmpty) {
               dbError = 'لقيت بيانات اتصال بس ما قدرتش نقرا منها: ${_clean(errors.first)}';
-            } else if (conns.isNotEmpty) {
+            } else {
               dbError = 'ما قدرتش نتصل بالقاعدة ببيانات أبو غريس.';
             }
           }

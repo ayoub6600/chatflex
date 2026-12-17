@@ -135,7 +135,39 @@ switch ($Cmd) {
         Assemble $blob
       }
     }
-    Out @{ found = $found; data = ($data | Select-Object -First 20); conns = $conns; conn = ($conns | Select-Object -First 1); dirs = ($dirs | Select-Object -Unique) }
+    # Aboghris is already talking to its SQL Server. Find that server from its live
+    # network connections, and add Windows-auth candidates: if Aboghris signs in to SQL
+    # with the Windows user, ChatFlex (same user) can read the same database with no password.
+    $servers = @()
+    try {
+      $pids = @((Get-Process | Where-Object { $_.ProcessName -match $Pattern -or $_.MainWindowTitle -match $Pattern }).Id)
+      if ($pids.Count) {
+        foreach ($t in (netstat -ano)) {
+          if ($t -notmatch 'ESTABLISHED') { continue }
+          $parts = ($t.Trim() -split '\s+')
+          if ($parts.Count -lt 5 -or $parts[0] -ne 'TCP') { continue }
+          if ($pids -notcontains [int]$parts[$parts.Count - 1]) { continue }
+          $mm = [regex]::Match($parts[2], '^(.*):(\d+)$')
+          if (-not $mm.Success) { continue }
+          $ip = $mm.Groups[1].Value; $port = $mm.Groups[2].Value
+          if (-not $ip -or $ip -match '^(127\.|0\.0\.0\.0|::1|\[)') { continue }
+          $cand = if ($port -eq '1433') { $ip } else { "$ip,$port" }
+          if ($servers -notcontains $cand) { $servers += $cand }
+        }
+      }
+    } catch {}
+    foreach ($cs in $conns) {
+      $m = [regex]::Match($cs, '(?i)(?:data source|server|address|addr|network address)\s*=\s*([^;]+)')
+      if ($m.Success) { $s = $m.Groups[1].Value.Trim(); if ($s -and $servers -notcontains $s) { $servers += $s } }
+    }
+    $dbs = @()
+    foreach ($cs in $conns) {
+      $m = [regex]::Match($cs, '(?i)(?:initial catalog|database)\s*=\s*([^;]+)')
+      if ($m.Success) { $d = $m.Groups[1].Value.Trim(); if ($d -and $dbs -notcontains $d) { $dbs += $d } }
+    }
+    if ($dbs.Count -eq 0) { $dbs = @('Marketing') }
+    foreach ($srv in $servers) { foreach ($db in $dbs) { Add-Conn "Server=$srv;Database=$db;Integrated Security=true;TrustServerCertificate=true;Encrypt=false" } }
+    Out @{ found = $found; data = ($data | Select-Object -First 20); conns = $conns; conn = ($conns | Select-Object -First 1); servers = $servers; dirs = ($dirs | Select-Object -Unique) }
   }
   'try_conn' {
     # Tries each candidate connection string read-only and returns the first that can actually

@@ -2288,6 +2288,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .25),
+      isScrollControlled: true,
       builder: (sheetContext) {
         final scheme = Theme.of(sheetContext).colorScheme;
         void run(VoidCallback action) {
@@ -2357,13 +2358,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   ),
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(sheetContext).height * .82,
+                      ),
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            tile(
-                              const ValueKey('attach-camera'),
+                            Row(
+                              children: [
+                                tile(
+                                  const ValueKey('attach-camera'),
                               Icons.photo_camera_outlined,
                               l10n.plusCamera,
                               () => run(() => _choosePhoto(camera: true)),
@@ -2439,7 +2445,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           l10n.pluginsIntro,
                           () => run(_openPlugins),
                         ),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
