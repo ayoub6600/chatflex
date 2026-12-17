@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Domains\Billing\ExchangeRate;
+use App\Domains\Billing\GiftCards;
 use App\Domains\Billing\LydTelegramFeed;
 use App\Domains\Billing\Wallet;
 use Illuminate\Http\JsonResponse;
@@ -140,7 +141,7 @@ class AdminBillingController extends Controller
     }
 
     /** Generates a batch of cards. Card numbers are returned once and stored only as keyed hashes. */
-    public function generateCards(Request $request, Wallet $wallet): JsonResponse
+    public function generateCards(Request $request): JsonResponse
     {
         $data = $request->validate([
             'plan_id' => ['required', 'integer', Rule::exists('plans', 'id')],
@@ -148,19 +149,8 @@ class AdminBillingController extends Controller
             'batch' => ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9_-]+$/'],
         ]);
         $ownerId = Auth::guard('web')->id();
-        $codes = DB::transaction(function () use ($data, $wallet, $ownerId) {
-            $codes = [];
-            while (count($codes) < $data['count']) {
-                $digits = $wallet->newCode();
-                $inserted = DB::table('recharge_cards')->insertOrIgnore([
-                    'plan_id' => $data['plan_id'], 'batch' => $data['batch'], 'code_hash' => $wallet->hashCode($digits),
-                    'code_last4' => substr($digits, -4), 'status' => 'unused', 'created_by' => $ownerId,
-                    'created_at' => now(), 'updated_at' => now(),
-                ]);
-                if ($inserted === 1) {
-                    $codes[] = implode('-', str_split($digits, 4));
-                }
-            }
+        $codes = DB::transaction(function () use ($data, $ownerId) {
+            $codes = app(GiftCards::class)->issue((int) $data['plan_id'], (int) $data['count'], $data['batch'], $ownerId);
             $this->audit('billing.cards.generated', ['plan_id' => $data['plan_id'], 'batch' => $data['batch'], 'count' => $data['count']]);
 
             return $codes;
