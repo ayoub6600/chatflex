@@ -11,6 +11,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -202,5 +203,37 @@ class PicturesTest extends TestCase
         $drawn = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$reply['id']}/draw")->assertOk()->json();
         $this->assertStringContainsString('/api/v1/pictures/', json_encode($drawn, JSON_UNESCAPED_SLASHES));
         Http::assertSent(fn (ClientRequest $r) => $r->url() === 'https://libo.example/draw' && is_string($r['image'] ?? null) && $r['image'] !== '');
+    }
+
+    public function test_the_customers_words_keep_his_photo_and_a_sleeping_nano_libo_is_waited_for_not_replaced_by_a_stranger(): void
+    {
+        Storage::fake('local');
+        Sleep::fake();
+        [$token, $id] = $this->chat(['أهلا',
+            "باهي، نخليه نفس الراجل بالضبط 👌\n[[DRAW]] A close-up portrait of the same elderly man with white hair, now wearing a white dentist coat in a dental clinic",
+            "تمام 👌\n[[DRAW]] An old man in a white dentist coat in a dental clinic"]);
+        $photo = 'chat-images/'.$id.'/1-abc.png';
+        Storage::disk('local')->put($photo, base64_decode(self::PNG));
+        (new Message)->forceFill(['conversation_id' => $id, 'role' => 'user', 'content' => 'شن هذا؟', 'image_path' => $photo])->save();
+
+        // The model's own words point back at the man.
+        $first = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'خليه بالبالطو', 'request_key' => (string) Str::uuid()])->json('data.1');
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $first['content'], $match));
+        $this->assertArrayHasKey('src', ImageMaker::decode($match[1]));
+        // Only the customer's words do («نفس الراجل»), the model forgot to say so.
+        $second = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", [
+            'content' => 'خليه نفس الراجل بالضبط بس لابس بالطو دكتور أسنان أبيض وفي عيادة أسنان', 'request_key' => (string) Str::uuid(),
+        ])->json('data.1');
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $second['content'], $match));
+        $this->assertArrayHasKey('src', ImageMaker::decode($match[1]));
+
+        // Nano Libo is asleep twice, then awake; free Pollinations (which ignores the photo) is never asked.
+        config(['chatflex.images.nano_libo.url' => 'https://libo.example/draw', 'chatflex.images.nano_libo.key' => 'nk', 'chatflex.images.pollinations_key' => '']);
+        Http::fake(['libo.example/*' => Http::sequence()->push('waking', 503)->push('waking', 503)
+            ->push(base64_decode(self::PNG), 200, ['Content-Type' => 'image/jpeg'])]);
+        $drawn = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$second['id']}/draw")->assertOk()->json();
+        $this->assertStringContainsString('/api/v1/pictures/', json_encode($drawn, JSON_UNESCAPED_SLASHES));
+        Http::assertNotSent(fn (ClientRequest $r) => str_contains($r->url(), 'pollinations'));
+        Http::assertSentCount(3);
     }
 }
