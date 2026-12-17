@@ -60,9 +60,9 @@ class CardMaker extends StatefulWidget {
 
   static const formats = <String, (String, IconData)>{
     'image': ('صورة هدية', Icons.card_giftcard_rounded),
-    'gift': ('PDF هدية', Icons.redeem_rounded),
-    'pdf': ('PDF للطباعة', Icons.print_rounded),
-    'xlsx': ('إكسل', Icons.table_chart_outlined),
+    'gift': ('PDF هدية', Icons.wallet_giftcard_rounded),
+    'pdf': ('PDF للطباعة', Icons.picture_as_pdf_rounded),
+    'xlsx': ('إكسل', Icons.receipt_long_rounded),
   };
 
   @override
@@ -332,7 +332,7 @@ class _Made extends StatelessWidget {
           FilledButton.icon(
             key: const ValueKey('card-open-file'),
             onPressed: () => open(Uri.parse('${file['url']}')),
-            icon: const Icon(Icons.file_open_rounded),
+            icon: const Icon(Icons.description_rounded),
             label: Text('افتح ${file['title'] ?? 'الملف'}'),
           )
         else
@@ -466,7 +466,7 @@ class _GiftSheetState extends State<_GiftSheet> {
                 minimumSize: const Size.fromHeight(50),
               ),
               onPressed: _working ? null : _send,
-              icon: const Icon(Icons.send_rounded),
+              icon: const Icon(Icons.send),
               label: Text(
                 widget.codes.length == 1
                     ? 'ابعث الهدية (واتساب…)'

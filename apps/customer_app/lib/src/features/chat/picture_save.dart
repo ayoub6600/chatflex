@@ -170,7 +170,7 @@ Future<void> showPictureMenu(BuildContext context, Uri url) =>
           children: [
             ListTile(
               key: const ValueKey('picture-save'),
-              leading: const Icon(Icons.download_rounded),
+              leading: const Icon(Icons.download),
               title: const Text('احفظ الصورة'),
               onTap: () {
                 Navigator.pop(sheet);
