@@ -189,3 +189,182 @@ const libyanTemplates = <(IconData, String, String)>[
     'اكتبلي رسالة رسمية لـ [الجهة] نطلب فيها [الطلب]، بأسلوب محترم وقصير.',
   ),
 ];
+
+/// One example on the welcome screen. [send] examples go straight away;
+/// the others land in the message box for the customer to finish.
+class WelcomeExample {
+  const WelcomeExample(
+    this.icon,
+    this.title,
+    this.prompt, {
+    this.subtitle,
+    this.send = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String prompt;
+  final bool send;
+}
+
+/// The welcome examples for a helper: what ChatFlex is good at, in the
+/// customer's own words.
+List<WelcomeExample> welcomeExamplesFor(
+  ChatPersona persona,
+  ChatFlexLocalizations l10n,
+) => switch (persona) {
+  ChatPersona.chat => [
+    const WelcomeExample(
+      Icons.brush_rounded,
+      'ارسملي صورة',
+      'ارسملي صورة قطوس يشرب في الشاهي في المدينة القديمة بطرابلس',
+      subtitle: 'قطوس يشرب في الشاهي بطرابلس',
+    ),
+    WelcomeExample(
+      Icons.edit_note_rounded,
+      'اكتبلي رسالة',
+      '${l10n.suggestionWrite} ',
+      subtitle: 'رسمية، تهنئة، أو طلب شغل',
+      send: false,
+    ),
+    const WelcomeExample(
+      Icons.lightbulb_outline_rounded,
+      'فسّرلي',
+      'فسّرلي كيف يخدم الذكاء الاصطناعي بطريقة ساهلة',
+      subtitle: 'كيف يخدم الذكاء الاصطناعي',
+    ),
+    WelcomeExample(
+      Icons.storefront_outlined,
+      'فكرة مشروع',
+      l10n.suggestionIdeas,
+      subtitle: 'مشاريع صغيرة تنفع في ليبيا',
+    ),
+    const WelcomeExample(
+      Icons.restaurant_outlined,
+      'شن نطيب اليوم؟',
+      'عطيني طريقة البازين بالمقادير لـ ٤ أشخاص',
+      subtitle: 'بازين بالمقادير لـ ٤ أشخاص',
+    ),
+  ],
+  _ => [
+    for (final (icon, text) in startersFor(persona, l10n))
+      WelcomeExample(icon, text, text),
+  ],
+};
+
+/// The welcome cards in two neat columns, like the big chat apps.
+class WelcomeCards extends StatelessWidget {
+  const WelcomeCards({
+    super.key,
+    required this.examples,
+    required this.onExample,
+    this.leading,
+  });
+
+  final List<WelcomeExample> examples;
+  final ValueChanged<WelcomeExample> onExample;
+
+  /// An extra card before the examples (the camera «افهملي» card).
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth.isFinite
+          ? constraints.maxWidth.clamp(0, 560).toDouble()
+          : 360.0;
+      final columns = width >= 520 ? 3 : 2;
+      final cardWidth = (width - 10 * (columns - 1)) / columns;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        alignment: WrapAlignment.center,
+        children: [
+          if (leading != null) SizedBox(width: cardWidth, child: leading),
+          for (final (index, example) in examples.indexed)
+            SizedBox(
+              width: cardWidth,
+              child: WelcomeCard(
+                key: ValueKey('welcome-example-$index'),
+                icon: example.icon,
+                title: example.title,
+                subtitle: example.subtitle,
+                onTap: () => onExample(example),
+              ),
+            ),
+        ],
+      );
+    },
+  );
+}
+
+class WelcomeCard extends StatelessWidget {
+  const WelcomeCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.onTap,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: highlight
+          ? ChatFlexColors.orange.withValues(alpha: .12)
+          : scheme.surfaceContainer.withValues(alpha: .7),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(
+          color: highlight
+              ? ChatFlexColors.orange.withValues(alpha: .55)
+              : scheme.onSurface.withValues(alpha: .09),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 22, color: ChatFlexColors.orange),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14.5,
+                  height: 1.35,
+                ),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

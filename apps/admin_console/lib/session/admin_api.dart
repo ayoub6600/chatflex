@@ -227,6 +227,48 @@ class AdminApi extends ChatFlexApiClient {
     );
   }
 
+  Future<List<DictationWord>> dictationWords() async {
+    final result = await http.get<Map<String, dynamic>>(
+      '/admin/api/dictation/words',
+    );
+    return (result.data!['data'] as List)
+        .map((row) => DictationWord.fromJson(row as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<DictationWord> saveDictationWord({
+    int? id,
+    required String? heard,
+    required String written,
+    required bool active,
+  }) async {
+    final token = await _csrf();
+    final data = {
+      'heard': heard ?? '',
+      'written': written,
+      'active': active,
+      '_token': token,
+    };
+    final result = id == null
+        ? await http.post<Map<String, dynamic>>(
+            '/admin/api/dictation/words',
+            data: data,
+          )
+        : await http.put<Map<String, dynamic>>(
+            '/admin/api/dictation/words/$id',
+            data: data,
+          );
+    return DictationWord.fromJson(result.data!['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> deleteDictationWord(int id) async {
+    final token = await _csrf();
+    await http.delete<void>(
+      '/admin/api/dictation/words/$id',
+      data: {'_token': token},
+    );
+  }
+
   /// How the voice will read [text] with the current dictionary.
   Future<String> previewPronunciation(String text) async {
     final token = await _csrf();

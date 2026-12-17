@@ -64,19 +64,21 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $conversations->orderByRaw('pinned_at IS NULL')->orderByDesc('pinned_at')
-            ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get(['id', 'title', 'updated_at', 'pinned_at', 'persona'])
+            ->orderByDesc('updated_at')->orderByDesc('id')->limit(100)->get(['id', 'title', 'updated_at', 'pinned_at', 'persona', 'folder'])
             ->map(fn (Conversation $conversation) => [
                 'id' => $conversation->id, 'title' => $conversation->title, 'updated_at' => $conversation->updated_at,
                 'pinned' => $conversation->pinned_at !== null, 'persona' => $conversation->persona ?? 'chat',
+                'folder' => $conversation->folder,
             ])]);
     }
 
-    /** Rename or pin a chat. Pinning does not move it in time. */
+    /** Rename, pin or file a chat in a folder. None of these move it in time. */
     public function update(Request $request, int $id): JsonResponse
     {
         $conversation = $this->owned($request, $id);
         $data = $request->validate(['title' => ['sometimes', 'string', 'min:1', 'max:120'], 'pinned' => ['sometimes', 'boolean'],
-            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)]]);
+            'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)],
+            'folder' => ['sometimes', 'nullable', 'string', 'max:40']]);
         $changes = [];
         if (array_key_exists('title', $data) && trim($data['title']) !== '') {
             $changes['title'] = trim($data['title']);
@@ -87,13 +89,18 @@ class ConversationController extends Controller
         if (array_key_exists('persona', $data)) {
             $changes['persona'] = Personas::stored($data['persona']);
         }
+        if (array_key_exists('folder', $data)) {
+            // An empty name takes the chat out of its folder.
+            $folder = trim(preg_replace('/\s+/u', ' ', (string) $data['folder']));
+            $changes['folder'] = $folder === '' ? null : $folder;
+        }
         if ($changes !== []) {
             Conversation::withoutTimestamps(fn () => Conversation::whereKey($conversation->id)->update($changes));
         }
         $fresh = Conversation::findOrFail($conversation->id);
 
         return response()->json(['data' => ['id' => $fresh->id, 'title' => $fresh->title, 'updated_at' => $fresh->updated_at,
-            'pinned' => $fresh->pinned_at !== null, 'persona' => $fresh->persona ?? 'chat']]);
+            'pinned' => $fresh->pinned_at !== null, 'persona' => $fresh->persona ?? 'chat', 'folder' => $fresh->folder]]);
     }
 
     /** Removes a chat from the customer's list for good. */

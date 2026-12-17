@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
 use App\Http\Controllers\Api\V1\DesktopController;
+use App\Http\Controllers\Api\V1\DictationController;
 use App\Http\Controllers\Api\V1\GuestChatController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LinkController;
@@ -130,6 +131,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/study/children', [StudySocialController::class, 'addChild'])->middleware('throttle:10,1');
         Route::delete('/study/children/{id}', [StudySocialController::class, 'removeChild'])->whereNumber('id')->middleware('throttle:30,1');
         Route::post('/study/lectures', [StudyController::class, 'createLecture'])->middleware('throttle:4,1');
+        Route::get('/dictation', [DictationController::class, 'show'])->middleware('throttle:60,1');
+        Route::post('/dictation/transcribe', [DictationController::class, 'transcribe'])->middleware('throttle:90,1');
+        Route::post('/dictation/polish', [DictationController::class, 'polish'])->middleware('throttle:20,1');
+        Route::post('/dictation/learn', [DictationController::class, 'learn'])->middleware('throttle:30,1');
         Route::get('/study/bank', [StudyBankController::class, 'index'])->middleware('throttle:120,1');
         Route::get('/study/bank/{id}', [StudyBankController::class, 'show'])->whereNumber('id')->middleware('throttle:120,1');
         Route::get('/study/admin/bank', [StudyBankController::class, 'adminIndex'])->middleware('throttle:120,1');
