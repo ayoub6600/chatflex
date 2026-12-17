@@ -49,7 +49,7 @@ final class ImageMaker
         return "\nالرسم: أنت فعلا تقدر ترسم وتصمم صور. لو الشخص طلب تصنعله أو ترسمله صورة (مش صورة حقيقية من النت)، قوله جملة قصيرة إنك قاعد ترسم، وفي آخر ردك سطر وحده واحد فقط من هذول:\n"
             ."[[DRAW]] وصف الصورة بالإنجليزي بالتفصيل (الشي، الألوان، الستايل، الإضاءة، الزاوية)\n"
             ."[[DRAW4]] نفس الشي لكن لما يطلب اختيارات أو أكثر من شكل\n"
-            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في «(رسمت صورة: …)») مع التعديل\n"
+            ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في «[ملاحظة: وصف الصورة اللي رسمتها قبل: …]») مع التعديل\n"
             ."[[AD]] square أو story | العنوان بالعربي (قصير) | سطر ثاني بالعربي (سعر، تخفيض، رقم) | وصف الخلفية بالإنجليزي بدون كتابة: لما يطلب إعلان أو تصميم لمحل أو منتج (story لما يقول ستوري)\n"
             ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)\n"
             .'كل صورة جديدة لازم سطر [[DRAW]] جديد: ما تكتبش رابط صورة ولا ![…](…) من عندك أبدا، الصورة تطلع وحدها من السطر.'."\n"
@@ -75,7 +75,7 @@ final class ImageMaker
     public static function forHistory(string $content): string
     {
         $content = (string) preg_replace(self::OWN_PICTURE, '', $content);
-        $content = (string) preg_replace(self::DREW, '(رسمت صورة: $2)', $content);
+        $content = (string) preg_replace(self::DREW, '[ملاحظة: وصف الصورة اللي رسمتها قبل: $2]', $content);
         $content = (string) preg_replace(self::PENDING, "\n(قاعد نرسم)", $content);
         $content = (string) preg_replace(self::OWN_FILE, '(صنعت ملف $2: $1)', $content);
         $content = (string) preg_replace(self::OWN_PAGE, '(صنعت صفحة)', $content);
@@ -91,6 +91,8 @@ final class ImageMaker
         // a file link) becomes a real job instead of a broken picture.
         $reply = (string) preg_replace(self::OWN_PICTURE, '', $reply);
         $reply = (string) preg_replace('/^\s*\[\[DREW:\d{0,7}:?([^\]\n]{1,400})\]\]\s*$/mu', '[[DRAW]] $1', $reply);
+        // The history note copied back as if it were the answer (old and new wording): draw it for real.
+        $reply = (string) preg_replace('/^.*?(?:\(رسمت صورة:|\[ملاحظة: وصف الصورة اللي رسمتها قبل:)\s*([^\n]{1,400}?)[)\]]?\s*$/mu', '[[DRAW]] $1', $reply);
         $reply = (string) preg_replace_callback(self::OWN_FILE, fn ($m) => "\n[[MAKE]] {$m[2]} | {$m[1]} | {$m[1]}\n", $reply);
         foreach (preg_split('/\R/u', $reply) ?: [] as $line) {
             $trimmed = ltrim($line);

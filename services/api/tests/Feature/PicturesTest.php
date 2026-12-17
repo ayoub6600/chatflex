@@ -160,7 +160,20 @@ class PicturesTest extends TestCase
             }
             $history = json_encode(array_values(array_filter($request['messages'], fn ($m) => $m['role'] !== 'system')), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-            return ! str_contains($history, '/api/v1/pictures/') && ! str_contains($history, '[[DREW:') && str_contains($history, '(رسمت صورة: a tooth with a cavity)');
+            return ! str_contains($history, '/api/v1/pictures/') && ! str_contains($history, '[[DREW:') && str_contains($history, '[ملاحظة: وصف الصورة اللي رسمتها قبل: a tooth with a cavity]');
         });
+    }
+
+    public function test_a_copied_history_note_becomes_a_real_drawing(): void
+    {
+        Storage::fake('local');
+        [$token, $id, $first] = $this->chat(['(رسمت صورة: Waist-up portrait of a delivery rider in an orange jacket)',
+            "تمام\n[ملاحظة: وصف الصورة اللي رسمتها قبل: a rider at night]"]);
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $first['content'], $match));
+        $this->assertSame('Waist-up portrait of a delivery rider in an orange jacket', ImageMaker::decode($match[1])['p']);
+        $second = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'اي يلا اصنع', 'request_key' => (string) Str::uuid()])->json('data.1');
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $second['content'], $match));
+        $this->assertSame('a rider at night', ImageMaker::decode($match[1])['p']);
+        $this->assertStringStartsWith('تمام', $second['content']);
     }
 }
