@@ -3015,4 +3015,27 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get replyStopped => 'Stopped. Edit your message or send a new one.';
+
+  @override
+  String get deleteAccount => 'Delete my account';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account for good?';
+
+  @override
+  String get deleteAccountBody =>
+      'Your account and all your chats, photos, memory, balance and plans will be deleted. This can\'t be undone. Type DELETE to confirm.';
+
+  @override
+  String get deleteAccountType => 'Type: DELETE';
+
+  @override
+  String get deleteAccountConfirm => 'Delete for good';
+
+  @override
+  String get deleteAccountDone => 'Your account and all its data were deleted.';
+
+  @override
+  String get deleteAccountError =>
+      'Couldn\'t delete the account right now. Try again.';
 }

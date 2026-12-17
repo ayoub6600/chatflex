@@ -797,12 +797,27 @@
   "memoryClear": "امسح كل شي",
   "memoryClearConfirm": "تمسح كل اللي يعرفه الأخطبوط عليك؟ ما يرجعش.",
   "memoryWillAsk": "بيسألك: {question}",
-  "@memoryWillAsk": {"placeholders": {"question": {"type": "String"}}},
+  "@memoryWillAsk": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
   "memoryRemembered": "🧠 تذكرتها، تلقاها في «ذاكرتي»",
   "memoryLoadError": "ما قدرناش نجيبو الذاكرة، جرّب بعد شوية.",
   "memoryInvite": "تبي الأخطبوط يتذكرك؟",
   "memoryCount": "{count} من {max}",
-  "@memoryCount": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "@memoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "recharge": "اشحن",
   "walletWithBalance": "المحفظة · {count}",
   "balanceLow": "باقيلك {count} رسالة بس. اشحن باش ما تتقطعش.",
@@ -1046,7 +1061,13 @@
   "offerSaved": "تم الحفظ ✅ المرة الجاية قول اسمه بس.",
   "offerSaveFailed": "ما قدرناش نحفظوه.",
   "offerStatus": "الحالة: {status}",
-  "@offerStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@offerStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "offerRefresh": "حدّث",
   "offerCancelOrder": "إلغاء الطلب",
   "offerCancelAsk": "متأكد تبي تلغي الطلب؟",
@@ -1424,5 +1445,12 @@
   "editMessage": "عدّل الرسالة",
   "copyMessage": "انسخ الرسالة",
   "stopReply": "وقّف",
-  "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة."
+  "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.",
+  "deleteAccount": "احذف حسابي",
+  "deleteAccountTitle": "تحذف حسابك نهائيًا؟",
+  "deleteAccountBody": "ينحذف حسابك وكل محادثاتك وصورك وذاكرتك ورصيدك وباقاتك، وما يرجعش. اكتب «حذف» للتأكيد.",
+  "deleteAccountType": "اكتب: حذف",
+  "deleteAccountConfirm": "احذف نهائيًا",
+  "deleteAccountDone": "انحذف حسابك وكل بياناتك.",
+  "deleteAccountError": "ما قدرناش نحذف الحساب توا. جرّب مرة ثانية."
 }

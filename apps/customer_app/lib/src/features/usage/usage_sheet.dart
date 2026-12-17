@@ -10,11 +10,15 @@ class UsageSheet extends StatefulWidget {
     this.reload,
     this.wallet,
     this.redeem,
+    this.showPayments = true,
   });
   final Future<Map<String, dynamic>>? usage;
   final Future<Map<String, dynamic>> Function()? reload;
   final Future<Map<String, dynamic>> Function()? wallet;
   final Future<Map<String, dynamic>?> Function(String code)? redeem;
+
+  /// Off in the iPhone app, which may not mention other ways to pay.
+  final bool showPayments;
 
   @override
   State<UsageSheet> createState() => _UsageSheetState();
@@ -263,7 +267,8 @@ class _UsageSheetState extends State<UsageSheet> {
                         key: const ValueKey('daily-bonus'),
                       ),
                   ],
-                  if (widget.wallet == null || widget.redeem == null) ...[
+                  if (widget.showPayments &&
+                      (widget.wallet == null || widget.redeem == null)) ...[
                     Divider(),
                     ListTile(
                       contentPadding: EdgeInsets.zero,

@@ -197,6 +197,23 @@ paths:
       responses:
         '200': {description: Token revoked}
         '401': {description: Authentication required}
+  /account:
+    delete:
+      security: [{bearerAuth: []}]
+      summary: Delete the signed-in account and all its data (chats, files, memory, wallet, sign-ins). Owner accounts are refused.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: {type: string, enum: ['DELETE', 'delete', 'حذف']}
+      responses:
+        '204': {description: Account deleted}
+        '403': {description: Owner account}
+        '422': {description: Missing confirmation}
   /conversations:
     get:
       security: [{bearerAuth: []}]
