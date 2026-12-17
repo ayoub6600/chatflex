@@ -195,7 +195,7 @@ class PicturesTest extends TestCase
         $this->assertSame(1, preg_match(ImageMaker::PENDING, $reply['content'], $match));
         $job = ImageMaker::decode($match[1]);
         $this->assertStringStartsWith('Waist-up vertical portrait of the exact same man', $job['p']);
-        $this->assertStringEndsWith('elegant composition', $job['p']);
+        $this->assertStringContainsString('elegant composition', $job['p']);
         $this->assertTrue(Storage::disk('local')->exists('generated/'.$job['src']));
 
         config(['chatflex.images.nano_libo.url' => 'https://libo.example/draw', 'chatflex.images.nano_libo.key' => 'nk']);
@@ -235,5 +235,24 @@ class PicturesTest extends TestCase
         $this->assertStringContainsString('/api/v1/pictures/', json_encode($drawn, JSON_UNESCAPED_SLASHES));
         Http::assertNotSent(fn (ClientRequest $r) => str_contains($r->url(), 'pollinations'));
         Http::assertSentCount(3);
+    }
+
+    public function test_arabic_sign_words_go_over_the_picture_and_nothing_is_added_to_his_face(): void
+    {
+        Storage::fake('local');
+        [$token, $id] = $this->chat(['أهلا',
+            "توا 👌\n[[DRAW]] the same man, wearing glasses if present, in a white dentist coat in a clinic with a sign on the wall | مصحة التوفيق | الدكتور عثمان القلال"]);
+        $photo = 'chat-images/'.$id.'/1-abc.png';
+        Storage::disk('local')->put($photo, base64_decode(self::PNG));
+        (new Message)->forceFill(['conversation_id' => $id, 'role' => 'user', 'content' => 'صورتي', 'image_path' => $photo])->save();
+        $reply = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'خليني دكتور أسنان', 'request_key' => (string) Str::uuid()])->json('data.1');
+        $this->assertSame(1, preg_match(ImageMaker::PENDING, $reply['content'], $match));
+        $job = ImageMaker::decode($match[1]);
+        $this->assertSame(['h' => 'مصحة التوفيق', 's' => 'الدكتور عثمان القلال'], $job['ad']);
+        $this->assertStringNotContainsString('مصحة', $job['p']);
+        $this->assertStringNotContainsString('glasses if present', $job['p']);
+        $this->assertStringContainsString('no letters', $job['p']);
+        $this->assertStringContainsString('Do not add glasses', $job['p']);
+        $this->assertArrayHasKey('src', $job);
     }
 }

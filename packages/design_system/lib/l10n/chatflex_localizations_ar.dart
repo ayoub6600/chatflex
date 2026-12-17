@@ -2939,4 +2939,16 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get marketAskChat => 'اسأل الأخطبوط عن السوق';
+
+  @override
+  String get editMessage => 'عدّل الرسالة';
+
+  @override
+  String get copyMessage => 'انسخ الرسالة';
+
+  @override
+  String get stopReply => 'وقّف';
+
+  @override
+  String get replyStopped => 'وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.';
 }

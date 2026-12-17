@@ -71,7 +71,9 @@ class AdminLiboFeedbackController extends Controller
         DB::transaction(function () use ($id, $data, $ideal): void {
             $reviewed = $data['decision'] !== 'pending';
             DB::table('message_feedback')->where('id', $id)->update([
-                'review_status' => match ($data['decision']) { 'approve' => 'approved', 'reject' => 'rejected', default => 'pending' },
+                'review_status' => match ($data['decision']) {
+                    'approve' => 'approved', 'reject' => 'rejected', default => 'pending'
+                },
                 'ideal_reply' => $ideal,
                 'reviewed_by' => $reviewed ? Auth::guard('web')->id() : null,
                 'reviewed_at' => $reviewed ? now() : null,
