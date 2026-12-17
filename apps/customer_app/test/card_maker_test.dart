@@ -29,18 +29,32 @@ void main() {
               prefill: const {'n': 10},
               loadOptions: () async => {
                 'plans': [
-                  {'id': 1, 'name_ar': 'باقة 25', 'price_lyd': 25, 'price_usd_cents': 230},
+                  {
+                    'id': 1,
+                    'name_ar': 'باقة 25',
+                    'price_lyd': 25,
+                    'price_usd_cents': 230,
+                  },
                   {'id': 2, 'name_ar': 'باقة 40', 'price_lyd': 40},
                 ],
               },
-              make: ({required planId, required count, required format, to}) async {
-                asked = {'plan': planId, 'count': count, 'format': format};
-                return {
-                  'codes': ['1111-2222-3333-4444'],
-                  'plan': {'name_ar': 'باقة 40', 'lyd': '40 د.ل'},
-                  'file': {'url': 'https://example.test/f.pdf', 'title': 'كروت'},
-                };
-              },
+              make:
+                  ({
+                    required planId,
+                    required count,
+                    required format,
+                    to,
+                  }) async {
+                    asked = {'plan': planId, 'count': count, 'format': format};
+                    return {
+                      'codes': ['1111-2222-3333-4444'],
+                      'plan': {'name_ar': 'باقة 40', 'lyd': '40 د.ل'},
+                      'file': {
+                        'url': 'https://example.test/f.pdf',
+                        'title': 'كروت',
+                      },
+                    };
+                  },
               open: (url) async => opened = url,
             ),
           ),
@@ -51,7 +65,9 @@ void main() {
     expect(find.textContaining('25 د.ل (\$2.30)'), findsOneWidget);
     // Nothing is made until the plan and form are picked.
     expect(
-      tester.widget<FilledButton>(find.byKey(const ValueKey('card-make'))).onPressed,
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('card-make')))
+          .onPressed,
       isNull,
     );
     await tester.tap(find.byKey(const ValueKey('card-plan-2')));

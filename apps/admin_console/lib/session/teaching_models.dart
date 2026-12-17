@@ -148,6 +148,35 @@ class Pronunciation {
   final bool active;
 }
 
+/// Voice typing dictionary: what the engine writes wrong and how it is
+/// written. Customers' own fixes arrive switched off for the owner to check.
+class DictationWord {
+  const DictationWord({
+    required this.id,
+    required this.heard,
+    required this.written,
+    required this.active,
+    required this.source,
+    required this.times,
+  });
+
+  factory DictationWord.fromJson(Map<String, dynamic> json) => DictationWord(
+    id: json['id'] as int,
+    heard: json['heard'] as String?,
+    written: json['written'] as String,
+    active: json['active'] as bool,
+    source: json['source'] as String? ?? 'owner',
+    times: json['times'] as int? ?? 1,
+  );
+
+  final int id;
+  final String? heard;
+  final String written;
+  final bool active;
+  final String source;
+  final int times;
+}
+
 /// A customer's 👍 / 👎 on one reply, waiting for (or past) the owner's review
 /// before it can train Libo.
 class RatedReply {

@@ -78,11 +78,19 @@ class HistoryApi extends FakeChatApi {
     String? title,
     bool? pinned,
     String? persona,
+    String? folder,
   }) async {
-    calls.add(['update', id, ?title, ?pinned].join(' '));
+    calls.add(['update', id, ?title, ?pinned, ?folder].join(' '));
     chats = [
       for (final chat in chats)
-        chat['id'] == id ? {...chat, 'title': ?title, 'pinned': ?pinned} : chat,
+        chat['id'] == id
+            ? {
+                ...chat,
+                'title': ?title,
+                'pinned': ?pinned,
+                if (folder != null) 'folder': folder.isEmpty ? null : folder,
+              }
+            : chat,
     ];
   }
 
@@ -108,6 +116,13 @@ void main() {
         home: ChatScreen(api: api, cache: ChatCache()),
       ),
     );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> folderMenu(WidgetTester tester, int id) async {
+    await tester.tap(find.byKey(ValueKey('conversation-menu-$id')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('conversation-folder-$id')));
     await tester.pumpAndSettle();
   }
 
@@ -184,5 +199,109 @@ void main() {
     expect(find.text('وصل بعد ما رجع النت'), findsOneWidget);
     expect(api.sentKeys.toSet().length, 1);
     expect(find.byKey(const ValueKey('offline-banner')), findsNothing);
+  });
+
+  testWidgets('chats go into folders and come out again', (tester) async {
+    final api = HistoryApi();
+    await start(tester, api);
+    await folderMenu(tester, 2);
+    await tester.tap(find.byKey(const ValueKey('folder-choice-الدراسة')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'update 2 الدراسة');
+    expect(find.byKey(const ValueKey('folder-الدراسة')), findsOneWidget);
+    expect(find.text('المحادثة الثانية'), findsOneWidget);
+
+    // A folder closes and opens with a tap.
+    await tester.tap(find.byKey(const ValueKey('folder-الدراسة')));
+    await tester.pumpAndSettle();
+    expect(find.text('المحادثة الثانية'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('folder-الدراسة')));
+    await tester.pumpAndSettle();
+
+    // A new folder by name, then out of the folder.
+    await folderMenu(tester, 1);
+    await tester.enterText(
+      find.byKey(const ValueKey('folder-new-name')),
+      'رحلات',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('folder-new-save')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'update 1 رحلات');
+    expect(find.byKey(const ValueKey('folder-رحلات')), findsOneWidget);
+
+    await folderMenu(tester, 1);
+    await tester.tap(find.byKey(const ValueKey('folder-remove')));
+    await tester.pumpAndSettle();
+    expect(api.calls.last, 'update 1 ');
+    expect(find.byKey(const ValueKey('folder-رحلات')), findsNothing);
+  });
+
+  testWidgets('welcome cards send or wait, and the last message has copy and '
+      'edit', (tester) async {
+    final api = HistoryApi();
+    await start(tester, api);
+    expect(find.byKey(const ValueKey('starter-snap')), findsOneWidget);
+
+    // «اكتبلي رسالة» waits in the box for the customer to finish.
+    await tester.tap(find.byKey(const ValueKey('welcome-example-1')));
+    await tester.pumpAndSettle();
+    expect(api.sentKeys, isEmpty);
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('composer')))
+          .controller!
+          .text,
+      startsWith('اكتب لي رسالة رسمية'),
+    );
+
+    // «ارسملي صورة» goes straight away.
+    await tester.tap(find.byKey(const ValueKey('welcome-example-0')));
+    await tester.pumpAndSettle();
+    expect(api.sentKeys, hasLength(1));
+    expect(find.byKey(const ValueKey('user-message-copy')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('user-message-edit')));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.byKey(const ValueKey('composer')))
+          .controller!
+          .text,
+      contains('قطوس'),
+    );
+  });
+
+  testWidgets('the first-run tour shows once and walks three steps', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final api = HistoryApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(api: api, cache: ChatCache(), tour: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tour-pages')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('tour-next')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('tour-next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tour-skip')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('tour-next')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tour-pages')), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ChatScreen(api: api, cache: ChatCache(), tour: true),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tour-pages')), findsNothing);
   });
 }

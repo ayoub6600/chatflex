@@ -5,7 +5,14 @@ import 'package:flutter/material.dart';
 import 'admin_api.dart';
 import 'save_file_stub.dart' if (dart.library.js_interop) 'save_file_web.dart';
 
-enum _TeachingView { questions, feedback, lessons, samples, pronunciation }
+enum _TeachingView {
+  questions,
+  feedback,
+  lessons,
+  samples,
+  pronunciation,
+  dictation,
+}
 
 /// Owner console page for teaching the assistant the Libyan dialect and
 /// answering the questions it escalated because it did not understand.
@@ -25,6 +32,7 @@ class _TeachingPanelState extends State<TeachingPanel> {
   List<DialectLesson>? _lessons;
   List<StyleSample>? _samples;
   List<Pronunciation>? _pronunciations;
+  List<DictationWord>? _dictationWords;
   final _tryText = TextEditingController();
   String? _trySpoken;
   bool _loading = true;
@@ -51,6 +59,8 @@ class _TeachingPanelState extends State<TeachingPanel> {
         widget.api.styleSamples(),
         widget.api.pronunciations(),
         widget.api.ratedReplies(status: _feedbackStatus),
+        // An older server without the dictation dictionary still loads the rest.
+        widget.api.dictationWords().catchError((Object _) => <DictationWord>[]),
       ]);
       if (!mounted) return;
       setState(() {
@@ -59,6 +69,7 @@ class _TeachingPanelState extends State<TeachingPanel> {
         _samples = results[2] as List<StyleSample>;
         _pronunciations = results[3] as List<Pronunciation>;
         _feedback = results[4] as RatedReplyPage;
+        _dictationWords = results[5] as List<DictationWord>;
         for (final controller in _idealReplies.values) {
           controller.dispose();
         }
@@ -161,6 +172,38 @@ class _TeachingPanelState extends State<TeachingPanel> {
     _trySpoken = null;
   }
 
+  String _t(String ar, String en) =>
+      Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
+
+  Future<void> _editDictationWord([DictationWord? entry]) async {
+    final result = await showDialog<_DictationDraft>(
+      context: context,
+      builder: (context) => _DictationWordDialog(entry: entry),
+    );
+    if (result == null || !mounted) return;
+    await _run(
+      () => result.delete
+          ? widget.api.deleteDictationWord(entry!.id)
+          : widget.api.saveDictationWord(
+              id: entry?.id,
+              heard: result.heard,
+              written: result.written,
+              active: result.active,
+            ),
+      context.l10n.answerSaved,
+    );
+  }
+
+  Future<void> _switchDictationWord(DictationWord entry, bool active) => _run(
+    () => widget.api.saveDictationWord(
+      id: entry.id,
+      heard: entry.heard,
+      written: entry.written,
+      active: active,
+    ),
+    context.l10n.answerSaved,
+  );
+
   Future<void> _tryPronunciation() async {
     final text = _tryText.text.trim();
     if (text.isEmpty || _busy) return;
@@ -235,6 +278,11 @@ class _TeachingPanelState extends State<TeachingPanel> {
                 icon: const Icon(Icons.spatial_audio_off_outlined),
                 label: Text(l10n.pronunciationTab),
               ),
+              ButtonSegment(
+                value: _TeachingView.dictation,
+                icon: const Icon(Icons.keyboard_voice_outlined),
+                label: Text(_t('قاموس الإملاء', 'Dictation words')),
+              ),
             ],
             selected: {_view},
             onSelectionChanged: (value) => setState(() => _view = value.first),
@@ -270,6 +318,7 @@ class _TeachingPanelState extends State<TeachingPanel> {
             _TeachingView.lessons => _lessonList(context),
             _TeachingView.samples => _sampleList(context),
             _TeachingView.pronunciation => _pronunciationList(context),
+            _TeachingView.dictation => _dictationList(context),
           },
         Align(
           alignment: AlignmentDirectional.centerStart,
@@ -639,6 +688,71 @@ class _TeachingPanelState extends State<TeachingPanel> {
     ];
   }
 
+  List<Widget> _dictationList(BuildContext context) {
+    final entries = _dictationWords ?? const <DictationWord>[];
+    final waiting = entries.where((entry) => !entry.active).length;
+    return [
+      Text(
+        _t(
+          'لما الإملاء الصوتي يكتب كلمة غلط، علّمه هنا كيف تنكتب. والكلمات اللي صلّحها الزباين '
+              'تجي هنا مطفية: شغّل الصحيحة باش يتعلمها الإملاء لكل الناس.',
+          'When voice typing writes a word wrong, teach it the right spelling here. '
+              'Words customers fixed arrive switched off: switch on the right ones.',
+        ),
+      ),
+      if (waiting > 0) ...[
+        const SizedBox(height: 8),
+        Text(
+          _t('$waiting كلمة تستنى فيك', '$waiting waiting for you'),
+          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+        ),
+      ],
+      const SizedBox(height: 12),
+      Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FilledButton.icon(
+          key: const ValueKey('dictation-word-add'),
+          onPressed: _busy ? null : () => _editDictationWord(),
+          icon: const Icon(Icons.add),
+          label: Text(_t('زيد كلمة', 'Add a word')),
+        ),
+      ),
+      const SizedBox(height: 12),
+      if (entries.isEmpty) Text(_t('مافيش كلمات لتوّا.', 'No words yet.')),
+      for (final entry in entries)
+        Card(
+          child: ListTile(
+            key: ValueKey('dictation-word-${entry.id}'),
+            title: Text(
+              entry.heard == null
+                  ? entry.written
+                  : '${entry.heard}  ←  ${entry.written}',
+              textDirection: TextDirection.rtl,
+            ),
+            subtitle: Text(
+              [
+                entry.heard == null
+                    ? _t('كلمة يعرفها الإملاء', 'A word it should know')
+                    : _t('يتصلّح أوتوماتيك', 'Fixed automatically'),
+                if (entry.source == 'customer')
+                  _t(
+                    'صلّحها زبون ×${entry.times}',
+                    'Fixed by customers ×${entry.times}',
+                  ),
+              ].join(' · '),
+            ),
+            trailing: Switch(
+              value: entry.active,
+              onChanged: _busy
+                  ? null
+                  : (value) => _switchDictationWord(entry, value),
+            ),
+            onTap: _busy ? null : () => _editDictationWord(entry),
+          ),
+        ),
+    ];
+  }
+
   String _moodName(String mood) => switch (mood) {
     'sad' => context.l10n.moodSad,
     'happy' => context.l10n.moodHappy,
@@ -955,6 +1069,134 @@ class _PronunciationDialogState extends State<_PronunciationDialog> {
               _PronunciationDraft(
                 _phrase.text.trim(),
                 _spoken.text.trim(),
+                _active,
+              ),
+            );
+          },
+          child: Text(l10n.saveLesson),
+        ),
+      ],
+    );
+  }
+}
+
+class _DictationDraft {
+  const _DictationDraft(
+    this.heard,
+    this.written,
+    this.active, {
+    this.delete = false,
+  });
+  final String? heard;
+  final String written;
+  final bool active;
+  final bool delete;
+}
+
+class _DictationWordDialog extends StatefulWidget {
+  const _DictationWordDialog({this.entry});
+  final DictationWord? entry;
+  @override
+  State<_DictationWordDialog> createState() => _DictationWordDialogState();
+}
+
+class _DictationWordDialogState extends State<_DictationWordDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _heard = TextEditingController(text: widget.entry?.heard);
+  late final _written = TextEditingController(text: widget.entry?.written);
+  late bool _active = widget.entry?.active ?? true;
+
+  @override
+  void dispose() {
+    _heard.dispose();
+    _written.dispose();
+    super.dispose();
+  }
+
+  String _t(String ar, String en) =>
+      Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final entry = widget.entry;
+    return AlertDialog(
+      title: Text(
+        entry == null
+            ? _t('زيد كلمة للإملاء', 'Add a dictation word')
+            : _t('عدّل الكلمة', 'Edit the word'),
+      ),
+      content: SingleChildScrollView(
+        child: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                key: const ValueKey('dictation-word-heard'),
+                controller: _heard,
+                maxLength: 120,
+                decoration: InputDecoration(
+                  labelText: _t(
+                    'كيف يكتبها غلط (اختياري)',
+                    'How it is written wrong (optional)',
+                  ),
+                  helperText: _t(
+                    'خليها فاضية لو بس تبيه يعرف الكلمة (اسم، مكان).',
+                    'Leave empty to just teach a word (a name, a place).',
+                  ),
+                ),
+              ),
+              TextFormField(
+                key: const ValueKey('dictation-word-written'),
+                controller: _written,
+                maxLength: 120,
+                decoration: InputDecoration(
+                  labelText: _t('كيف تنكتب صح', 'The right spelling'),
+                ),
+                validator: (text) => (text ?? '').trim().isEmpty
+                    ? _t('اكتب الكلمة الصحيحة', 'Write the right word')
+                    : null,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _active,
+                onChanged: (value) => setState(() => _active = value),
+                title: Text(_active ? l10n.lessonActive : l10n.lessonPaused),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        if (entry != null)
+          TextButton(
+            onPressed: () => Navigator.pop(
+              context,
+              _DictationDraft(
+                entry.heard,
+                entry.written,
+                entry.active,
+                delete: true,
+              ),
+            ),
+            child: Text(_t('امسح', 'Delete')),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('dictation-word-save'),
+          onPressed: () {
+            if (!_form.currentState!.validate()) return;
+            final heard = _heard.text.trim();
+            Navigator.pop(
+              context,
+              _DictationDraft(
+                heard.isEmpty ? null : heard,
+                _written.text.trim(),
                 _active,
               ),
             );

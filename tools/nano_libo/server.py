@@ -5,6 +5,8 @@ Same API as serve_modal.py, so ChatFlex only needs CHATFLEX_NANO_LIBO_URL / _KEY
     POST /draw  {"prompt": "...", "seed": 7, "width": 768, "height": 768, "image": "<base64, optional>"}
     Authorization: Bearer <NANO_LIBO_KEY>
     -> 200 image/jpeg
+    POST /upscale {"image": "<base64>", "scale": 2}   (same auth)
+    -> 200 image/jpeg, the same picture bigger with real detail (Real-ESRGAN; smooth resize if it can't load)
     GET /health -> {"ok": true}
 
 Run:  NANO_LIBO_KEY=... NANO_LIBO_LORA=<hf repo or empty> uvicorn server:app --host 0.0.0.0 --port 8000
@@ -17,6 +19,7 @@ import io
 import os
 import threading
 
+import numpy as np
 import torch
 from diffusers import DiffusionPipeline
 from fastapi import FastAPI, HTTPException, Request
@@ -31,6 +34,31 @@ if os.environ.get("NANO_LIBO_LORA"):
 lock = threading.Lock()  # one picture at a time per GPU
 app = FastAPI()
 
+# «حسّن الدقة»: Real-ESRGAN x4plus (BSD-3), loaded on first use through spandrel.
+ESRGAN_URL = os.environ.get(
+    "NANO_LIBO_UPSCALER",
+    "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth",
+)
+upscaler = None
+
+
+def load_upscaler():
+    global upscaler
+    if upscaler is None:
+        from spandrel import ModelLoader  # pip install spandrel
+
+        path = os.path.join(os.environ.get("HF_HOME", "/tmp"), "RealESRGAN_x4plus.pth")
+        if not os.path.exists(path):
+            torch.hub.download_url_to_file(ESRGAN_URL, path)
+        upscaler = ModelLoader().load_from_file(path).cuda().eval().half()
+    return upscaler
+
+
+def checked(request: Request):
+    expected = "Bearer " + os.environ["NANO_LIBO_KEY"]
+    if not hmac.compare_digest(request.headers.get("authorization", "").encode(), expected.encode()):
+        raise HTTPException(status_code=401)
+
 
 def clamp(size: int) -> int:
     """Multiples of 16 between 256 and 1024."""
@@ -44,9 +72,7 @@ def health():
 
 @app.post("/draw")
 def draw(request: Request, body: dict):
-    expected = "Bearer " + os.environ["NANO_LIBO_KEY"]
-    if not hmac.compare_digest(request.headers.get("authorization", "").encode(), expected.encode()):
-        raise HTTPException(status_code=401)
+    checked(request)
     args = {
         "prompt": str(body.get("prompt", ""))[:1200],
         "width": clamp(int(body.get("width", 768))),
@@ -60,4 +86,25 @@ def draw(request: Request, body: dict):
         picture = pipe(**args).images[0]
     out = io.BytesIO()
     picture.save(out, format="JPEG", quality=90)
+    return Response(out.getvalue(), media_type="image/jpeg")
+
+
+@app.post("/upscale")
+def upscale(request: Request, body: dict):
+    checked(request)
+    picture = Image.open(io.BytesIO(base64.b64decode(body.get("image", "")))).convert("RGB")
+    scale = max(1.0, min(2.0, float(body.get("scale", 2)), 2048 / max(picture.size)))
+    size = (round(picture.width * scale), round(picture.height * scale))
+    try:
+        with lock, torch.inference_mode():
+            model = load_upscaler()
+            tensor = torch.from_numpy(np.asarray(picture).copy()).permute(2, 0, 1)
+            tensor = tensor.unsqueeze(0).half().cuda() / 255
+            result = model(tensor).clamp(0, 1)[0].permute(1, 2, 0).float().cpu().numpy()
+        big = Image.fromarray((result * 255).round().astype("uint8")).resize(size, Image.LANCZOS)
+    except Exception:  # no spandrel, no download, out of memory: a smooth resize is still better than nothing
+        torch.cuda.empty_cache()
+        big = picture.resize(size, Image.LANCZOS)
+    out = io.BytesIO()
+    big.save(out, format="JPEG", quality=93)
     return Response(out.getvalue(), media_type="image/jpeg")

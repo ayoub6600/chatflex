@@ -52,8 +52,53 @@ abstract final class ChatFlexTheme {
       outline: outline,
     );
 
+    final dark = brightness == Brightness.dark;
+    final base = ThemeData(brightness: brightness, useMaterial3: true);
+    // Arabic letters need more room between lines than Latin ones, and a
+    // touch more weight on titles so they read at a glance.
+    final text = base.textTheme
+        .apply(
+          fontFamily: 'packages/design_system/ChatFlexArabic',
+          bodyColor: onSurface,
+          displayColor: onSurface,
+        )
+        .copyWith(
+          headlineMedium: base.textTheme.headlineMedium?.copyWith(
+            fontFamily: 'packages/design_system/ChatFlexArabic',
+            fontWeight: FontWeight.w800,
+            height: 1.35,
+            color: onSurface,
+          ),
+          titleLarge: base.textTheme.titleLarge?.copyWith(
+            fontFamily: 'packages/design_system/ChatFlexArabic',
+            fontWeight: FontWeight.w700,
+            height: 1.4,
+            color: onSurface,
+          ),
+          titleMedium: base.textTheme.titleMedium?.copyWith(
+            fontFamily: 'packages/design_system/ChatFlexArabic',
+            fontWeight: FontWeight.w700,
+            height: 1.4,
+            color: onSurface,
+          ),
+          bodyLarge: base.textTheme.bodyLarge?.copyWith(
+            fontFamily: 'packages/design_system/ChatFlexArabic',
+            height: 1.6,
+            color: onSurface,
+          ),
+          bodyMedium: base.textTheme.bodyMedium?.copyWith(
+            fontFamily: 'packages/design_system/ChatFlexArabic',
+            height: 1.55,
+            color: onSurface,
+          ),
+        );
+    final muted = onSurface.withValues(alpha: .62);
+
     return ThemeData(
       useMaterial3: true,
+      textTheme: text,
+      splashFactory: InkSparkle.splashFactory,
+      visualDensity: VisualDensity.standard,
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: surface,
@@ -92,6 +137,65 @@ abstract final class ChatFlexTheme {
             width: 1.5,
           ),
         ),
+      ),
+      // One soft look for every sheet, chip, dialog and snackbar in the app.
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        dragHandleColor: onSurface.withValues(alpha: .22),
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surfaceContainer,
+        side: BorderSide(color: outline),
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(color: onSurface, fontWeight: FontWeight.w600),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: dark ? const Color(0xFF2C2826) : ChatFlexColors.text,
+        contentTextStyle: const TextStyle(
+          fontFamily: 'packages/design_system/ChatFlexArabic',
+          color: Colors.white,
+          fontWeight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      ),
+      listTileTheme: ListTileThemeData(
+        iconColor: muted,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      dividerTheme: DividerThemeData(
+        color: outline.withValues(alpha: .7),
+        thickness: 1,
+        space: 1,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: dark ? const Color(0xFF3A3532) : ChatFlexColors.text,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        textStyle: const TextStyle(
+          fontFamily: 'packages/design_system/ChatFlexArabic',
+          color: Colors.white,
+          fontSize: 13,
+        ),
+      ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: ChatFlexColors.orange,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: ChatFlexColors.orange,
+        selectionColor: ChatFlexColors.orange.withValues(alpha: .28),
+        selectionHandleColor: ChatFlexColors.orange,
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(

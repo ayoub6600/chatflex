@@ -29,9 +29,13 @@ class PicturesController extends Controller
         $pictures = [];
         foreach ($rows as $row) {
             preg_match_all(self::PICTURE, (string) $row->content, $matches, PREG_SET_ORDER);
+            // What it was drawn from, so «ألبومي» can be searched in English words too.
+            $prompt = preg_match('/\[\[DREW:\d{1,7}:([^\]\n]{1,2000})\]\]/u', (string) $row->content, $drew) === 1 ? $drew[1] : '';
+            $said = mb_substr(trim((string) preg_replace(['/!\[[^\]\n]*\]\([^)\s]*\)/u', '/\[\[[^\]]*\]\]/u'], '', (string) $row->content)), 0, 160);
             foreach ($matches as $match) {
                 $pictures[] = [
                     'url' => $match[2], 'title' => $match[1], 'drawn' => str_contains($match[2], '/api/v1/pictures/'),
+                    'ad' => str_starts_with($match[1], 'AD::'), 'prompt' => mb_substr($prompt, 0, 300), 'text' => $said,
                     'conversation_id' => $row->conversation_id, 'message_id' => $row->id, 'created_at' => $row->created_at,
                 ];
             }

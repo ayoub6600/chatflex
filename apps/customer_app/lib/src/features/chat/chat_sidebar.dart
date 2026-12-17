@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/store_policy.dart';
 import '../study/study_common.dart';
+import 'chat_folders.dart';
 import 'pictures.dart';
 
 /// The chats panel: new chat, search right in the panel, the chats (pull
@@ -107,8 +108,12 @@ class _ChatSidebarState extends State<ChatSidebar> {
         ? chats.where((chat) => chat['pinned'] == true).toList()
         : const <Map<String, dynamic>>[];
     final others = _results == null
-        ? chats.where((chat) => chat['pinned'] != true).toList()
+        ? chats
+              .where((chat) => chat['pinned'] != true && folderOf(chat) == null)
+              .toList()
         : chats;
+    final folders = _results == null ? foldersIn(chats) : const <String>[];
+    final now = DateTime.now();
 
     return SizedBox(
       width: 300,
@@ -227,10 +232,40 @@ class _ChatSidebarState extends State<ChatSidebar> {
                               : l10n.noSavedConversations,
                         )
                       else ...[
+                        if (pinned.isNotEmpty)
+                          _header(context, tr(context, 'مثبّتة', 'Pinned')),
                         for (final chat in pinned) _chat(context, chat),
-                        if (pinned.isNotEmpty && others.isNotEmpty)
-                          const Divider(indent: 12, endIndent: 12),
-                        for (final chat in others) _chat(context, chat),
+                        for (final folder in folders)
+                          _folder(
+                            context,
+                            folder,
+                            chats
+                                .where(
+                                  (chat) =>
+                                      chat['pinned'] != true &&
+                                      folderOf(chat) == folder,
+                                )
+                                .toList(),
+                          ),
+                        for (final (index, chat) in others.indexed) ...[
+                          if (_results == null &&
+                              (index == 0 ||
+                                  chatAgeLabel(
+                                        context,
+                                        others[index - 1]['updated_at'],
+                                        now,
+                                      ) !=
+                                      chatAgeLabel(
+                                        context,
+                                        chat['updated_at'],
+                                        now,
+                                      )))
+                            _header(
+                              context,
+                              chatAgeLabel(context, chat['updated_at'], now),
+                            ),
+                          _chat(context, chat),
+                        ],
                       ],
                     ],
                   ),
@@ -279,6 +314,78 @@ class _ChatSidebarState extends State<ChatSidebar> {
     ),
   );
 
+  /// A small grey header over a group of chats («اليوم», «مثبّتة»…).
+  Widget _header(BuildContext context, String text) => Padding(
+    padding: const EdgeInsetsDirectional.fromSTEB(12, 14, 12, 4),
+    child: Text(
+      text,
+      style: TextStyle(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    ),
+  );
+
+  /// Folders the customer opened or closed in this panel.
+  final _closedFolders = <String>{};
+
+  Widget _folder(
+    BuildContext context,
+    String name,
+    List<Map<String, dynamic>> chats,
+  ) {
+    if (chats.isEmpty) return const SizedBox.shrink();
+    final open = !_closedFolders.contains(name);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          key: ValueKey('folder-$name'),
+          dense: true,
+          contentPadding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+          minLeadingWidth: 18,
+          leading: Icon(
+            open ? Icons.folder_open_rounded : Icons.folder_rounded,
+            size: 20,
+            color: ChatFlexColors.orange,
+          ),
+          title: Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${chats.length}',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              Icon(
+                open ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                size: 20,
+              ),
+            ],
+          ),
+          onTap: () => setState(
+            () => open ? _closedFolders.add(name) : _closedFolders.remove(name),
+          ),
+        ),
+        if (open)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 14),
+            child: Column(
+              children: [for (final chat in chats) _chat(context, chat)],
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget _chat(BuildContext context, Map<String, dynamic> chat) {
     final id = chat['id'] as int;
     final pinned = chat['pinned'] == true;
@@ -299,6 +406,15 @@ class _ChatSidebarState extends State<ChatSidebar> {
             child: Text(pinned ? l10n.unpinConversation : l10n.pinConversation),
           ),
           PopupMenuItem(value: 'rename', child: Text(l10n.renameConversation)),
+          PopupMenuItem(
+            key: ValueKey('conversation-folder-$id'),
+            value: 'folder',
+            child: Text(
+              folderOf(chat) == null
+                  ? tr(context, 'حطها في مجلد', 'Move to folder')
+                  : tr(context, 'بدّل المجلد', 'Change folder'),
+            ),
+          ),
           PopupMenuItem(
             value: 'delete',
             child: Text(
