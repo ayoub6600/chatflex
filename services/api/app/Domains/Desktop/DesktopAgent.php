@@ -133,12 +133,29 @@ final class DesktopAgent
     public function ask(object $job, ?string $data = null): array
     {
         $schema = DB::table('desktop_agents')->where('user_id', $job->user_id)->where('machine', $job->machine)->value('schema');
-        if (! filled($schema)) {
+        $history = json_decode((string) $job->history, true) ?: [];
+        if ($job->steps >= 9) {
             return ['sql' => null, 'done' => false, 'summary' => null, 'screen' => true];
         }
-        $history = json_decode((string) $job->history, true) ?: [];
-        if ($job->steps >= 8) {
-            return ['sql' => null, 'done' => false, 'summary' => null, 'screen' => true];
+        // The installed app may not have uploaded its schema. Instead of giving up to the
+        // slow screen path, discover the tables straight from the database on the first
+        // round, then let the model work from what the database itself reports.
+        if (! filled($schema)) {
+            if (! filled($data)) {
+                $history[] = ['sql' => '(discover)'];
+                DB::table('desktop_jobs')->where('id', $job->id)->update([
+                    'steps' => $job->steps + 1, 'history' => json_encode(array_slice($history, -30), JSON_UNESCAPED_UNICODE), 'updated_at' => now(),
+                ]);
+
+                return [
+                    'sql' => "SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_TYPE='BASE TABLE' ORDER BY TABLE_NAME",
+                    'done' => false, 'summary' => null, 'screen' => false,
+                ];
+            }
+            // No stored schema: lean on the last query result (table list, then columns)
+            // and tell the model to discover what it needs with small queries.
+            $schema = 'مش متوفر مسبقًا. استعمل «نتيجة آخر استعلام» تحت باش تعرف الجداول والأعمدة، '
+                .'ولو تحتاج أعمدة جدول اعمل SELECT TOP 1 * منه الأول، بعدها هات البيانات المطلوبة.';
         }
         $message = "المهمة: {$job->goal}"
             ."\n\nجداول قاعدة بيانات المنظومة (للقراية بس):\n".mb_substr((string) $schema, 0, 15000)
