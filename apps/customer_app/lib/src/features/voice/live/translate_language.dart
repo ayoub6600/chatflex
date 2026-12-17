@@ -98,8 +98,11 @@ TranslateLanguage? translateLanguageByCode(String? code) {
 /// What the voice chat should reopen with after its screen closes: another
 /// voice, or interpreter mode switched on, off or to another language.
 class LiveRestart {
-  const LiveRestart(this.voice, {this.translate});
+  const LiveRestart(this.voice, {this.translate, this.drive = false});
   final LiveVoice voice;
+
+  /// «سواقة»: the hands-free call for driving.
+  final bool drive;
 
   /// The interpreter's language, or null for the normal voice chat.
   final TranslateLanguage? translate;

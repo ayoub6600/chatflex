@@ -200,6 +200,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/live/config', [LiveCallController::class, 'configuration'])->middleware('throttle:60,1');
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
+        Route::post('/live/sessions/{session}/tool', [LiveCallController::class, 'tool'])->whereNumber('session')->middleware('throttle:60,1');
+        Route::post('/live/sessions/{session}/resume', [LiveCallController::class, 'resume'])->whereNumber('session')->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
         Route::get('/album', [PicturesController::class, 'album'])->middleware('throttle:30,1');
         Route::get('/games/snake', [PicturesController::class, 'board'])->middleware('throttle:60,1');

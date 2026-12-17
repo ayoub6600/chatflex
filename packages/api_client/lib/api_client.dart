@@ -304,10 +304,40 @@ class ChatFlexApiClient {
   Future<Map<String, dynamic>> startLiveCall({
     String? voice,
     String? translate,
+    String? mode,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
-      data: {'voice': ?voice, 'translate': ?translate},
+      data: {'voice': ?voice, 'translate': ?translate, 'mode': ?mode},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The octopus does something during a live call (memory, chat note,
+  /// prices, an order…). [heard] is the person's last words: an order goes
+  /// through only after a clear yes.
+  Future<Map<String, dynamic>> liveTool(
+    int sessionId,
+    String name,
+    Map<String, dynamic> args, {
+    String heard = '',
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/tool',
+      data: {'name': name, 'args': args, 'heard': heard},
+    );
+    return Map<String, dynamic>.from(response.data!['data'] as Map);
+  }
+
+  /// A new connection for a call that is still going (Google ends each one
+  /// after about 10 minutes): same setup, with the resumption handle.
+  Future<Map<String, dynamic>> resumeLiveCall(
+    int sessionId,
+    String handle,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/resume',
+      data: {'handle': handle},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }

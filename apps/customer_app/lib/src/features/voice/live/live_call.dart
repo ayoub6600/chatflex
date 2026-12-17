@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:api_client/api_client.dart';
+import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
@@ -22,6 +23,7 @@ class LiveCall extends ChangeNotifier {
     required this.api,
     this.voice,
     this.translate,
+    this.drive = false,
     CallAudioPort? audio,
     LiveSocketConnector? connect,
   }) : _audio = audio ?? NativeCallAudio(),
@@ -38,6 +40,15 @@ class LiveCall extends ChangeNotifier {
 
   /// Interpreter mode: the other person's language, or null for a chat.
   final TranslateLanguage? translate;
+
+  /// «سواقة»: hands-free while driving (short answers, big buttons).
+  final bool drive;
+
+  /// The octopus's face: how it feels about what it is saying.
+  OctopusFeeling feeling = OctopusFeeling.neutral;
+
+  /// What it is doing for the person right now (an order, a note…).
+  LiveTask? task;
 
   /// The hidden note that starts an interpreter session. It spells the job
   /// out too, so even a server without interpreter mode translates.
@@ -77,11 +88,21 @@ class LiveCall extends ChangeNotifier {
   bool _ready = false;
   bool _closing = false;
 
+  /// Lets the call go on over a new connection (Google ends one every ~10
+  /// minutes, or the network blinks).
+  String? _resumeHandle;
+  int _socketGeneration = 0;
+  bool _resuming = false;
+  int _resumed = 0;
+  Timer? _feelingReset;
+  Timer? _endTimer;
+
   Future<void> start() async {
     try {
       final call = await api.startLiveCall(
         voice: voice,
         translate: translate?.code,
+        mode: drive && translate == null ? 'drive' : null,
       );
       _sessionId = call['session_id'] as int?;
       _callStart = DateTime.now();
@@ -94,19 +115,7 @@ class LiveCall extends ChangeNotifier {
       await _audio.stop();
       await _audio.start(speaker: speakerOn);
       _mic = _audio.events.listen(_onAudioEvent);
-      final socket = _connect(
-        liveSocketUri(call['ws_url'] as String, call['token'] as String),
-      );
-      _socket = socket;
-      await socket.ready;
-      _frames = socket.stream.listen(
-        _onFrame,
-        onDone: () => unawaited(_finish(failed: !_ready)),
-        onError: (_) => unawaited(_finish(failed: true)),
-      );
-      socket.sink.add(
-        liveSetupMessage(Map<String, dynamic>.from(call['setup'] as Map)),
-      );
+      await _open(call);
     } on DioException catch (error) {
       final data = error.response?.data;
       errorCode = data is Map && data['code'] is String
@@ -118,13 +127,70 @@ class LiveCall extends ChangeNotifier {
     }
   }
 
+  /// Opens a connection to Google with a token and its locked setup.
+  Future<void> _open(Map<String, dynamic> call) async {
+    final generation = ++_socketGeneration;
+    final socket = _connect(
+      liveSocketUri(call['ws_url'] as String, call['token'] as String),
+    );
+    await socket.ready;
+    await _frames?.cancel();
+    _frames = socket.stream.listen(
+      (frame) {
+        if (generation == _socketGeneration) _onFrame(frame);
+      },
+      onDone: () {
+        if (generation == _socketGeneration) unawaited(_lost());
+      },
+      onError: (_) {
+        if (generation == _socketGeneration) unawaited(_lost());
+      },
+    );
+    // The setup must be the first message: only then does the mic go here.
+    socket.sink.add(
+      liveSetupMessage(Map<String, dynamic>.from(call['setup'] as Map)),
+    );
+    _socket = socket;
+  }
+
+  /// The connection closed: carry on over a new one when the call is still
+  /// going and Google gave a handle, otherwise end it.
+  Future<void> _lost() async {
+    if (_closing) return;
+    if (!_ready || !await _resume()) await _finish(failed: !_ready);
+  }
+
+  /// Reconnects with the resumption handle: same octopus, same conversation.
+  Future<bool> _resume() async {
+    final id = _sessionId;
+    final handle = _resumeHandle;
+    if (id == null || handle == null || _resuming || _closing) return false;
+    _resuming = true;
+    try {
+      final old = _socket;
+      final call = await api.resumeLiveCall(id, handle);
+      if (_closing) return false;
+      _resumed++;
+      await _open(call);
+      try {
+        await old?.sink.close();
+      } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      _resuming = false;
+    }
+  }
+
   void _onFrame(Object? frame) {
     final event = parseLiveFrame(frame);
     if (event == null || _closing) return;
     if (event.error != null) {
-      unawaited(_finish(failed: true));
+      unawaited(_lost());
       return;
     }
+    if (event.resumeHandle != null) _resumeHandle = event.resumeHandle;
     if (event.setupComplete && !_ready) {
       _ready = true;
       state = LiveCallState.talking;
@@ -167,15 +233,48 @@ class LiveCall extends ChangeNotifier {
     for (final call in event.toolCalls) {
       unawaited(_runTool(call));
     }
-    if (event.turnComplete) _setSpeaking(false, after: true);
-    // Google closes a connection after ~10 minutes; the call ends politely.
-    if (event.goAway) unawaited(hangUp());
+    if (event.turnComplete) {
+      _setSpeaking(false, after: true);
+      // The face goes back to calm a little after it stops talking.
+      _feelingReset?.cancel();
+      if (feeling != OctopusFeeling.neutral) {
+        _feelingReset = Timer(const Duration(seconds: 4), () {
+          feeling = OctopusFeeling.neutral;
+          notifyListeners();
+        });
+      }
+    }
+    // Google closes a connection after ~10 minutes: the call moves to a new
+    // one with the resumption handle, or ends politely without one.
+    if (event.goAway) {
+      unawaited(
+        _resume().then((moved) {
+          if (!moved) unawaited(hangUp());
+        }),
+      );
+    }
     notifyListeners();
   }
 
-  /// The owner said «remember this»: saved on the server for every chat
-  /// and call, then the model is told so it can confirm out loud.
+  /// The octopus acts while it talks. Its face and «سكّر» run here; the
+  /// rest (owner's «remember this», memory, chat notes, prices, orders) run
+  /// on the server, which checks the person's own last words before an
+  /// order is placed or cancelled.
   Future<void> _runTool(LiveToolCall call) async {
+    if (call.name == liveFeelingTool) {
+      _feelingReset?.cancel();
+      feeling = OctopusFeeling.byName('${call.args['feeling'] ?? ''}');
+      notifyListeners();
+      if (!_closing) {
+        _socket?.sink.add(liveToolResponse(call, {'ok': true}, silent: true));
+      }
+      return;
+    }
+    if (call.name == liveEndCallTool) {
+      if (!_closing) _socket?.sink.add(liveToolResponse(call, {'ok': true}));
+      _endAfterGoodbye();
+      return;
+    }
     Map<String, dynamic> response;
     final id = _sessionId;
     final text = call.args['text'];
@@ -189,10 +288,58 @@ class LiveCall extends ChangeNotifier {
           'error': 'not saved, ask them to try again',
         };
       }
+    } else if (id != null) {
+      try {
+        response = await api.liveTool(
+          id,
+          call.name,
+          call.args,
+          heard: lastHeard,
+        );
+        final shown = LiveTask.fromJson(response.remove('show'));
+        if (shown != null) {
+          task = shown;
+          notifyListeners();
+        }
+      } catch (_) {
+        response = {'error': 'it did not work, tell them briefly'};
+      }
     } else {
       response = {'error': 'unknown tool'};
     }
     if (!_closing) _socket?.sink.add(liveToolResponse(call, response));
+  }
+
+  /// What the person said last (the yes before an order goes through).
+  String get lastHeard {
+    for (final line in lines.reversed) {
+      if (line.role == 'user' && line.text.trim().isNotEmpty) {
+        return line.text.trim();
+      }
+    }
+    return '';
+  }
+
+  /// Hangs up once the goodbye has been heard, at most 8 seconds later.
+  void _endAfterGoodbye() {
+    _endTimer?.cancel();
+    var waited = 0;
+    _endTimer = Timer.periodic(const Duration(milliseconds: 300), (timer) {
+      waited += 300;
+      final quiet = !_playEnd
+          .add(const Duration(milliseconds: 500))
+          .isAfter(DateTime.now());
+      if ((quiet && waited >= 900) || waited >= 8000) {
+        timer.cancel();
+        unawaited(hangUp());
+      }
+    });
+  }
+
+  /// Clears the task card (the person tapped it away).
+  void dismissTask() {
+    task = null;
+    notifyListeners();
   }
 
   /// How open the mouth is right now (0 closed, 1 wide), read every frame.
@@ -439,6 +586,8 @@ class LiveCall extends ChangeNotifier {
     _closing = true;
     _clock?.cancel();
     _quiet?.cancel();
+    _feelingReset?.cancel();
+    _endTimer?.cancel();
     _noteTimer?.cancel();
     speaking = false;
     _resetMouth();
@@ -500,6 +649,8 @@ class LiveCall extends ChangeNotifier {
     'speaker': speakerOn,
     'muted': muted,
     'translate': translate?.code,
+    'drive': drive,
+    'resumed': _resumed,
   };
 
   static String _clip(String text) =>

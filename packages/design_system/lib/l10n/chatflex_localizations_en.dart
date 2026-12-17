@@ -3017,6 +3017,19 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get replyStopped => 'Stopped. Edit your message or send a new one.';
 
   @override
+  String get liveDriveChip => 'Driving';
+
+  @override
+  String get liveDriveTooltip =>
+      'Hands-free driving mode: short answers, nothing to read';
+
+  @override
+  String get liveDriveMode => 'Driving · hands-free';
+
+  @override
+  String get liveTaskSayYes => 'Say «yes» to confirm';
+
+  @override
   String get liveScreenHintAndroid =>
       'Tap \"Start\" in Android\'s message. The octopus sees your screen and keeps talking with you even outside the app.';
 
