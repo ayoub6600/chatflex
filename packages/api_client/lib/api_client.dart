@@ -304,10 +304,40 @@ class ChatFlexApiClient {
   Future<Map<String, dynamic>> startLiveCall({
     String? voice,
     String? translate,
+    String? mode,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
-      data: {'voice': ?voice, 'translate': ?translate},
+      data: {'voice': ?voice, 'translate': ?translate, 'mode': ?mode},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The octopus does something during a live call (memory, chat note,
+  /// prices, an order…). [heard] is the person's last words: an order goes
+  /// through only after a clear yes.
+  Future<Map<String, dynamic>> liveTool(
+    int sessionId,
+    String name,
+    Map<String, dynamic> args, {
+    String heard = '',
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/tool',
+      data: {'name': name, 'args': args, 'heard': heard},
+    );
+    return Map<String, dynamic>.from(response.data!['data'] as Map);
+  }
+
+  /// A new connection for a call that is still going (Google ends each one
+  /// after about 10 minutes): same setup, with the resumption handle.
+  Future<Map<String, dynamic>> resumeLiveCall(
+    int sessionId,
+    String handle,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/resume',
+      data: {'handle': handle},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }
@@ -1550,6 +1580,25 @@ class ChatFlexApiClient {
     final content = data is Map<String, dynamic> ? data['content'] : null;
     if (content is! String) throw StateError('No content');
     return content;
+  }
+
+  /// A button under a drawn picture: `hd` (sharper, twice as big), `bg`
+  /// (cut out on white) or `more` (four new options). Returns the new turn:
+  /// `user` and `assistant`, each with `id` and `content`; the assistant's
+  /// content is still drawing, so [drawImage] finishes it.
+  Future<Map<String, dynamic>> improvePicture(
+    int conversationId,
+    int messageId,
+    String picture,
+    String action,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/pictures/'
+      '${Uri.encodeComponent(picture)}/$action',
+    );
+    final data = response.data?['data'];
+    if (data is! Map<String, dynamic>) throw StateError('No turn');
+    return data;
   }
 
   /// «اصنع لي كروت» (owner only): the plans cards can be made for.

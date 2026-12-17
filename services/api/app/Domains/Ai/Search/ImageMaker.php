@@ -39,7 +39,16 @@ final class ImageMaker
 
     public const FAILED = "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)";
 
-    private const SIZES = ['square' => [768, 768], 'story' => [432, 768]];
+    private const SIZES = ['square' => [1024, 1024], 'story' => [576, 1024]];
+
+    /** A picture made better after it was drawn («حسّن الدقة», «فرّغ الخلفية», «4 اختيارات ثانية»). */
+    public const ACTIONS = ['hd', 'bg', 'more'];
+
+    /** Hard pictures (people, faces, hands, writing, photo-real) go to the strongest model when the picture is paid. */
+    private const HARD = '/\b(man|woman|men|women|person|people|boy|girl|child|children|kid|kids|baby|face|faces|portrait|selfie|family|couple|doctor|teacher|bride|groom|hands?|crowd|photo-?realistic|realistic photo|dslr|text|sign|logo|poster|menu|label)\b/i';
+
+    /** Style words: the picture is not meant to look like a photo. */
+    private const STYLED = '/\b(cartoon|anime|illustration|drawing|sketch|painting|watercolou?r|oil paint|pixel|3d render|clay|vector|flat design|comic|line art|logo|icon|emoji|sticker)\b/i';
 
     /** English for Libyan things the drawing model would otherwise get wrong. */
     private const LIBYAN = 'Libyan things, described in English for the picture: شاهي = Libyan red tea poured from high into small glasses with thick foam, peanuts on the side; '
@@ -57,7 +66,7 @@ final class ImageMaker
             ."[[DRAW4]] نفس الشي لكن لما يطلب اختيارات أو أكثر من شكل\n"
             ."[[EDIT]] لما يطلب تعديل آخر صورة رسمتها (مثلا «خليها في الليل»): اكتب الوصف الإنجليزي القديم كامل (تلقاه في «[ملاحظة: وصف الصورة اللي رسمتها قبل: …]») مع التعديل\n"
             ."[[AD]] square أو story | العنوان بالعربي (قصير) | سطر ثاني بالعربي (سعر، تخفيض، رقم) | وصف الخلفية بالإنجليزي بدون كتابة: لما يطلب إعلان أو تصميم لمحل أو منتج (story لما يقول ستوري)\n"
-            ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)\n"
+            ."[[RESTYLE]] الستايل بالإنجليزي: لما يبعت صورته ويطلب يحولها (كرتون، لوحة، صورة رسمية للسيرة الذاتية، أنمي)، أو يطلب تفريغ منتج أو تغيير خلفية صورته (مثلا: product cut out on a pure white studio background with a soft shadow)\n"
             ."كتابة عربي داخل الصورة (لافتة، اسم محل، اسم دكتور): ما تحطهاش في الوصف الإنجليزي، حطها في آخر السطر بعد | (مثلا: [[DRAW]] dentist clinic with a blank sign on the wall | مصحة التوفيق | الدكتور عثمان القلال)، والتطبيق يكتبها بخط عربي صحيح فوق الصورة.\n"
             ."لما ترسم نفس الشخص من صورته: اوصف بس اللي باين في صورته، وما تزيدش حاجة مش فيها (نظارة، شنب، قبعة)، وما تكتبش «if present».\n"
             .'كل صورة جديدة لازم سطر [[DRAW]] جديد: ما تكتبش رابط صورة ولا ![…](…) من عندك أبدا، الصورة تطلع وحدها من السطر.'."\n"
@@ -168,6 +177,13 @@ final class ImageMaker
                 ->where('content', 'like', '%[[DREW:%')->latest('id')->value('content');
             if (is_string($last) && preg_match(self::DREW, $last, $match) === 1) {
                 $seed = (int) $match[1];
+                // «كبّر اللحية»: change the picture itself instead of drawing a new one from scratch.
+                $picture = self::pictureIn($last);
+                if ($picture !== null && self::canRestyle()) {
+                    $job['src'] = $picture;
+                    $job['o'] = mb_substr($words, 0, 1200);
+                    $words = 'Edit this picture. Keep the same scene, composition, people, colours and style, and change only what is needed so it matches: '.$words;
+                }
             }
         } elseif ($marker === '[[AD]]') {
             $parts = array_map('trim', explode('|', $words));
@@ -276,11 +292,17 @@ final class ImageMaker
     {
         $prompt = (string) $job['p'];
         $seed = (int) ($job['seed'] ?? random_int(1, 999999));
+        if (($job['act'] ?? null) === 'hd' && is_string($job['src'] ?? null)) {
+            $name = $this->sharper((string) $job['src'], $userId);
+
+            return $name === null ? self::FAILED
+                : "\n\n![بدقة أعلى](".$url.$name.')'."\n[[DREW:".$seed.':'.str_replace([']', "\n"], ' ', (string) ($job['o'] ?? '')).']]';
+        }
         if (isset($job['src']) && ! self::canRestyle()) {
             return "\n\n(تحويل الصور يحتاج تفعيل خدمة الرسم المدفوعة أو مفتاح Pollinations، قول لصاحب ChatFlex 🙏)";
         }
         $count = ($job['n'] ?? 1) === 4 && self::canDrawMany() ? 4 : 1;
-        $size = $count === 4 ? [512, 512] : [(int) ($job['w'] ?? 768), (int) ($job['h'] ?? 768)];
+        $size = $count === 4 ? [768, 768] : [(int) ($job['w'] ?? 768), (int) ($job['h'] ?? 768)];
         $source = isset($job['src']) && is_string($job['src']) ? $job['src'] : null;
         $names = [];
         $started = microtime(true);
@@ -293,11 +315,19 @@ final class ImageMaker
         if ($names === []) {
             return $source !== null ? "\n\n(ما قدرتش نرسمها من صورتك توا 🙏 الرسّام كان نايم وقاعد يصحى، قول «عاود» بعد دقيقة.)" : self::FAILED;
         }
-        $title = isset($job['ad']) ? 'AD::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['h']).'::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['s']) : 'صورة من ChatFlex';
+        $title = isset($job['ad']) ? 'AD::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['h']).'::'.str_replace(['::', ']', "\n"], ' ', $job['ad']['s'])
+            : match ($job['act'] ?? null) {
+                'hd' => 'بدقة أعلى',
+                'bg' => 'بدون خلفية',
+                default => 'صورة من ChatFlex',
+            };
         $pictures = implode('', array_map(fn ($name) => "\n\n![".$title.']('.$url.$name.')', $names));
         $note = ($job['n'] ?? 1) === 4 && $count === 1 ? "\n\n(رسمتلك وحدة؛ الأربع اختيارات تحتاج تفعيل الرسم الكامل.)" : '';
 
-        return $pictures.$note."\n[[DREW:".$seed.':'.str_replace([']', "\n"], ' ', $prompt).']]';
+        // An improved picture remembers the description it was drawn from, so «4 اختيارات» and «عدّلها» still work.
+        $remembered = is_string($job['o'] ?? null) && $job['o'] !== '' ? (string) $job['o'] : $prompt;
+
+        return $pictures.$note."\n[[DREW:".$seed.':'.str_replace([']', "\n"], ' ', $remembered).']]';
     }
 
     /**
@@ -311,16 +341,18 @@ final class ImageMaker
      */
     public function draw(string $prompt, int $seed, array $size = [768, 768], ?string $source = null, ?int $userId = null, bool $paid = false): ?string
     {
-        $order = $source !== null && $paid ? ['gemini', 'nano_libo', 'pollinations'] : ['nano_libo', 'gemini', 'pollinations'];
+        // The strongest model first for a paid picture that is hard to get right: a customer's photo,
+        // people and faces, hands, writing. Easy pictures (food, places, things) stay on our own Nano Libo.
+        $order = $paid && ($source !== null || self::hard($prompt)) ? ['gemini', 'nano_libo', 'pollinations'] : ['nano_libo', 'gemini', 'pollinations'];
         // Free Pollinations ignores the photo (its photo model needs a key) and would draw a stranger.
         if ($source !== null && trim((string) config('chatflex.images.pollinations_key', '')) === '') {
             $order = array_values(array_diff($order, ['pollinations']));
         }
         foreach ($order as $provider) {
             $image = match ($provider) {
-                'nano_libo' => $this->nanoLiboWaking($prompt, $seed, $size, $source),
-                'gemini' => config('chatflex.images.gemini') && $paid ? $this->gemini($prompt, $source) : null,
-                default => $this->pollinations($prompt, $seed, $size, $source),
+                'nano_libo' => $this->nanoLiboWaking(self::polish($prompt), $seed, $size, $source),
+                'gemini' => config('chatflex.images.gemini') && $paid && self::geminiBudgetLeft() ? $this->gemini($prompt, $source, $size) : null,
+                default => $this->pollinations(self::polish($prompt), $seed, $size, $source),
             };
             if ($image === null) {
                 continue;
@@ -340,6 +372,169 @@ final class ImageMaker
         }
 
         return null;
+    }
+
+    /**
+     * «حسّن الدقة»: the same picture, twice as big. Nano Libo's GPU runs a super-resolution model
+     * (real new detail, nothing redrawn); when the GPU can't, the server enlarges it smoothly and
+     * sharpens it. Either way the picture itself never changes, so faces stay the same.
+     */
+    public function sharper(string $source, ?int $userId = null): ?string
+    {
+        if (! Storage::disk('local')->exists('generated/'.$source)) {
+            return null;
+        }
+        $bytes = (string) Storage::disk('local')->get('generated/'.$source);
+        $provider = 'nano_libo';
+        $image = null;
+        if (self::nanoLiboReady()) {
+            $url = (string) preg_replace('#/draw/?$#', '', rtrim((string) config('chatflex.images.nano_libo.url'), '/')).'/upscale';
+            // A sleeping GPU gets a little over a minute to wake; then the server enlarges it itself.
+            $until = microtime(true) + 70;
+            @set_time_limit(200);
+            while (true) {
+                $status = 0;
+                try {
+                    $response = Http::withToken(trim((string) config('chatflex.images.nano_libo.key', '')))->asJson()
+                        ->connectTimeout(5)->timeout(60)->post($url, ['image' => base64_encode($bytes), 'scale' => 2]);
+                    $status = $response->status();
+                    $image = $response->successful() ? self::checked($response->body()) : null;
+                } catch (Throwable) {
+                    $image = null;
+                }
+                // Done, an older GPU server without /upscale (404), or the GPU did not wake in time.
+                if ($image !== null || $status === 404 || microtime(true) >= $until) {
+                    break;
+                }
+                Sleep::for(8)->seconds();
+            }
+        }
+        if ($image === null) {
+            $provider = 'local';
+            $image = self::enlarge($bytes);
+        }
+        if ($image === null) {
+            return null;
+        }
+        try {
+            DB::table('image_draws')->insert(['user_id' => $userId, 'provider' => $provider, 'cost_usd' => $provider === 'nano_libo' ? (float) config('chatflex.images.nano_libo.cost_usd', 0) : 0.0, 'created_at' => now()]);
+        } catch (Throwable) {
+            // Counting must never cost the customer their picture.
+        }
+
+        return self::keep($image['bytes'], $image['extension']);
+    }
+
+    /**
+     * Twice as big (long side at most 2048) with a gentle sharpen, using GD.
+     *
+     * @return array{bytes: string, extension: string}|null
+     */
+    public static function enlarge(string $bytes): ?array
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+        $picture = @imagecreatefromstring($bytes);
+        if ($picture === false) {
+            return null;
+        }
+        $width = imagesx($picture);
+        $height = imagesy($picture);
+        $scale = min(2.0, 2048 / max($width, $height, 1));
+        if ($scale <= 1.0) {
+            return null;
+        }
+        $big = imagescale($picture, (int) round($width * $scale), (int) round($height * $scale), IMG_BICUBIC);
+        if ($big === false) {
+            return null;
+        }
+        imageconvolution($big, [[0, -1, 0], [-1, 12, -1], [0, -1, 0]], 8, 0);
+        ob_start();
+        imagejpeg($big, null, 92);
+
+        return self::checked((string) ob_get_clean());
+    }
+
+    /** A picture that people, faces, hands or writing make hard to draw well. */
+    public static function hard(string $prompt): bool
+    {
+        return preg_match(self::HARD, $prompt) === 1;
+    }
+
+    /**
+     * Small open models draw flat, soft pictures from a short description: ask for the finish a
+     * professional picture has (sharp detail, good light), as a photo unless a style was asked for.
+     */
+    public static function polish(string $prompt): string
+    {
+        if (str_contains($prompt, 'sharp focus') || str_starts_with($prompt, 'Edit this picture') || str_starts_with($prompt, 'Redraw this')) {
+            return $prompt;
+        }
+        $finish = preg_match(self::STYLED, $prompt) === 1
+            ? 'clean composition, rich colours, crisp detail, sharp focus, high quality'
+            : 'professional photograph, natural lighting, realistic textures, crisp detail, sharp focus, high dynamic range, high quality';
+
+        return rtrim($prompt, ' .,').', '.$finish;
+    }
+
+    /** Nano Banana stops for the month once its spend reaches the owner's ceiling (0 = no ceiling). */
+    public static function geminiBudgetLeft(): bool
+    {
+        $budget = (float) config('chatflex.images.gemini_monthly_budget_usd', 0);
+        if ($budget <= 0) {
+            return true;
+        }
+        try {
+            $spent = (float) DB::table('image_draws')->where('provider', 'gemini')->where('created_at', '>=', now()->startOfMonth())->sum('cost_usd');
+        } catch (Throwable) {
+            return true;
+        }
+
+        return $spent < $budget;
+    }
+
+    /** Our own drawn picture in a reply (the first one), as its file name under generated/. */
+    public static function pictureIn(string $content, ?string $name = null): ?string
+    {
+        preg_match_all('/\/api\/v1\/pictures\/([a-z0-9]{40}\.(?:jpg|png|webp))\)/', $content, $matches);
+        foreach ($matches[1] as $found) {
+            if (($name === null || $found === $name) && Storage::disk('local')->exists('generated/'.$found)) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The job for a button under a drawn picture: «حسّن الدقة» (hd), «فرّغ الخلفية» (bg) or
+     * «4 اختيارات ثانية» (more). Null when the picture is not ours or not in this reply.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function actionJob(string $action, string $content, string $picture): ?array
+    {
+        if (! in_array($action, self::ACTIONS, true) || self::pictureIn($content, $picture) === null) {
+            return null;
+        }
+        $prompt = preg_match(self::DREW, $content, $match) === 1 ? trim($match[2]) : '';
+        $seed = random_int(1, 999999);
+        $size = @getimagesizefromstring((string) Storage::disk('local')->get('generated/'.$picture));
+        [$width, $height] = is_array($size) && $size[0] > 0 && $size[1] > 0 ? [(int) $size[0], (int) $size[1]] : [1024, 1024];
+        // Double the long side up to 2048, keeping the shape; sizes divisible by 16 for the model.
+        $scale = min(2.0, 2048 / max($width, $height));
+        $big = [max(512, (int) (round($width * $scale / 16) * 16)), max(512, (int) (round($height * $scale / 16) * 16))];
+
+        return match ($action) {
+            'hd' => ['n' => 1, 'act' => 'hd', 'src' => $picture, 'seed' => $seed, 'w' => $big[0], 'h' => $big[1], 'o' => $prompt,
+                'p' => 'Redraw this exact picture at a higher resolution: identical composition, subject, faces, colours and style; '
+                    .'sharper and cleaner fine detail, crisp edges, no noise, no blur, nothing added or removed.'.($prompt === '' ? '' : ' The picture shows: '.$prompt)],
+            'bg' => ['n' => 1, 'act' => 'bg', 'src' => $picture, 'seed' => $seed, 'w' => $width, 'h' => $height, 'o' => $prompt,
+                'p' => 'Redraw this exact picture with the background removed: keep the main subject exactly as it is (shape, colours, details) '
+                    .'and place it alone on a pure white studio background with a soft natural shadow under it. No other objects, no text.'],
+            default => $prompt === '' ? null : ['n' => 4, 'act' => 'more', 'seed' => $seed, 'w' => 1024, 'h' => 1024, 'p' => $prompt],
+        };
     }
 
     /** The last photo the customer sent in this chat (for «same man, new clothes»), kept for drawing. */
@@ -423,7 +618,9 @@ final class ImageMaker
         if (! self::nanoLiboReady()) {
             return null;
         }
-        $body = ['prompt' => $prompt, 'seed' => $seed, 'width' => $size[0], 'height' => $size[1]];
+        // The 24 GB GPU draws up to 1536 on the long side; bigger asks keep their shape at that size.
+        $fit = min(1.0, 1536 / max($size[0], $size[1], 1));
+        $body = ['prompt' => $prompt, 'seed' => $seed, 'width' => (int) (round($size[0] * $fit / 16) * 16), 'height' => (int) (round($size[1] * $fit / 16) * 16)];
         if ($source !== null) {
             if (! Storage::disk('local')->exists('generated/'.$source)) {
                 return null;
@@ -441,7 +638,8 @@ final class ImageMaker
     }
 
     /** @return array{bytes: string, extension: string}|null */
-    private function gemini(string $prompt, ?string $source): ?array
+    /** @param  array{0: int, 1: int}  $size */
+    private function gemini(string $prompt, ?string $source, array $size = [1024, 1024]): ?array
     {
         $key = trim((string) config('chatflex.speech.gemini.key', ''));
         if ($key === '') {
@@ -452,13 +650,26 @@ final class ImageMaker
             $bytes = (string) Storage::disk('local')->get('generated/'.$source);
             $parts[] = ['inlineData' => ['mimeType' => (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes), 'data' => base64_encode($bytes)]];
         }
-        try {
-            $response = Http::withHeaders(['x-goog-api-key' => $key])->acceptJson()->asJson()->connectTimeout(5)->timeout(90)
-                ->post(config('chatflex.live.base_url').'/v1beta/models/'.config('chatflex.images.gemini_model').':generateContent', [
-                    'contents' => [['role' => 'user', 'parts' => $parts]],
-                    'generationConfig' => ['responseModalities' => ['IMAGE']],
-                ]);
-        } catch (Throwable) {
+        // Ask for the picture's shape and, for «حسّن الدقة», 2K; a model that does not know these settings
+        // answers 400, and then the plain request is sent.
+        $ratio = $size[0] === $size[1] ? '1:1' : ($size[0] < $size[1] ? '9:16' : '16:9');
+        $image = ['aspectRatio' => $ratio] + (max($size) > 1024 ? ['imageSize' => '2K'] : []);
+        $response = null;
+        foreach ([['responseModalities' => ['IMAGE'], 'imageConfig' => $image], ['responseModalities' => ['IMAGE']]] as $generation) {
+            try {
+                $response = Http::withHeaders(['x-goog-api-key' => $key])->acceptJson()->asJson()->connectTimeout(5)->timeout(90)
+                    ->post(config('chatflex.live.base_url').'/v1beta/models/'.config('chatflex.images.gemini_model').':generateContent', [
+                        'contents' => [['role' => 'user', 'parts' => $parts]],
+                        'generationConfig' => $generation,
+                    ]);
+            } catch (Throwable) {
+                return null;
+            }
+            if ($response->status() !== 400) {
+                break;
+            }
+        }
+        if ($response === null || ! $response->successful()) {
             return null;
         }
         foreach ((array) $response->json('candidates.0.content.parts', []) as $part) {

@@ -573,6 +573,30 @@ final class LinkedApps
             'can_cancel' => (bool) $row->can_cancel && ! in_array($status, self::FINAL, true), 'active' => ! in_array($status, self::FINAL, true)];
     }
 
+    /**
+     * The customer's orders from the last day with a fresh status, for the voice call
+     * («وين وصل طلبي؟», «الغيه»).
+     *
+     * @return list<array{quote_id: int, app: string, app_name: string, summary: string, status: string, can_cancel: bool, active: bool}>
+     */
+    public function recentOrders(User $user): array
+    {
+        $rows = DB::table('link_quotes')->where('user_id', $user->id)->where('status', 'ordered')->whereNotNull('order_id')
+            ->whereIn('app', $this->linkedApps($user))->where('created_at', '>=', now()->subDay())->orderByDesc('id')->limit(3)->get();
+        $orders = [];
+        foreach ($rows as $row) {
+            $row = $this->refresh($user, $row, 15, 4);
+            $shown = json_decode($row->quote, true);
+            $view = $this->orderView($row);
+            $orders[] = ['quote_id' => (int) $row->id, 'app' => (string) $row->app, 'app_name' => self::NAMES[$row->app] ?? (string) $row->app,
+                'summary' => mb_substr((string) (is_array($shown) ? ($shown['summary'] ?? '') : ''), 0, 160),
+                'status' => $view['status_ar'] !== '' ? $view['status_ar'] : $view['status'],
+                'can_cancel' => $view['can_cancel'], 'active' => $view['active']];
+        }
+
+        return $orders;
+    }
+
     /** Today's orders with their status, so «وين وصل طلبي؟» gets a real answer. */
     private function ordersContext(User $user, array $apps): string
     {

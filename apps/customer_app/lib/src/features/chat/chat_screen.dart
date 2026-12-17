@@ -53,6 +53,8 @@ import 'chat_sidebar.dart';
 import 'drawing_card.dart';
 import 'message_bubble.dart';
 import 'picture_save.dart';
+import 'picture_viewer.dart';
+import 'pictures.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
 import 'snap_lens.dart';
@@ -1078,6 +1080,64 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     return text.isEmpty ? null : text;
   }
 
+  /// The buttons under a drawn picture. «عدّلها» puts the words in the box
+  /// for the customer to finish; the others add a new turn that draws.
+  Future<void> _pictureAction(Uri url, PictureAction action) async {
+    if (action == PictureAction.edit) {
+      _prefill('عدّل الصورة: ');
+      return;
+    }
+    final conversation = _conversationId;
+    final turn = _answers.lastIndexWhere(
+      (reply) =>
+          reply.id != null && (reply.content ?? '').contains(url.toString()),
+    );
+    if (conversation == null || turn < 0 || _busy || _pendingText != null) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.requestFailed;
+    try {
+      final result = await _api.improvePicture(
+        conversation,
+        _answers[turn].id!,
+        url.pathSegments.last,
+        action.name,
+      );
+      final user = result['user'];
+      final assistant = result['assistant'];
+      if (!mounted || user is! Map || assistant is! Map) return;
+      if (_conversationId != conversation) return;
+      setState(() {
+        _messages.add('${user['content']}');
+        _answers.add(
+          _Reply.server(
+            '${assistant['content']}',
+            id: (assistant['id'] as num?)?.toInt(),
+          ),
+        );
+      });
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
+    }
+  }
+
+  /// Opens «ألبومي».
+  void _openAlbum() =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => AlbumPage(api: _api)));
+
+  /// Puts a ready start of a request in the box, for the customer to finish.
+  void _prefill(String text) {
+    setState(() {
+      _input.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    });
+    _composerFocus.requestFocus();
+  }
+
   /// Send the last question again for a fresh answer.
   void _askAgain(String question) {
     final draft = _input.value;
@@ -1996,6 +2056,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             api: _api,
             voice: current.voice.id,
             translate: current.translate,
+            drive: current.drive,
           );
           try {
             unawaited(call.start());
@@ -2007,6 +2068,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   call: call,
                   voice: current.voice,
                   translate: current.translate,
+                  drive: current.drive,
                 ),
               ),
             );
@@ -2835,6 +2897,45 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ),
                           ],
                         ),
+                        section(tr(context, 'الصور والتصميم', 'Pictures')),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            mini(
+                              const ValueKey('attach-draw'),
+                              Icons.brush_rounded,
+                              tr(context, 'ارسم صورة', 'Draw'),
+                              const Color(0xFFEC4899),
+                              () => run(() => _prefill('ارسملي ')),
+                            ),
+                            mini(
+                              const ValueKey('attach-ad'),
+                              Icons.campaign_rounded,
+                              tr(context, 'إعلان لمحلك', 'Shop ad'),
+                              const Color(0xFFF59E0B),
+                              () => run(() => _prefill('صمملي إعلان لمحلي: ')),
+                            ),
+                            mini(
+                              const ValueKey('attach-cutout'),
+                              Icons.content_cut_rounded,
+                              tr(context, 'فرّغ منتج', 'Cut out'),
+                              const Color(0xFF14B8A6),
+                              () => run(() {
+                                _prefill(
+                                  'فرّغلي المنتج اللي في الصورة وحطه على خلفية بيضاء',
+                                );
+                                _choosePhoto(camera: false);
+                              }),
+                            ),
+                            mini(
+                              const ValueKey('attach-album'),
+                              Icons.photo_library_rounded,
+                              tr(context, 'ألبومي', 'Album'),
+                              const Color(0xFF6366F1),
+                              () => run(_openAlbum),
+                            ),
+                          ],
+                        ),
                         section(tr(context, 'ساعدني في', 'Help me with')),
                         row(
                           const ValueKey('attach-snap'),
@@ -3049,806 +3150,838 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             ),
         ],
       ),
-      body: Builder(
-        builder: (context) {
-          // Below the Scaffold, the top padding includes the glass bar.
-          final topInset = MediaQuery.paddingOf(context).top;
-          return Stack(
-            children: [
-              const GlassBackdrop(),
-              SafeArea(
-                top: false,
-                child: Row(
-                  // The chats panel stays on the left in Arabic as well.
-                  textDirection: TextDirection.ltr,
-                  children: [
-                    if (wide)
-                      Padding(
-                        padding: EdgeInsets.only(top: topInset),
-                        child: _sidebar(inDrawer: false),
-                      ),
-                    Expanded(
-                      child: Center(
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxWidth: 780),
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: _loadingConversation
-                                    ? Center(
-                                        child: Semantics(
-                                          label:
-                                              context.l10n.loadingConversation,
-                                          child: CircularProgressIndicator(),
-                                        ),
-                                      )
-                                    : _messages.isEmpty
-                                    ? Center(
-                                        child: SingleChildScrollView(
-                                          padding: EdgeInsets.fromLTRB(
-                                            28,
-                                            topInset + 12,
-                                            28,
-                                            28,
+      body: PictureActionsScope(
+        onAction: _pictureAction,
+        child: Builder(
+          builder: (context) {
+            // Below the Scaffold, the top padding includes the glass bar.
+            final topInset = MediaQuery.paddingOf(context).top;
+            return Stack(
+              children: [
+                const GlassBackdrop(),
+                SafeArea(
+                  top: false,
+                  child: Row(
+                    // The chats panel stays on the left in Arabic as well.
+                    textDirection: TextDirection.ltr,
+                    children: [
+                      if (wide)
+                        Padding(
+                          padding: EdgeInsets.only(top: topInset),
+                          child: _sidebar(inDrawer: false),
+                        ),
+                      Expanded(
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(maxWidth: 780),
+                            child: Column(
+                              children: [
+                                Expanded(
+                                  child: _loadingConversation
+                                      ? Center(
+                                          child: Semantics(
+                                            label: context
+                                                .l10n
+                                                .loadingConversation,
+                                            child: CircularProgressIndicator(),
                                           ),
-                                          child: Column(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Semantics(
-                                                button: true,
-                                                label:
-                                                    context.l10n.talkToChatFlex,
-                                                child: GestureDetector(
-                                                  onTap: _user == null
-                                                      ? null
-                                                      : _openVoice,
-                                                  child: OctopusCharacter(
-                                                    mood: OctopusMood.idle,
-                                                    size: compact ? 112 : 132,
+                                        )
+                                      : _messages.isEmpty
+                                      ? Center(
+                                          child: SingleChildScrollView(
+                                            padding: EdgeInsets.fromLTRB(
+                                              28,
+                                              topInset + 12,
+                                              28,
+                                              28,
+                                            ),
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                Semantics(
+                                                  button: true,
+                                                  label: context
+                                                      .l10n
+                                                      .talkToChatFlex,
+                                                  child: GestureDetector(
+                                                    onTap: _user == null
+                                                        ? null
+                                                        : _openVoice,
+                                                    child: OctopusCharacter(
+                                                      mood: OctopusMood.idle,
+                                                      size: compact ? 112 : 132,
+                                                    ),
                                                   ),
                                                 ),
-                                              ),
-                                              SizedBox(height: 18),
-                                              ShaderMask(
-                                                shaderCallback: (bounds) =>
-                                                    LinearGradient(
-                                                      colors: [
-                                                        scheme.onSurface,
-                                                        ChatFlexColors.orange,
-                                                      ],
-                                                      stops: const [.55, 1],
-                                                    ).createShader(bounds),
-                                                child: Text(
-                                                  _opener?['text'] as String? ??
-                                                      context.l10n.howCanWeHelp,
+                                                SizedBox(height: 18),
+                                                ShaderMask(
+                                                  shaderCallback: (bounds) =>
+                                                      LinearGradient(
+                                                        colors: [
+                                                          scheme.onSurface,
+                                                          ChatFlexColors.orange,
+                                                        ],
+                                                        stops: const [.55, 1],
+                                                      ).createShader(bounds),
+                                                  child: Text(
+                                                    _opener?['text']
+                                                            as String? ??
+                                                        context
+                                                            .l10n
+                                                            .howCanWeHelp,
+                                                    textAlign: TextAlign.center,
+                                                    style: Theme.of(context)
+                                                        .textTheme
+                                                        .headlineMedium
+                                                        ?.copyWith(
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          color: Colors.white,
+                                                        ),
+                                                  ),
+                                                ),
+                                                if (_memoryEnabled == false)
+                                                  TextButton.icon(
+                                                    key: const ValueKey(
+                                                      'memory-invite',
+                                                    ),
+                                                    onPressed: _openMemory,
+                                                    icon: const Text('🧠'),
+                                                    label: Text(
+                                                      context.l10n.memoryInvite,
+                                                    ),
+                                                  ),
+                                                SizedBox(height: 10),
+                                                Text(
+                                                  context.l10n.chatIntro,
                                                   textAlign: TextAlign.center,
-                                                  style: Theme.of(context)
-                                                      .textTheme
-                                                      .headlineMedium
-                                                      ?.copyWith(
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        color: Colors.white,
-                                                      ),
-                                                ),
-                                              ),
-                                              if (_memoryEnabled == false)
-                                                TextButton.icon(
-                                                  key: const ValueKey(
-                                                    'memory-invite',
-                                                  ),
-                                                  onPressed: _openMemory,
-                                                  icon: const Text('🧠'),
-                                                  label: Text(
-                                                    context.l10n.memoryInvite,
+                                                  style: TextStyle(
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                    height: 1.6,
                                                   ),
                                                 ),
-                                              SizedBox(height: 10),
-                                              Text(
-                                                context.l10n.chatIntro,
-                                                textAlign: TextAlign.center,
-                                                style: TextStyle(
-                                                  color:
-                                                      scheme.onSurfaceVariant,
-                                                  height: 1.6,
-                                                ),
-                                              ),
-                                              SizedBox(height: 18),
-                                              WelcomeCards(
-                                                examples: welcomeExamplesFor(
-                                                  _persona,
-                                                  context.l10n,
-                                                ),
-                                                onExample: _useExample,
-                                                leading: WelcomeCard(
-                                                  key: const ValueKey(
-                                                    'starter-snap',
+                                                SizedBox(height: 18),
+                                                WelcomeCards(
+                                                  examples: welcomeExamplesFor(
+                                                    _persona,
+                                                    context.l10n,
                                                   ),
-                                                  icon: Icons
-                                                      .center_focus_strong_rounded,
-                                                  title: context.l10n.snapTitle,
-                                                  subtitle: tr(
-                                                    context,
-                                                    'صوّر وافهم أي حاجة',
-                                                    'Snap and understand',
-                                                  ),
-                                                  highlight: true,
-                                                  onTap: _snapAndUnderstand,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      )
-                                    : ListView.builder(
-                                        // Newest at the bottom, pinned above
-                                        // the keyboard like any chat app; the
-                                        // keyboard stays open while scrolling.
-                                        reverse: true,
-                                        // Messages slide under the glass bar.
-                                        padding: EdgeInsets.fromLTRB(
-                                          20,
-                                          topInset + 12,
-                                          20,
-                                          20,
-                                        ),
-                                        itemCount: _messages.length * 2,
-                                        itemBuilder: (context, fromEnd) {
-                                          final index =
-                                              _messages.length * 2 -
-                                              1 -
-                                              fromEnd;
-                                          final user = index.isEven;
-                                          final turn = index ~/ 2;
-                                          if (user) {
-                                            // Long press: edit it, copy it, or stop its reply.
-                                            return GestureDetector(
-                                              key: ValueKey(
-                                                'user-message-$turn',
-                                              ),
-                                              onLongPress: () =>
-                                                  _userMessageMenu(turn),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.stretch,
-                                                children: [
-                                                  MessageBubble(
-                                                    fromUser: true,
-                                                    reaction: _reactions[turn],
-                                                    text: _messages[turn],
-                                                    image: _photos[turn] == null
-                                                        ? null
-                                                        : _photoView(
-                                                            _photos[turn]!,
-                                                          ),
-                                                  ),
-                                                  // The newest message shows
-                                                  // copy and edit plainly, so
-                                                  // nobody has to know about
-                                                  // the long press.
-                                                  if (turn ==
-                                                      _messages.length - 1)
-                                                    UserMessageActions(
-                                                      onCopy: () => _copyReply(
-                                                        _ownText(turn),
-                                                      ),
-                                                      onEdit: () =>
-                                                          _editMessage(turn),
+                                                  onExample: _useExample,
+                                                  leading: WelcomeCard(
+                                                    key: const ValueKey(
+                                                      'starter-snap',
                                                     ),
-                                                ],
-                                              ),
-                                            );
-                                          }
-                                          final reply = _answers[turn];
-                                          final text = reply.resolve(
-                                            context.l10n,
-                                          );
-                                          final last =
-                                              turn == _messages.length - 1;
-                                          return MessageBubble(
-                                            fromUser: false,
-                                            text: text,
-                                            typing: reply.typing,
-                                            thinking:
-                                                reply.typing &&
-                                                text ==
-                                                    context.l10n.thinkingReply,
-                                            actions:
-                                                reply.content == null ||
-                                                    reply.live
-                                                ? null
-                                                : ReplyActions(
-                                                    index: turn,
-                                                    onCopy: () => _copyReply(
-                                                      MessageBubble.readable(
-                                                        text,
-                                                      ),
+                                                    icon: Icons
+                                                        .center_focus_strong_rounded,
+                                                    title:
+                                                        context.l10n.snapTitle,
+                                                    subtitle: tr(
+                                                      context,
+                                                      'صوّر وافهم أي حاجة',
+                                                      'Snap and understand',
                                                     ),
-                                                    speaking:
-                                                        _readingAloud == turn,
-                                                    onSpeak: () => _readAloud(
-                                                      turn,
-                                                      MessageBubble.readable(
-                                                        text,
-                                                      ),
-                                                    ),
-                                                    rating: reply.rating,
-                                                    onShare: () =>
-                                                        _shareReply(turn, text),
-                                                    onRate:
-                                                        reply.id == null ||
-                                                            _conversationId ==
-                                                                null
-                                                        ? null
-                                                        : (rating) => _rate(
-                                                            reply,
-                                                            rating,
-                                                          ),
-                                                    onAskAgain:
-                                                        last &&
-                                                            !_busy &&
-                                                            _pendingText == null
-                                                        ? () => _askAgain(
-                                                            _messages[turn],
-                                                          )
-                                                        : null,
-                                                  ),
-                                            extras: [
-                                              if (reply.id != null &&
-                                                  !reply.live &&
-                                                  _conversationId != null &&
-                                                  MessageBubble.drawing
-                                                      .hasMatch(
-                                                        reply.content ?? '',
-                                                      ))
-                                                DrawingCard(
-                                                  key: ValueKey(
-                                                    'draw-${reply.id}',
-                                                  ),
-                                                  draw: () => _api.drawImage(
-                                                    _conversationId!,
-                                                    reply.id!,
-                                                  ),
-                                                  board: _api.snakeBoard,
-                                                  file: MessageBubble.makesFile(
-                                                    reply.content ?? '',
-                                                  ),
-                                                  onDone: (content) => setState(
-                                                    () => _answers[turn] =
-                                                        _Reply.server(
-                                                          content,
-                                                          id: reply.id,
-                                                          rating: reply.rating,
-                                                          quote: reply.quote,
-                                                        ),
+                                                    highlight: true,
+                                                    onTap: _snapAndUnderstand,
                                                   ),
                                                 ),
-                                              if (reply.id != null &&
-                                                  !reply.live &&
-                                                  CardMaker.note.hasMatch(
-                                                    reply.content ?? '',
-                                                  ))
-                                                CardMaker(
-                                                  key: ValueKey(
-                                                    'cards-${reply.id}',
-                                                  ),
-                                                  prefill:
-                                                      CardMaker.prefillOf(
-                                                        reply.content ?? '',
-                                                      ) ??
-                                                      const {},
-                                                  loadOptions:
-                                                      _api.ownerCardOptions,
-                                                  make: _api.makeOwnerCards,
-                                                ),
-                                              if (reply.quote != null)
-                                                OfferCard(
-                                                  key: ValueKey(
-                                                    'offer-${reply.quote!['id']}',
-                                                  ),
-                                                  api: _api,
-                                                  quote: reply.quote!,
-                                                ),
-                                              if (_pendingText?.position ==
-                                                      turn &&
-                                                  _pendingText!.canRetry)
-                                                TextButton(
-                                                  onPressed: _busy
-                                                      ? null
-                                                      : () => _dispatchText(
-                                                          _pendingText!,
-                                                          _generation,
-                                                        ),
-                                                  child: Text(
-                                                    context.l10n.retry,
-                                                  ),
-                                                ),
-                                              if (last && _quotedImage != null)
-                                                TextButton(
-                                                  onPressed: _busy
-                                                      ? null
-                                                      : _execute,
-                                                  child: Text(
-                                                    context.l10n.approveDemo,
-                                                  ),
-                                                ),
-                                            ],
-                                          );
-                                        },
-                                      ),
-                              ),
-                              Padding(
-                                padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
-                                child: Column(
-                                  children: [
-                                    if (_offline)
-                                      Padding(
-                                        key: const ValueKey('offline-banner'),
-                                        padding: EdgeInsets.only(bottom: 8),
-                                        child: Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.center,
-                                          children: [
-                                            Icon(
-                                              Icons.cloud_off_rounded,
-                                              size: 16,
-                                              color: scheme.onSurfaceVariant,
+                                              ],
                                             ),
-                                            SizedBox(width: 6),
-                                            Flexible(
-                                              child: Text(
-                                                context.l10n.offlineNotice,
-                                                style: TextStyle(
-                                                  color:
-                                                      scheme.onSurfaceVariant,
-                                                  fontSize: 12.5,
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    if (_lowBalance)
-                                      Padding(
-                                        padding: EdgeInsets.only(bottom: 8),
-                                        child: GlassPanel(
-                                          key: const ValueKey('low-balance'),
-                                          borderRadius: BorderRadius.circular(
-                                            18,
                                           ),
-                                          tint: ChatFlexColors.orange,
+                                        )
+                                      : ListView.builder(
+                                          // Newest at the bottom, pinned above
+                                          // the keyboard like any chat app; the
+                                          // keyboard stays open while scrolling.
+                                          reverse: true,
+                                          // Messages slide under the glass bar.
                                           padding: EdgeInsets.fromLTRB(
-                                            14,
-                                            6,
-                                            6,
-                                            6,
+                                            20,
+                                            topInset + 12,
+                                            20,
+                                            20,
                                           ),
+                                          itemCount: _messages.length * 2,
+                                          itemBuilder: (context, fromEnd) {
+                                            final index =
+                                                _messages.length * 2 -
+                                                1 -
+                                                fromEnd;
+                                            final user = index.isEven;
+                                            final turn = index ~/ 2;
+                                            if (user) {
+                                              // Long press: edit it, copy it, or stop its reply.
+                                              return GestureDetector(
+                                                key: ValueKey(
+                                                  'user-message-$turn',
+                                                ),
+                                                onLongPress: () =>
+                                                    _userMessageMenu(turn),
+                                                child: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment
+                                                          .stretch,
+                                                  children: [
+                                                    MessageBubble(
+                                                      fromUser: true,
+                                                      reaction:
+                                                          _reactions[turn],
+                                                      text: _messages[turn],
+                                                      image:
+                                                          _photos[turn] == null
+                                                          ? null
+                                                          : _photoView(
+                                                              _photos[turn]!,
+                                                            ),
+                                                    ),
+                                                    // The newest message shows
+                                                    // copy and edit plainly, so
+                                                    // nobody has to know about
+                                                    // the long press.
+                                                    if (turn ==
+                                                        _messages.length - 1)
+                                                      UserMessageActions(
+                                                        onCopy: () =>
+                                                            _copyReply(
+                                                              _ownText(turn),
+                                                            ),
+                                                        onEdit: () =>
+                                                            _editMessage(turn),
+                                                      ),
+                                                  ],
+                                                ),
+                                              );
+                                            }
+                                            final reply = _answers[turn];
+                                            final text = reply.resolve(
+                                              context.l10n,
+                                            );
+                                            final last =
+                                                turn == _messages.length - 1;
+                                            return MessageBubble(
+                                              fromUser: false,
+                                              text: text,
+                                              typing: reply.typing,
+                                              thinking:
+                                                  reply.typing &&
+                                                  text ==
+                                                      context.l10n
+                                                          .thinkingReply,
+                                              actions:
+                                                  reply.content == null ||
+                                                      reply.live
+                                                  ? null
+                                                  : ReplyActions(
+                                                      index: turn,
+                                                      onCopy: () => _copyReply(
+                                                        MessageBubble.readable(
+                                                          text,
+                                                        ),
+                                                      ),
+                                                      speaking:
+                                                          _readingAloud == turn,
+                                                      onSpeak: () => _readAloud(
+                                                        turn,
+                                                        MessageBubble.readable(
+                                                          text,
+                                                        ),
+                                                      ),
+                                                      rating: reply.rating,
+                                                      onShare: () =>
+                                                          _shareReply(
+                                                            turn,
+                                                            text,
+                                                          ),
+                                                      onRate:
+                                                          reply.id == null ||
+                                                              _conversationId ==
+                                                                  null
+                                                          ? null
+                                                          : (rating) => _rate(
+                                                              reply,
+                                                              rating,
+                                                            ),
+                                                      onAskAgain:
+                                                          last &&
+                                                              !_busy &&
+                                                              _pendingText ==
+                                                                  null
+                                                          ? () => _askAgain(
+                                                              _messages[turn],
+                                                            )
+                                                          : null,
+                                                    ),
+                                              extras: [
+                                                if (reply.id != null &&
+                                                    !reply.live &&
+                                                    _conversationId != null &&
+                                                    MessageBubble.drawing
+                                                        .hasMatch(
+                                                          reply.content ?? '',
+                                                        ))
+                                                  DrawingCard(
+                                                    key: ValueKey(
+                                                      'draw-${reply.id}',
+                                                    ),
+                                                    draw: () => _api.drawImage(
+                                                      _conversationId!,
+                                                      reply.id!,
+                                                    ),
+                                                    board: _api.snakeBoard,
+                                                    file:
+                                                        MessageBubble.makesFile(
+                                                          reply.content ?? '',
+                                                        ),
+                                                    onDone: (content) =>
+                                                        setState(
+                                                          () => _answers[turn] =
+                                                              _Reply.server(
+                                                                content,
+                                                                id: reply.id,
+                                                                rating: reply
+                                                                    .rating,
+                                                                quote:
+                                                                    reply.quote,
+                                                              ),
+                                                        ),
+                                                  ),
+                                                if (reply.id != null &&
+                                                    !reply.live &&
+                                                    CardMaker.note.hasMatch(
+                                                      reply.content ?? '',
+                                                    ))
+                                                  CardMaker(
+                                                    key: ValueKey(
+                                                      'cards-${reply.id}',
+                                                    ),
+                                                    prefill:
+                                                        CardMaker.prefillOf(
+                                                          reply.content ?? '',
+                                                        ) ??
+                                                        const {},
+                                                    loadOptions:
+                                                        _api.ownerCardOptions,
+                                                    make: _api.makeOwnerCards,
+                                                  ),
+                                                if (reply.quote != null)
+                                                  OfferCard(
+                                                    key: ValueKey(
+                                                      'offer-${reply.quote!['id']}',
+                                                    ),
+                                                    api: _api,
+                                                    quote: reply.quote!,
+                                                  ),
+                                                if (_pendingText?.position ==
+                                                        turn &&
+                                                    _pendingText!.canRetry)
+                                                  TextButton(
+                                                    onPressed: _busy
+                                                        ? null
+                                                        : () => _dispatchText(
+                                                            _pendingText!,
+                                                            _generation,
+                                                          ),
+                                                    child: Text(
+                                                      context.l10n.retry,
+                                                    ),
+                                                  ),
+                                                if (last &&
+                                                    _quotedImage != null)
+                                                  TextButton(
+                                                    onPressed: _busy
+                                                        ? null
+                                                        : _execute,
+                                                    child: Text(
+                                                      context.l10n.approveDemo,
+                                                    ),
+                                                  ),
+                                              ],
+                                            );
+                                          },
+                                        ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
+                                  child: Column(
+                                    children: [
+                                      if (_offline)
+                                        Padding(
+                                          key: const ValueKey('offline-banner'),
+                                          padding: EdgeInsets.only(bottom: 8),
                                           child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
                                             children: [
                                               Icon(
-                                                Icons.battery_alert_rounded,
-                                                color: ChatFlexColors.orange,
+                                                Icons.cloud_off_rounded,
+                                                size: 16,
+                                                color: scheme.onSurfaceVariant,
                                               ),
-                                              SizedBox(width: 8),
-                                              Expanded(
+                                              SizedBox(width: 6),
+                                              Flexible(
                                                 child: Text(
-                                                  _unitsLeft == 0
-                                                      ? context
-                                                            .l10n
-                                                            .balanceEmpty
-                                                      : context.l10n.balanceLow(
-                                                          _unitsLeft!,
-                                                        ),
-                                                ),
-                                              ),
-                                              FilledButton(
-                                                key: const ValueKey(
-                                                  'low-balance-recharge',
-                                                ),
-                                                onPressed: _wallet,
-                                                child: Text(
-                                                  context.l10n.recharge,
-                                                ),
-                                              ),
-                                              IconButton(
-                                                tooltip: context.l10n.close,
-                                                onPressed: () => setState(
-                                                  () => _lowBalanceDismissed =
-                                                      true,
-                                                ),
-                                                icon: Icon(
-                                                  Icons.close_rounded,
-                                                  size: 18,
+                                                  context.l10n.offlineNotice,
+                                                  style: TextStyle(
+                                                    color:
+                                                        scheme.onSurfaceVariant,
+                                                    fontSize: 12.5,
+                                                  ),
                                                 ),
                                               ),
                                             ],
                                           ),
                                         ),
-                                      ),
-                                    GlassPanel(
-                                      key: const ValueKey('chat-composer'),
-                                      borderRadius: BorderRadius.circular(26),
-                                      padding: EdgeInsets.all(7),
-                                      child: Column(
-                                        children: [
-                                          if (_photo != null)
-                                            Padding(
-                                              key: const ValueKey(
-                                                'photo-preview',
-                                              ),
-                                              padding: EdgeInsets.fromLTRB(
-                                                8,
-                                                6,
-                                                8,
-                                                0,
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  ClipRRect(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          12,
+                                      if (_lowBalance)
+                                        Padding(
+                                          padding: EdgeInsets.only(bottom: 8),
+                                          child: GlassPanel(
+                                            key: const ValueKey('low-balance'),
+                                            borderRadius: BorderRadius.circular(
+                                              18,
+                                            ),
+                                            tint: ChatFlexColors.orange,
+                                            padding: EdgeInsets.fromLTRB(
+                                              14,
+                                              6,
+                                              6,
+                                              6,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Icon(
+                                                  Icons.battery_alert_rounded,
+                                                  color: ChatFlexColors.orange,
+                                                ),
+                                                SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Text(
+                                                    _unitsLeft == 0
+                                                        ? context
+                                                              .l10n
+                                                              .balanceEmpty
+                                                        : context.l10n
+                                                              .balanceLow(
+                                                                _unitsLeft!,
+                                                              ),
+                                                  ),
+                                                ),
+                                                FilledButton(
+                                                  key: const ValueKey(
+                                                    'low-balance-recharge',
+                                                  ),
+                                                  onPressed: _wallet,
+                                                  child: Text(
+                                                    context.l10n.recharge,
+                                                  ),
+                                                ),
+                                                IconButton(
+                                                  tooltip: context.l10n.close,
+                                                  onPressed: () => setState(
+                                                    () => _lowBalanceDismissed =
+                                                        true,
+                                                  ),
+                                                  icon: Icon(
+                                                    Icons.close_rounded,
+                                                    size: 18,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      GlassPanel(
+                                        key: const ValueKey('chat-composer'),
+                                        borderRadius: BorderRadius.circular(26),
+                                        padding: EdgeInsets.all(7),
+                                        child: Column(
+                                          children: [
+                                            if (_photo != null)
+                                              Padding(
+                                                key: const ValueKey(
+                                                  'photo-preview',
+                                                ),
+                                                padding: EdgeInsets.fromLTRB(
+                                                  8,
+                                                  6,
+                                                  8,
+                                                  0,
+                                                ),
+                                                child: Row(
+                                                  children: [
+                                                    ClipRRect(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            12,
+                                                          ),
+                                                      child: Image.memory(
+                                                        _photo!.bytes,
+                                                        width: 64,
+                                                        height: 64,
+                                                        fit: BoxFit.cover,
+                                                      ),
+                                                    ),
+                                                    SizedBox(width: 10),
+                                                    Expanded(
+                                                      child: Text(
+                                                        _lens == null
+                                                            ? context
+                                                                  .l10n
+                                                                  .photoReadyHint
+                                                            : context.l10n
+                                                                  .snapReadyHint(
+                                                                    _lens!.label(
+                                                                      context
+                                                                          .l10n,
+                                                                    ),
+                                                                  ),
+                                                        style: TextStyle(
+                                                          color: scheme
+                                                              .onSurfaceVariant,
                                                         ),
-                                                    child: Image.memory(
-                                                      _photo!.bytes,
-                                                      width: 64,
-                                                      height: 64,
-                                                      fit: BoxFit.cover,
+                                                      ),
+                                                    ),
+                                                    IconButton(
+                                                      tooltip: context
+                                                          .l10n
+                                                          .removeImage,
+                                                      icon: Icon(Icons.close),
+                                                      onPressed: () =>
+                                                          setState(() {
+                                                            _photo = null;
+                                                            _lens = null;
+                                                          }),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            if (_document != null)
+                                              ListTile(
+                                                key: const ValueKey(
+                                                  'document-preview',
+                                                ),
+                                                dense: true,
+                                                leading: const Icon(
+                                                  Icons.description_outlined,
+                                                  color: ChatFlexColors.orange,
+                                                ),
+                                                title: Text(
+                                                  _document!.name,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                subtitle: Text(
+                                                  context
+                                                      .l10n
+                                                      .documentReadyHint,
+                                                ),
+                                                trailing: IconButton(
+                                                  tooltip:
+                                                      context.l10n.removeFile,
+                                                  icon: const Icon(Icons.close),
+                                                  onPressed: () => setState(
+                                                    () => _document = null,
+                                                  ),
+                                                ),
+                                              ),
+                                            if (_filename != null)
+                                              ListTile(
+                                                dense: true,
+                                                leading: Icon(
+                                                  Icons.image_outlined,
+                                                ),
+                                                title: Text(
+                                                  _filename!,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
+                                                trailing: IconButton(
+                                                  tooltip:
+                                                      context.l10n.removeImage,
+                                                  icon: Icon(Icons.close),
+                                                  onPressed: () => setState(() {
+                                                    _image = null;
+                                                    _filename = null;
+                                                  }),
+                                                ),
+                                              ),
+                                            TextField(
+                                              key: const ValueKey('composer'),
+                                              controller: _input,
+                                              focusNode: _composerFocus,
+                                              minLines: 1,
+                                              maxLines: 5,
+                                              textDirection: Directionality.of(
+                                                context,
+                                              ),
+                                              decoration: InputDecoration(
+                                                hintText: _dictating
+                                                    ? context
+                                                          .l10n
+                                                          .listeningStatus
+                                                    : _study != null
+                                                    ? tr(
+                                                        context,
+                                                        'صوّر المسألة ولا اكتب سؤالك في ${_study!.subjectName}…',
+                                                        'Snap or type your ${_study!.subjectName} question…',
+                                                      )
+                                                    : context
+                                                          .l10n
+                                                          .messagePlaceholder,
+                                                filled: false,
+                                                border: InputBorder.none,
+                                                enabledBorder: InputBorder.none,
+                                                focusedBorder: InputBorder.none,
+                                                contentPadding:
+                                                    EdgeInsets.symmetric(
+                                                      horizontal: 14,
+                                                      vertical: 12,
+                                                    ),
+                                              ),
+                                            ),
+                                            if (!_dictating &&
+                                                _dictationReview != null &&
+                                                _input.text.contains(
+                                                  _dictationReview!.said,
+                                                ))
+                                              DictationReviewRow(
+                                                unsure: _input.unsure,
+                                                onFix: _fixDictatedWord,
+                                                onRedo: _redoDictation,
+                                              ),
+                                            if (_dictating)
+                                              DictationBar(
+                                                level: _dictationLevel,
+                                                stage: _dictationStage,
+                                                limit: dictationLimit,
+                                                strong:
+                                                    _serverDictation != null,
+                                                cancelTooltip:
+                                                    context.l10n.cancel,
+                                                doneTooltip:
+                                                    context.l10n.stopDictation,
+                                                onCancel: _cancelDictation,
+                                                onDone: _toggleDictation,
+                                              )
+                                            else
+                                              Row(
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                                children: [
+                                                  IconButton(
+                                                    tooltip: context
+                                                        .l10n
+                                                        .addAttachment,
+                                                    onPressed: _attachments,
+                                                    onLongPress: _attachments,
+                                                    icon: Icon(
+                                                      Icons
+                                                          .add_circle_outline_rounded,
                                                     ),
                                                   ),
-                                                  SizedBox(width: 10),
                                                   Expanded(
-                                                    child: Text(
-                                                      _lens == null
-                                                          ? context
-                                                                .l10n
-                                                                .photoReadyHint
-                                                          : context.l10n
-                                                                .snapReadyHint(
-                                                                  _lens!.label(
-                                                                    context
-                                                                        .l10n,
-                                                                  ),
+                                                    child: Align(
+                                                      alignment:
+                                                          Alignment.centerLeft,
+                                                      child: Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          Flexible(
+                                                            child: TextButton.icon(
+                                                              key: const ValueKey(
+                                                                'level-button',
+                                                              ),
+                                                              onPressed:
+                                                                  _openLevels,
+                                                              icon: Icon(
+                                                                _level.icon,
+                                                                size: 16,
+                                                              ),
+                                                              label: Text(
+                                                                _level.label(
+                                                                  context.l10n,
                                                                 ),
-                                                      style: TextStyle(
-                                                        color: scheme
-                                                            .onSurfaceVariant,
+                                                                maxLines: 1,
+                                                                overflow:
+                                                                    TextOverflow
+                                                                        .ellipsis,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          if (_study != null)
+                                                            InputChip(
+                                                              key: const ValueKey(
+                                                                'study-chip',
+                                                              ),
+                                                              avatar: const Icon(
+                                                                Icons
+                                                                    .school_rounded,
+                                                                size: 16,
+                                                              ),
+                                                              label: Text(
+                                                                _study!
+                                                                    .subjectName,
+                                                              ),
+                                                              visualDensity:
+                                                                  VisualDensity
+                                                                      .compact,
+                                                              onPressed:
+                                                                  _openStudy,
+                                                              onDeleted: () =>
+                                                                  setState(
+                                                                    () =>
+                                                                        _study =
+                                                                            null,
+                                                                  ),
+                                                            ),
+                                                          if (_webSearch)
+                                                            InputChip(
+                                                              key: const ValueKey(
+                                                                'search-chip',
+                                                              ),
+                                                              avatar: const Icon(
+                                                                Icons
+                                                                    .travel_explore_rounded,
+                                                                size: 16,
+                                                              ),
+                                                              label: Text(
+                                                                context
+                                                                    .l10n
+                                                                    .searchChip,
+                                                              ),
+                                                              visualDensity:
+                                                                  VisualDensity
+                                                                      .compact,
+                                                              onDeleted: () =>
+                                                                  setState(
+                                                                    () => _webSearch =
+                                                                        false,
+                                                                  ),
+                                                            ),
+                                                        ],
                                                       ),
+                                                    ),
+                                                  ),
+                                                  IconButton(
+                                                    key: const ValueKey(
+                                                      'dictation-button',
+                                                    ),
+                                                    tooltip: _dictating
+                                                        ? context
+                                                              .l10n
+                                                              .stopDictation
+                                                        : context.l10n.dictate,
+                                                    onPressed:
+                                                        _busy ||
+                                                            _loadingConversation
+                                                        ? null
+                                                        : _toggleDictation,
+                                                    style: _dictating
+                                                        ? IconButton.styleFrom(
+                                                            backgroundColor: Colors
+                                                                .red
+                                                                .withValues(
+                                                                  alpha:
+                                                                      .12 +
+                                                                      _dictationLevel *
+                                                                          .25,
+                                                                ),
+                                                            foregroundColor:
+                                                                Colors
+                                                                    .red
+                                                                    .shade600,
+                                                          )
+                                                        : null,
+                                                    icon: Icon(
+                                                      _dictating
+                                                          ? Icons.stop_rounded
+                                                          : Icons
+                                                                .mic_none_rounded,
                                                     ),
                                                   ),
                                                   IconButton(
                                                     tooltip: context
                                                         .l10n
-                                                        .removeImage,
-                                                    icon: Icon(Icons.close),
-                                                    onPressed: () =>
-                                                        setState(() {
-                                                          _photo = null;
-                                                          _lens = null;
-                                                        }),
+                                                        .voiceConversation,
+                                                    onPressed:
+                                                        _busy ||
+                                                            _loadingConversation ||
+                                                            _pendingText !=
+                                                                null ||
+                                                            _image != null
+                                                        ? null
+                                                        : _openVoice,
+                                                    style: IconButton.styleFrom(
+                                                      backgroundColor:
+                                                          ChatFlexColors.orange
+                                                              .withValues(
+                                                                alpha: .12,
+                                                              ),
+                                                      foregroundColor:
+                                                          ChatFlexColors.orange,
+                                                    ),
+                                                    icon: Icon(
+                                                      Icons.graphic_eq_rounded,
+                                                    ),
+                                                  ),
+                                                  SizedBox(width: 6),
+                                                  IconButton.filled(
+                                                    key: const ValueKey(
+                                                      'send-or-stop',
+                                                    ),
+                                                    tooltip: _busy
+                                                        ? context.l10n.stopReply
+                                                        : context.l10n.send,
+                                                    onPressed: _busy
+                                                        ? _stopReply
+                                                        : _loadingConversation
+                                                        ? null
+                                                        : _send,
+                                                    style: IconButton.styleFrom(
+                                                      backgroundColor:
+                                                          ChatFlexColors
+                                                              .orangeStrong,
+                                                      foregroundColor:
+                                                          Colors.white,
+                                                    ),
+                                                    icon: Icon(
+                                                      _busy
+                                                          ? Icons.stop_rounded
+                                                          : Icons
+                                                                .arrow_upward_rounded,
+                                                    ),
                                                   ),
                                                 ],
                                               ),
-                                            ),
-                                          if (_document != null)
-                                            ListTile(
-                                              key: const ValueKey(
-                                                'document-preview',
-                                              ),
-                                              dense: true,
-                                              leading: const Icon(
-                                                Icons.description_outlined,
-                                                color: ChatFlexColors.orange,
-                                              ),
-                                              title: Text(
-                                                _document!.name,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              subtitle: Text(
-                                                context.l10n.documentReadyHint,
-                                              ),
-                                              trailing: IconButton(
-                                                tooltip:
-                                                    context.l10n.removeFile,
-                                                icon: const Icon(Icons.close),
-                                                onPressed: () => setState(
-                                                  () => _document = null,
-                                                ),
-                                              ),
-                                            ),
-                                          if (_filename != null)
-                                            ListTile(
-                                              dense: true,
-                                              leading: Icon(
-                                                Icons.image_outlined,
-                                              ),
-                                              title: Text(
-                                                _filename!,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                              trailing: IconButton(
-                                                tooltip:
-                                                    context.l10n.removeImage,
-                                                icon: Icon(Icons.close),
-                                                onPressed: () => setState(() {
-                                                  _image = null;
-                                                  _filename = null;
-                                                }),
-                                              ),
-                                            ),
-                                          TextField(
-                                            key: const ValueKey('composer'),
-                                            controller: _input,
-                                            focusNode: _composerFocus,
-                                            minLines: 1,
-                                            maxLines: 5,
-                                            textDirection: Directionality.of(
-                                              context,
-                                            ),
-                                            decoration: InputDecoration(
-                                              hintText: _dictating
-                                                  ? context.l10n.listeningStatus
-                                                  : _study != null
-                                                  ? tr(
-                                                      context,
-                                                      'صوّر المسألة ولا اكتب سؤالك في ${_study!.subjectName}…',
-                                                      'Snap or type your ${_study!.subjectName} question…',
-                                                    )
-                                                  : context
-                                                        .l10n
-                                                        .messagePlaceholder,
-                                              filled: false,
-                                              border: InputBorder.none,
-                                              enabledBorder: InputBorder.none,
-                                              focusedBorder: InputBorder.none,
-                                              contentPadding:
-                                                  EdgeInsets.symmetric(
-                                                    horizontal: 14,
-                                                    vertical: 12,
-                                                  ),
-                                            ),
-                                          ),
-                                          if (!_dictating &&
-                                              _dictationReview != null &&
-                                              _input.text.contains(
-                                                _dictationReview!.said,
-                                              ))
-                                            DictationReviewRow(
-                                              unsure: _input.unsure,
-                                              onFix: _fixDictatedWord,
-                                              onRedo: _redoDictation,
-                                            ),
-                                          if (_dictating)
-                                            DictationBar(
-                                              level: _dictationLevel,
-                                              stage: _dictationStage,
-                                              limit: dictationLimit,
-                                              strong: _serverDictation != null,
-                                              cancelTooltip:
-                                                  context.l10n.cancel,
-                                              doneTooltip:
-                                                  context.l10n.stopDictation,
-                                              onCancel: _cancelDictation,
-                                              onDone: _toggleDictation,
-                                            )
-                                          else
-                                            Row(
-                                              textDirection: TextDirection.ltr,
-                                              children: [
-                                                IconButton(
-                                                  tooltip: context
-                                                      .l10n
-                                                      .addAttachment,
-                                                  onPressed: _attachments,
-                                                  onLongPress: _attachments,
-                                                  icon: Icon(
-                                                    Icons
-                                                        .add_circle_outline_rounded,
-                                                  ),
-                                                ),
-                                                Expanded(
-                                                  child: Align(
-                                                    alignment:
-                                                        Alignment.centerLeft,
-                                                    child: Row(
-                                                      mainAxisSize:
-                                                          MainAxisSize.min,
-                                                      children: [
-                                                        Flexible(
-                                                          child: TextButton.icon(
-                                                            key: const ValueKey(
-                                                              'level-button',
-                                                            ),
-                                                            onPressed:
-                                                                _openLevels,
-                                                            icon: Icon(
-                                                              _level.icon,
-                                                              size: 16,
-                                                            ),
-                                                            label: Text(
-                                                              _level.label(
-                                                                context.l10n,
-                                                              ),
-                                                              maxLines: 1,
-                                                              overflow:
-                                                                  TextOverflow
-                                                                      .ellipsis,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        if (_study != null)
-                                                          InputChip(
-                                                            key: const ValueKey(
-                                                              'study-chip',
-                                                            ),
-                                                            avatar: const Icon(
-                                                              Icons
-                                                                  .school_rounded,
-                                                              size: 16,
-                                                            ),
-                                                            label: Text(
-                                                              _study!
-                                                                  .subjectName,
-                                                            ),
-                                                            visualDensity:
-                                                                VisualDensity
-                                                                    .compact,
-                                                            onPressed:
-                                                                _openStudy,
-                                                            onDeleted: () =>
-                                                                setState(
-                                                                  () => _study =
-                                                                      null,
-                                                                ),
-                                                          ),
-                                                        if (_webSearch)
-                                                          InputChip(
-                                                            key: const ValueKey(
-                                                              'search-chip',
-                                                            ),
-                                                            avatar: const Icon(
-                                                              Icons
-                                                                  .travel_explore_rounded,
-                                                              size: 16,
-                                                            ),
-                                                            label: Text(
-                                                              context
-                                                                  .l10n
-                                                                  .searchChip,
-                                                            ),
-                                                            visualDensity:
-                                                                VisualDensity
-                                                                    .compact,
-                                                            onDeleted: () =>
-                                                                setState(
-                                                                  () =>
-                                                                      _webSearch =
-                                                                          false,
-                                                                ),
-                                                          ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                                IconButton(
-                                                  key: const ValueKey(
-                                                    'dictation-button',
-                                                  ),
-                                                  tooltip: _dictating
-                                                      ? context
-                                                            .l10n
-                                                            .stopDictation
-                                                      : context.l10n.dictate,
-                                                  onPressed:
-                                                      _busy ||
-                                                          _loadingConversation
-                                                      ? null
-                                                      : _toggleDictation,
-                                                  style: _dictating
-                                                      ? IconButton.styleFrom(
-                                                          backgroundColor: Colors
-                                                              .red
-                                                              .withValues(
-                                                                alpha:
-                                                                    .12 +
-                                                                    _dictationLevel *
-                                                                        .25,
-                                                              ),
-                                                          foregroundColor:
-                                                              Colors
-                                                                  .red
-                                                                  .shade600,
-                                                        )
-                                                      : null,
-                                                  icon: Icon(
-                                                    _dictating
-                                                        ? Icons.stop_rounded
-                                                        : Icons
-                                                              .mic_none_rounded,
-                                                  ),
-                                                ),
-                                                IconButton(
-                                                  tooltip: context
-                                                      .l10n
-                                                      .voiceConversation,
-                                                  onPressed:
-                                                      _busy ||
-                                                          _loadingConversation ||
-                                                          _pendingText !=
-                                                              null ||
-                                                          _image != null
-                                                      ? null
-                                                      : _openVoice,
-                                                  style: IconButton.styleFrom(
-                                                    backgroundColor:
-                                                        ChatFlexColors.orange
-                                                            .withValues(
-                                                              alpha: .12,
-                                                            ),
-                                                    foregroundColor:
-                                                        ChatFlexColors.orange,
-                                                  ),
-                                                  icon: Icon(
-                                                    Icons.graphic_eq_rounded,
-                                                  ),
-                                                ),
-                                                SizedBox(width: 6),
-                                                IconButton.filled(
-                                                  key: const ValueKey(
-                                                    'send-or-stop',
-                                                  ),
-                                                  tooltip: _busy
-                                                      ? context.l10n.stopReply
-                                                      : context.l10n.send,
-                                                  onPressed: _busy
-                                                      ? _stopReply
-                                                      : _loadingConversation
-                                                      ? null
-                                                      : _send,
-                                                  style: IconButton.styleFrom(
-                                                    backgroundColor:
-                                                        ChatFlexColors
-                                                            .orangeStrong,
-                                                    foregroundColor:
-                                                        Colors.white,
-                                                  ),
-                                                  icon: Icon(
-                                                    _busy
-                                                        ? Icons.stop_rounded
-                                                        : Icons
-                                                              .arrow_upward_rounded,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                        ],
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    SizedBox(height: 8),
-                                    Text(
-                                      context.l10n.chatFooter,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        color: scheme.onSurfaceVariant,
-                                        fontSize: 11,
+                                      SizedBox(height: 8),
+                                      Text(
+                                        context.l10n.chatFooter,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: scheme.onSurfaceVariant,
+                                          fontSize: 11,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

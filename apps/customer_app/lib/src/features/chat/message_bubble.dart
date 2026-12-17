@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'picture_save.dart';
+import 'picture_viewer.dart';
 import 'pictures.dart';
 
 /// One chat bubble. The octopus and its replies always sit on the LEFT and the
@@ -456,7 +457,10 @@ class ShownPicture extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
+    final actions = isDrawnPicture(url)
+        ? PictureActionsScope.maybeOf(context)
+        : null;
+    final picture = Padding(
       key: const ValueKey('shown-picture'),
       padding: const EdgeInsets.only(top: 10),
       child: Row(
@@ -483,15 +487,30 @@ class ShownPicture extends StatelessWidget {
                       Image.network(
                         url.toString(),
                         fit: BoxFit.cover,
+                        // A square of the right size until the first bytes
+                        // arrive, so the bubble doesn't jump.
+                        frameBuilder: (context, child, frame, sync) =>
+                            sync || frame != null
+                            ? child
+                            : Container(
+                                width: 240,
+                                height: 240,
+                                color: scheme.surfaceContainerHighest,
+                              ),
                         loadingBuilder: (context, child, progress) =>
                             progress == null
                             ? child
                             : Container(
-                                height: 180,
+                                width: 240,
+                                height: 240,
                                 color: scheme.surfaceContainerHighest,
                                 alignment: Alignment.center,
-                                child: const CircularProgressIndicator(
+                                child: CircularProgressIndicator(
                                   strokeWidth: 2,
+                                  value: progress.expectedTotalBytes == null
+                                      ? null
+                                      : progress.cumulativeBytesLoaded /
+                                            progress.expectedTotalBytes!,
                                 ),
                               ),
                         errorBuilder: (context, error, stack) => Container(
@@ -501,7 +520,7 @@ class ShownPicture extends StatelessWidget {
                           child: const Icon(Icons.image_not_supported_outlined),
                         ),
                       ),
-                      if (title.isNotEmpty)
+                      if (title.isNotEmpty && title != 'صورة من ChatFlex')
                         Container(
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(12, 18, 12, 8),
@@ -530,6 +549,39 @@ class ShownPicture extends StatelessWidget {
           ),
         ],
       ),
+    );
+    if (actions == null) return picture;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        picture,
+        Padding(
+          padding: const EdgeInsets.only(top: 8, left: 68),
+          child: Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final action in PictureAction.values)
+                ActionChip(
+                  key: ValueKey('picture-${action.name}'),
+                  avatar: Text(action.emoji),
+                  label: Text(action.label),
+                  labelStyle: const TextStyle(fontSize: 12.5),
+                  visualDensity: VisualDensity.compact,
+                  shape: const StadiumBorder(),
+                  side: BorderSide(
+                    color: scheme.onSurface.withValues(alpha: .12),
+                  ),
+                  backgroundColor: scheme.surfaceContainerHighest.withValues(
+                    alpha: .5,
+                  ),
+                  onPressed: () => actions.onAction(url, action),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

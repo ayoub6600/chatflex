@@ -8,6 +8,24 @@ import 'chatflex_theme.dart';
 /// What the octopus is doing, which sets its eyes, mouth and body language.
 enum OctopusMood { idle, listening, thinking, speaking, resting }
 
+/// How the octopus feels about what is being said, on top of what it is
+/// doing: its brows, eyes, smile and body follow it (it laughs with a joke,
+/// looks sad with bad news, lights up with good news).
+enum OctopusFeeling {
+  neutral,
+  happy,
+  laughing,
+  surprised,
+  sad,
+  caring,
+  thinking,
+  excited;
+
+  /// The feeling the voice chat asked for by name, or neutral.
+  static OctopusFeeling byName(String? name) => OctopusFeeling.values
+      .firstWhere((f) => f.name == name, orElse: () => OctopusFeeling.neutral);
+}
+
 /// The ChatFlex octopus as a living character: it breathes, blinks, looks
 /// around, leans in while listening, looks up while thinking and moves its
 /// mouth with the voice while speaking.
@@ -22,9 +40,13 @@ class OctopusCharacter extends StatefulWidget {
     this.mouth,
     this.size = 240,
     this.pointAt,
+    this.feeling = OctopusFeeling.neutral,
   });
 
   final OctopusMood mood;
+
+  /// How it feels (happy, laughing, sad…), shown on its face.
+  final OctopusFeeling feeling;
 
   /// Microphone loudness while listening, 0 to 1.
   final double level;
@@ -66,7 +88,15 @@ class _OctopusCharacterState extends State<OctopusCharacter>
     _last = elapsed;
     final t = elapsed.inMicroseconds / 1e6;
     final reduced = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final mood = widget.mood;
+    final feeling = widget.feeling;
+    // «Thinking» as a feeling looks up and squints like the thinking mood,
+    // except while it talks (then the mouth must keep moving).
+    final mood =
+        feeling == OctopusFeeling.thinking &&
+            widget.mood != OctopusMood.speaking &&
+            widget.mood != OctopusMood.resting
+        ? OctopusMood.thinking
+        : widget.mood;
 
     // Blinks every few seconds, sometimes twice.
     if (t >= _nextBlink) {
@@ -106,18 +136,37 @@ class _OctopusCharacterState extends State<OctopusCharacter>
     final mouthTarget = mood == OctopusMood.speaking
         ? (widget.mouth?.call() ?? 0).clamp(0.0, 1.0)
         : 0.0;
+    final lean = mood == OctopusMood.listening ? 1.0 : 0.0;
+    final energy =
+        switch (mood) {
+          OctopusMood.speaking => 1.0,
+          OctopusMood.listening => .55 + widget.level * .6,
+          OctopusMood.thinking => .45,
+          OctopusMood.idle => .5,
+          OctopusMood.resting => .25,
+        } *
+        switch (feeling) {
+          OctopusFeeling.excited || OctopusFeeling.laughing => 1.35,
+          OctopusFeeling.sad => .55,
+          OctopusFeeling.caring => .8,
+          _ => 1.0,
+        };
+    // Face targets: smile (-1 frown … 1 big smile), sad brows, wide eyes,
+    // laughing eyes (closed happy arcs) and a soft caring look.
+    final (joy, sad, wide, laugh, soft) = switch (feeling) {
+      OctopusFeeling.neutral ||
+      OctopusFeeling.thinking => (0.0, 0.0, 0.0, 0.0, 0.0),
+      OctopusFeeling.happy => (1.0, 0.0, .15, 0.0, 0.0),
+      OctopusFeeling.laughing => (1.0, 0.0, 0.0, 1.0, 0.0),
+      OctopusFeeling.excited => (1.0, 0.0, .7, 0.0, 0.0),
+      OctopusFeeling.surprised => (0.0, 0.0, 1.0, 0.0, 0.0),
+      OctopusFeeling.sad => (-1.0, 1.0, 0.0, 0.0, 0.0),
+      OctopusFeeling.caring => (.45, .45, 0.0, 0.0, 1.0),
+    };
     final lid = switch (mood) {
       OctopusMood.resting => .55,
       OctopusMood.thinking => .18,
-      _ => 0.0,
-    };
-    final lean = mood == OctopusMood.listening ? 1.0 : 0.0;
-    final energy = switch (mood) {
-      OctopusMood.speaking => 1.0,
-      OctopusMood.listening => .55 + widget.level * .6,
-      OctopusMood.thinking => .45,
-      OctopusMood.idle => .5,
-      OctopusMood.resting => .25,
+      _ => soft * .22 + sad * .12,
     };
 
     double ease(double from, double to, double speed) =>
@@ -144,9 +193,18 @@ class _OctopusCharacterState extends State<OctopusCharacter>
         ..energy = ease(_pose.energy, energy, 4)
         ..happy = ease(
           _pose.happy,
-          mood == OctopusMood.speaking || mood == OctopusMood.idle ? 1 : .4,
+          joy > 0
+              ? 1
+              : mood == OctopusMood.speaking || mood == OctopusMood.idle
+              ? 1
+              : .4,
           3,
-        );
+        )
+        ..joy = ease(_pose.joy, joy, 5)
+        ..sad = ease(_pose.sad, sad, 4)
+        ..wide = ease(_pose.wide, wide, 10)
+        ..laugh = ease(_pose.laugh, laugh, 8)
+        ..soft = ease(_pose.soft, soft, 4);
     });
   }
 
@@ -176,6 +234,11 @@ class _Pose {
   double level = 0;
   double energy = .5;
   double happy = 1;
+  double joy = 0;
+  double sad = 0;
+  double wide = 0;
+  double laugh = 0;
+  double soft = 0;
   double point = 0;
   Offset pointDir = const Offset(1, -.3);
 
@@ -190,7 +253,12 @@ class _Pose {
     ..lean = lean
     ..level = level
     ..energy = energy
-    ..happy = happy;
+    ..happy = happy
+    ..joy = joy
+    ..sad = sad
+    ..wide = wide
+    ..laugh = laugh
+    ..soft = soft;
 }
 
 /// Drawn in the 1024-unit space of the app icon artwork so the character
@@ -222,7 +290,13 @@ class _OctopusPainter extends CustomPainter {
     final t = p.time;
     final breathe = math.sin(t * 1.7);
     // Rises a little while pointing at something it shows.
-    final bob = breathe * 7 * (.6 + .4 * p.energy) - p.lean * 10 - p.point * 26;
+    final bob =
+        breathe * 7 * (.6 + .4 * p.energy) -
+        p.lean * 10 -
+        p.point * 26 +
+        math.sin(t * 15) * 7 * p.laugh +
+        p.sad * 14 -
+        p.wide * 12;
 
     // Soft shadow on the "floor".
     canvas.drawOval(
@@ -344,7 +418,9 @@ class _OctopusPainter extends CustomPainter {
   void _face(Canvas canvas, double t) {
     // Cheeks glow a little when it is happy to talk.
     final blush = Paint()
-      ..color = const Color(0xFFFF8A80).withValues(alpha: .16 + .12 * p.happy)
+      ..color = const Color(0xFFFF8A80).withValues(
+        alpha: (.16 + .12 * p.happy + .14 * p.soft + .1 * p.laugh).clamp(0, 1),
+      )
       ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14);
     canvas.drawOval(
       Rect.fromCenter(center: const Offset(372, 545), width: 74, height: 40),
@@ -363,25 +439,61 @@ class _OctopusPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
     final thinking = p.lid > .1 && p.lid < .4 ? 1.0 : 0.0;
     for (final (x, side) in [(436.0, -1.0), (588.0, 1.0)]) {
-      final raise = p.lean * 14 + (side > 0 ? thinking * 18 : -thinking * 4);
+      final raise =
+          p.lean * 14 +
+          (side > 0 ? thinking * 18 : -thinking * 4) +
+          p.wide * 22 +
+          p.joy.clamp(0, 1) * 4;
       final y = 376 - raise;
+      // Sad and caring: the inner ends (toward the middle) go up.
+      final inner = p.sad * 20;
+      final leftLift = side < 0 ? 0.0 : inner;
+      final rightLift = side < 0 ? inner : 0.0;
       canvas.drawPath(
         Path()
-          ..moveTo(x - 34, y + 8 - side * 4)
-          ..quadraticBezierTo(x, y - 10, x + 34, y + 8 + side * 4),
+          ..moveTo(x - 34, y + 8 - side * 4 - leftLift + p.sad * 6)
+          ..quadraticBezierTo(
+            x,
+            y - 10 - p.wide * 6,
+            x + 34,
+            y + 8 + side * 4 - rightLift + p.sad * 6,
+          ),
         brow,
       );
     }
 
     final close = (p.blink + p.lid).clamp(0.0, 1.0);
     for (final x in [436.0, 588.0]) {
-      _eye(canvas, Offset(x, 455), close);
+      if (p.laugh > .5) {
+        _laughingEye(canvas, Offset(x, 455));
+      } else {
+        _eye(canvas, Offset(x, 455), close);
+      }
     }
     _mouth(canvas);
   }
 
+  /// Laughing: the eyes squeeze into happy arcs.
+  void _laughingEye(Canvas canvas, Offset center) {
+    canvas.drawPath(
+      Path()
+        ..moveTo(center.dx - 42, center.dy + 12)
+        ..quadraticBezierTo(
+          center.dx,
+          center.dy - 30,
+          center.dx + 42,
+          center.dy + 12,
+        ),
+      Paint()
+        ..color = _cocoa
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 14
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
   void _eye(Canvas canvas, Offset center, double close) {
-    const radius = 54.0;
+    final radius = 54.0 + 7 * p.wide;
     final open = 1 - close;
     if (open < .08) {
       canvas.drawPath(
@@ -415,7 +527,7 @@ class _OctopusPainter extends CustomPainter {
     canvas.drawCircle(center, radius, Paint()..color = _ivory);
     final look = Offset(p.gaze.dx * 18, p.gaze.dy * 16);
     final pupil = center + const Offset(8, -8) * .5 + look;
-    final pupilRadius = 27 + p.level * 4;
+    final pupilRadius = 27 + p.level * 4 - p.wide * 5;
     canvas.drawCircle(pupil, pupilRadius, Paint()..color = _cocoa);
     canvas.drawCircle(
       pupil + const Offset(10, -11),
@@ -442,9 +554,27 @@ class _OctopusPainter extends CustomPainter {
 
   void _mouth(Canvas canvas) {
     const center = Offset(512, 556);
-    final open = p.mouth;
+    // Laughing with its mouth open even between words; surprised: a small «o».
+    final open = math.max(
+      p.mouth,
+      p.laugh * (.38 + .12 * math.sin(p.time * 15)),
+    );
+    if (open < .04 && p.wide > .6 && p.joy < .5) {
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: center + const Offset(0, 8),
+          width: 34 + 10 * p.wide,
+          height: 40 + 12 * p.wide,
+        ),
+        Paint()..color = _cocoa,
+      );
+      return;
+    }
     if (open < .04) {
-      final smile = 18 + 12 * p.happy;
+      // A frown when sad, a bigger smile when happy.
+      final smile = p.joy < 0
+          ? 30 * p.joy
+          : (18 + 12 * p.happy) * (1 + .45 * p.joy);
       canvas.drawPath(
         Path()
           ..moveTo(center.dx - 36, center.dy - 8)

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\Live\LiveCalls;
+use App\Domains\Ai\Live\LiveTools;
 use App\Domains\Ai\Speech\VoiceAllowance;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\OwnerLearning;
@@ -51,16 +52,20 @@ class LiveCallController extends Controller
             'voice' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::VOICES))],
             // Interpreter mode: the other person's language.
             'translate' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::LANGUAGES))],
+            // «سواقة»: hands-free while driving (short answers, nothing to look at).
+            'mode' => ['nullable', 'string', Rule::in(LiveCalls::MODES)],
         ]);
         $voice = $data['voice'] ?? null;
+        $translate = $data['translate'] ?? null;
+        $mode = $data['mode'] ?? 'chat';
         $seconds = $this->maxSeconds($user, $allowance);
-        $minted = $live->token($user, $seconds, $voice, $data['translate'] ?? null);
+        $minted = $live->token($user, $seconds, $voice, $translate, $mode);
         if ($minted['token'] === null) {
             return $this->error('live_token_failed', 502);
         }
         $id = DB::table('live_sessions')->insertGetId([
             'user_id' => $user->id, 'model' => (string) config('chatflex.live.model'), 'voice' => $live->voice($voice),
-            'status' => 'started', 'max_seconds' => $seconds, 'created_at' => now(), 'updated_at' => now(),
+            'mode' => $mode, 'translate' => $translate, 'status' => 'started', 'max_seconds' => $seconds, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         return response()->json(['data' => [
@@ -102,6 +107,51 @@ class LiveCallController extends Controller
         return response()->json(['data' => ['seconds' => $seconds]]);
     }
 
+    /**
+     * Google's connection ended (about every 10 minutes) but the call hasn't: a new single-use token
+     * with the same octopus and the resumption handle, for the time the call has left.
+     */
+    public function resume(Request $request, int $session, LiveCalls $live): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate(['handle' => ['required', 'string', 'max:512']]);
+        $row = DB::table('live_sessions')->where('id', $session)->where('user_id', $user->id)->where('status', 'started')->first();
+        abort_if($row === null, 404);
+        $left = (int) $row->max_seconds - max(0, now()->getTimestamp() - Carbon::parse($row->created_at)->getTimestamp());
+        if ($left < 15 || (int) $row->resumes >= (int) config('chatflex.live.max_resumes', 5) || ! $live->allowed($user)) {
+            return $this->error('live_resume_refused', 409);
+        }
+        $minted = $live->token($user, $left, (string) $row->voice, $row->translate, (string) $row->mode, $data['handle']);
+        if ($minted['token'] === null) {
+            return $this->error('live_token_failed', 502);
+        }
+        DB::table('live_sessions')->where('id', $row->id)->increment('resumes', 1, ['updated_at' => now()]);
+
+        return response()->json(['data' => [
+            'token' => $minted['token'], 'ws_url' => config('chatflex.live.ws_url'), 'setup' => $minted['setup'], 'seconds_left' => $left,
+        ]])->header('Cache-Control', 'no-store');
+    }
+
+    /**
+     * The octopus wants to do something during the call (save a memory, write to the chat, order…):
+     * the phone relays Gemini's function call here, with the customer's last words for the yes-check.
+     */
+    public function tool(Request $request, int $session, LiveTools $tools): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'name' => ['required', 'string', Rule::in(LiveTools::SERVER_TOOLS)],
+            'args' => ['sometimes', 'array', 'max:10'],
+            'heard' => ['sometimes', 'nullable', 'string', 'max:2000'],
+        ]);
+        $row = DB::table('live_sessions')->where('id', $session)->where('user_id', $user->id)->where('status', 'started')->first(['id', 'mode']);
+        abort_if($row === null, 404);
+        // The interpreter only translates: it never acts for anyone.
+        abort_if($row->mode === 'translate' || DB::table('live_sessions')->where('id', $row->id)->whereNotNull('translate')->exists(), 403);
+
+        return response()->json(['data' => $tools->run($user, $data['name'], $data['args'] ?? [], (string) ($data['heard'] ?? ''))]);
+    }
+
     /** The owner said «remember this» during a live call (the phone relays Gemini's tool call). */
     public function remember(Request $request, int $session, OwnerLearning $learning): JsonResponse
     {
@@ -130,6 +180,7 @@ class LiveCallController extends Controller
             'live_not_allowed' => 'Live calls are in testing.',
             'voice_limit' => 'Your voice minutes are used up.',
             'live_daily_limit' => 'Too many calls today.',
+            'live_resume_refused' => 'The call has no time left.',
             default => 'The call could not start. Try again.',
         }], $status);
     }

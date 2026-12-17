@@ -79,7 +79,7 @@ class PicturesTest extends TestCase
         $ad = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'صمملي ستوري', 'request_key' => (string) Str::uuid()])->json('data.1');
         $content = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$ad['id']}/draw")->json('data.content');
         $this->assertStringContainsString('![AD::تخفيضات الجمعة::20% على كل شي](', $content);
-        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), 'width=432') && str_contains($request->url(), 'no%20text'));
+        Http::assertSent(fn (ClientRequest $request) => str_contains($request->url(), 'width=576') && str_contains($request->url(), 'no%20text'));
     }
 
     public function test_four_options_without_a_key_draw_one_and_say_why(): void

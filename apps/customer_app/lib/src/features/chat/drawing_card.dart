@@ -230,7 +230,7 @@ class _DrawingCardState extends State<DrawingCard> {
                         ? 'ما قدرتش نوصل للسيرفر'
                         : widget.file
                         ? 'قاعد نجهّز الملف… حرّك الدودة بصبعك لين نكمّل 🐍'
-                        : 'قاعد نرسم… حرّك الدودة بصبعك لين نكمّل 🐍',
+                        : 'حرّك الدودة بصبعك لين نكمّل 🐍',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -252,6 +252,18 @@ class _DrawingCardState extends State<DrawingCard> {
               ],
             ),
             const SizedBox(height: 6),
+            if (!_failed && !widget.file)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 250),
+                  child: Text(
+                    DrawingCardStage.of(_percent),
+                    key: ValueKey(DrawingCardStage.of(_percent)),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
             if (_failed)
               TextButton(onPressed: _run, child: const Text('جرّب مرة ثانية'))
             else
@@ -287,6 +299,17 @@ class _DrawingCardState extends State<DrawingCard> {
       ),
     );
   }
+}
+
+/// What the drawing is at, in words, so the wait never feels blind.
+abstract final class DrawingCardStage {
+  static String of(double percent) => switch (percent) {
+    < 12 => 'نفهم طلبك… 🧠',
+    < 40 => 'نرسم الشكل… ✏️',
+    < 70 => 'نلوّن ونضبط الضوء… 🎨',
+    < 100 => 'نلمّع التفاصيل… ✨',
+    _ => 'جاهزة! 🎉',
+  };
 }
 
 class _BoardPainter extends CustomPainter {
