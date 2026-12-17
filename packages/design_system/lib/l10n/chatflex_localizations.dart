@@ -5455,6 +5455,36 @@ abstract class ChatFlexLocalizations {
   /// **'Stopped. Edit your message or send a new one.'**
   String get replyStopped;
 
+  /// No description provided for @liveScreenHintAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Start\" in Android\'s message. The octopus sees your screen and keeps talking with you even outside the app.'**
+  String get liveScreenHintAndroid;
+
+  /// No description provided for @liveAskLook.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s this?'**
+  String get liveAskLook;
+
+  /// No description provided for @liveAskRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it'**
+  String get liveAskRead;
+
+  /// No description provided for @liveAskTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate'**
+  String get liveAskTranslate;
+
+  /// No description provided for @liveAskGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Step by step'**
+  String get liveAskGuide;
+
   /// No description provided for @offlineModeTitle.
   ///
   /// In en, this message translates to:

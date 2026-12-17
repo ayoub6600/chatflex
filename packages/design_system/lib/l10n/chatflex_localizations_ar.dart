@@ -2953,6 +2953,22 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get replyStopped => 'وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.';
 
   @override
+  String get liveScreenHintAndroid =>
+      'اضغط «ابدأ» في رسالة الأندرويد. الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.';
+
+  @override
+  String get liveAskLook => 'شنو قدامي؟';
+
+  @override
+  String get liveAskRead => 'اقرالي';
+
+  @override
+  String get liveAskTranslate => 'ترجملي';
+
+  @override
+  String get liveAskGuide => 'خطوة بخطوة';
+
+  @override
   String get offlineModeTitle => 'وضع بلا إنترنت';
 
   @override

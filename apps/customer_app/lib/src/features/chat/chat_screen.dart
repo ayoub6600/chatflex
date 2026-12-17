@@ -31,6 +31,7 @@ import '../auth/devices_page.dart';
 import '../voice/voice_call_screen.dart';
 import '../voice/voice_session.dart';
 import '../voice/device_voice.dart';
+import 'card_maker.dart';
 import 'dictation_bar.dart';
 import '../voice/natural_voice.dart';
 import '../notifications/push_registration.dart';
@@ -54,6 +55,7 @@ import '../memory/memory_page.dart';
 import 'chat_sidebar.dart';
 import 'drawing_card.dart';
 import 'message_bubble.dart';
+import 'picture_save.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
 import 'snap_lens.dart';
@@ -960,6 +962,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ..showSnackBar(SnackBar(content: Text(context.l10n.copied)));
   }
 
+  /// A reply with pictures is shared as the pictures themselves (full
+  /// quality) with its Arabic words; other replies as the branded card.
+  void _shareReply(int turn, String text) {
+    final words = MessageBubble.readable(text);
+    final pictures = MessageBubble.pictureUrls(text);
+    if (pictures.isEmpty) {
+      showShareReply(
+        context,
+        question: _messages[turn],
+        answer: words,
+        send: widget.share,
+      );
+      return;
+    }
+    PictureSaver.instance.share(
+      context,
+      pictures,
+      text: words.isEmpty
+          ? '— ${context.l10n.sharedFromChatFlex} 🐙'
+          : '$words\n\n— ${context.l10n.sharedFromChatFlex} 🐙',
+    );
+  }
+
   Future<void> _readAloud(int turn, String text) async {
     final device = _dictationDevice;
     final wasReading = _readingAloud;
@@ -1779,10 +1804,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
     if (_openingVoice) return;
     setState(() => _openingVoice = true);
-    // Gemini Live: a real phone-call feel where the server allows it (iPhone).
+    // Gemini Live: a real phone-call feel where the server allows it, with
+    // the camera and screen sharing (iPhone and Android alike).
     if (widget.voiceDevice == null &&
         !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.android) &&
         await _api.liveCallAvailable()) {
       try {
         LiveRestart? next = LiveRestart(await savedLiveVoice());
@@ -2463,6 +2490,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .25),
+      // Let the menu grow past the default 9/16 cap and scroll, so the
+      // last rows (stories, plugins) are never cut off on short windows.
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .9,
+      ),
       builder: (sheetContext) {
         final scheme = Theme.of(sheetContext).colorScheme;
         void run(VoidCallback action) {
@@ -2530,7 +2563,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       color: scheme.onSurface.withValues(alpha: .08),
                     ),
                   ),
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -3015,21 +3048,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 ? null
                                                 : ReplyActions(
                                                     index: turn,
-                                                    onCopy: () =>
-                                                        _copyReply(text),
+                                                    onCopy: () => _copyReply(
+                                                      MessageBubble.readable(
+                                                        text,
+                                                      ),
+                                                    ),
                                                     speaking:
                                                         _readingAloud == turn,
-                                                    onSpeak: () =>
-                                                        _readAloud(turn, text),
+                                                    onSpeak: () => _readAloud(
+                                                      turn,
+                                                      MessageBubble.readable(
+                                                        text,
+                                                      ),
+                                                    ),
                                                     rating: reply.rating,
                                                     onShare: () =>
-                                                        showShareReply(
-                                                          context,
-                                                          question:
-                                                              _messages[turn],
-                                                          answer: text,
-                                                          send: widget.share,
-                                                        ),
+                                                        _shareReply(turn, text),
                                                     onRate:
                                                         reply.id == null ||
                                                             _conversationId ==
@@ -3089,6 +3123,24 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                           quote: reply.quote,
                                                         ),
                                                   ),
+                                                ),
+                                              if (reply.id != null &&
+                                                  !reply.live &&
+                                                  CardMaker.note.hasMatch(
+                                                    reply.content ?? '',
+                                                  ))
+                                                CardMaker(
+                                                  key: ValueKey(
+                                                    'cards-${reply.id}',
+                                                  ),
+                                                  prefill:
+                                                      CardMaker.prefillOf(
+                                                        reply.content ?? '',
+                                                      ) ??
+                                                      const {},
+                                                  loadOptions:
+                                                      _api.ownerCardOptions,
+                                                  make: _api.makeOwnerCards,
                                                 ),
                                               if (reply.quote != null)
                                                 OfferCard(
