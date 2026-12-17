@@ -2221,6 +2221,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       context: context,
       backgroundColor: Colors.transparent,
       barrierColor: Colors.black.withValues(alpha: .25),
+      // Let the menu grow past the default 9/16 cap and scroll, so the
+      // last rows (stories, plugins) are never cut off on short windows.
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .9,
+      ),
       builder: (sheetContext) {
         final scheme = Theme.of(sheetContext).colorScheme;
         void run(VoidCallback action) {
@@ -2288,7 +2294,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       color: scheme.onSurface.withValues(alpha: .08),
                     ),
                   ),
-                  child: Padding(
+                  child: SingleChildScrollView(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
