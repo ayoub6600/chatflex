@@ -50,6 +50,7 @@ import '../memory/memory_page.dart';
 import 'chat_sidebar.dart';
 import 'drawing_card.dart';
 import 'message_bubble.dart';
+import 'picture_save.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
 import 'snap_lens.dart';
@@ -910,6 +911,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(context.l10n.copied)));
+  }
+
+  /// A reply with pictures is shared as the pictures themselves (full
+  /// quality) with its Arabic words; other replies as the branded card.
+  void _shareReply(int turn, String text) {
+    final words = MessageBubble.readable(text);
+    final pictures = MessageBubble.pictureUrls(text);
+    if (pictures.isEmpty) {
+      showShareReply(
+        context,
+        question: _messages[turn],
+        answer: words,
+        send: widget.share,
+      );
+      return;
+    }
+    PictureSaver.instance.share(
+      context,
+      pictures,
+      text: words.isEmpty
+          ? '— ${context.l10n.sharedFromChatFlex} 🐙'
+          : '$words\n\n— ${context.l10n.sharedFromChatFlex} 🐙',
+    );
   }
 
   Future<void> _readAloud(int turn, String text) async {
@@ -2839,21 +2863,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 ? null
                                                 : ReplyActions(
                                                     index: turn,
-                                                    onCopy: () =>
-                                                        _copyReply(text),
+                                                    onCopy: () => _copyReply(
+                                                      MessageBubble.readable(
+                                                        text,
+                                                      ),
+                                                    ),
                                                     speaking:
                                                         _readingAloud == turn,
-                                                    onSpeak: () =>
-                                                        _readAloud(turn, text),
+                                                    onSpeak: () => _readAloud(
+                                                      turn,
+                                                      MessageBubble.readable(
+                                                        text,
+                                                      ),
+                                                    ),
                                                     rating: reply.rating,
                                                     onShare: () =>
-                                                        showShareReply(
-                                                          context,
-                                                          question:
-                                                              _messages[turn],
-                                                          answer: text,
-                                                          send: widget.share,
-                                                        ),
+                                                        _shareReply(turn, text),
                                                     onRate:
                                                         reply.id == null ||
                                                             _conversationId ==

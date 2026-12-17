@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'picture_save.dart';
 import 'pictures.dart';
 
 /// One chat bubble. The octopus and its replies always sit on the LEFT and the
@@ -73,6 +74,19 @@ class MessageBubble extends StatelessWidget {
   static final _picture = RegExp(
     r'\n*!\[([^\]\n]{0,300})\]\((https://[^\s)]+)\)',
   );
+
+  /// The reply as a person reads it: no notes for the server (the English
+  /// drawing prompt) and no picture links. Used to copy, read aloud and share.
+  static String readable(String text) => text
+      .replaceAll(_notes, '')
+      .replaceAll(drawing, '')
+      .replaceAll(_picture, '')
+      .trim();
+
+  /// The pictures in a reply, at the address they were drawn or found.
+  static List<Uri> pictureUrls(String text) => [
+    for (final m in _picture.allMatches(text)) Uri.parse(m.group(2)!),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -388,6 +402,7 @@ class ShownPicture extends StatelessWidget {
           Flexible(
             child: GestureDetector(
               onTap: () => _open(context),
+              onLongPress: () => showPictureMenu(context, url),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(18),
                 child: ConstrainedBox(
