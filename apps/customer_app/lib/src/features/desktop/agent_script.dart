@@ -73,6 +73,13 @@ switch ($Cmd) {
       if (Test-Path $d) { $links += Get-ChildItem $d -Recurse -Filter *.lnk -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $Pattern } }
     }
     $dirs = @()
+    # Scan the running program's own folder (and a couple levels up), where its config usually lives.
+    foreach ($pr in $found) {
+      if ($pr.path) {
+        $d0 = try { Split-Path $pr.path } catch { '' }
+        if ($d0) { $dirs += $d0; $up = try { Split-Path $d0 } catch { '' }; if ($up) { $dirs += $up; $up2 = try { Split-Path $up } catch { '' }; if ($up2) { $dirs += $up2 } } }
+      }
+    }
     foreach ($l in $links) { $t = $sh.CreateShortcut($l.FullName).TargetPath; if ($t) { $dirs += Split-Path $t; if (-not ($found | Where-Object { $_.path -eq $t })) { $found += @{ name = 'أبو غريس'; path = $t; running = $false; title = $l.BaseName } } } }
     foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, 'C:\', 'D:\')) {
       if ($root -and (Test-Path $root)) { $dirs += Get-ChildItem $root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match $Pattern } | ForEach-Object FullName }
@@ -86,6 +93,26 @@ switch ($Cmd) {
       $s = $s.Trim().Trim('"').Trim("'")
       if ($s -match '(?i)(data source|server|address|addr|network address)\s*=' -and $script:conns -notcontains $s) { $script:conns += $s }
     }
+    # Some programs keep the server, database, user and password as SEPARATE keys (in a
+    # config file or a registry key) instead of one connection string. Pull them out and
+    # assemble a candidate; try_conn checks each one with a real query, so a wrong guess just fails.
+    function Pick([string]$txt, [string[]]$keys) {
+      foreach ($k in $keys) {
+        $m = [regex]::Match([string]$txt, '(?i)(?:^|[;\s",''{>\]])' + [regex]::Escape($k) + '["'']?\s*[=:]\s*["'']?([^;"''<>\r\n,}\]]+)')
+        if ($m.Success -and $m.Groups[1].Value.Trim()) { return $m.Groups[1].Value.Trim() }
+      }
+      return ''
+    }
+    function Assemble([string]$txt) {
+      $srv = Pick $txt @('data source', 'servername', 'server name', 'server', 'address', 'network address', 'host', 'db_server')
+      $db = Pick $txt @('initial catalog', 'database name', 'database', 'catalog', 'db_name', 'dbname')
+      $usr = Pick $txt @('user id', 'userid', 'uid', 'user name', 'username', 'db_user', 'login')
+      $pwd = Pick $txt @('password', 'pwd', 'db_pass')
+      if ($srv -and $db) {
+        if ($usr) { Add-Conn "Server=$srv;Database=$db;User Id=$usr;Password=$pwd;" }
+        else { Add-Conn "Server=$srv;Database=$db;Integrated Security=true;" }
+      }
+    }
     $rx = '(?i)((?:data source|server|address|addr|network address)\s*=\s*[^;"''<>\r\n]+;(?:[^"''<>\r\n]*=[^;"''<>\r\n]*;?)*)'
     foreach ($dir in ($dirs | Select-Object -Unique)) {
       $files = Get-ChildItem $dir -Recurse -Depth 3 -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -match '^\.(ini|config|xml|txt|udl|cfg|dat|conf|json|dll)$' -and $_.Length -lt 20000000 }
@@ -94,15 +121,18 @@ switch ($Cmd) {
         if ($f.Length -lt 2000000) {
           $txt = Get-Content -Raw -ErrorAction SilentlyContinue $f.FullName
           foreach ($m in [regex]::Matches([string]$txt, $rx)) { Add-Conn $m.Groups[1].Value }
+          Assemble ([string]$txt)
         }
       }
     }
     # Aboghris keeps settings in the registry too.
     foreach ($base in @('HKCU:\Software', 'HKLM:\Software', 'HKLM:\Software\WOW6432Node')) {
       foreach ($key in (Get-ChildItem $base -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match $Pattern })) {
+        $blob = ''
         foreach ($p in (Get-ItemProperty $key.PSPath -ErrorAction SilentlyContinue).PSObject.Properties) {
-          if ($p.Value -is [string]) { foreach ($m in [regex]::Matches($p.Value, $rx)) { Add-Conn $m.Groups[1].Value } }
+          if ($p.Value -is [string]) { $blob += ($p.Name + '=' + $p.Value + ";`n"); foreach ($m in [regex]::Matches($p.Value, $rx)) { Add-Conn $m.Groups[1].Value } }
         }
+        Assemble $blob
       }
     }
     Out @{ found = $found; data = ($data | Select-Object -First 20); conns = $conns; conn = ($conns | Select-Object -First 1); dirs = ($dirs | Select-Object -Unique) }
