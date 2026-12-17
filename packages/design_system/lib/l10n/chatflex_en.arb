@@ -1424,5 +1424,9 @@
   "editMessage": "Edit message",
   "copyMessage": "Copy message",
   "stopReply": "Stop",
-  "replyStopped": "Stopped. Edit your message or send a new one."
+  "replyStopped": "Stopped. Edit your message or send a new one.",
+  "liveDriveChip": "Driving",
+  "liveDriveTooltip": "Hands-free driving mode: short answers, nothing to read",
+  "liveDriveMode": "Driving · hands-free",
+  "liveTaskSayYes": "Say «yes» to confirm"
 }

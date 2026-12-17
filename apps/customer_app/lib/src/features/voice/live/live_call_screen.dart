@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import 'live_call.dart';
 import 'live_camera.dart';
+import 'live_protocol.dart';
 import 'screen_share.dart';
 import 'translate_language.dart';
 import 'voice_choice.dart';
@@ -20,7 +21,12 @@ class LiveCallScreen extends StatefulWidget {
     required this.voice,
     this.translate,
     this.screen,
+    this.drive = false,
   });
+
+  /// «سواقة»: hands-free for driving. Nothing to read, big buttons, and the
+  /// octopus answers in one short sentence.
+  final bool drive;
 
   final LiveCall call;
 
@@ -135,6 +141,13 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     await _restart(LiveRestart(widget.voice, translate: picked));
   }
 
+  /// Driving mode on or off (a fresh call, the octopus told how to behave).
+  Future<void> _toggleDrive() async {
+    if (_left || !mounted) return;
+    _left = true;
+    await _restart(LiveRestart(widget.voice, drive: !widget.drive));
+  }
+
   /// Back from the interpreter to the normal voice chat.
   Future<void> _exitTranslate() async {
     if (_left || !mounted) return;
@@ -195,6 +208,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         if (line.text.trim().isNotEmpty) line,
     ];
     final translate = widget.translate;
+    final drive = widget.drive && translate == null;
+    final task = call.task;
     final recent = lines.skip(lines.length > 6 ? lines.length - 6 : 0).toList();
     Widget chip({
       required Key key,
@@ -227,9 +242,11 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
               child: Text(
-                translate == null
-                    ? l10n.liveCallMode
-                    : l10n.translateMode(translate.label),
+                translate != null
+                    ? l10n.translateMode(translate.label)
+                    : drive
+                    ? l10n.liveDriveMode
+                    : l10n.liveCallMode,
                 key: const ValueKey('live-mode'),
                 textAlign: TextAlign.center,
                 style: TextStyle(color: ivory.withValues(alpha: .55)),
@@ -260,6 +277,15 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                   active: translate != null,
                   onPressed: _pickLanguage,
                 ),
+                if (translate == null)
+                  chip(
+                    key: const ValueKey('live-drive'),
+                    tooltip: l10n.liveDriveTooltip,
+                    icon: Icons.directions_car_rounded,
+                    label: l10n.liveDriveChip,
+                    active: drive,
+                    onPressed: _toggleDrive,
+                  ),
                 if (translate != null)
                   chip(
                     key: const ValueKey('live-translate-exit'),
@@ -285,6 +311,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                             mood: mood,
                             level: call.speaking ? .6 : .2,
                             mouth: call.mouth,
+                            feeling: call.feeling,
                             size: math.min(size.width * .26, 110),
                             pointAt: const Offset(1, -.5),
                           ),
@@ -314,7 +341,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                         mood: mood,
                         level: call.speaking ? .6 : .2,
                         mouth: call.mouth,
-                        size: character,
+                        feeling: call.feeling,
+                        size: drive ? character * 1.15 : character,
                       ),
                     ),
             ),
@@ -322,13 +350,19 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
               _status(l10n),
               key: const ValueKey('live-status'),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: ivory,
-                fontSize: 16,
+                fontSize: drive ? 22 : 16,
                 fontWeight: FontWeight.w600,
               ),
             ),
             const SizedBox(height: 8),
+            if (task != null)
+              _TaskCard(
+                key: const ValueKey('live-task'),
+                task: task,
+                onClose: call.dismissTask,
+              ),
             // The conversation so far, newest at the bottom, like a chat.
             Expanded(
               flex: 4,
@@ -345,13 +379,19 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                   reverse: true,
                   padding: const EdgeInsets.symmetric(horizontal: 18),
                   children: [
-                    for (final line in recent.reversed)
+                    for (final line
+                        in (drive
+                            ? recent.reversed
+                                  .where((line) => line.role != 'user')
+                                  .take(1)
+                            : recent.reversed))
                       _Bubble(
                         text: line.text,
                         mine: line.role == 'user',
                         // The translation, big enough for the other person
                         // to read across the table.
-                        large: translate != null && line.role != 'user',
+                        large:
+                            (translate != null || drive) && line.role != 'user',
                       ),
                   ],
                 ),
@@ -374,18 +414,19 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                         ? call.toggleMute
                         : null,
                   ),
-                  _Round(
-                    key: const ValueKey('live-camera-button'),
-                    tooltip: _camera ? l10n.liveCameraOff : l10n.liveCameraOn,
-                    icon: _camera
-                        ? Icons.videocam_off_rounded
-                        : Icons.videocam_rounded,
-                    active: _camera,
-                    onPressed: call.state == LiveCallState.talking
-                        ? _toggleCamera
-                        : null,
-                  ),
-                  if (_screen != null)
+                  if (!drive)
+                    _Round(
+                      key: const ValueKey('live-camera-button'),
+                      tooltip: _camera ? l10n.liveCameraOff : l10n.liveCameraOn,
+                      icon: _camera
+                          ? Icons.videocam_off_rounded
+                          : Icons.videocam_rounded,
+                      active: _camera,
+                      onPressed: call.state == LiveCallState.talking
+                          ? _toggleCamera
+                          : null,
+                    ),
+                  if (_screen != null && !drive)
                     _Round(
                       key: const ValueKey('live-screen-button'),
                       tooltip: _sharing
@@ -404,6 +445,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                     tooltip: l10n.liveHangUp,
                     icon: Icons.close_rounded,
                     onPressed: _hangUp,
+                    size: drive ? 92 : 64,
+                    danger: drive,
                   ),
                 ],
               ),
@@ -460,16 +503,24 @@ class _Round extends StatelessWidget {
     required this.icon,
     required this.onPressed,
     this.active = false,
+    this.size = 64,
+    this.danger = false,
   });
 
   final String tooltip;
   final IconData icon;
   final VoidCallback? onPressed;
   final bool active;
+  final double size;
+
+  /// Red, like a phone's hang-up button (driving mode).
+  final bool danger;
 
   @override
   Widget build(BuildContext context) {
-    final background = active
+    final background = danger
+        ? const Color(0xFFE5484D)
+        : active
         ? ChatFlexColors.warmIvory
         : Colors.white.withValues(alpha: .12);
     final foreground = active
@@ -484,9 +535,66 @@ class _Round extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
-            width: 64,
-            height: 64,
-            child: Icon(icon, color: foreground, size: 28),
+            width: size,
+            height: size,
+            child: Icon(icon, color: foreground, size: size * .44),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// What the octopus is doing for the person: an order waiting for their yes,
+/// a placed order, a note written to the chat, today's prices.
+class _TaskCard extends StatelessWidget {
+  const _TaskCard({super.key, required this.task, required this.onClose});
+
+  final LiveTask task;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = switch (task.icon) {
+      'taxi' => Icons.local_taxi_rounded,
+      'food' => Icons.restaurant_rounded,
+      'done' => Icons.check_circle_rounded,
+      'cancel' => Icons.cancel_rounded,
+      'track' => Icons.delivery_dining_rounded,
+      'market' => Icons.trending_up_rounded,
+      'chat' => Icons.chat_bubble_rounded,
+      _ => Icons.auto_awesome_rounded,
+    };
+    final waiting = task.state == 'waiting';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+      child: Material(
+        color: Colors.white.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(18),
+        child: ListTile(
+          leading: Icon(icon, color: ChatFlexColors.orange, size: 30),
+          title: Text(
+            task.title,
+            style: const TextStyle(
+              color: ChatFlexColors.warmIvory,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          subtitle: Text(
+            waiting
+                ? '${task.subtitle}\n${context.l10n.liveTaskSayYes}'
+                : task.subtitle,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: ChatFlexColors.warmIvory.withValues(alpha: .75),
+            ),
+          ),
+          trailing: IconButton(
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            icon: const Icon(Icons.close_rounded),
+            color: ChatFlexColors.warmIvory.withValues(alpha: .6),
+            onPressed: onClose,
           ),
         ),
       ),

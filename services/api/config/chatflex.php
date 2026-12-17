@@ -54,6 +54,10 @@ return [
         'paid_key' => (bool) env('CHATFLEX_LIVE_PAID_KEY', false),
         'allow_emails' => env('CHATFLEX_LIVE_ALLOW_EMAILS', ''),
         'max_seconds' => (int) env('CHATFLEX_LIVE_MAX_SECONDS', 600),
+        // How long a pause ends the person's turn. Shorter = faster replies; too short cuts them off.
+        'silence_ms' => (int) env('CHATFLEX_LIVE_SILENCE_MS', 700),
+        // A call may reconnect this many times after Google's ~10-minute connection limit.
+        'max_resumes' => (int) env('CHATFLEX_LIVE_MAX_RESUMES', 5),
         'user_daily_sessions' => (int) env('CHATFLEX_LIVE_USER_DAILY_SESSIONS', 20),
         'global_daily_sessions' => (int) env('CHATFLEX_LIVE_GLOBAL_DAILY_SESSIONS', 300),
         'base_url' => 'https://generativelanguage.googleapis.com',

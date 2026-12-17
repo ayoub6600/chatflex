@@ -1424,5 +1424,9 @@
   "editMessage": "عدّل الرسالة",
   "copyMessage": "انسخ الرسالة",
   "stopReply": "وقّف",
-  "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة."
+  "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.",
+  "liveDriveChip": "سواقة",
+  "liveDriveTooltip": "وضع السواقة: ردود قصيرة وكله بالصوت",
+  "liveDriveMode": "وضع السواقة · كله بالصوت",
+  "liveTaskSayYes": "قول «ايه» باش يتأكد"
 }

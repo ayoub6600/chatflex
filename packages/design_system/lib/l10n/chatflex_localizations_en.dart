@@ -3015,4 +3015,17 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get replyStopped => 'Stopped. Edit your message or send a new one.';
+
+  @override
+  String get liveDriveChip => 'Driving';
+
+  @override
+  String get liveDriveTooltip =>
+      'Hands-free driving mode: short answers, nothing to read';
+
+  @override
+  String get liveDriveMode => 'Driving · hands-free';
+
+  @override
+  String get liveTaskSayYes => 'Say «yes» to confirm';
 }

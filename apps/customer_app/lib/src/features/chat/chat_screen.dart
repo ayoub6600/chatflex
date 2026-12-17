@@ -1652,6 +1652,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             api: _api,
             voice: current.voice.id,
             translate: current.translate,
+            drive: current.drive,
           );
           try {
             unawaited(call.start());
@@ -1663,6 +1664,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   call: call,
                   voice: current.voice,
                   translate: current.translate,
+                  drive: current.drive,
                 ),
               ),
             );
