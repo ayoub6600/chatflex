@@ -199,6 +199,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/album', [PicturesController::class, 'album'])->middleware('throttle:30,1');
         Route::get('/games/snake', [PicturesController::class, 'board'])->middleware('throttle:60,1');
         Route::post('/games/snake', [PicturesController::class, 'score'])->middleware('throttle:20,1');
+        Route::post('/conversations/{conversation}/messages/{message}/pictures/{picture}/{action}', [ConversationController::class, 'improvePicture'])
+            ->whereNumber('conversation')->whereNumber('message')
+            ->where(['picture' => '[a-z0-9]{40}\.(jpg|png|webp)', 'action' => 'hd|bg|more'])->middleware('throttle:20,1');
         Route::post('/conversations/{conversation}/messages/{message}/draw', [ConversationController::class, 'draw'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:10,1');
         Route::get('/conversations/{conversation}/messages/{message}/image', [ConversationController::class, 'image'])

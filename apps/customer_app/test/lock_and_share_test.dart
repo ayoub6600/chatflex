@@ -103,7 +103,7 @@ void main() {
   });
 
   test('turning the lock on needs Face ID first', () async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'first_tour_seen_v1': true});
     var answer = false;
     final lock = AppLockSettings(
       authenticate: (_) async => answer,

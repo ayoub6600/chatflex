@@ -130,7 +130,9 @@ class _CardMakerState extends State<CardMaker> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ما قدرتش نصنع الكروت توا، جرّب مرة ثانية.')),
+          const SnackBar(
+            content: Text('ما قدرتش نصنع الكروت توا، جرّب مرة ثانية.'),
+          ),
         );
       }
     } finally {
@@ -342,12 +344,8 @@ class _Made extends StatelessWidget {
               context: context,
               isScrollControlled: true,
               showDragHandle: true,
-              builder: (_) => _GiftSheet(
-                codes: codes,
-                plan: plan,
-                to: to,
-                share: share,
-              ),
+              builder: (_) =>
+                  _GiftSheet(codes: codes, plan: plan, to: to, share: share),
             ),
             icon: const Icon(Icons.card_giftcard_rounded),
             label: const Text('شوف الهدية وابعثها على الواتساب'),
@@ -432,7 +430,9 @@ class _GiftSheetState extends State<_GiftSheet> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ما قدرتش نجهز الصورة، جرّب مرة ثانية.')),
+          const SnackBar(
+            content: Text('ما قدرتش نجهز الصورة، جرّب مرة ثانية.'),
+          ),
         );
       }
     } finally {
@@ -517,7 +517,9 @@ class GiftCardPicture extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  to.trim().isEmpty ? '🎁 هدية لك' : '🎁 هدية لك يا ${to.trim()}',
+                  to.trim().isEmpty
+                      ? '🎁 هدية لك'
+                      : '🎁 هدية لك يا ${to.trim()}',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Color(0xFFFFB380),
@@ -527,7 +529,10 @@ class GiftCardPicture extends StatelessWidget {
                 ),
                 Column(
                   children: [
-                    ChatFlexMark(size: 64, backgroundColor: ChatFlexColors.carbon),
+                    ChatFlexMark(
+                      size: 64,
+                      backgroundColor: ChatFlexColors.carbon,
+                    ),
                     const SizedBox(height: 8),
                     const Text(
                       'ChatFlex',

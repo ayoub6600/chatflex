@@ -96,7 +96,7 @@ class HistoryApi extends FakeChatApi {
 void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'first_tour_seen_v1': true});
   });
 
   Future<void> start(WidgetTester tester, HistoryApi api) async {
