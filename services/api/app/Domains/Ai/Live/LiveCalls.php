@@ -37,7 +37,10 @@ final class LiveCalls
         'zh' => ['Mandarin Chinese', 'الصينية'], 'ru' => ['Russian', 'الروسية'],
     ];
 
-    public function __construct(private DialectTeacher $teacher) {}
+    /** Call modes: a normal chat, hands-free while driving, or the interpreter. */
+    public const MODES = ['chat', 'drive'];
+
+    public function __construct(private DialectTeacher $teacher, private LiveTools $tools) {}
 
     public function key(): string
     {
@@ -74,10 +77,11 @@ final class LiveCalls
      *
      * @return array<string, mixed>
      */
-    public function setup(User $user, bool $withInputConfig = true, ?string $voice = null, ?string $translate = null): array
+    public function setup(User $user, bool $withInputConfig = true, ?string $voice = null, ?string $translate = null, string $mode = 'chat', ?string $resume = null): array
     {
         $name = trim((string) $user->name);
         $translate = $translate !== null && array_key_exists($translate, self::LANGUAGES) ? $translate : null;
+        $mode = $translate !== null ? 'translate' : (in_array($mode, self::MODES, true) ? $mode : 'chat');
         $setup = [
             'model' => 'models/'.config('chatflex.live.model'),
             'generationConfig' => [
@@ -86,24 +90,32 @@ final class LiveCalls
             ],
             'systemInstruction' => ['parts' => [['text' => $translate !== null
                 ? $this->interpreterInstructions($translate)
-                : $this->instructions($name, (bool) $user->is_admin)]]],
+                : $this->instructions($name, (bool) $user->is_admin).$this->tools->instructions($user, $mode)]]],
             'outputAudioTranscription' => new stdClass,
+            // Google closes a connection after about 10 minutes: the phone reconnects with this
+            // handle and the octopus carries on where it was, like one long call.
+            'sessionResumption' => $resume !== null ? ['handle' => $resume] : new stdClass,
         ];
+        $declarations = $this->tools->declarations($user, $mode, $withInputConfig);
         if ($user->is_admin && $translate === null) {
             // The owner teaches by voice too: what they ask it to remember is saved for everyone.
-            $setup['tools'] = [['functionDeclarations' => [[
+            $declarations[] = [
                 'name' => self::REMEMBER_TOOL,
                 'description' => 'Save an instruction or fact the owner asked you to remember and apply in every chat and call from now on.',
                 'parameters' => ['type' => 'OBJECT', 'properties' => ['text' => ['type' => 'STRING',
                     'description' => 'The full instruction or fact, clear and complete, in Arabic.']], 'required' => ['text']],
-            ]]]];
+            ];
+        }
+        if ($declarations !== []) {
+            $setup['tools'] = [['functionDeclarations' => $declarations]];
         }
         if ($withInputConfig) {
             $setup['realtimeInputConfig'] = ['automaticActivityDetection' => [
                 // Low: a bit of the octopus's own voice left by the phone's echo canceller doesn't count as the person talking.
                 'startOfSpeechSensitivity' => 'START_SENSITIVITY_LOW',
                 'endOfSpeechSensitivity' => 'END_SENSITIVITY_LOW',
-                'silenceDurationMs' => 800,
+                // A short pause is enough to answer: the octopus replies fast, like a person.
+                'silenceDurationMs' => max(300, (int) config('chatflex.live.silence_ms', 700)),
             ]];
             $setup['inputAudioTranscription'] = ['languageCodes' => array_values(array_unique(['ar', $translate ?? 'en']))];
             // Camera frames at medium detail (about 258 tokens each): low (66) could not read a
@@ -125,12 +137,12 @@ final class LiveCalls
      *
      * @return array{token: ?string, setup: array<string, mixed>, status: int}
      */
-    public function token(User $user, int $seconds, ?string $voice = null, ?string $translate = null): array
+    public function token(User $user, int $seconds, ?string $voice = null, ?string $translate = null, string $mode = 'chat', ?string $resume = null): array
     {
-        $setup = $this->setup($user, true, $voice, $translate);
+        $setup = $this->setup($user, true, $voice, $translate, $mode, $resume);
         [$status, $token] = $this->request($setup, $seconds);
         if ($token === null && $status === 400) {
-            $setup = $this->setup($user, false, $voice, $translate);
+            $setup = $this->setup($user, false, $voice, $translate, $mode, $resume);
             [$status, $token] = $this->request($setup, $seconds);
         }
 

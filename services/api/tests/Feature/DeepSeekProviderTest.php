@@ -28,7 +28,7 @@ class DeepSeekProviderTest extends TestCase
         $this->assertSame(['input_tokens' => 12, 'output_tokens' => 3], $result->usage);
         Http::assertSent(fn ($request) => $request->url() === 'https://api.deepseek.com/chat/completions'
             && $request->hasHeader('Authorization', 'Bearer ds-test-key')
-            && $request['model'] === 'deepseek-flash' && $request['max_tokens'] === 512
+            && $request['model'] === 'deepseek-flash' && $request['max_tokens'] === 1536
             && $request['thinking'] === ['type' => 'disabled']
             && $request['messages'][0] === ['role' => 'system', 'content' => 'تكلم بالليبي'] && count($request['messages']) === 3);
     }

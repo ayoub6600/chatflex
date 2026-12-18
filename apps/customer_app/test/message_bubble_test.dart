@@ -33,6 +33,7 @@ class RatingApi extends FakeChatApi {
     String? lens,
     bool tools = true,
     void Function(String text)? onText,
+    void Function()? onThinking,
   }) async {
     final result = await super.sendMessage(
       id,

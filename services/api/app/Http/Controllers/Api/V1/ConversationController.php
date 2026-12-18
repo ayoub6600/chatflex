@@ -11,6 +11,7 @@ use App\Domains\Ai\Files\DocumentReader;
 use App\Domains\Ai\Files\FileMaker;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Ai\ReplyBrain;
 use App\Domains\Ai\ReplyLevels;
 use App\Domains\Ai\Search\ImageFinder;
 use App\Domains\Ai\Search\ImageMaker;
@@ -258,7 +259,11 @@ class ConversationController extends Controller
             }
             $provider = $seeing;
         }
-        $wantsSearch = (bool) ($data['search'] ?? false) && ! $voiceMode && $image === null && $document === null && $web->allowed($request->user());
+        // A hard ask in «تلقائي» (maths, a plan, code, several asks, a file): the model thinks first.
+        $think = ! $voiceMode && $lessonCommand === null && ($level === 'smart'
+            || ($level === 'auto' && ReplyBrain::isHard($data['content'], $image !== null || $document !== null)));
+        // News, prices, today's results: searched on the web even when the search button is off.
+        $wantsSearch = ((bool) ($data['search'] ?? false) || ($level !== 'fast' && $lessonCommand === null && ReplyBrain::needsFreshFacts($data['content']))) && ! $voiceMode && $image === null && $document === null && $web->allowed($request->user());
         $searched = null;
         // Our own apps the customer linked (Otlop, Taxista…): the assistant may search them and prepare an order.
         $linkedApps = $voiceMode || $lessonCommand !== null ? [] : $links->linkedApps($request->user());
@@ -277,7 +282,7 @@ class ConversationController extends Controller
                 $lessons = $teacher->relevantLessons($data['content']);
                 $samples = $learning->samples($data['content'], $mood);
                 // «ابحث في الويب»: fresh facts from Google, answered in our own voice.
-                $searched = $wantsSearch ? $web->search($data['content']) : null;
+                $searched = $wantsSearch ? $web->search(ReplyBrain::searchQuery($data['content'], $history)) : null;
                 // The Libyan tools extension: today's dollar, prayer times and weather when asked.
                 $facts = ($data['tools'] ?? true) && $lessonCommand === null ? $tools->facts($data['content']) : null;
                 // Google (Drive, Gmail, Calendar) and Canva, when the customer connected them.
@@ -289,9 +294,11 @@ class ConversationController extends Controller
                 $opened = isset($data['opener']) ? $memory->useOpener($request->user(), (int) $data['opener']) : '';
                 $result = $provider->respond(new AiRequest(message: $asked, context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood, 'level' => $level,
+                    'think' => $think, 'strong' => $isOwner || $plan !== null,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
+                        .($voiceMode ? '' : ReplyBrain::INSTRUCTION)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction().GiftCards::instruction() : '')
                         .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
@@ -454,7 +461,7 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
-            'replayed' => false, 'mood' => $mood, 'level' => $level,
+            'replayed' => false, 'mood' => $mood, 'level' => $level, 'thought' => $think,
             'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => ($lessonCommand !== null && $lessonCommand['source'] !== 'testers') || $memories !== [], 'quote' => $quote,
             'remembered' => $remembered ?? 0, 'persona' => $persona ?? 'chat']], 201);
     }
@@ -478,7 +485,7 @@ class ConversationController extends Controller
                 flush();
             };
             $send('open', []);
-            app(ReplyStream::class)->open(fn (array $piece) => $send(isset($piece['reset']) ? 'reset' : 'delta', $piece));
+            app(ReplyStream::class)->open(fn (array $piece) => $send(isset($piece['reset']) ? 'reset' : (isset($piece['thinking']) ? 'thinking' : 'delta'), $piece));
             try {
                 $response = app()->call([$this, 'message'], ['request' => $request, 'id' => $id]);
                 $send('done', ['status' => $response->getStatusCode(), 'body' => $response->getData(true)]);

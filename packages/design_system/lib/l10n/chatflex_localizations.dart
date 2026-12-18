@@ -1028,6 +1028,12 @@ abstract class ChatFlexLocalizations {
   /// **'Preparing a reply…'**
   String get preparingReply;
 
+  /// No description provided for @thinkingReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking it through… 🤔'**
+  String get thinkingReply;
+
   /// No description provided for @calculatingEstimate.
   ///
   /// In en, this message translates to:
@@ -5454,6 +5460,30 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Stopped. Edit your message or send a new one.'**
   String get replyStopped;
+
+  /// No description provided for @liveDriveChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get liveDriveChip;
+
+  /// No description provided for @liveDriveTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hands-free driving mode: short answers, nothing to read'**
+  String get liveDriveTooltip;
+
+  /// No description provided for @liveDriveMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving · hands-free'**
+  String get liveDriveMode;
+
+  /// No description provided for @liveTaskSayYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Say «yes» to confirm'**
+  String get liveTaskSayYes;
 
   /// No description provided for @liveScreenHintAndroid.
   ///

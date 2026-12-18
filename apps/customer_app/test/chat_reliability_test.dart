@@ -103,6 +103,7 @@ class FakeChatApi extends ChatFlexApiClient {
     String? lens,
     bool tools = true,
     void Function(String text)? onText,
+    void Function()? onThinking,
   }) async {
     sentKeys.add(requestKey);
     personas.add(persona);

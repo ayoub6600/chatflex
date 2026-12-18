@@ -501,6 +501,9 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get preparingReply => 'جاري تجهيز الرد...';
 
   @override
+  String get thinkingReply => 'قاعد نفكر في طلبك… 🤔';
+
+  @override
   String get calculatingEstimate => 'نحسب التقدير التجريبي...';
 
   @override
@@ -2951,6 +2954,18 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get replyStopped => 'وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.';
+
+  @override
+  String get liveDriveChip => 'سواقة';
+
+  @override
+  String get liveDriveTooltip => 'وضع السواقة: ردود قصيرة وكله بالصوت';
+
+  @override
+  String get liveDriveMode => 'وضع السواقة · كله بالصوت';
+
+  @override
+  String get liveTaskSayYes => 'قول «ايه» باش يتأكد';
 
   @override
   String get liveScreenHintAndroid =>
