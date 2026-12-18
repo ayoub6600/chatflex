@@ -358,6 +358,7 @@
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 				E714AEE49FB48F50BF3B4A69 /* [CP] Embed Pods Frameworks */,
 				B817163F7A3FB2E855FB5848 /* [CP] Copy Pods Resources */,
+				C0FF11E0A1B2C3D4E5F60010 /* Fix Framework Minimum OS */,
 			);
 			buildRules = (
 			);
@@ -448,6 +449,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		C0FF11E0A1B2C3D4E5F60010 /* Fix Framework Minimum OS */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Fix Framework Minimum OS";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"${SRCROOT}/scripts/fix_framework_min_os.sh\"\n";
+		};
 		3B06AD1E1E4923F5004D2608 /* Thin Binary */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
