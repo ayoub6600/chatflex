@@ -43,4 +43,16 @@ class GuestChatTest extends TestCase
         config(['chatflex.openrouter_free.api_key' => null]);
         $this->postJson('/api/v1/guest/messages', ['content' => 'سلام'])->assertStatus(503)->assertJsonPath('code', 'guest_unavailable');
     }
+
+    public function test_a_failing_free_model_is_rescued_by_deepseek_so_visitors_always_get_a_reply(): void
+    {
+        config(['chatflex.ai_provider' => 'deepseek', 'chatflex.deepseek.api_key' => 'ds-key', 'chatflex.free_tier_free_models_only' => true]);
+        DB::table('ai_runtime_settings')->where('id', 1)->update(['provider_override' => 'deepseek']);
+        Http::fake([
+            'openrouter.ai/*' => Http::response(['error' => 'busy'], 503),
+            'api.deepseek.com/*' => Http::response(['choices' => [['message' => ['content' => 'هلا بيك']]]]),
+        ]);
+
+        $this->postJson('/api/v1/guest/messages', ['content' => 'سلام'])->assertOk()->assertJsonPath('data.reply', 'هلا بيك');
+    }
 }

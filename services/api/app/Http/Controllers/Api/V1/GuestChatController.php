@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Domains\Ai\AiRuntime;
+use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Teaching\DialectTeacher;
@@ -14,7 +15,8 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * A visitor chats before signing up: free models only (zero cost), nothing saved, the
+ * A visitor chats before signing up, answered like a free signed-in customer (with the same
+ * fallback when the free model fails, so an App Store reviewer never sees «busy»), nothing saved, the
  * phone sends the last few lines for context. It still answers with everything the owner
  * taught (dialect lessons, rules, knowledge). Limited per phone and per day for everyone.
  */
@@ -23,7 +25,7 @@ class GuestChatController extends Controller
     private const GUEST_NOTE = "\nالشخص هذا زائر ما سجّلش حساب. جاوبه عادي وبدفا. لو طلب صور أو ملفات أو صوت أو حاجة متقدمة، "
         ."قوله بلطف إنه يقدر يسجّل دخول من فوق باش يجربها. ما تطلبش منه بيانات شخصية.\n";
 
-    public function __invoke(Request $request, AiRuntime $runtime, ProviderFactory $factory, DialectTeacher $teacher, EmotionReader $emotions): JsonResponse
+    public function __invoke(Request $request, AiProvider $provider, AiRuntime $runtime, ProviderFactory $factory, DialectTeacher $teacher, EmotionReader $emotions): JsonResponse
     {
         $data = $request->validate([
             'content' => ['required', 'string', 'max:1000'],
@@ -31,7 +33,12 @@ class GuestChatController extends Controller
             'history.*.role' => ['required', 'string', 'in:user,assistant'],
             'history.*.content' => ['required', 'string', 'max:2000'],
         ]);
-        if (! config('chatflex.guest.enabled') || ! $factory->configured('openrouter_free')) {
+        // The same provider a free signed-in customer gets, with its fallback; only a mock setup falls back to the free key.
+        $live = $factory->forCustomer($provider, $runtime->snapshot(), null);
+        if ($live->id() === 'mock' && $factory->configured('openrouter_free')) {
+            $live = $factory->single('openrouter_free', $runtime->snapshot());
+        }
+        if (! config('chatflex.guest.enabled') || $live->id() === 'mock') {
             return response()->json(['code' => 'guest_unavailable', 'message' => 'Sign in to chat.'], 503);
         }
         $today = 'guest-chat:'.now('UTC')->toDateString();
@@ -42,7 +49,7 @@ class GuestChatController extends Controller
         $mood = $emotions->read($data['content']);
         $lessons = $teacher->relevantLessons($data['content']);
         try {
-            $result = $factory->single('openrouter_free', $runtime->snapshot())->respond(new AiRequest(message: $data['content'], context: [
+            $result = $live->respond(new AiRequest(message: $data['content'], context: [
                 'messages' => array_map(fn ($line) => ['role' => $line['role'], 'content' => $line['content']], $data['history'] ?? []),
                 'lessons' => $lessons, 'mood' => $mood,
                 'system' => $teacher->instructions($lessons, [], $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge()).self::GUEST_NOTE,
