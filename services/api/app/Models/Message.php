@@ -10,6 +10,8 @@ class Message extends Model
 {
     protected $fillable = ['role', 'content', 'reaction'];
 
+    protected $casts = ['on_device' => 'boolean'];
+
     /** @use HasFactory<MessageFactory> */
     use HasFactory;
 }

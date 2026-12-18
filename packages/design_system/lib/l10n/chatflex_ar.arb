@@ -798,12 +798,27 @@
   "memoryClear": "امسح كل شي",
   "memoryClearConfirm": "تمسح كل اللي يعرفه الأخطبوط عليك؟ ما يرجعش.",
   "memoryWillAsk": "بيسألك: {question}",
-  "@memoryWillAsk": {"placeholders": {"question": {"type": "String"}}},
+  "@memoryWillAsk": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
   "memoryRemembered": "🧠 تذكرتها، تلقاها في «ذاكرتي»",
   "memoryLoadError": "ما قدرناش نجيبو الذاكرة، جرّب بعد شوية.",
   "memoryInvite": "تبي الأخطبوط يتذكرك؟",
   "memoryCount": "{count} من {max}",
-  "@memoryCount": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "@memoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "recharge": "اشحن",
   "walletWithBalance": "المحفظة · {count}",
   "balanceLow": "باقيلك {count} رسالة بس. اشحن باش ما تتقطعش.",
@@ -1047,7 +1062,13 @@
   "offerSaved": "تم الحفظ ✅ المرة الجاية قول اسمه بس.",
   "offerSaveFailed": "ما قدرناش نحفظوه.",
   "offerStatus": "الحالة: {status}",
-  "@offerStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@offerStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "offerRefresh": "حدّث",
   "offerCancelOrder": "إلغاء الطلب",
   "offerCancelAsk": "متأكد تبي تلغي الطلب؟",
@@ -1441,5 +1462,25 @@
   "deleteAccountType": "اكتب: حذف",
   "deleteAccountConfirm": "احذف نهائيًا",
   "deleteAccountDone": "انحذف حسابك وكل بياناتك.",
-  "deleteAccountError": "ما قدرناش نحذف الحساب توا. جرّب مرة ثانية."
+  "deleteAccountError": "ما قدرناش نحذف الحساب توا. جرّب مرة ثانية.",
+  "offlineModeTitle": "وضع بلا إنترنت",
+  "offlineModeHint": "ليبو صغير على تلفونك يجاوبك وقت ما يطيح النت",
+  "offlineSmall": "صغير وسريع",
+  "offlineSmallHint": "{size} جيجا، يتنزّل وحده على الواي فاي",
+  "offlineLarge": "أقوى وأذكى",
+  "offlineLargeHint": "{size} جيجا، إجابات أحسن وياكل بطارية أكثر",
+  "offlineLargeUnsupported": "يحتاج تلفون أحدث",
+  "offlineDownloading": "يتنزّل… {percent}٪",
+  "offlineReady": "جاهز. لو طاح النت، ليبو يجاوبك من تلفونك.",
+  "offlineWaitingWifi": "يتنزّل وحده أول ما تتصل بالواي فاي.",
+  "offlineDownloadNow": "نزّل توا",
+  "offlineFailed": "ما كملش التنزيل.",
+  "offlineUnsupported": "تلفونك ما فيهش ذاكرة كافية لوضع بلا إنترنت.",
+  "offlineOff": "مطفي. شغّله باش ليبو يجاوبك حتى بلا نت.",
+  "offlineTurnOff": "اطفيه وفضّي المساحة",
+  "offlineTurnOn": "شغّله",
+  "offlineReplyBadge": "رد بلا نت",
+  "offlineAnswerOnline": "جاوب بالنت",
+  "offlineBanner": "ما فيش نت، ليبو يجاوبك من تلفونك.",
+  "offlineSynced": "تزامنت ردود بلا نت مع حسابك."
 }

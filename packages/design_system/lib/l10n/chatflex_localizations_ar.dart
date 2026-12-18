@@ -3004,4 +3004,71 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get deleteAccountError => 'ما قدرناش نحذف الحساب توا. جرّب مرة ثانية.';
+
+  @override
+  String get offlineModeTitle => 'وضع بلا إنترنت';
+
+  @override
+  String get offlineModeHint => 'ليبو صغير على تلفونك يجاوبك وقت ما يطيح النت';
+
+  @override
+  String get offlineSmall => 'صغير وسريع';
+
+  @override
+  String offlineSmallHint(String size) {
+    return '$size جيجا، يتنزّل وحده على الواي فاي';
+  }
+
+  @override
+  String get offlineLarge => 'أقوى وأذكى';
+
+  @override
+  String offlineLargeHint(String size) {
+    return '$size جيجا، إجابات أحسن وياكل بطارية أكثر';
+  }
+
+  @override
+  String get offlineLargeUnsupported => 'يحتاج تلفون أحدث';
+
+  @override
+  String offlineDownloading(String percent) {
+    return 'يتنزّل… $percent٪';
+  }
+
+  @override
+  String get offlineReady => 'جاهز. لو طاح النت، ليبو يجاوبك من تلفونك.';
+
+  @override
+  String get offlineWaitingWifi => 'يتنزّل وحده أول ما تتصل بالواي فاي.';
+
+  @override
+  String get offlineDownloadNow => 'نزّل توا';
+
+  @override
+  String get offlineFailed => 'ما كملش التنزيل.';
+
+  @override
+  String get offlineUnsupported =>
+      'تلفونك ما فيهش ذاكرة كافية لوضع بلا إنترنت.';
+
+  @override
+  String get offlineOff => 'مطفي. شغّله باش ليبو يجاوبك حتى بلا نت.';
+
+  @override
+  String get offlineTurnOff => 'اطفيه وفضّي المساحة';
+
+  @override
+  String get offlineTurnOn => 'شغّله';
+
+  @override
+  String get offlineReplyBadge => 'رد بلا نت';
+
+  @override
+  String get offlineAnswerOnline => 'جاوب بالنت';
+
+  @override
+  String get offlineBanner => 'ما فيش نت، ليبو يجاوبك من تلفونك.';
+
+  @override
+  String get offlineSynced => 'تزامنت ردود بلا نت مع حسابك.';
 }

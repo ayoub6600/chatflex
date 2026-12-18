@@ -798,12 +798,27 @@
   "memoryClear": "Delete everything",
   "memoryClearConfirm": "Delete everything the octopus knows about you? This can't be undone.",
   "memoryWillAsk": "Will ask: {question}",
-  "@memoryWillAsk": {"placeholders": {"question": {"type": "String"}}},
+  "@memoryWillAsk": {
+    "placeholders": {
+      "question": {
+        "type": "String"
+      }
+    }
+  },
   "memoryRemembered": "🧠 Remembered. You'll find it in «My memory»",
   "memoryLoadError": "Couldn't load your memory. Try again shortly.",
   "memoryInvite": "Want the octopus to remember you?",
   "memoryCount": "{count} of {max}",
-  "@memoryCount": {"placeholders": {"count": {"type": "int"}, "max": {"type": "int"}}},
+  "@memoryCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "recharge": "Recharge",
   "walletWithBalance": "Wallet · {count}",
   "@walletWithBalance": {
@@ -1071,7 +1086,13 @@
   "offerSaved": "Saved ✅ Next time just say its name.",
   "offerSaveFailed": "Couldn't save it.",
   "offerStatus": "Status: {status}",
-  "@offerStatus": {"placeholders": {"status": {"type": "String"}}},
+  "@offerStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "offerRefresh": "Refresh",
   "offerCancelOrder": "Cancel order",
   "offerCancelAsk": "Cancel this order?",
@@ -1441,5 +1462,46 @@
   "deleteAccountType": "Type: DELETE",
   "deleteAccountConfirm": "Delete for good",
   "deleteAccountDone": "Your account and all its data were deleted.",
-  "deleteAccountError": "Couldn't delete the account right now. Try again."
+  "deleteAccountError": "Couldn't delete the account right now. Try again.",
+  "offlineModeTitle": "Offline mode",
+  "offlineModeHint": "A small Libo on your phone answers when the internet drops",
+  "offlineSmall": "Small and fast",
+  "offlineSmallHint": "{size} GB, downloads by itself on Wi-Fi",
+  "@offlineSmallHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineLarge": "Stronger and smarter",
+  "offlineLargeHint": "{size} GB, better answers, uses more battery",
+  "@offlineLargeHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineLargeUnsupported": "Needs a newer phone",
+  "offlineDownloading": "Downloading… {percent}%",
+  "@offlineDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "offlineReady": "Ready. If the internet drops, Libo answers from your phone.",
+  "offlineWaitingWifi": "Downloads by itself as soon as you're on Wi-Fi.",
+  "offlineDownloadNow": "Download now",
+  "offlineFailed": "The download didn't finish.",
+  "offlineUnsupported": "Your phone doesn't have enough memory for offline mode.",
+  "offlineOff": "Off. Turn it on so Libo can answer without internet.",
+  "offlineTurnOff": "Turn off and free the space",
+  "offlineTurnOn": "Turn on",
+  "offlineReplyBadge": "Offline reply",
+  "offlineAnswerOnline": "Answer online",
+  "offlineBanner": "No internet: Libo is answering from your phone.",
+  "offlineSynced": "Offline replies were saved to your account."
 }

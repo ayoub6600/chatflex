@@ -16,6 +16,10 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../core/store_policy.dart';
 import '../links/offer_card.dart';
+import '../offline/local_model_runtime.dart';
+import '../offline/offline_brain.dart';
+import '../offline/offline_outbox.dart';
+import '../offline/offline_settings.dart';
 import '../desktop/desktop_agent.dart';
 import '../market/market_page.dart';
 import '../stories/story_page.dart';
@@ -111,13 +115,18 @@ class _PendingText {
 
 /// Keep server content verbatim while interface notices follow language changes.
 class _Reply {
-  _Reply.server(this.content, {this.id, this.rating, this.quote})
-    : notice = null,
-      typing = false,
-      live = false;
+  _Reply.server(
+    this.content, {
+    this.id,
+    this.rating,
+    this.quote,
+    this.onDevice = false,
+  }) : notice = null,
+       typing = false,
+       live = false;
 
   /// The reply as the model is still writing it (no actions yet).
-  _Reply.live(this.content)
+  _Reply.live(this.content, {this.onDevice = false})
     : notice = null,
       id = null,
       quote = null,
@@ -125,6 +134,7 @@ class _Reply {
       live = true;
   _Reply.notice(this.notice)
     : content = null,
+      onDevice = false,
       id = null,
       quote = null,
       typing = false,
@@ -133,6 +143,7 @@ class _Reply {
   /// The reply is being written: shown as moving dots.
   _Reply.typing()
     : notice = ((l10n) => l10n.preparingReply),
+      onDevice = false,
       content = null,
       id = null,
       quote = null,
@@ -142,6 +153,7 @@ class _Reply {
   /// A hard ask: the model thinks before it writes, shown with its own words.
   _Reply.thinking()
     : notice = ((l10n) => l10n.thinkingReply),
+      onDevice = false,
       content = null,
       id = null,
       quote = null,
@@ -150,6 +162,9 @@ class _Reply {
 
   final bool typing;
   final bool live;
+
+  /// Written by the small model on the phone with no internet («رد بلا نت»).
+  final bool onDevice;
 
   /// An order a linked app prepared, shown as a card with «تأكيد».
   final Map<String, dynamic>? quote;
@@ -202,7 +217,15 @@ class ChatScreen extends StatefulWidget {
     this.push,
     this.shares,
     this.tour,
+    this.offline,
+    this.outbox,
   });
+
+  /// «وضع بلا إنترنت»: the model on the phone and the replies waiting to sync.
+  @visibleForTesting
+  final OfflineBrain? offline;
+  @visibleForTesting
+  final OfflineOutbox? outbox;
 
   /// The three-step welcome on first open. Null: shown in the real app
   /// (no test [api]) only.
@@ -311,6 +334,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _offline = false;
   Timer? _retryTimer;
 
+  late final OfflineBrain _brain = widget.offline ?? OfflineBrain.instance;
+  late final OfflineOutbox _outbox = widget.outbox ?? OfflineOutbox.instance;
+  StreamSubscription<void>? _networkBack;
+
+  /// A chat started with no internet: every message in it shares this key,
+  /// so the server makes one chat for them when they sync.
+  String? _offlineChatKey;
+
   AppLockSettings? _lockSettings;
   int _lockSignOuts = 0;
 
@@ -354,12 +385,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     unawaited(
       _restoreSession().whenComplete(() {
         _listenForShares();
+        unawaited(_syncOffline());
         if (mounted &&
             (widget.tour ?? (widget.api == null && FirstRunTour.automatic))) {
           unawaited(FirstRunTour.maybeShow(context));
         }
       }),
     );
+    if (!kIsWeb) {
+      unawaited(_brain.start());
+      _networkBack = _brain.networkBack.listen((_) {
+        _retryWaiting();
+        unawaited(_syncOffline());
+      });
+    }
     _push.listen(_openFromNotification);
   }
 
@@ -445,7 +484,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _retryWaiting();
+    if (state == AppLifecycleState.resumed) {
+      _retryWaiting();
+      unawaited(_syncOffline());
+    }
   }
 
   static bool _noConnection(Object error) =>
@@ -813,6 +855,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     setState(() {
       if (fromPhone) _offline = true;
       _conversationId = id;
+      _offlineChatKey = null;
       _loadingConversation = false;
       final storedPersona = _history
           .where((chat) => chat['id'] == id)
@@ -845,6 +888,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             reply['content'] as String,
             id: reply['id'] is int ? reply['id'] as int : null,
             rating: reply['rating'] as String?,
+            onDevice: reply['on_device'] == true,
             quote: reply['quote'] is Map<String, dynamic>
                 ? reply['quote'] as Map<String, dynamic>
                 : null,
@@ -859,6 +903,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     _lockSettings?.removeListener(_lockChanged);
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
+    unawaited(_networkBack?.cancel());
     unawaited(_shares?.dispose());
     _dictationLimitTimer?.cancel();
     _dictationRestart?.cancel();
@@ -1608,7 +1653,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         value,
         _answers.length - 1,
         _newKey(),
-        _newKey(),
+        _conversationId == null ? _offlineChatKey ??= _newKey() : _newKey(),
         _conversationId,
         persona: _personaName,
         studySubject: _study?.subject,
@@ -1787,6 +1832,119 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Plain typed text only: photos, files, web search and voice need the internet.
+  bool _onDeviceFits(_PendingText pending) =>
+      !kIsWeb &&
+      !pending.voice &&
+      !pending.search &&
+      pending.photo == null &&
+      pending.document == null;
+
+  /// Answers [pending] with the model on the phone and keeps the pair to
+  /// save to the account later. False when the model could not answer.
+  Future<bool> _answerOnDevice(_PendingText pending, int generation) async {
+    final position = pending.position;
+    final turns = <LocalTurn>[
+      for (var i = 0; i < position && i < _answers.length; i++) ...[
+        LocalTurn.user(_messages[i]),
+        if (_answers[i].content case final String text)
+          LocalTurn.assistant(text),
+      ],
+      LocalTurn.user(pending.content),
+    ];
+    setState(() {
+      _offline = true;
+      _busy = true;
+      _awaitingReply = true;
+      _answers[position] = _Reply.typing();
+    });
+    final written = StringBuffer();
+    var painted = DateTime.fromMillisecondsSinceEpoch(0);
+    try {
+      await for (final piece in _brain.answer(turns)) {
+        if (!mounted || generation != _generation) {
+          await _brain.stop();
+          return true;
+        }
+        written.write(piece);
+        final now = DateTime.now();
+        // Repaint a few times a second, not on every word piece.
+        if (now.difference(painted).inMilliseconds >= 60) {
+          painted = now;
+          final shown = MessageBubble.whileWriting(written.toString());
+          if (shown.isNotEmpty) {
+            setState(
+              () => _answers[position] = _Reply.live(shown, onDevice: true),
+            );
+          }
+        }
+      }
+    } catch (_) {
+      return false;
+    }
+    final text = written.toString().trim();
+    if (text.isEmpty) return false;
+    await _outbox.add(
+      OfflineExchange(
+        conversationId: pending.conversationId,
+        conversationKey: pending.conversationKey,
+        content: pending.content,
+        reply: text,
+        requestKey: _newKey(),
+        model: _brain.model.id,
+      ),
+    );
+    if (!mounted) return true;
+    _retryTimer?.cancel();
+    _retryTimer = null;
+    setState(() {
+      if (generation == _generation) {
+        _answers[position] = _Reply.server(text, onDevice: true);
+      }
+      if (identical(_pendingText, pending)) _pendingText = null;
+      pending.canRetry = false;
+    });
+    return true;
+  }
+
+  /// Internet is back: saves the replies the phone wrote to the account.
+  Future<void> _syncOffline() async {
+    if (_user == null || kIsWeb) return;
+    final saved = await _outbox.flush(
+      _api,
+      onSynced: (exchange, conversationId, replyId) {
+        if (!mounted) return;
+        setState(() {
+          if (_conversationId == null &&
+              exchange.conversationKey == _offlineChatKey) {
+            _conversationId = conversationId;
+            _offlineChatKey = null;
+          }
+          if (_conversationId != conversationId) return;
+          for (var i = 0; i < _answers.length; i++) {
+            final reply = _answers[i];
+            if (reply.onDevice &&
+                reply.id == null &&
+                reply.content == exchange.reply) {
+              _answers[i] = _Reply.server(
+                exchange.reply,
+                id: replyId,
+                onDevice: true,
+              );
+              break;
+            }
+          }
+        });
+      },
+    );
+    if (saved == 0 || !mounted) return;
+    setState(() => _offline = false);
+    try {
+      final history = await _api.conversations();
+      if (mounted) setState(() => _setHistory(history));
+    } catch (_) {}
+  }
+
   Future<String?> _dispatchText(
     _PendingText pending,
     int generation, {
@@ -1816,6 +1974,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       pending.conversationId = id;
       if (!mounted || generation != _generation) return null;
       _conversationId = id;
+      _offlineChatKey = null;
       final result = await _api.sendMessage(
         id,
         pending.content,
@@ -1913,6 +2072,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         final quotaCode = data is Map ? data['code'] : null;
         if (quotaCode == 'voice_limit') _voiceLimitHit = true;
         final offline = _noConnection(error);
+        // No internet: the small model on the phone answers instead of waiting.
+        if (offline && _onDeviceFits(pending) && await _brain.canAnswer()) {
+          if (await _answerOnDevice(pending, generation)) return null;
+        }
+        if (!mounted || generation != _generation) return null;
         // The AI could not answer this time: a fresh request can.
         final failedNow =
             providerFailed ||
@@ -2420,6 +2584,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _awaitingReply = false;
       _loadingConversation = false;
       _conversationId = null;
+      _offlineChatKey = null;
       _messages.clear();
       _answers.clear();
       _photos.clear();
@@ -3133,13 +3298,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) => AppearanceSettings(
-        onMemory: _user == null
-            ? null
-            : () {
-                Navigator.pop(context);
-                _openMemory();
-              },
+      isScrollControlled: true,
+      builder: (_) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppearanceSettings(
+                onMemory: _user == null
+                    ? null
+                    : () {
+                        Navigator.pop(context);
+                        _openMemory();
+                      },
+              ),
+              if (!kIsWeb) ...[
+                const Divider(),
+                OfflineModeSection(brain: _brain),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -3430,7 +3609,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               thinking:
                                                   reply.typing &&
                                                   text ==
-                                                      context.l10n
+                                                      context
+                                                          .l10n
                                                           .thinkingReply,
                                               actions:
                                                   reply.content == null ||
@@ -3477,6 +3657,19 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                           : null,
                                                     ),
                                               extras: [
+                                                if (reply.onDevice &&
+                                                    !reply.live)
+                                                  _OnDeviceBadge(
+                                                    onAnswerOnline:
+                                                        last &&
+                                                            !_offline &&
+                                                            !_busy &&
+                                                            _pendingText == null
+                                                        ? () => _askAgain(
+                                                            _messages[turn],
+                                                          )
+                                                        : null,
+                                                  ),
                                                 if (reply.id != null &&
                                                     !reply.live &&
                                                     _conversationId != null &&
@@ -3585,7 +3778,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               SizedBox(width: 6),
                                               Flexible(
                                                 child: Text(
-                                                  context.l10n.offlineNotice,
+                                                  _brain.status ==
+                                                          OfflineStatus.ready
+                                                      ? context
+                                                            .l10n
+                                                            .offlineBanner
+                                                      : context
+                                                            .l10n
+                                                            .offlineNotice,
                                                   style: TextStyle(
                                                     color:
                                                         scheme.onSurfaceVariant,
@@ -4224,6 +4424,43 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           onPressed: _typed ? () => Navigator.pop(context, true) : null,
           child: Text(l10n.deleteAccountConfirm),
         ),
+      ],
+    );
+  }
+}
+
+/// «رد بلا نت» under a reply the phone wrote, with «جاوب بالنت» once the
+/// internet is back.
+class _OnDeviceBadge extends StatelessWidget {
+  const _OnDeviceBadge({this.onAnswerOnline});
+
+  final VoidCallback? onAnswerOnline;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Wrap(
+      key: const ValueKey('on-device-badge'),
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.cloud_off_rounded, size: 14, color: scheme.outline),
+            const SizedBox(width: 4),
+            Text(
+              context.l10n.offlineReplyBadge,
+              style: TextStyle(color: scheme.outline, fontSize: 12),
+            ),
+          ],
+        ),
+        if (onAnswerOnline != null)
+          TextButton(
+            key: const ValueKey('answer-online'),
+            onPressed: onAnswerOnline,
+            child: Text(context.l10n.offlineAnswerOnline),
+          ),
       ],
     );
   }

@@ -5556,6 +5556,126 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t delete the account right now. Try again.'**
   String get deleteAccountError;
+
+  /// No description provided for @offlineModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline mode'**
+  String get offlineModeTitle;
+
+  /// No description provided for @offlineModeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A small Libo on your phone answers when the internet drops'**
+  String get offlineModeHint;
+
+  /// No description provided for @offlineSmall.
+  ///
+  /// In en, this message translates to:
+  /// **'Small and fast'**
+  String get offlineSmall;
+
+  /// No description provided for @offlineSmallHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} GB, downloads by itself on Wi-Fi'**
+  String offlineSmallHint(String size);
+
+  /// No description provided for @offlineLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'Stronger and smarter'**
+  String get offlineLarge;
+
+  /// No description provided for @offlineLargeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} GB, better answers, uses more battery'**
+  String offlineLargeHint(String size);
+
+  /// No description provided for @offlineLargeUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a newer phone'**
+  String get offlineLargeUnsupported;
+
+  /// No description provided for @offlineDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading… {percent}%'**
+  String offlineDownloading(String percent);
+
+  /// No description provided for @offlineReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. If the internet drops, Libo answers from your phone.'**
+  String get offlineReady;
+
+  /// No description provided for @offlineWaitingWifi.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads by itself as soon as you\'re on Wi-Fi.'**
+  String get offlineWaitingWifi;
+
+  /// No description provided for @offlineDownloadNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Download now'**
+  String get offlineDownloadNow;
+
+  /// No description provided for @offlineFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The download didn\'t finish.'**
+  String get offlineFailed;
+
+  /// No description provided for @offlineUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'Your phone doesn\'t have enough memory for offline mode.'**
+  String get offlineUnsupported;
+
+  /// No description provided for @offlineOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off. Turn it on so Libo can answer without internet.'**
+  String get offlineOff;
+
+  /// No description provided for @offlineTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off and free the space'**
+  String get offlineTurnOff;
+
+  /// No description provided for @offlineTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get offlineTurnOn;
+
+  /// No description provided for @offlineReplyBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline reply'**
+  String get offlineReplyBadge;
+
+  /// No description provided for @offlineAnswerOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer online'**
+  String get offlineAnswerOnline;
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet: Libo is answering from your phone.'**
+  String get offlineBanner;
+
+  /// No description provided for @offlineSynced.
+  ///
+  /// In en, this message translates to:
+  /// **'Offline replies were saved to your account.'**
+  String get offlineSynced;
 }
 
 class _ChatFlexLocalizationsDelegate

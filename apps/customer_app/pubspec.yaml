@@ -68,6 +68,12 @@ dependencies:
   receive_sharing_intent: 1.8.1
   image: ^4.13.1
   record: ^7.2.0
+  # «وضع بلا إنترنت»: runs the small Libo/Qwen model on the phone (llama.cpp).
+  llamadart: ^0.28.0
+  # 7.3+ needs dbus 0.8, which clashes with battery_plus on Linux.
+  connectivity_plus: ">=6.1.0 <7.3.0"
+  battery_plus: ^7.1.2
+  device_info_plus: ^13.3.0
   clock: ^1.1.3
 
 dev_dependencies:
@@ -126,3 +132,9 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Only the llama.cpp runtime ships (GGUF models); LiteRT-LM would add size for nothing.
+hooks:
+  user_defines:
+    llamadart:
+      llamadart_native_runtimes: [llama_cpp]
