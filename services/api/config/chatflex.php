@@ -63,6 +63,12 @@ return [
         'base_url' => 'https://generativelanguage.googleapis.com',
         'ws_url' => 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
     ],
+    // Google Play closed testing: testers join this Google Group, which is attached to the closed track.
+    'play_testing' => [
+        'group_url' => env('CHATFLEX_PLAY_TESTERS_GROUP_URL', ''),
+        'opt_in_url' => env('CHATFLEX_PLAY_OPT_IN_URL', 'https://play.google.com/apps/testing/com.chatflex.chatflex_customer'),
+        'store_url' => env('CHATFLEX_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=com.chatflex.chatflex_customer'),
+    ],
     'account_mail' => [
         'enabled' => env('CHATFLEX_ACCOUNT_MAIL_ENABLED', false),
         'app_url' => env('CHATFLEX_PUBLIC_APP_URL'),

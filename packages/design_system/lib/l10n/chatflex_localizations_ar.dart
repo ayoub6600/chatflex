@@ -2982,4 +2982,26 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get liveAskGuide => 'خطوة بخطوة';
+
+  @override
+  String get deleteAccount => 'احذف حسابي';
+
+  @override
+  String get deleteAccountTitle => 'تحذف حسابك نهائيًا؟';
+
+  @override
+  String get deleteAccountBody =>
+      'ينحذف حسابك وكل محادثاتك وصورك وذاكرتك ورصيدك وباقاتك، وما يرجعش. اكتب «حذف» للتأكيد.';
+
+  @override
+  String get deleteAccountType => 'اكتب: حذف';
+
+  @override
+  String get deleteAccountConfirm => 'احذف نهائيًا';
+
+  @override
+  String get deleteAccountDone => 'انحذف حسابك وكل بياناتك.';
+
+  @override
+  String get deleteAccountError => 'ما قدرناش نحذف الحساب توا. جرّب مرة ثانية.';
 }

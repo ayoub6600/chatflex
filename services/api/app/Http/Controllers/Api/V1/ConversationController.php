@@ -28,6 +28,7 @@ use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Links\LinkedApps;
 use App\Domains\Memory\PersonalMemory;
 use App\Domains\Plugins\Plugins;
+use App\Domains\Release\PlayTesters;
 use App\Domains\Shop\ShopDirectory;
 use App\Domains\Study\StudyCoach;
 use App\Domains\Teaching\DialectTeacher;
@@ -182,7 +183,8 @@ class ConversationController extends Controller
         }
         $hash = hash('sha256', $data['content'].($image === null ? '' : "\0".$image['hash']).($document === null ? '' : "\0".$document['hash']));
         $isOwner = (bool) $request->user()->is_admin;
-        $lessonCommand = $isOwner ? $learning->command($data['content']) : null;
+        // The owner's chat commands: teach the dialect, or add Google Play testers.
+        $lessonCommand = $isOwner ? ($learning->command($data['content']) ?? PlayTesters::command($data['content'])) : null;
         $voiceMode = ($data['mode'] ?? 'text') === 'voice';
         // The personality picked for this chat: sent with the message, kept on the chat for next time.
         if (array_key_exists('persona', $data) && Personas::stored($data['persona']) !== $conversation->persona) {
@@ -271,7 +273,9 @@ class ConversationController extends Controller
         try {
             $mood = $emotions->read($data['content']);
             if ($lessonCommand !== null) {
-                $result = new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
+                $result = $lessonCommand['source'] === 'testers'
+                    ? new AiResult(text: app(PlayTesters::class)->handle((int) $request->user()->id, $lessonCommand['emails']), model: 'owner-testers', usage: ['billable' => false])
+                    : new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
             } else {
                 $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()
                     ->map(fn ($m) => ['role' => $m->role, 'content' => $m->role === 'assistant' ? ImageMaker::forHistory((string) $m->content) : $m->content])->all();
@@ -402,7 +406,7 @@ class ConversationController extends Controller
                     Storage::disk('local')->put($path, $image['bytes']);
                     $userMessage->forceFill(['image_path' => $path, 'image_mime' => $image['mime']])->save();
                 }
-                if ($ownerId !== null && $lessonCommand !== null) {
+                if ($ownerId !== null && $lessonCommand !== null && $lessonCommand['source'] !== 'testers') {
                     $learning->teach($ownerId, $lessonCommand);
                 } elseif ($ownerId !== null) {
                     $learning->capture($ownerId, $userMessage->id, $data['content'], $mood);
@@ -458,7 +462,7 @@ class ConversationController extends Controller
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
             'replayed' => false, 'mood' => $mood, 'level' => $level, 'thought' => $think,
-            'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => $lessonCommand !== null || $memories !== [], 'quote' => $quote,
+            'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => ($lessonCommand !== null && $lessonCommand['source'] !== 'testers') || $memories !== [], 'quote' => $quote,
             'remembered' => $remembered ?? 0, 'persona' => $persona ?? 'chat']], 201);
     }
 

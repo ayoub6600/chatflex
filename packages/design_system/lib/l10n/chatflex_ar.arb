@@ -1434,5 +1434,12 @@
   "liveAskLook": "شنو قدامي؟",
   "liveAskRead": "اقرالي",
   "liveAskTranslate": "ترجملي",
-  "liveAskGuide": "خطوة بخطوة"
+  "liveAskGuide": "خطوة بخطوة",
+  "deleteAccount": "احذف حسابي",
+  "deleteAccountTitle": "تحذف حسابك نهائيًا؟",
+  "deleteAccountBody": "ينحذف حسابك وكل محادثاتك وصورك وذاكرتك ورصيدك وباقاتك، وما يرجعش. اكتب «حذف» للتأكيد.",
+  "deleteAccountType": "اكتب: حذف",
+  "deleteAccountConfirm": "احذف نهائيًا",
+  "deleteAccountDone": "انحذف حسابك وكل بياناتك.",
+  "deleteAccountError": "ما قدرناش نحذف الحساب توا. جرّب مرة ثانية."
 }

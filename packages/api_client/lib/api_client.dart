@@ -203,6 +203,11 @@ class ChatFlexApiClient {
     await _dio.post<void>('/api/v1/auth/logout');
   }
 
+  /// Deletes this account and all its data on the server, for good.
+  Future<void> deleteAccount() async {
+    await _dio.delete<void>('/api/v1/account', data: {'confirm': 'DELETE'});
+  }
+
   Future<Map<String, dynamic>> usage() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/usage');
     return response.data!['data'] as Map<String, dynamic>;
