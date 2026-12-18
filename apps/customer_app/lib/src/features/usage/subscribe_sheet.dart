@@ -112,14 +112,30 @@ class _SubscribeSheetState extends State<SubscribeSheet> {
                                     arabic ? ' · $n صورة' : ' · $n pictures',
                                 },
                           ),
-                          trailing: Text(
-                            l10n.planPriceLyd(
-                              SubscribeSheet.dinars(plan['price_minor'] as int),
-                            ),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
+                          trailing: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                l10n.planPriceLyd(
+                                  SubscribeSheet.dinars(
+                                    plan['price_minor'] as int,
+                                  ),
+                                ),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              // The same price in dollars at today's rate.
+                              if (plan['price_usd'] case final num usd)
+                                Text(
+                                  '≈ USD ${usd.toStringAsFixed(2)}',
+                                  key: ValueKey('plan-usd-${plan['code']}'),
+                                  textDirection: TextDirection.ltr,
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                            ],
                           ),
                         ),
                       ),

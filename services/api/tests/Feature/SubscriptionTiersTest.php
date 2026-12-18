@@ -145,4 +145,18 @@ class SubscriptionTiersTest extends TestCase
     {
         return $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/messages", ['content' => 'هلا', 'request_key' => (string) Str::uuid()]);
     }
+
+    public function test_owner_dinar_tiers_replace_the_old_ones_and_show_dollars(): void
+    {
+        app(DefaultPlans::class)->install();
+        DB::table('exchange_rates')->insert(['rate_milli' => 12500, 'source' => 'manual', 'created_at' => now()]);
+        $this->assertSame(9, app(DefaultPlans::class)->switchToDinarTiers());
+        $this->assertSame(0, app(DefaultPlans::class)->switchToDinarTiers());
+
+        $plans = $this->getJson('/api/v1/billing/plans')->assertOk()->assertJsonCount(9, 'data')->json('data');
+        $this->assertSame([25000, 40000, 50000, 60000, 100000, 150000, 200000, 250000, 300000], array_column($plans, 'price_minor'));
+        $this->assertSame(2.0, (float) $plans[0]['price_usd']);
+        $this->assertSame(24.0, (float) $plans[8]['price_usd']);
+        $this->assertFalse((bool) DB::table('plans')->where('code', 'monthly')->value('active'));
+    }
 }
