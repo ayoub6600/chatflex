@@ -4,6 +4,7 @@ import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/store_policy.dart';
 import '../study/study_common.dart';
 import 'chat_folders.dart';
 import 'pictures.dart';
@@ -510,7 +511,9 @@ class _ChatSidebarState extends State<ChatSidebar> {
                       ),
                       Text(
                         units == null
-                            ? l10n.paymentMethodsHint
+                            ? (StorePolicy.purchases
+                                  ? l10n.paymentMethodsHint
+                                  : l10n.usagePlanHint)
                             : l10n.walletWithBalance(units),
                         key: const ValueKey('balance-label'),
                         maxLines: 1,

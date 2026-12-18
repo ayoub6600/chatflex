@@ -17,6 +17,8 @@ final class ReplyStream
 
     private bool $muted = false;
 
+    private ?float $thinkingSentAt = null;
+
     /** Another provider is waiting to answer if this one is slow. */
     public bool $fallbackReady = false;
 
@@ -25,6 +27,7 @@ final class ReplyStream
         $this->sink = Closure::fromCallable($sink);
         $this->text = '';
         $this->muted = false;
+        $this->thinkingSentAt = null;
     }
 
     public function active(): bool
@@ -45,6 +48,20 @@ final class ReplyStream
             return;
         }
         ($this->sink)(['delta' => $piece]);
+    }
+
+    /**
+     * The model is thinking before it writes: told to the app, and repeated every few seconds
+     * so a long think never looks like a dead connection.
+     */
+    public function thinking(): void
+    {
+        $now = microtime(true);
+        if ($this->sink === null || $this->text !== '' || ($this->thinkingSentAt !== null && $now - $this->thinkingSentAt < 8)) {
+            return;
+        }
+        $this->thinkingSentAt = $now;
+        ($this->sink)(['thinking' => true]);
     }
 
     /**

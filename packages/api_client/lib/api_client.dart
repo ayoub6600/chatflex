@@ -203,6 +203,11 @@ class ChatFlexApiClient {
     await _dio.post<void>('/api/v1/auth/logout');
   }
 
+  /// Deletes this account and all its data on the server, for good.
+  Future<void> deleteAccount() async {
+    await _dio.delete<void>('/api/v1/account', data: {'confirm': 'DELETE'});
+  }
+
   Future<Map<String, dynamic>> usage() async {
     final response = await _dio.get<Map<String, dynamic>>('/api/v1/usage');
     return response.data!['data'] as Map<String, dynamic>;
@@ -304,10 +309,40 @@ class ChatFlexApiClient {
   Future<Map<String, dynamic>> startLiveCall({
     String? voice,
     String? translate,
+    String? mode,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions',
-      data: {'voice': ?voice, 'translate': ?translate},
+      data: {'voice': ?voice, 'translate': ?translate, 'mode': ?mode},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// The octopus does something during a live call (memory, chat note,
+  /// prices, an order…). [heard] is the person's last words: an order goes
+  /// through only after a clear yes.
+  Future<Map<String, dynamic>> liveTool(
+    int sessionId,
+    String name,
+    Map<String, dynamic> args, {
+    String heard = '',
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/tool',
+      data: {'name': name, 'args': args, 'heard': heard},
+    );
+    return Map<String, dynamic>.from(response.data!['data'] as Map);
+  }
+
+  /// A new connection for a call that is still going (Google ends each one
+  /// after about 10 minutes): same setup, with the resumption handle.
+  Future<Map<String, dynamic>> resumeLiveCall(
+    int sessionId,
+    String handle,
+  ) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/live/sessions/$sessionId/resume',
+      data: {'handle': handle},
     );
     return response.data!['data'] as Map<String, dynamic>;
   }
@@ -589,6 +624,7 @@ class ChatFlexApiClient {
     bool tools = true,
     int? opener,
     void Function(String text)? onText,
+    void Function()? onThinking,
   }) async {
     final fields = <String, dynamic>{
       if (photo != null) 'lens': ?lens,
@@ -604,7 +640,12 @@ class ChatFlexApiClient {
       'opener': ?opener,
     };
     if (onText != null && photo == null && document == null) {
-      final streamed = await _streamMessage(id, fields, onText);
+      final streamed = await _streamMessage(
+        id,
+        fields,
+        onText,
+        onThinking: onThinking,
+      );
       if (streamed != null) return streamed;
     }
     final response = await _dio.post<Map<String, dynamic>>(
@@ -621,6 +662,8 @@ class ChatFlexApiClient {
                   filename: documentName ?? 'file',
                 ),
             }),
+      // A file to read is a hard ask: the model thinks first, which takes longer.
+      options: Options(receiveTimeout: const Duration(seconds: 150)),
     );
     final messages = (response.data!['data'] as List<dynamic>)
         .cast<Map<String, dynamic>>()
@@ -643,8 +686,9 @@ class ChatFlexApiClient {
   Future<List<Map<String, dynamic>>?> _streamMessage(
     int id,
     Map<String, dynamic> fields,
-    void Function(String text) onText,
-  ) async {
+    void Function(String text) onText, {
+    void Function()? onThinking,
+  }) async {
     final path = '/api/v1/conversations/$id/messages/stream';
     final Response<ResponseBody> response;
     try {
@@ -654,7 +698,8 @@ class ChatFlexApiClient {
         options: Options(
           responseType: ResponseType.stream,
           headers: {'Accept': 'text/event-stream'},
-          receiveTimeout: const Duration(seconds: 60),
+          // A thinking reply can be quiet for a while; the server pings meanwhile.
+          receiveTimeout: const Duration(seconds: 150),
         ),
       );
     } on DioException catch (error) {
@@ -684,6 +729,8 @@ class ChatFlexApiClient {
           if (event == 'delta' && data is Map && data['delta'] is String) {
             text += data['delta'] as String;
             onText(text);
+          } else if (event == 'thinking') {
+            if (text.isEmpty) onThinking?.call();
           } else if (event == 'reset') {
             text = '';
             onText('');

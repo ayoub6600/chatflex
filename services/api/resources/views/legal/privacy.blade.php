@@ -29,8 +29,8 @@
 
 <h2 id="delete">الحذف والتحكم</h2>
 <ul>
-  <li>تقدر تمسح أي محادثة من التطبيق، وتطلب مسح حسابك وبياناتك كاملة بإيميل لـ <a href="mailto:chatflex.aai@gmail.com">chatflex.aai@gmail.com</a>.</li>
-  <li>نحتفظو بسجل المدفوعات المدة اللي يطلبها القانون.</li>
+  <li>تقدر تمسح أي محادثة من التطبيق.</li>
+  <li>تقدر تحذف حسابك وكل بياناتك في أي وقت من داخل التطبيق: الحساب ← «احذف حسابي». الطريقة كاملة في <a href="/account/delete">صفحة حذف الحساب</a>.</li>
 </ul>
 
 <h2>الأمان</h2>
@@ -50,6 +50,6 @@
 <p>If you link Otlop, Taxista, GoalMaster or FaceCar, we keep the link key encrypted and use it only to search and prepare orders you ask for; nothing is ordered until you tap "Confirm". You can unlink at any time.</p>
 <p><b>Shop assistant (WhatsApp, Messenger, Instagram):</b> when a shop links its WhatsApp Business number, Facebook Page or Instagram account, we receive from Meta its customers' messages to that account (number or ID, display name, message text). We use them only to show them to the shop in the app and to let the shop assistant reply from the facts the shop entered, with replies generated through an AI provider. The assistant says it is automated when asked and hands the customer to the shop when a person is needed. We do not send promotional messages the customer did not start, and do not sell this data or use it for ads. The shop can stop the assistant or unlink at any time; customers can ask us to delete their messages at the email below.</p>
 <p>If the shop keeps its number in the WhatsApp Business app and ChatFlex together, we also receive the replies the shop types in the app and, with the shop's consent, its earlier chats from the app (up to the last 6 months) and contact names, so the full conversation shows. The assistant never answers those earlier chats.</p>
-<p id="delete-en"><b>Data deletion:</b> You can delete chats in the app and ask us to delete your account and data at <a href="mailto:chatflex.aai@gmail.com">chatflex.aai@gmail.com</a>. Payment records are kept as long as the law requires. ChatFlex is not directed at children under 13.</p>
+<p id="delete-en"><b>Data deletion:</b> You can delete chats in the app, and delete your account and all its data at any time from the app (Account → Delete my account). See the <a href="/account/delete">account deletion page</a>. ChatFlex is not directed at children under 13.</p>
 </section>
 @endsection

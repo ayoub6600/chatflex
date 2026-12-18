@@ -157,7 +157,8 @@ final class PersonalMemory
         return DB::table('user_memories')->where('user_id', $userId)->delete();
     }
 
-    private function forget(int $userId, string $words): int
+    /** Removes the notes that contain these words (the customer said «انسى …»). */
+    public function forget(int $userId, string $words): int
     {
         $needle = $this->normalize($words);
         if (mb_strlen($needle) < 2) {

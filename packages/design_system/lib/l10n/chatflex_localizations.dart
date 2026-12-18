@@ -1028,6 +1028,12 @@ abstract class ChatFlexLocalizations {
   /// **'Preparing a reply…'**
   String get preparingReply;
 
+  /// No description provided for @thinkingReply.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking it through… 🤔'**
+  String get thinkingReply;
+
   /// No description provided for @calculatingEstimate.
   ///
   /// In en, this message translates to:
@@ -5455,6 +5461,30 @@ abstract class ChatFlexLocalizations {
   /// **'Stopped. Edit your message or send a new one.'**
   String get replyStopped;
 
+  /// No description provided for @liveDriveChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving'**
+  String get liveDriveChip;
+
+  /// No description provided for @liveDriveTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hands-free driving mode: short answers, nothing to read'**
+  String get liveDriveTooltip;
+
+  /// No description provided for @liveDriveMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Driving · hands-free'**
+  String get liveDriveMode;
+
+  /// No description provided for @liveTaskSayYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Say «yes» to confirm'**
+  String get liveTaskSayYes;
+
   /// No description provided for @liveScreenHintAndroid.
   ///
   /// In en, this message translates to:
@@ -5484,6 +5514,48 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Step by step'**
   String get liveAskGuide;
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete my account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account for good?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and all your chats, photos, memory, balance and plans will be deleted. This can\'t be undone. Type DELETE to confirm.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type: DELETE'**
+  String get deleteAccountType;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete for good'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @deleteAccountDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account and all its data were deleted.'**
+  String get deleteAccountDone;
+
+  /// No description provided for @deleteAccountError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete the account right now. Try again.'**
+  String get deleteAccountError;
 
   /// No description provided for @offlineModeTitle.
   ///

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AccountRecoveryController;
 use App\Http\Controllers\Api\V1\AppErrorController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -182,6 +183,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/auth/sessions', [SessionsController::class, 'index']);
         Route::delete('/auth/sessions/{id}', [SessionsController::class, 'destroy'])->whereNumber('id');
         Route::post('/auth/sessions/others', [SessionsController::class, 'others']);
+        Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
         Route::get('/memory', [MemoryController::class, 'show']);
         Route::patch('/memory', [MemoryController::class, 'settings'])->middleware('throttle:30,1');
         Route::post('/memory/items', [MemoryController::class, 'store'])->middleware('throttle:60,1');
@@ -201,6 +203,8 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/live/config', [LiveCallController::class, 'configuration'])->middleware('throttle:60,1');
         Route::post('/live/sessions', [LiveCallController::class, 'start'])->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/remember', [LiveCallController::class, 'remember'])->whereNumber('session')->middleware('throttle:30,1');
+        Route::post('/live/sessions/{session}/tool', [LiveCallController::class, 'tool'])->whereNumber('session')->middleware('throttle:60,1');
+        Route::post('/live/sessions/{session}/resume', [LiveCallController::class, 'resume'])->whereNumber('session')->middleware('throttle:10,1');
         Route::post('/live/sessions/{session}/end', [LiveCallController::class, 'end'])->whereNumber('session')->middleware('throttle:20,1');
         Route::get('/album', [PicturesController::class, 'album'])->middleware('throttle:30,1');
         Route::get('/games/snake', [PicturesController::class, 'board'])->middleware('throttle:60,1');

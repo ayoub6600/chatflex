@@ -501,6 +501,9 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get preparingReply => 'جاري تجهيز الرد...';
 
   @override
+  String get thinkingReply => 'قاعد نفكر في طلبك… 🤔';
+
+  @override
   String get calculatingEstimate => 'نحسب التقدير التجريبي...';
 
   @override
@@ -2953,6 +2956,18 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get replyStopped => 'وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.';
 
   @override
+  String get liveDriveChip => 'سواقة';
+
+  @override
+  String get liveDriveTooltip => 'وضع السواقة: ردود قصيرة وكله بالصوت';
+
+  @override
+  String get liveDriveMode => 'وضع السواقة · كله بالصوت';
+
+  @override
+  String get liveTaskSayYes => 'قول «ايه» باش يتأكد';
+
+  @override
   String get liveScreenHintAndroid =>
       'اضغط «ابدأ» في رسالة الأندرويد. الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.';
 
@@ -2967,6 +2982,28 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get liveAskGuide => 'خطوة بخطوة';
+
+  @override
+  String get deleteAccount => 'احذف حسابي';
+
+  @override
+  String get deleteAccountTitle => 'تحذف حسابك نهائيًا؟';
+
+  @override
+  String get deleteAccountBody =>
+      'ينحذف حسابك وكل محادثاتك وصورك وذاكرتك ورصيدك وباقاتك، وما يرجعش. اكتب «حذف» للتأكيد.';
+
+  @override
+  String get deleteAccountType => 'اكتب: حذف';
+
+  @override
+  String get deleteAccountConfirm => 'احذف نهائيًا';
+
+  @override
+  String get deleteAccountDone => 'انحذف حسابك وكل بياناتك.';
+
+  @override
+  String get deleteAccountError => 'ما قدرناش نحذف الحساب توا. جرّب مرة ثانية.';
 
   @override
   String get offlineModeTitle => 'وضع بلا إنترنت';

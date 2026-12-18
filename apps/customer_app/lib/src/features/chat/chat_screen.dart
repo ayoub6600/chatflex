@@ -14,6 +14,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/store_policy.dart';
 import '../links/offer_card.dart';
 import '../offline/local_model_runtime.dart';
 import '../offline/offline_brain.dart';
@@ -142,6 +143,16 @@ class _Reply {
   /// The reply is being written: shown as moving dots.
   _Reply.typing()
     : notice = ((l10n) => l10n.preparingReply),
+      onDevice = false,
+      content = null,
+      id = null,
+      quote = null,
+      typing = true,
+      live = false;
+
+  /// A hard ask: the model thinks before it writes, shown with its own words.
+  _Reply.thinking()
+    : notice = ((l10n) => l10n.thinkingReply),
       onDevice = false,
       content = null,
       id = null,
@@ -639,16 +650,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     _usage();
                   },
                 ),
-                ListTile(
-                  key: const ValueKey('account-payments'),
-                  leading: const Icon(Icons.credit_card_rounded),
-                  title: Text(context.l10n.plansPayments),
-                  subtitle: Text(context.l10n.paymentMethodsHint),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _wallet();
-                  },
-                ),
+                if (StorePolicy.purchases)
+                  ListTile(
+                    key: const ValueKey('account-payments'),
+                    leading: const Icon(Icons.credit_card_rounded),
+                    title: Text(context.l10n.plansPayments),
+                    subtitle: Text(context.l10n.paymentMethodsHint),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      _wallet();
+                    },
+                  ),
                 ListTile(
                   key: const ValueKey('account-devices'),
                   leading: const Icon(Icons.devices_rounded),
@@ -693,6 +705,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ),
                           ),
                   ),
+                ListTile(
+                  key: const ValueKey('delete-account'),
+                  leading: const Icon(
+                    Icons.delete_forever_rounded,
+                    color: ChatFlexColors.danger,
+                  ),
+                  title: Text(
+                    context.l10n.deleteAccount,
+                    style: const TextStyle(color: ChatFlexColors.danger),
+                  ),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _deleteAccount();
+                  },
+                ),
                 ListTile(
                   leading: Icon(Icons.logout),
                   title: Text(
@@ -1982,6 +2009,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                       : _Reply.live(shown);
                 });
               },
+        onThinking: pending.voice
+            ? null
+            : () {
+                if (!mounted || generation != _generation) return;
+                setState(() => _answers[pending.position] = _Reply.thinking());
+              },
       );
       if (!mounted || generation != _generation) return null;
       final messageId = result.last['id'];
@@ -2204,6 +2237,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             api: _api,
             voice: current.voice.id,
             translate: current.translate,
+            drive: current.drive,
           );
           try {
             unawaited(call.start());
@@ -2215,6 +2249,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                   call: call,
                   voice: current.voice,
                   translate: current.translate,
+                  drive: current.drive,
                 ),
               ),
             );
@@ -2648,6 +2683,47 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (subscribe == true && mounted) _subscribe();
   }
 
+  /// «احذف حسابي» (Apple 5.1.1(v), Google Play): typed confirmation, then the
+  /// account and all its data are deleted on the server and here.
+  Future<void> _deleteAccount() async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DeleteAccountDialog(),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _api.deleteAccount();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.deleteAccountError)));
+      }
+      return;
+    }
+    final lock = AppLockScope.maybeOf(context);
+    await _push.forget(_api);
+    try {
+      await _storage.delete(key: 'chatflex_session');
+    } catch (_) {}
+    _api.setToken(null);
+    unawaited(_cache.clear());
+    unawaited(lock?.turnOff());
+    if (!mounted) return;
+    _newChat();
+    setState(() {
+      _user = null;
+      _opener = null;
+      _memoryEnabled = null;
+      _history = [];
+      _offline = false;
+      _balance = null;
+      _lowBalanceDismissed = false;
+    });
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(l10n.deleteAccountDone)));
+  }
+
   void _usage() {
     final usage = _user == null ? null : _api.usage();
     showModalBottomSheet<void>(
@@ -2663,7 +2739,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           usage: usage,
           reload: _user == null ? null : _api.usage,
           wallet: _user == null ? null : _api.wallet,
-          redeem: _user == null ? null : _api.redeemCard,
+          redeem: _user == null || !StorePolicy.purchases
+              ? null
+              : _api.redeemCard,
+          showPayments: StorePolicy.purchases,
         ),
       ),
     );
@@ -2692,10 +2771,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ScaffoldMessenger.maybeOf(context)?.showSnackBar(
                 SnackBar(
                   content: Text(context.l10n.levelSmartNeedsPlan),
-                  action: SnackBarAction(
-                    label: context.l10n.plansPayments,
-                    onPressed: _subscribe,
-                  ),
+                  action: StorePolicy.purchases
+                      ? SnackBarAction(
+                          label: context.l10n.plansPayments,
+                          onPressed: _subscribe,
+                        )
+                      : null,
                 ),
               );
             }
@@ -2707,6 +2788,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _wallet() {
     if (_user == null || !mounted) return;
+    if (!StorePolicy.purchases) return _usage();
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -2782,6 +2864,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   void _subscribe() {
     if (_user == null || !mounted) return;
+    if (!StorePolicy.purchases) return _usage();
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -3523,6 +3606,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                               fromUser: false,
                                               text: text,
                                               typing: reply.typing,
+                                              thinking:
+                                                  reply.typing &&
+                                                  text ==
+                                                      context
+                                                          .l10n
+                                                          .thinkingReply,
                                               actions:
                                                   reply.content == null ||
                                                       reply.live
@@ -3741,15 +3830,16 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                               ),
                                                   ),
                                                 ),
-                                                FilledButton(
-                                                  key: const ValueKey(
-                                                    'low-balance-recharge',
+                                                if (StorePolicy.purchases)
+                                                  FilledButton(
+                                                    key: const ValueKey(
+                                                      'low-balance-recharge',
+                                                    ),
+                                                    onPressed: _wallet,
+                                                    child: Text(
+                                                      context.l10n.recharge,
+                                                    ),
                                                   ),
-                                                  onPressed: _wallet,
-                                                  child: Text(
-                                                    context.l10n.recharge,
-                                                  ),
-                                                ),
                                                 IconButton(
                                                   tooltip: context.l10n.close,
                                                   onPressed: () => setState(
@@ -4278,6 +4368,63 @@ class _BadReplyNoteSheetState extends State<_BadReplyNoteSheet> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _word = TextEditingController();
+
+  @override
+  void dispose() {
+    _word.dispose();
+    super.dispose();
+  }
+
+  bool get _typed {
+    final word = _word.text.trim().toLowerCase();
+    return word == 'حذف' || word == 'delete';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return AlertDialog(
+      title: Text(l10n.deleteAccountTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.deleteAccountBody),
+          const SizedBox(height: 12),
+          TextField(
+            key: const ValueKey('delete-account-word'),
+            controller: _word,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: l10n.deleteAccountType),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          key: const ValueKey('delete-account-confirm'),
+          style: FilledButton.styleFrom(backgroundColor: ChatFlexColors.danger),
+          onPressed: _typed ? () => Navigator.pop(context, true) : null,
+          child: Text(l10n.deleteAccountConfirm),
+        ),
+      ],
     );
   }
 }

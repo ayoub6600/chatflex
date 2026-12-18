@@ -47,6 +47,7 @@ Route::get('/i/{code}', function (string $code) {
 // Public pages Google and Apple ask for (sign-in consent, App Store).
 Route::view('/privacy', 'legal.privacy')->name('privacy');
 Route::view('/terms', 'legal.terms')->name('terms');
+Route::view('/account/delete', 'legal.delete-account')->name('account.delete');
 
 // Meta's Embedded Signup for a number that stays in the WhatsApp Business app («يخدم في الزوز»).
 Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectPage'])->name('whatsapp.connect')->middleware('throttle:20,1');

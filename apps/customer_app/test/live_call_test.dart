@@ -31,13 +31,45 @@ class _Api extends ChatFlexApiClient {
   List<Map<String, String>> transcript = const [];
 
   String? translated;
+  String? mode;
+  final tools = <List<Object?>>[];
+  final resumed = <String>[];
+
+  @override
+  Future<Map<String, dynamic>> liveTool(
+    int sessionId,
+    String name,
+    Map<String, dynamic> args, {
+    String heard = '',
+  }) async {
+    tools.add([name, args, heard]);
+    return {
+      'placed': true,
+      'show': {'icon': 'done', 'title': 'تم الطلب ✅', 'state': 'done'},
+    };
+  }
+
+  @override
+  Future<Map<String, dynamic>> resumeLiveCall(
+    int sessionId,
+    String handle,
+  ) async {
+    resumed.add(handle);
+    return {
+      'token': 'auth_tokens/two',
+      'ws_url': 'wss://live.example/ws',
+      'setup': {'model': 'models/gemini-3.8-live'},
+    };
+  }
 
   @override
   Future<Map<String, dynamic>> startLiveCall({
     String? voice,
     String? translate,
+    String? mode,
   }) async => {
     'translate': translated = translate,
+    'mode': this.mode = mode,
     'session_id': 7,
     'token': 'auth_tokens/one',
     'ws_url': 'wss://live.example/ws',
@@ -449,5 +481,171 @@ void main() {
     expect(result, isNotNull);
     expect(result!.translate, isNull);
     expect(result!.voice.id, liveVoices.first.id);
+  });
+
+  test('the octopus shows feelings, acts through the server, carries on after '
+      'Google\'s 10 minutes and hangs up when told goodbye', () async {
+    final api = _Api();
+    final audio = _Audio();
+    final sockets = <StreamChannelController<dynamic>>[];
+    final sent = <List<Map<String, dynamic>>>[];
+    final opened = <Uri>[];
+    final call = LiveCall(
+      api: api,
+      audio: audio,
+      drive: true,
+      connect: (uri) {
+        opened.add(uri);
+        final controller = StreamChannelController<dynamic>();
+        final mine = <Map<String, dynamic>>[];
+        sent.add(mine);
+        controller.foreign.stream.listen(
+          (m) => mine.add(jsonDecode(m as String) as Map<String, dynamic>),
+        );
+        sockets.add(controller);
+        return _Socket(controller.local);
+      },
+    );
+    await call.start();
+    expect(api.mode, 'drive');
+    sockets[0].foreign.sink.add(jsonEncode({'setupComplete': {}}));
+    sockets[0].foreign.sink.add(
+      jsonEncode({
+        'sessionResumptionUpdate': {'newHandle': 'h-1', 'resumable': true},
+        'serverContent': {
+          'inputTranscription': {'text': 'ايه أكد'},
+        },
+      }),
+    );
+    await pumpEventQueue();
+
+    // Its face follows the feeling, and the model isn't made to talk.
+    sockets[0].foreign.sink.add(
+      jsonEncode({
+        'toolCall': {
+          'functionCalls': [
+            {
+              'id': 'f1',
+              'name': 'show_feeling',
+              'args': {'feeling': 'laughing'},
+            },
+            {
+              'id': 'o1',
+              'name': 'confirm_order',
+              'args': {'quote_id': 5},
+            },
+          ],
+        },
+      }),
+    );
+    await pumpEventQueue();
+    expect(call.feeling, OctopusFeeling.laughing);
+    final answers = [
+      for (final m in sent[0])
+        if (m['toolResponse'] != null)
+          m['toolResponse']['functionResponses'][0],
+    ];
+    expect(answers[0]['response']['scheduling'], 'SILENT');
+    // Server tools carry the person's last words for the yes-check, and
+    // the card shows on the call screen (not sent back to the model).
+    expect(api.tools.single, [
+      'confirm_order',
+      {'quote_id': 5},
+      'ايه أكد',
+    ]);
+    expect(answers[1]['response'], {'placed': true});
+    expect(call.task!.title, 'تم الطلب ✅');
+
+    // Google says the connection will close: the call moves on.
+    sockets[0].foreign.sink.add(
+      jsonEncode({
+        'goAway': {'timeLeft': '5s'},
+      }),
+    );
+    await pumpEventQueue();
+    expect(api.resumed, ['h-1']);
+    expect(opened.last.queryParameters['access_token'], 'auth_tokens/two');
+    expect(sent[1].first['setup'], isNotNull);
+    sockets[1].foreign.sink.add(jsonEncode({'setupComplete': {}}));
+    await pumpEventQueue();
+    expect(call.state, LiveCallState.talking);
+    // No second greeting on the new connection.
+    expect(sent[1].where((m) => m['clientContent'] != null), isEmpty);
+
+    // «سكّر»: it ends the call after the goodbye.
+    sockets[1].foreign.sink.add(
+      jsonEncode({
+        'toolCall': {
+          'functionCalls': [
+            {'id': 'e1', 'name': 'end_call'},
+          ],
+        },
+      }),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 1400));
+    expect(call.state, LiveCallState.ended);
+    expect(api.callUsage['resumed'], 1);
+    expect(api.callUsage['drive'], isTrue);
+    call.dispose();
+  });
+
+  testWidgets('driving mode: big hang-up, no camera, the task card, and '
+      'every face of the octopus draws', (tester) async {
+    final call = LiveCall(
+      api: _Api(),
+      audio: _Audio(),
+      drive: true,
+      connect: (_) => throw StateError('not started'),
+    );
+    call.task = const LiveTask(
+      icon: 'taxi',
+      title: 'تاكسيستا — 15 د.ل',
+      subtitle: 'من البيت للسبيطار',
+      state: 'waiting',
+    );
+    LiveRestart? result;
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              result = await Navigator.of(context).push<LiveRestart>(
+                MaterialPageRoute(
+                  builder: (_) => LiveCallScreen(
+                    call: call,
+                    voice: liveVoices.first,
+                    drive: true,
+                  ),
+                ),
+              );
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('وضع السواقة · كله بالصوت'), findsOneWidget);
+    expect(find.byKey(const ValueKey('live-camera-button')), findsNothing);
+    expect(find.byKey(const ValueKey('live-task')), findsOneWidget);
+    expect(find.textContaining('قول «ايه»'), findsOneWidget);
+    for (final feeling in OctopusFeeling.values) {
+      call.feeling = feeling;
+      call.notifyListeners();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.byKey(const ValueKey('live-drive')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(result!.drive, isFalse);
   });
 }

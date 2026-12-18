@@ -54,10 +54,20 @@ return [
         'paid_key' => (bool) env('CHATFLEX_LIVE_PAID_KEY', false),
         'allow_emails' => env('CHATFLEX_LIVE_ALLOW_EMAILS', ''),
         'max_seconds' => (int) env('CHATFLEX_LIVE_MAX_SECONDS', 600),
+        // How long a pause ends the person's turn. Shorter = faster replies; too short cuts them off.
+        'silence_ms' => (int) env('CHATFLEX_LIVE_SILENCE_MS', 700),
+        // A call may reconnect this many times after Google's ~10-minute connection limit.
+        'max_resumes' => (int) env('CHATFLEX_LIVE_MAX_RESUMES', 5),
         'user_daily_sessions' => (int) env('CHATFLEX_LIVE_USER_DAILY_SESSIONS', 20),
         'global_daily_sessions' => (int) env('CHATFLEX_LIVE_GLOBAL_DAILY_SESSIONS', 300),
         'base_url' => 'https://generativelanguage.googleapis.com',
         'ws_url' => 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
+    ],
+    // Google Play closed testing: testers join this Google Group, which is attached to the closed track.
+    'play_testing' => [
+        'group_url' => env('CHATFLEX_PLAY_TESTERS_GROUP_URL', ''),
+        'opt_in_url' => env('CHATFLEX_PLAY_OPT_IN_URL', 'https://play.google.com/apps/testing/com.chatflex.chatflex_customer'),
+        'store_url' => env('CHATFLEX_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=com.chatflex.chatflex_customer'),
     ],
     'account_mail' => [
         'enabled' => env('CHATFLEX_ACCOUNT_MAIL_ENABLED', false),

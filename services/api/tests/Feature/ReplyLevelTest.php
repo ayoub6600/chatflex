@@ -47,6 +47,6 @@ class ReplyLevelTest extends TestCase
 
         $this->assertSame('deepseek-v4-pro', $result->model);
         Http::assertSent(fn ($request) => $request['model'] === 'deepseek-v4-pro'
-            && $request['thinking'] === ['type' => 'enabled'] && $request['max_tokens'] === 4096);
+            && $request['thinking'] === ['type' => 'enabled'] && $request['max_tokens'] === 8192);
     }
 }

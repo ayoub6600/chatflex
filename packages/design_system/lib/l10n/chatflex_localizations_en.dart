@@ -515,6 +515,9 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get preparingReply => 'Preparing a reply…';
 
   @override
+  String get thinkingReply => 'Thinking it through… 🤔';
+
+  @override
   String get calculatingEstimate => 'Calculating a demo estimate…';
 
   @override
@@ -3017,6 +3020,19 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get replyStopped => 'Stopped. Edit your message or send a new one.';
 
   @override
+  String get liveDriveChip => 'Driving';
+
+  @override
+  String get liveDriveTooltip =>
+      'Hands-free driving mode: short answers, nothing to read';
+
+  @override
+  String get liveDriveMode => 'Driving · hands-free';
+
+  @override
+  String get liveTaskSayYes => 'Say «yes» to confirm';
+
+  @override
   String get liveScreenHintAndroid =>
       'Tap \"Start\" in Android\'s message. The octopus sees your screen and keeps talking with you even outside the app.';
 
@@ -3031,6 +3047,29 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get liveAskGuide => 'Step by step';
+
+  @override
+  String get deleteAccount => 'Delete my account';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account for good?';
+
+  @override
+  String get deleteAccountBody =>
+      'Your account and all your chats, photos, memory, balance and plans will be deleted. This can\'t be undone. Type DELETE to confirm.';
+
+  @override
+  String get deleteAccountType => 'Type: DELETE';
+
+  @override
+  String get deleteAccountConfirm => 'Delete for good';
+
+  @override
+  String get deleteAccountDone => 'Your account and all its data were deleted.';
+
+  @override
+  String get deleteAccountError =>
+      'Couldn\'t delete the account right now. Try again.';
 
   @override
   String get offlineModeTitle => 'Offline mode';

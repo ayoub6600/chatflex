@@ -11,6 +11,7 @@ abstract final class ChatFlexColors {
   static const cocoa = Color(0xFF4A2416);
   static const text = Color(0xFF2B211C);
   static const muted = Color(0xFF806E64);
+  static const danger = Color(0xFFD32F2F);
 }
 
 abstract final class ChatFlexTheme {

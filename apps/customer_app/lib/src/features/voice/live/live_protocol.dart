@@ -26,6 +26,9 @@ class LiveServerEvent {
   final List<Uint8List> audio = [];
   final List<LiveToolCall> toolCalls = [];
   String? error;
+
+  /// The handle that lets the call continue on a new connection.
+  String? resumeHandle;
 }
 
 /// Frames arrive as text or as binary UTF-8 JSON. Null for anything else.
@@ -92,6 +95,13 @@ LiveServerEvent? parseLiveFrame(Object? frame) {
       );
     }
   }
+  final resumption = decoded['sessionResumptionUpdate'];
+  if (resumption is Map &&
+      resumption['resumable'] != false &&
+      resumption['newHandle'] is String &&
+      resumption['newHandle'] != '') {
+    event.resumeHandle = resumption['newHandle'] as String;
+  }
   if (decoded.containsKey('goAway')) event.goAway = true;
   final error = decoded['error'];
   if (error is Map) {
@@ -128,15 +138,56 @@ String liveAudioStreamEnd() => jsonEncode({
   'realtimeInput': {'audioStreamEnd': true},
 });
 
-/// The app's answer to the model's function calls.
-String liveToolResponse(LiveToolCall call, Map<String, dynamic> response) =>
-    jsonEncode({
-      'toolResponse': {
-        'functionResponses': [
-          {'id': call.id, 'name': call.name, 'response': response},
-        ],
+/// The app's answer to the model's function calls. [silent]: the model
+/// takes it in without starting to talk again (the face changes).
+String liveToolResponse(
+  LiveToolCall call,
+  Map<String, dynamic> response, {
+  bool silent = false,
+}) => jsonEncode({
+  'toolResponse': {
+    'functionResponses': [
+      {
+        'id': call.id,
+        'name': call.name,
+        'response': silent ? {...response, 'scheduling': 'SILENT'} : response,
       },
-    });
+    ],
+  },
+});
+
+/// What the octopus is doing for the person during the call (an order being
+/// prepared, a message written to the chat…), shown as a card on the screen.
+class LiveTask {
+  const LiveTask({
+    required this.icon,
+    required this.title,
+    this.subtitle = '',
+    this.state = '',
+  });
+
+  /// From a server tool's `show`, or null.
+  static LiveTask? fromJson(Object? json) {
+    if (json is! Map || json['title'] is! String) return null;
+    return LiveTask(
+      icon: '${json['icon'] ?? ''}',
+      title: json['title'] as String,
+      subtitle: '${json['subtitle'] ?? ''}',
+      state: '${json['state'] ?? ''}',
+    );
+  }
+
+  final String icon;
+  final String title;
+  final String subtitle;
+
+  /// `waiting` (asks the person for a yes), `done`, or empty.
+  final String state;
+}
+
+/// Tools the phone runs itself; the rest go to the server.
+const liveFeelingTool = 'show_feeling';
+const liveEndCallTool = 'end_call';
 
 /// A hidden text turn (the note that makes the octopus greet first).
 String liveClientText(String text) => jsonEncode({
