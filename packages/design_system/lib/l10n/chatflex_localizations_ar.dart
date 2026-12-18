@@ -501,6 +501,9 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get preparingReply => 'جاري تجهيز الرد...';
 
   @override
+  String get thinkingReply => 'قاعد نفكر في طلبك… 🤔';
+
+  @override
   String get calculatingEstimate => 'نحسب التقدير التجريبي...';
 
   @override

@@ -515,6 +515,9 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get preparingReply => 'Preparing a reply…';
 
   @override
+  String get thinkingReply => 'Thinking it through… 🤔';
+
+  @override
   String get calculatingEstimate => 'Calculating a demo estimate…';
 
   @override
