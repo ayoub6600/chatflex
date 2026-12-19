@@ -105,6 +105,15 @@ return [
     'tools' => [
         'enabled' => (bool) env('CHATFLEX_TOOLS_ENABLED', true),
     ],
+    // «مهام تخدم وحدها» + «المتصفح الذكي»: long jobs the server works on from the scheduler.
+    'agent_tasks' => [
+        'enabled' => (bool) env('CHATFLEX_AGENT_TASKS', true),
+        'free_daily' => (int) env('CHATFLEX_AGENT_TASKS_FREE_DAILY', 2),
+        'paid_daily' => (int) env('CHATFLEX_AGENT_TASKS_PAID_DAILY', 10),
+        'owner_daily' => (int) env('CHATFLEX_AGENT_TASKS_OWNER_DAILY', 30),
+        'max_load_per_core' => (float) env('CHATFLEX_AGENT_TASKS_MAX_LOAD', 0.7),
+    ],
+
     // «سوق اليوم»: dollar (our Telegram feed), gold (world price, free, no key) and Brega fuel prices.
     'market' => [
         'enabled' => (bool) env('CHATFLEX_MARKET_ENABLED', true),
