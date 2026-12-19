@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AccountRecoveryController;
+use App\Http\Controllers\Api\V1\AgentTaskController;
 use App\Http\Controllers\Api\V1\AppErrorController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
@@ -80,6 +81,10 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function (): void {
         Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
+        Route::get('/tasks', [AgentTaskController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/tasks', [AgentTaskController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('/tasks/{id}/answer', [AgentTaskController::class, 'answer'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::delete('/tasks/{id}', [AgentTaskController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/market/alerts', [MarketController::class, 'alerts'])->middleware('throttle:60,1');
         Route::post('/market/alerts', [MarketController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/market/alerts/{id}/rearm', [MarketController::class, 'rearm'])->whereNumber('id')->middleware('throttle:20,1');

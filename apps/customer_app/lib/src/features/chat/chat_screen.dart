@@ -23,6 +23,7 @@ import '../offline/offline_settings.dart';
 import '../desktop/desktop_agent.dart';
 import '../expenses/expenses_page.dart';
 import '../market/market_page.dart';
+import '../tasks/tasks_page.dart';
 import '../stories/story_page.dart';
 import '../plugins/plugins_page.dart';
 import '../study/study_common.dart';
@@ -454,6 +455,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _invite();
     } else if (data['screen'] == 'market') {
       _openMarket();
+    } else if (data['screen'] == 'tasks') {
+      _openTasks();
     } else if (data['screen'] == 'study') {
       _openStudy();
     }
@@ -2920,6 +2923,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         .push(MaterialPageRoute<void>(builder: (_) => ExpensesPage(api: _api)));
   }
 
+  void _openTasks() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TasksPage(api: _api, onOpenChat: _loadConversation),
+      ),
+    );
+  }
+
   Future<void> _openStories() => Navigator.of(context)
       .push(MaterialPageRoute<void>(builder: (_) => StoryPage.forApi(_api)));
 
@@ -3300,6 +3311,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           : () {
               closeDrawer();
               _openExpenses();
+            },
+      onTasks: _user == null
+          ? null
+          : () {
+              closeDrawer();
+              _openTasks();
             },
     );
   }

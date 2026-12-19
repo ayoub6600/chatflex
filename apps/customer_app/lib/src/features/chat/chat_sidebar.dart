@@ -31,6 +31,7 @@ class ChatSidebar extends StatefulWidget {
     this.onStudy,
     this.onMarket,
     this.onExpenses,
+    this.onTasks,
   });
 
   final ChatFlexApiClient api;
@@ -58,6 +59,9 @@ class ChatSidebar extends StatefulWidget {
 
   /// «مصاريفي»: receipts and the monthly budget (signed in only).
   final VoidCallback? onExpenses;
+
+  /// Opens «مهامي» (background tasks); null hides it (visitors).
+  final VoidCallback? onTasks;
 
   @override
   State<ChatSidebar> createState() => _ChatSidebarState();
@@ -304,6 +308,20 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   onTap: widget.onExpenses,
+                ),
+              if (widget.onTasks != null)
+                ListTile(
+                  key: const ValueKey('sidebar-tasks'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.auto_mode_rounded,
+                    color: ChatFlexColors.orange,
+                  ),
+                  title: const Text(
+                    'مهامي',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onTasks,
                 ),
               if (signedIn) _wallet(context),
               if (signedIn)
