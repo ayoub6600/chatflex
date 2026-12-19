@@ -27,6 +27,20 @@ class DialogTest(unittest.TestCase):
         self.assertEqual([t["speaker"] for t in out[1]], ["a", "b"])
         self.assertEqual(len(out), 2)
 
+    def test_live_room_labels_many_speakers(self):
+        raw = [(5, uid, "صباح الخير يا شباب") for uid in range(30)]
+        labels = [t["speaker"] for t in next(build_dialogs(raw, Scrubber()))]
+        self.assertEqual(labels[:4], ["a", "b", "c", "d"])
+        self.assertEqual(labels[25:], ["z"])  # speakers past 26 share "z" and merge
+
+    def test_taxista_live_queries_are_select_only(self):
+        from export_app_text import APPS
+        dialogs = APPS["taxista"]["dialogs"]
+        self.assertIn("live_messages", dialogs["live_comments"])
+        self.assertIn("live_transcripts", dialogs["live_speech"])
+        for sql in dialogs.values():
+            self.assertTrue(sql.upper().startswith("SELECT"))
+
 
 if __name__ == "__main__":
     unittest.main()

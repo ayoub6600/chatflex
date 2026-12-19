@@ -5,7 +5,7 @@ Libo: read-only export of Libyan-dialect text from our other apps (Taxista, Otlo
 It connects to one app's MySQL database, runs SELECT queries only inside a READ ONLY
 transaction, removes personal data, and writes JSON Lines files for training Libo:
 
-  dialogs.jsonl   {"app", "kind", "turns": [{"speaker": "customer|support|driver|store|a|b", "text"}]}
+  dialogs.jsonl   {"app", "kind", "turns": [{"speaker": "customer|support|driver|store|a..z", "text"}]}
   texts.jsonl     {"app", "kind", "text"}      single texts: complaints, reviews, ratings
   replies.jsonl   {"app", "kind", "text"}      company-written canned replies
   stats.json      counts
@@ -22,6 +22,7 @@ import argparse
 import json
 import os
 import re
+import string
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -80,6 +81,12 @@ APPS = {
             "support_chat": "SELECT m.chat_id, CASE WHEN m.from_id = c.user_id THEN 'customer' ELSE 'support' END, m.message "
                             "FROM chat_messages m JOIN chat c ON c.id = m.chat_id "
                             "WHERE m.message IS NOT NULL AND m.message <> '' AND COALESCE(m.is_system_reply, 0) = 0 ORDER BY m.chat_id, m.id",
+            # Drivers' live (LiveKit rooms): written comments, without hidden ones and «كابتن تاكسيستا» bot answers.
+            "live_comments": "SELECT room_id, user_id, body FROM live_messages "
+                             "WHERE hidden_at IS NULL AND bot_rule_id IS NULL AND body IS NOT NULL AND body <> '' ORDER BY room_id, id",
+            # What was said aloud in a live, once speech-to-text fills live_transcripts (skipped until the table exists).
+            "live_speech": "SELECT live_id, speaker_user_id, text FROM live_transcripts "
+                           "WHERE text IS NOT NULL AND text <> '' ORDER BY live_id, started_ms, id",
         },
         "texts": {
             "complaint": "SELECT description FROM complaints WHERE deleted_at IS NULL",
@@ -165,7 +172,8 @@ def build_dialogs(raw, scrubber):
             if str(speaker) in NAMED_SPEAKERS:
                 label = str(speaker)
             else:
-                label = labels.setdefault(speaker, "ab"[len(labels)] if len(labels) < 2 else "c")
+                # a, b, c... per thread (a live has many speakers); past 26 they share "z"
+                label = labels.setdefault(speaker, string.ascii_lowercase[min(len(labels), 25)])
             if turns and turns[-1]["speaker"] == label:
                 turns[-1]["text"] += "\n" + clean
             else:
