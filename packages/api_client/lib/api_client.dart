@@ -261,6 +261,67 @@ class ChatFlexApiClient {
     await _dio.delete<void>('/api/v1/market/alerts/$id');
   }
 
+  /// «مصاريفي»: one month of expenses (month as "2026-12"; null = this one).
+  Future<Map<String, dynamic>> expenses({String? month}) async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/expenses',
+      queryParameters: {if (month != null) 'month': month},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Reads a receipt photo into a saved expense (costs one message).
+  /// Throws [DioException] 422 `receipt_unreadable` when the total is unclear.
+  Future<Map<String, dynamic>> addReceipt(Uint8List photo) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/expenses/receipt',
+      data: FormData.fromMap({
+        'photo': MultipartFile.fromBytes(photo, filename: 'receipt.jpg'),
+      }),
+      options: Options(receiveTimeout: const Duration(seconds: 90)),
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Adds an expense by hand, or fixes one ([id] given). Amount is typed
+  /// dinars ("12.5").
+  Future<Map<String, dynamic>> saveExpense({
+    int? id,
+    String? amount,
+    String? category,
+    String? merchant,
+    String? note,
+    String? spentOn,
+  }) async {
+    final body = {
+      if (amount != null) 'amount': amount,
+      if (category != null) 'category': category,
+      if (merchant != null) 'merchant': merchant,
+      if (note != null) 'note': note,
+      if (spentOn != null) 'spent_on': spentOn,
+    };
+    final response = id == null
+        ? await _dio.post<Map<String, dynamic>>('/api/v1/expenses', data: body)
+        : await _dio.patch<Map<String, dynamic>>(
+            '/api/v1/expenses/$id',
+            data: body,
+          );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> deleteExpense(int id) async {
+    await _dio.delete<void>('/api/v1/expenses/$id');
+  }
+
+  /// Sets the monthly budget in dinars (empty removes it); returns this month.
+  Future<Map<String, dynamic>> setExpenseBudget(String amount) async {
+    final response = await _dio.put<Map<String, dynamic>>(
+      '/api/v1/expenses/budget',
+      data: {'amount': amount},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   Future<Map<String, dynamic>> wallet() async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/billing/wallet',

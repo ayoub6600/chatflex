@@ -30,6 +30,7 @@ class ChatSidebar extends StatefulWidget {
     required this.onSettings,
     this.onStudy,
     this.onMarket,
+    this.onExpenses,
   });
 
   final ChatFlexApiClient api;
@@ -54,6 +55,9 @@ class ChatSidebar extends StatefulWidget {
 
   /// Opens «سوق اليوم» (dollar, gold, fuel).
   final VoidCallback? onMarket;
+
+  /// «مصاريفي»: receipts and the monthly budget (signed in only).
+  final VoidCallback? onExpenses;
 
   @override
   State<ChatSidebar> createState() => _ChatSidebarState();
@@ -284,6 +288,22 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   onTap: widget.onMarket,
+                ),
+              if (widget.onExpenses != null)
+                ListTile(
+                  key: const ValueKey('sidebar-expenses'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: ChatFlexColors.orange,
+                  ),
+                  title: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'مصاريفي'
+                        : 'My spending',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onExpenses,
                 ),
               if (signedIn) _wallet(context),
               if (signedIn)
