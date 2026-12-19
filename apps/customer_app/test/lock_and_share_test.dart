@@ -2,6 +2,7 @@ import 'package:chatflex_customer/src/features/chat/chat_screen.dart';
 import 'package:chatflex_customer/src/features/security/app_lock.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,6 +122,20 @@ void main() {
   });
 
   testWidgets('a reply is shared as text or as a picture', (tester) async {
+    // Signed in, the chat watches the network for offline mode.
+    final messenger = tester.binding.defaultBinaryMessenger;
+    for (final name in const [
+      'dev.fluttercommunity.plus/connectivity_status',
+      'dev.fluttercommunity.plus/connectivity',
+    ]) {
+      messenger.setMockMethodCallHandler(
+        MethodChannel(name),
+        (call) async => call.method == 'check' ? <String>['wifi'] : null,
+      );
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(MethodChannel(name), null),
+      );
+    }
     FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
     addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
     tester.view.physicalSize = const Size(1200, 1800);
