@@ -1504,6 +1504,38 @@
   "offlineAnswerOnline": "Answer online",
   "offlineBanner": "No internet: Libo is answering from your phone.",
   "offlineSynced": "Offline replies were saved to your account.",
+  "deepThink": "Deep thinking",
+  "deepThinkOn": "Deep thinking is on: it thinks longer and shows its steps.",
+  "deepThinkOff": "Deep thinking is off.",
+  "deepThinkLimit": "You used today's free deep thinking. It's unlimited with a plan.",
+  "thinkingLive": "Thinking…",
+  "thoughtFor": "Thought for {seconds}s",
+  "@thoughtFor": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "thoughtSteps": "Thinking steps",
+  "chartBar": "Bars",
+  "chartLine": "Line",
+  "chartPie": "Pie",
+  "chartDrawing": "Drawing a chart…",
+  "copyTable": "Copy table",
+  "tableCopied": "Table copied",
+  "shareChat": "Share chat",
+  "shareChatTitle": "Share this chat",
+  "shareChatBody": "Anyone with the link can read this chat up to now and continue it in their own ChatFlex. New messages stay private until you share again.",
+  "shareChatSend": "Send the link",
+  "shareChatCopy": "Copy link",
+  "shareChatCopied": "Link copied",
+  "shareChatStop": "Stop sharing",
+  "shareChatStopped": "Sharing stopped: the link no longer opens.",
+  "shareChatFailed": "Couldn't make the link now. Try again.",
+  "sharedChatOpening": "Opening your friend's chat…",
+  "sharedChatOpened": "Your friend's chat is here: continue it!",
+  "sharedChatGone": "This link was stopped or doesn't exist.",
   "myOctopus": "My octopus",
   "myOctopusIntro": "Dress it, name it, make it yours. It floats at the top of your chats and reacts while you talk.",
   "octopusName": "Its name",

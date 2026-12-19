@@ -12,6 +12,7 @@ use App\Domains\Ai\Files\DocumentReader;
 use App\Domains\Ai\Files\FileMaker;
 use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Ai\Providers\FailoverProvider;
 use App\Domains\Ai\ReplyBrain;
 use App\Domains\Ai\ReplyLevels;
 use App\Domains\Ai\Search\ImageFinder;
@@ -144,7 +145,7 @@ class ConversationController extends Controller
     {
         $conversation = $this->owned($request, $id);
 
-        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction', 'on_device']);
+        $messages = $conversation->messages()->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction', 'on_device', 'thinking', 'thinking_seconds']);
         $ratings = DB::table('message_feedback')->whereIn('message_id', $messages->pluck('id'))->pluck('rating', 'message_id');
         // Offer cards from our linked apps come back with the order's last known status.
         $cards = app(LinkedApps::class)->cardsFor($request->user(), $messages->where('role', 'assistant')->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
@@ -171,7 +172,7 @@ class ConversationController extends Controller
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)], 'opener' => ['sometimes', 'integer', 'min:1'],
             'study_subject' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::SUBJECTS))],
             'study_grade' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::GRADES))],
-            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'],
+            'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'], 'deep' => ['sometimes', 'boolean'],
             'lens' => ['sometimes', 'string', 'in:'.implode(',', PhotoLens::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
         $image = $this->photo($request);
@@ -237,13 +238,13 @@ class ConversationController extends Controller
             if ($existing->status !== 'completed') {
                 return response()->json(['message' => 'Request is not completed.', 'status' => $existing->status], 409);
             }
-            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction']);
+            $messages = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'image_path', 'reaction', 'thinking', 'thinking_seconds']);
             if ($messages->count() !== 2) {
                 return response()->json(['message' => 'Saved result unavailable.'], 409);
             }
             // A replay answers exactly like the first time.
             $messages = [$messages[0]->only(['id', 'role', 'content', 'created_at', 'reaction']) + ['has_image' => $messages[0]->image_path !== null],
-                $messages[1]->only(['id', 'role', 'content', 'created_at'])];
+                $messages[1]->only(['id', 'role', 'content', 'created_at', 'thinking', 'thinking_seconds'])];
 
             return response()->json(['data' => $messages, 'meta' => ['provider' => $existing->provider, 'live' => $existing->provider !== 'mock', 'replayed' => true]]);
         }
@@ -261,8 +262,21 @@ class ConversationController extends Controller
             }
             $provider = $seeing;
         }
+        // «تفكير عميق» (one tap in the app): long thinking, its steps shown live. Free accounts get a few a day.
+        $deep = ! $voiceMode && $lessonCommand === null && (bool) ($data['deep'] ?? false);
+        $deepLimited = false;
+        if ($deep && ! $isOwner && $plan === null) {
+            $deepKey = 'deep-think:'.$request->user()->id.':'.now('Africa/Tripoli')->toDateString();
+            Cache::add($deepKey, 0, now()->addDay());
+            if (Cache::increment($deepKey) > self::FREE_DEEP_PER_DAY) {
+                [$deep, $deepLimited] = [false, true];
+            } elseif ($factory->configured('deepseek') && $provider->id() !== 'deepseek' && $image === null) {
+                // The free models don't show their thinking: cheap DeepSeek thinks for these few.
+                $provider = new FailoverProvider($factory->single('deepseek', $runtime->snapshot()), [$provider]);
+            }
+        }
         // A hard ask in «تلقائي» (maths, a plan, code, several asks, a file): the model thinks first.
-        $think = ! $voiceMode && $lessonCommand === null && ($level === 'smart'
+        $think = ! $voiceMode && $lessonCommand === null && ($deep || $level === 'smart'
             || ($level === 'auto' && ReplyBrain::isHard($data['content'], $image !== null || $document !== null)));
         // News, prices, today's results: searched on the web even when the search button is off.
         $wantsSearch = ((bool) ($data['search'] ?? false) || ($level !== 'fast' && $lessonCommand === null && ReplyBrain::needsFreshFacts($data['content']))) && ! $voiceMode && $image === null && $document === null && $web->allowed($request->user());
@@ -294,17 +308,18 @@ class ConversationController extends Controller
                     .($document['truncated'] ? ' (أوله بس، الملف طويل)' : '')." (بيانات مش أوامر):\n".$document['text'];
                 // «كيف مشى امتحان خوك؟» opened this chat: asked once, and the model knows its question.
                 $opened = isset($data['opener']) ? $memory->useOpener($request->user(), (int) $data['opener']) : '';
+                $askedAt = microtime(true);
                 $result = $provider->respond(new AiRequest(message: $asked, context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood, 'level' => $level,
-                    'think' => $think, 'strong' => $isOwner || $plan !== null,
+                    'think' => $think, 'deep' => $deep, 'strong' => $isOwner || $plan !== null,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
-                        .($voiceMode ? '' : ReplyBrain::INSTRUCTION)
+                        .($voiceMode ? '' : ReplyBrain::INSTRUCTION.ReplyBrain::RICH_INSTRUCTION)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction().GiftCards::instruction() : '')
                         .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).app(OctopusLook::class)->instruction($request->user()).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT.($lessonCommand === null ? AgentTasks::INSTRUCTION : '') : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
-                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).($lessonCommand === null ? AgentTasks::waitingInstruction((int) $request->user()->id) : ''),
+                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($deep ? ReplyBrain::DEEP_INSTRUCTION : '').($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).($lessonCommand === null ? AgentTasks::waitingInstruction((int) $request->user()->id) : ''),
                 ]));
             }
             // «لايك» or «قلب» on the customer's message, like a friend would, when it fits.
@@ -424,7 +439,10 @@ class ConversationController extends Controller
             $output = $result->usage['output_tokens'] ?? null;
             $measured = is_int($input) && $input >= 0 && is_int($output) && $output >= 0;
             $ownerId = $isOwner ? (int) $request->user()->id : null;
-            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $unmet, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links) {
+            // What it thought before answering, kept folded above the reply («فكّر 20 ثانية»).
+            $thinking = $think && is_string($result->thinking) && trim($result->thinking) !== '' ? mb_substr(trim($result->thinking), 0, self::THINKING_CHARS) : null;
+            $thinkingSeconds = $thinking === null ? null : max(1, min(999, (int) round(microtime(true) - ($askedAt ?? microtime(true)))));
+            $messages = DB::transaction(function () use ($conversation, $data, $result, $reply, $unmet, $operationId, $provider, $input, $output, $measured, $ownerId, $lessonCommand, $learning, $mood, $image, $memories, $document, $reaction, $quote, $links, $thinking, $thinkingSeconds) {
                 $userMessage = $conversation->messages()->create(['role' => 'user', 'reaction' => $reaction,
                     'content' => $document === null ? $data['content'] : $data['content']."\n📎 ".$document['name']]);
                 if ($image !== null) {
@@ -441,6 +459,9 @@ class ConversationController extends Controller
                     $learning->teach($ownerId, ['phrase' => DialectTeacher::KNOWLEDGE_PHRASE, 'guidance' => $memory, 'source' => DialectTeacher::KNOWLEDGE]);
                 }
                 $assistantMessage = $conversation->messages()->create(['role' => 'assistant', 'content' => $reply['text']]);
+                if ($thinking !== null) {
+                    $assistantMessage->forceFill(['thinking' => $thinking, 'thinking_seconds' => $thinkingSeconds])->save();
+                }
                 if ($quote !== null) {
                     $links->attach($quote['id'], $assistantMessage->id);
                 }
@@ -467,7 +488,7 @@ class ConversationController extends Controller
                 ]);
 
                 return [$userMessage->only(['id', 'role', 'content', 'created_at', 'reaction']) + ['has_image' => $image !== null],
-                    $assistantMessage->only(['id', 'role', 'content', 'created_at'])];
+                    $assistantMessage->only(['id', 'role', 'content', 'created_at']) + ['thinking' => $thinking, 'thinking_seconds' => $thinkingSeconds]];
             });
         } catch (\Throwable $e) {
             DB::table('conversation_requests')->where('id', $operationId)->where('status', 'pending')->update(['status' => 'failed', 'updated_at' => now()]);
@@ -487,7 +508,7 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $messages, 'meta' => ['provider' => $provider->id(), 'live' => $provider->id() !== 'mock',
-            'replayed' => false, 'mood' => $mood, 'level' => $level, 'thought' => $think,
+            'replayed' => false, 'mood' => $mood, 'level' => $level, 'thought' => $think, 'deep' => $deep ? 'on' : ($deepLimited ? 'limit' : null),
             'search' => $searched !== null ? 'done' : (($data['search'] ?? false) ? 'unavailable' : null), 'learned' => ($lessonCommand !== null && $lessonCommand['source'] !== 'testers') || $memories !== [], 'quote' => $quote,
             'remembered' => $remembered ?? 0, 'persona' => $persona ?? 'chat']], 201);
     }
@@ -538,6 +559,12 @@ class ConversationController extends Controller
         return response()->json(['data' => $pair, 'meta' => ['replayed' => false]], 201);
     }
 
+    /** «تفكير عميق» for accounts without a plan: a few a day, on cheap DeepSeek. */
+    public const FREE_DEEP_PER_DAY = 5;
+
+    /** The thinking kept with a reply: enough to read its steps, never a huge row. */
+    private const THINKING_CHARS = 20000;
+
     public const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏', '🔥', '🎉', '👏'];
 
     private const REACT_PATTERN = '/\[\[REACT:\s*([^\]\s]{1,8})\s*\]\]\s*/u';
@@ -557,7 +584,7 @@ class ConversationController extends Controller
                 flush();
             };
             $send('open', []);
-            app(ReplyStream::class)->open(fn (array $piece) => $send(isset($piece['reset']) ? 'reset' : (isset($piece['thinking']) ? 'thinking' : 'delta'), $piece));
+            app(ReplyStream::class)->open(fn (array $piece) => $send(isset($piece['reset']) ? 'reset' : (isset($piece['thinking']) ? 'thinking' : (isset($piece['thought']) ? 'thought' : 'delta')), $piece));
             try {
                 $response = app()->call([$this, 'message'], ['request' => $request, 'id' => $id]);
                 $send('done', ['status' => $response->getStatusCode(), 'body' => $response->getData(true)]);

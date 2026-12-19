@@ -19,6 +19,11 @@ final class ReplyStream
 
     private ?float $thinkingSentAt = null;
 
+    /** Thoughts not sent yet: gathered so the app gets a few pieces a second, not one per token. */
+    private string $thoughts = '';
+
+    private float $thoughtsSentAt = 0.0;
+
     /** Another provider is waiting to answer if this one is slow. */
     public bool $fallbackReady = false;
 
@@ -28,6 +33,8 @@ final class ReplyStream
         $this->text = '';
         $this->muted = false;
         $this->thinkingSentAt = null;
+        $this->thoughts = '';
+        $this->thoughtsSentAt = 0.0;
     }
 
     public function active(): bool
@@ -40,6 +47,7 @@ final class ReplyStream
         if ($this->sink === null || $piece === '' || $this->muted) {
             return;
         }
+        $this->flushThoughts();
         $this->text .= $piece;
         // A question for the owner: the customer only ever sees the holding reply at the end.
         if (str_contains(mb_substr($this->text, 0, 60), DialectTeacher::ESCALATE_MARKER)) {
@@ -65,6 +73,31 @@ final class ReplyStream
     }
 
     /**
+     * «تفكير عميق»: a piece of what the model is thinking, shown live above the reply as its steps.
+     */
+    public function thought(string $piece): void
+    {
+        if ($this->sink === null || $this->text !== '' || $piece === '') {
+            return;
+        }
+        $this->thoughts .= $piece;
+        if (microtime(true) - $this->thoughtsSentAt >= 0.35 || mb_strlen($this->thoughts) > 400) {
+            $this->flushThoughts();
+        }
+    }
+
+    private function flushThoughts(): void
+    {
+        if ($this->sink === null || $this->thoughts === '') {
+            return;
+        }
+        $piece = $this->thoughts;
+        $this->thoughts = '';
+        $this->thoughtsSentAt = microtime(true);
+        ($this->sink)(['thought' => $piece]);
+    }
+
+    /**
      * Runs work that must not reach the app (a model's private note), then streams again.
      *
      * @template T
@@ -86,10 +119,12 @@ final class ReplyStream
     /** The provider failed half way: the app clears what it showed and waits for the next one. */
     public function reset(): void
     {
-        if ($this->sink !== null && $this->text !== '') {
+        if ($this->sink !== null && ($this->text !== '' || $this->thoughtsSentAt > 0)) {
             ($this->sink)(['reset' => true]);
         }
         $this->text = '';
+        $this->thoughts = '';
+        $this->thoughtsSentAt = 0.0;
         $this->muted = false;
     }
 }

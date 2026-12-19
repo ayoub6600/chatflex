@@ -12,7 +12,7 @@ typedef ShareSender = Future<void> Function({
   Rect? origin,
 });
 
-Future<void> _systemShare({String? text, List<XFile>? files, Rect? origin}) =>
+Future<void> systemShare({String? text, List<XFile>? files, Rect? origin}) =>
     SharePlus.instance.share(
       ShareParams(text: text, files: files, sharePositionOrigin: origin),
     );
@@ -35,7 +35,7 @@ Future<void> showShareReply(
     child: _ShareReplySheet(
       question: question,
       answer: answer,
-      send: send ?? _systemShare,
+      send: send ?? systemShare,
     ),
   ),
 );

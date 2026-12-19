@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AppErrorController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\CardPaymentController;
+use App\Http\Controllers\Api\V1\ChatShareController;
 use App\Http\Controllers\Api\V1\ConversationController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
 use App\Http\Controllers\Api\V1\DemoQuoteController;
@@ -55,6 +56,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/pictures/{name}', [ConversationController::class, 'picture'])->middleware('throttle:240,1');
     Route::get('/files/{name}', [ConversationController::class, 'file'])->middleware('throttle:120,1');
     Route::get('/models', ModelCatalogController::class);
+    Route::get('/shared/{token}', [ChatShareController::class, 'show'])->where('token', '[A-Za-z0-9]{16,32}')->middleware('throttle:60,1');
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
     Route::get('/market', [MarketController::class, 'show'])->middleware('throttle:60,1');
     // A visitor chats before signing up (free models, nothing saved).
@@ -206,6 +208,10 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/conversations/{id}', [ConversationController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1');
         Route::post('/conversations/{id}/messages', [ConversationController::class, 'message'])->whereNumber('id')->middleware('throttle:30,1');
         Route::post('/conversations/{id}/messages/stream', [ConversationController::class, 'stream'])->whereNumber('id')->middleware('throttle:30,1');
+        // «شارك الدردشة»: a link a friend opens and continues in their own account.
+        Route::post('/conversations/{id}/share', [ChatShareController::class, 'store'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::delete('/conversations/{id}/share', [ChatShareController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::post('/shared/{token}/continue', [ChatShareController::class, 'continue'])->where('token', '[A-Za-z0-9]{16,32}')->middleware('throttle:20,1');
         Route::post('/conversations/{id}/offline-sync', [ConversationController::class, 'offlineSync'])->whereNumber('id')->middleware('throttle:60,1');
         Route::get('/voice/config', [SpeechController::class, 'configuration'])->middleware('throttle:60,1');
         Route::get('/voice/greeting', [SpeechController::class, 'greeting'])->middleware('throttle:20,1');

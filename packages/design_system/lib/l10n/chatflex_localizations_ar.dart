@@ -3073,6 +3073,85 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get offlineSynced => 'تزامنت ردود بلا نت مع حسابك.';
 
   @override
+  String get deepThink => 'تفكير عميق';
+
+  @override
+  String get deepThinkOn => 'التفكير العميق شغّال: يفكر أطول ويوريك خطواته.';
+
+  @override
+  String get deepThinkOff => 'التفكير العميق طافي.';
+
+  @override
+  String get deepThinkLimit =>
+      'خلصت التفكير العميق المجاني اليوم. مع الباقة بدون حد.';
+
+  @override
+  String get thinkingLive => 'قاعد نفكر…';
+
+  @override
+  String thoughtFor(int seconds) {
+    return 'فكّر $seconds ثانية';
+  }
+
+  @override
+  String get thoughtSteps => 'خطوات التفكير';
+
+  @override
+  String get chartBar => 'أعمدة';
+
+  @override
+  String get chartLine => 'خط';
+
+  @override
+  String get chartPie => 'دائرة';
+
+  @override
+  String get chartDrawing => 'قاعد نرسم الرسم البياني…';
+
+  @override
+  String get copyTable => 'انسخ الجدول';
+
+  @override
+  String get tableCopied => 'تنسخ الجدول';
+
+  @override
+  String get shareChat => 'شارك الدردشة';
+
+  @override
+  String get shareChatTitle => 'شارك الدردشة هذي';
+
+  @override
+  String get shareChatBody =>
+      'اللي عنده الرابط يقدر يقرا الدردشة لين توا ويكمّلها في شات فليكس متاعه. الرسايل الجديدة تقعد خاصة بيك لين تشاركها من جديد.';
+
+  @override
+  String get shareChatSend => 'ابعت الرابط';
+
+  @override
+  String get shareChatCopy => 'انسخ الرابط';
+
+  @override
+  String get shareChatCopied => 'تنسخ الرابط';
+
+  @override
+  String get shareChatStop => 'وقّف المشاركة';
+
+  @override
+  String get shareChatStopped => 'وقّفت المشاركة: الرابط ما عادش يتفتح.';
+
+  @override
+  String get shareChatFailed => 'ما قدرتش ندير الرابط توا. جرّب مرة ثانية.';
+
+  @override
+  String get sharedChatOpening => 'قاعد نفتح دردشة صاحبك…';
+
+  @override
+  String get sharedChatOpened => 'هذي دردشة صاحبك: كمّلها!';
+
+  @override
+  String get sharedChatGone => 'الرابط هذا موقّف ولا مش موجود.';
+
+  @override
   String get myOctopus => 'أخطبوطي';
 
   @override
