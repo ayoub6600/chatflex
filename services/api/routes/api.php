@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\V1\OwnerCardsController;
 use App\Http\Controllers\Api\V1\PicturesController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Api\V1\AgentTaskController;
 use App\Http\Controllers\Api\V1\SessionsController;
 use App\Http\Controllers\Api\V1\ShopController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
@@ -79,6 +80,10 @@ Route::prefix('v1')->group(function (): void {
     Route::middleware(['auth:sanctum', EnsureAccountActive::class])->group(function (): void {
         Route::post('/auth/email/resend', [AccountRecoveryController::class, 'resend'])->middleware([RequireSecureAuthTransport::class, 'throttle:6,60']);
         Route::get('/usage', UsageController::class)->middleware('throttle:60,1');
+        Route::get('/tasks', [AgentTaskController::class, 'index'])->middleware('throttle:60,1');
+        Route::post('/tasks', [AgentTaskController::class, 'store'])->middleware('throttle:10,1');
+        Route::post('/tasks/{id}/answer', [AgentTaskController::class, 'answer'])->whereNumber('id')->middleware('throttle:30,1');
+        Route::delete('/tasks/{id}', [AgentTaskController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/market/alerts', [MarketController::class, 'alerts'])->middleware('throttle:60,1');
         Route::post('/market/alerts', [MarketController::class, 'store'])->middleware('throttle:20,1');
         Route::post('/market/alerts/{id}/rearm', [MarketController::class, 'rearm'])->whereNumber('id')->middleware('throttle:20,1');
