@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Memory\PersonalMemory;
+use App\Domains\Notifications\ApnsClient;
+use App\Domains\Notifications\PushNotifier;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -97,5 +101,67 @@ class PersonalMemoryTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'انسى وين ساكن', 'request_key' => fake()->uuid()])
             ->assertCreated()->assertJsonPath('data.1.content', 'خلاص نسيتها 👍');
         $this->assertSame(['يحب الكورة'], DB::table('user_memories')->pluck('content')->all());
+    }
+
+    public function test_life_memory_sets_reminders_by_itself_and_the_phone_gets_them_on_time(): void
+    {
+        $sent = new \ArrayObject;
+        $this->app->instance(PushNotifier::class, new class($sent) extends PushNotifier
+        {
+            public function __construct(private \ArrayObject $log)
+            {
+                parent::__construct(new ApnsClient);
+            }
+
+            public function notify(int $userId, array $text, array $data = []): void
+            {
+                $this->log[] = [$userId, $text['ar'][1], $data['screen']];
+            }
+        });
+        $this->travelTo(CarbonImmutable::parse('2026-12-19 10:00', 'Africa/Tripoli'));
+        $this->provider("ربي يسهّل! حطيتلك تذكير ⏰\n[[REMIND: 2026-12-21 08:00 || موعد طبيب الأسنان بعد ساعة 🦷]]\n[[REMIND: 2027-03-05 || عيد ميلاد أمك اليوم 🎂 || yearly]]");
+        $user = User::factory()->create(['memory_enabled' => true]);
+        $token = $user->createToken('mobile')->plainTextToken;
+        $id = $this->chat($token);
+
+        $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'عندي طبيب أسنان الاثنين الساعة 9، وعيد ميلاد أمي 5 مارس', 'request_key' => fake()->uuid()])
+            ->assertCreated()->assertJsonPath('data.1.content', 'ربي يسهّل! حطيتلك تذكير ⏰')->assertJsonPath('meta.remembered', 2);
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'ذاكرة الحياة')
+            && str_contains($request['messages'][0]['content'], '2026-12-19'));
+        $items = collect($this->withToken($token)->getJson('/api/v1/memory')->assertOk()->json('data.items'));
+        $this->assertSame('2026-12-21 08:00', $items->firstWhere('content', 'موعد طبيب الأسنان بعد ساعة 🦷')['remind_at']);
+        $this->assertSame(['2027-03-05 09:00', 'yearly'], [$items->firstWhere('content', 'عيد ميلاد أمك اليوم 🎂')['remind_at'], $items->firstWhere('content', 'عيد ميلاد أمك اليوم 🎂')['repeat']]);
+
+        $this->artisan('memory:remind')->assertSuccessful();
+        $this->assertCount(0, $sent, 'not yet');
+        $this->travelTo(CarbonImmutable::parse('2026-12-21 08:00:30', 'Africa/Tripoli'));
+        $this->artisan('memory:remind')->assertSuccessful();
+        $this->artisan('memory:remind')->assertSuccessful();
+        $this->assertSame([[$user->id, 'موعد طبيب الأسنان بعد ساعة 🦷', 'memory']], $sent->getArrayCopy(), 'sent once');
+
+        // A birthday comes back every year.
+        $this->travelTo(CarbonImmutable::parse('2027-03-05 09:01', 'Africa/Tripoli'));
+        $this->artisan('memory:remind')->assertSuccessful();
+        $this->assertCount(2, $sent);
+        $this->assertSame('2028-03-05 09:00', collect(app(PersonalMemory::class)->items($user->id))->firstWhere('content', 'عيد ميلاد أمك اليوم 🎂')['remind_at']);
+
+        // Memory turned off: nothing more reaches the phone.
+        $user->forceFill(['memory_enabled' => false])->save();
+        $this->travelTo(CarbonImmutable::parse('2028-03-05 09:01', 'Africa/Tripoli'));
+        $this->artisan('memory:remind')->assertSuccessful();
+        $this->assertCount(2, $sent);
+    }
+
+    public function test_reminder_times(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-12-19 10:00', 'Africa/Tripoli'));
+        $this->assertSame('2026-12-19 12:00', PersonalMemory::parseWhen('+2h')?->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-19 10:30', PersonalMemory::parseWhen('+30m')?->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-22 10:00', PersonalMemory::parseWhen('+3d')?->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-21 09:00', PersonalMemory::parseWhen('2026-12-21')?->format('Y-m-d H:i'));
+        $this->assertSame('2027-01-05 07:30', PersonalMemory::parseWhen('٢٠٢٧-٠١-٠٥ ٠٧:٣٠')?->format('Y-m-d H:i'));
+        $this->assertNull(PersonalMemory::parseWhen('2026-12-19 09:00'), 'past');
+        $this->assertNull(PersonalMemory::parseWhen('2029-01-01'), 'too far');
+        $this->assertNull(PersonalMemory::parseWhen('بكرة'));
     }
 }

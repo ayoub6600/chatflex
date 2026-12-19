@@ -178,7 +178,20 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
       call.cameraOpened();
     } else {
       call.setGuiding(false);
+      call.setEyes(false);
     }
+  }
+
+  /// «عيون الأخطبوط»: opens the camera if needed and lets the octopus watch
+  /// and speak up by itself; a second tap stops the watching.
+  void _toggleEyes() {
+    if (call.eyes) {
+      call.setEyes(false);
+      return;
+    }
+    if (_sharing) unawaited(_screen?.stop());
+    if (!_camera) setState(() => _camera = true);
+    call.setEyes(true);
   }
 
   /// «اقرالي» and «ترجملي» want small print: one sharp frame from the camera.
@@ -295,6 +308,15 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                   active: translate != null,
                   onPressed: _pickLanguage,
                 ),
+                if (translate == null && !drive)
+                  chip(
+                    key: const ValueKey('live-eyes'),
+                    tooltip: l10n.liveEyesTooltip,
+                    icon: Icons.remove_red_eye_rounded,
+                    label: l10n.liveEyesChip,
+                    active: call.eyes,
+                    onPressed: _toggleEyes,
+                  ),
                 if (translate == null)
                   chip(
                     key: const ValueKey('live-drive'),
@@ -343,6 +365,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                                   if (!mounted) return;
                                   setState(() => _camera = false);
                                   call.setGuiding(false);
+                                  call.setEyes(false);
                                   ScaffoldMessenger.maybeOf(context)
                                       ?.showSnackBar(
                                         SnackBar(
@@ -628,6 +651,7 @@ class _TaskCard extends StatelessWidget {
       'track' => Icons.delivery_dining_rounded,
       'market' => Icons.trending_up_rounded,
       'chat' => Icons.chat_bubble_rounded,
+      'reminder' => Icons.alarm_rounded,
       _ => Icons.auto_awesome_rounded,
     };
     final waiting = task.state == 'waiting';

@@ -1486,6 +1486,24 @@
   "offlineAnswerOnline": "جاوب بالنت",
   "offlineBanner": "ما فيش نت، ليبو يجاوبك من تلفونك.",
   "offlineSynced": "تزامنت ردود بلا نت مع حسابك.",
+  "liveEyesChip": "عيون الأخطبوط",
+  "liveEyesTooltip": "الأخطبوط يشوف معاك بالكاميرا ويحكي وحده لما يشوف حاجة تهمك",
+  "memoryRemindAt": "⏰ يفكّرك: {when}",
+  "@memoryRemindAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryRemindYearly": "⏰ يفكّرك كل عام: {when}",
+  "@memoryRemindYearly": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "deepThink": "تفكير عميق",
   "deepThinkOn": "التفكير العميق شغّال: يفكر أطول ويوريك خطواته.",
   "deepThinkOff": "التفكير العميق طافي.",
