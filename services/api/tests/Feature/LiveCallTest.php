@@ -228,12 +228,16 @@ class LiveCallTest extends TestCase
         Http::fake([self::AUTH_URL => Http::sequence()->push(['name' => 'auth_tokens/one'])->push(['name' => 'auth_tokens/two'])]);
         $call = $this->startCall($this->customer());
         $names = $this->toolNames($call['setup']);
-        $this->assertSame(['show_feeling', 'end_call', 'send_to_chat', 'market_prices'], $names);
+        $this->assertSame(['show_feeling', 'end_call', 'stay_quiet', 'send_to_chat', 'market_prices'], $names);
         $this->assertSame('NON_BLOCKING', $call['setup']['tools'][0]['functionDeclarations'][0]['behavior']);
         $this->assertSame(700, $call['setup']['realtimeInputConfig']['automaticActivityDetection']['silenceDurationMs']);
         $prompt = $call['setup']['systemInstruction']['parts'][0]['text'];
         $this->assertStringContainsString('حس بنبرة الشخص', $prompt);
         $this->assertStringNotContainsString('ذاكرتك على الشخص', $prompt);
+        // «عيون الأخطبوط» and talking like a person who can be cut off with an «اه».
+        $this->assertStringContainsString('عيون الأخطبوط', $prompt);
+        $this->assertStringContainsString('كمّل جملتك من وين وقفت', $prompt);
+        $this->postJson("/api/v1/live/sessions/{$call['session_id']}/tool", ['name' => 'stay_quiet'])->assertUnprocessable();
 
         // A long answer goes into the chat as a new conversation.
         $this->postJson("/api/v1/live/sessions/{$call['session_id']}/tool", ['name' => 'send_to_chat',
@@ -269,6 +273,7 @@ class LiveCallTest extends TestCase
 
         $interpreter = $this->startCall($user, ['translate' => 'en']);
         $this->assertSame(['end_call'], $this->toolNames($interpreter['setup']));
+        $this->assertNotContains('stay_quiet', $this->toolNames($drive['setup']));
         $this->postJson("/api/v1/live/sessions/{$interpreter['session_id']}/tool", ['name' => 'market_prices'])->assertForbidden();
     }
 
@@ -295,6 +300,16 @@ class LiveCallTest extends TestCase
         $this->assertDatabaseHas('user_memories', ['user_id' => $user->id, 'content' => 'عنده عرس خوه الجمعة', 'source' => 'call']);
         $this->postJson("/api/v1/live/sessions/{$call['session_id']}/tool", ['name' => 'forget_me', 'args' => ['words' => 'عرس']])
             ->assertOk()->assertJsonPath('data.forgotten', 1);
+
+        // «ذاكرة الحياة»: it sets a reminder by itself; a past or garbled time is refused.
+        $this->assertContains('remind_me', $this->toolNames($call['setup']));
+        $this->assertStringContainsString('بتوقيت ليبيا', $prompt);
+        $this->postJson("/api/v1/live/sessions/{$call['session_id']}/tool", ['name' => 'remind_me',
+            'args' => ['when' => '+2h', 'text' => 'موعد طبيب الأسنان بعد ساعة 🦷']])
+            ->assertOk()->assertJsonPath('data.saved', true)->assertJsonPath('data.show.icon', 'reminder');
+        $this->assertNotNull(DB::table('user_memories')->where('content', 'موعد طبيب الأسنان بعد ساعة 🦷')->value('remind_at'));
+        $this->postJson("/api/v1/live/sessions/{$call['session_id']}/tool", ['name' => 'remind_me',
+            'args' => ['when' => '2001-01-01 10:00', 'text' => 'قديم']])->assertOk()->assertJsonPath('data.saved', false);
 
         // Memory off: nothing known, nothing saved.
         $other = $this->customer(email: 'other@example.com');

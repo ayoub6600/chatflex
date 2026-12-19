@@ -35,6 +35,7 @@ class ChatSidebar extends StatefulWidget {
     this.unitsTotal = 0,
     this.octopus,
     this.onOctopus,
+    this.onExpenses,
     this.onTasks,
   });
 
@@ -67,6 +68,9 @@ class ChatSidebar extends StatefulWidget {
   /// «أخطبوطي»: the customer's octopus and its dressing room.
   final OctopusStore? octopus;
   final VoidCallback? onOctopus;
+
+  /// «مصاريفي»: receipts and the monthly budget (signed in only).
+  final VoidCallback? onExpenses;
 
   /// Opens «مهامي» (background tasks); null hides it (visitors).
   final VoidCallback? onTasks;
@@ -326,6 +330,22 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   onTap: widget.onOctopus,
+                ),
+              if (widget.onExpenses != null)
+                ListTile(
+                  key: const ValueKey('sidebar-expenses'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: ChatFlexColors.orange,
+                  ),
+                  title: Text(
+                    Localizations.localeOf(context).languageCode == 'ar'
+                        ? 'مصاريفي'
+                        : 'My spending',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onExpenses,
                 ),
               if (widget.onTasks != null)
                 ListTile(

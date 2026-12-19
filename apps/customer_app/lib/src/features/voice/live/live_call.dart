@@ -207,12 +207,13 @@ class LiveCall extends ChangeNotifier {
       });
     }
     if (event.interrupted) {
+      _hushed = false;
       _cutOff++;
       unawaited(_audio.flush());
       _resetMouth();
       _setSpeaking(false);
     }
-    for (final chunk in event.audio) {
+    for (final chunk in _hushed ? const <Uint8List>[] : event.audio) {
       // Calls showed Gemini's voice reaching the phone in 2-3 s, scheduled
       // with no error, yet unheard until the first interruption reset the
       // player. Reset it the same way before the first words.
@@ -227,13 +228,14 @@ class LiveCall extends ChangeNotifier {
       _setSpeaking(true);
     }
     if (event.inputText != null) addTranscript(lines, 'user', event.inputText!);
-    if (event.outputText != null) {
+    if (event.outputText != null && !_hushed) {
       addTranscript(lines, 'model', event.outputText!);
     }
     for (final call in event.toolCalls) {
       unawaited(_runTool(call));
     }
     if (event.turnComplete) {
+      _hushed = false;
       _setSpeaking(false, after: true);
       // The face goes back to calm a little after it stops talking.
       _feelingReset?.cancel();
@@ -265,6 +267,14 @@ class LiveCall extends ChangeNotifier {
       _feelingReset?.cancel();
       feeling = OctopusFeeling.byName('${call.args['feeling'] ?? ''}');
       notifyListeners();
+      if (!_closing) {
+        _socket?.sink.add(liveToolResponse(call, {'ok': true}, silent: true));
+      }
+      return;
+    }
+    if (call.name == liveQuietTool) {
+      // Some models still say «باهي» before going quiet: cut that too.
+      _hush();
       if (!_closing) {
         _socket?.sink.add(liveToolResponse(call, {'ok': true}, silent: true));
       }
@@ -475,6 +485,8 @@ class LiveCall extends ChangeNotifier {
         _socket?.sink.add(liveClientText(note));
       } else if (changed && guiding) {
         _watchGuide(now);
+      } else if (changed && eyes) {
+        _watchEyes(now);
       }
     }
   }
@@ -526,6 +538,63 @@ class LiveCall extends ChangeNotifier {
     _lastNudge = now;
     _socket?.sink.add(liveClientText(guideWatchNote));
   }
+
+  /// «عيون الأخطبوط»: like Meta's Muse glasses, the octopus keeps watching
+  /// and speaks up by itself when it sees something worth saying (a thing
+  /// the person was looking for, a danger, a price), and stays quiet
+  /// otherwise. It also keeps in mind where it saw things («وين مفاتيحي؟»).
+  bool eyes = false;
+  DateTime _lastLook = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// The current turn's sound is being dropped (the octopus chose silence).
+  bool _hushed = false;
+  int _hushes = 0;
+
+  void setEyes(bool on) {
+    if (eyes == on) return;
+    eyes = on;
+    _lastLook = DateTime.now();
+    if (on) {
+      ask(eyesStartNote);
+    } else if (_ready && !_closing) {
+      _socket?.sink.add(liveClientText(eyesStopNote));
+    }
+    notifyListeners();
+  }
+
+  /// A clearly new picture while nobody is talking: the octopus looks again
+  /// and decides itself whether to say anything, at most every 8 seconds.
+  void _watchEyes(DateTime now) {
+    if (speaking) return;
+    if (now.difference(_heard) < const Duration(seconds: 3)) return;
+    if (now.difference(_lastLook) < eyesEvery) return;
+    _lastLook = now;
+    _socket?.sink.add(liveClientText(eyesWatchNote));
+  }
+
+  /// The shortest gap between two looks (shorter only in tests).
+  @visibleForTesting
+  Duration eyesEvery = const Duration(seconds: 8);
+
+  void _hush() {
+    _hushed = true;
+    _hushes++;
+    unawaited(_audio.flush());
+    _resetMouth();
+    _setSpeaking(false);
+    notifyListeners();
+  }
+
+  static const eyesStartNote =
+      '(الشخص شغّل «عيون الأخطبوط»: انت تشوف معاه بالكاميرا طول الوقت كيف صاحب واقف جنبه. قوله في جملة قصيرة إنك تشوف معاه وشن تشوف توا. '
+      'بعدها لما توصلك «صورة جديدة»، احكي بس لو فيه حاجة جديدة تستاهل، وإلا استعمل stay_quiet بلا ولا كلمة. وخلي في بالك وين تشوف الحاجات باش لو سألك «وين حطيت…؟» تقوله.)';
+
+  static const eyesWatchNote =
+      '(صورة جديدة من «عيون الأخطبوط». لو فيها حاجة جديدة ومفيدة للشخص (حاجة يدوّر عليها، خطر، سعر، تاريخ، كتابة مهمة، حاجة سأل عليها قبل)، قولها في جملة وحدة قصيرة. '
+      'لو لا، أو قلتها قبل، استعمل stay_quiet وما تقولش حتى كلمة.)';
+
+  static const eyesStopNote =
+      '(الشخص وقّف «عيون الأخطبوط». ما تعلّقش على الصور من روحك، بس جاوب لما يسألك.)';
 
   /// What to tell the octopus with the first picture of the camera or screen.
   String? _pendingNote;
@@ -644,6 +713,8 @@ class LiveCall extends ChangeNotifier {
     'cut_off': _cutOff,
     'frames_sent': _framesSent,
     'guided': guiding,
+    'eyes': eyes,
+    'hushed': _hushes,
     'routes': _routes,
     'last_error': _lastAudioError,
     'speaker': speakerOn,

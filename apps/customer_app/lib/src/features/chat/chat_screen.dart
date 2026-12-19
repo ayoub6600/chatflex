@@ -21,6 +21,7 @@ import '../offline/offline_brain.dart';
 import '../offline/offline_outbox.dart';
 import '../offline/offline_settings.dart';
 import '../desktop/desktop_agent.dart';
+import '../expenses/expenses_page.dart';
 import '../market/market_page.dart';
 import '../tasks/tasks_page.dart';
 import '../stories/story_page.dart';
@@ -509,6 +510,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _openTasks();
     } else if (data['screen'] == 'study') {
       _openStudy();
+    } else if (data['screen'] == 'memory') {
+      _openMemory();
     }
   }
 
@@ -3261,6 +3264,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _openExpenses() {
+    Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => ExpensesPage(api: _api)));
+  }
+
   void _openTasks() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -3562,6 +3570,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               const Color(0xFF16A34A),
                               () => run(_openMarket),
                             ),
+                            if (_user != null)
+                              mini(
+                                const ValueKey('attach-expenses'),
+                                Icons.account_balance_wallet_rounded,
+                                tr(context, 'مصاريفي', 'My spending'),
+                                const Color(0xFF0EA5E9),
+                                () => run(_openExpenses),
+                              ),
                             mini(
                               const ValueKey('attach-stories'),
                               Icons.auto_stories_rounded,
@@ -3644,6 +3660,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         closeDrawer();
         _openMarket();
       },
+      onExpenses: _user == null
+          ? null
+          : () {
+              closeDrawer();
+              _openExpenses();
+            },
       onTasks: _user == null
           ? null
           : () {

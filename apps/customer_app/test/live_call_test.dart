@@ -392,6 +392,104 @@ void main() {
     },
   );
 
+  test('octopus eyes: watches new pictures by itself and its chosen silence '
+      'is never heard', () async {
+    final api = _Api();
+    final audio = _Audio();
+    final controller = StreamChannelController<dynamic>();
+    final sent = <Map<String, dynamic>>[];
+    controller.foreign.stream.listen(
+      (message) =>
+          sent.add(jsonDecode(message as String) as Map<String, dynamic>),
+    );
+    final call = LiveCall(
+      api: api,
+      audio: audio,
+      connect: (_) => _Socket(controller.local),
+    );
+    String? note(Map<String, dynamic> m) =>
+        m['clientContent']?['turns'][0]['parts'][0]['text'] as String?;
+    Map<String, dynamic> voice(List<int> pcm) => {
+      'serverContent': {
+        'modelTurn': {
+          'parts': [
+            {
+              'inlineData': {'data': base64Encode(pcm)},
+            },
+          ],
+        },
+      },
+    };
+
+    await call.start();
+    controller.foreign.sink.add(jsonEncode({'setupComplete': {}}));
+    await pumpEventQueue();
+
+    // On: the first picture carries the note that it is watching now.
+    call.setEyes(true);
+    expect(call.eyes, isTrue);
+    call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 1]));
+    await pumpEventQueue();
+    expect(note(sent.last), LiveCall.eyesStartNote);
+
+    // A new scene soon after: no second look yet, so it never chatters.
+    var before = sent.length;
+    call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 2]));
+    await pumpEventQueue();
+    expect(sent, hasLength(before + 1));
+    expect(sent.last['realtimeInput']['video'], isNotNull);
+
+    // Once the gap has passed, a new scene gets a look of its own.
+    call.eyesEvery = Duration.zero;
+    call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 3]));
+    await pumpEventQueue();
+    expect(note(sent.last), LiveCall.eyesWatchNote);
+    // The same scene again: nothing to look at.
+    before = sent.length;
+    call.sendFrame(Uint8List.fromList([0xFF, 0xD8, 4]), changed: false);
+    await pumpEventQueue();
+    expect(sent, hasLength(before));
+
+    // It says «باهي» then picks silence: cut off, and the rest of that turn
+    // is dropped until the turn ends.
+    controller.foreign.sink.add(jsonEncode(voice([1, 0])));
+    await pumpEventQueue();
+    expect(audio.played, hasLength(1));
+    final flushes = audio.flushes;
+    controller.foreign.sink.add(
+      jsonEncode({
+        'toolCall': {
+          'functionCalls': [
+            {'id': 'q1', 'name': 'stay_quiet'},
+          ],
+        },
+      }),
+    );
+    await pumpEventQueue();
+    expect(audio.flushes, flushes + 1);
+    expect(call.speaking, isFalse);
+    final answer = sent.last['toolResponse']['functionResponses'][0];
+    expect(answer['response']['scheduling'], 'SILENT');
+    controller.foreign.sink.add(jsonEncode(voice([2, 0])));
+    await pumpEventQueue();
+    expect(audio.played, hasLength(1));
+    controller.foreign.sink.add(
+      jsonEncode({
+        'serverContent': {'turnComplete': true},
+      }),
+    );
+    controller.foreign.sink.add(jsonEncode(voice([3, 0])));
+    await pumpEventQueue();
+    expect(audio.played, hasLength(2));
+
+    call.setEyes(false);
+    await pumpEventQueue();
+    expect(note(sent.last), LiveCall.eyesStopNote);
+    await call.hangUp();
+    expect(api.callUsage['hushed'], 1);
+    call.dispose();
+  });
+
   test(
     'interpreter mode asks for the language and opens as a translator',
     () async {

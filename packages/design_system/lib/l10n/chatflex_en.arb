@@ -1504,6 +1504,24 @@
   "offlineAnswerOnline": "Answer online",
   "offlineBanner": "No internet: Libo is answering from your phone.",
   "offlineSynced": "Offline replies were saved to your account.",
+  "liveEyesChip": "Octopus eyes",
+  "liveEyesTooltip": "The octopus watches through the camera and speaks up when it sees something for you",
+  "memoryRemindAt": "⏰ Reminds you: {when}",
+  "@memoryRemindAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "memoryRemindYearly": "⏰ Reminds you every year: {when}",
+  "@memoryRemindYearly": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "deepThink": "Deep thinking",
   "deepThinkOn": "Deep thinking is on: it thinks longer and shows its steps.",
   "deepThinkOff": "Deep thinking is off.",

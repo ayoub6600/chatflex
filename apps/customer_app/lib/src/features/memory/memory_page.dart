@@ -206,7 +206,22 @@ class _MemoryPageState extends State<MemoryPage> {
                     child: ListTile(
                       key: ValueKey('memory-${item['id']}'),
                       title: Text('${item['content']}'),
-                      subtitle: item['follow_up'] is String
+                      subtitle: item['remind_at'] is String
+                          // «ذاكرة الحياة»: a reminder the octopus set by itself.
+                          ? Text(
+                              item['repeat'] == 'yearly'
+                                  ? l10n.memoryRemindYearly(
+                                      item['remind_at'] as String,
+                                    )
+                                  : l10n.memoryRemindAt(
+                                      item['remind_at'] as String,
+                                    ),
+                              key: ValueKey('memory-remind-${item['id']}'),
+                              style: const TextStyle(
+                                color: ChatFlexColors.orange,
+                              ),
+                            )
+                          : item['follow_up'] is String
                           ? Text(
                               l10n.memoryWillAsk(item['follow_up'] as String),
                               style: const TextStyle(

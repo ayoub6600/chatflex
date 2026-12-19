@@ -344,7 +344,9 @@ class ConversationController extends Controller
             // «ذاكرتي»: what the customer told about themselves, saved only when they turned memory on.
             $remembered = 0;
             if ($lessonCommand === null && ! $reply['escalate']) {
-                ['text' => $reply['text'], 'saved' => $remembered] = $memory->apply($request->user(), $reply['text']);
+                // «ذاكرة الحياة»: reminders it set by itself count too (they show in «ذاكرتي» with their time).
+                ['text' => $reply['text'], 'saved' => $saved, 'reminders' => $reminders] = $memory->apply($request->user(), $reply['text']);
+                $remembered = $saved + $reminders;
             }
             // The owner asked it to remember something: saved for every chat and call from now on.
             $memories = [];
