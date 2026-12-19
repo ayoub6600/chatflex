@@ -35,10 +35,12 @@ class AgentTasksTest extends TestCase
             'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 5]];
     }
 
-    private function chat(string $token, string $content, string $model): array
+    private function chat(string $token, string $content, ?string $model): array
     {
         $conversation = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'x', 'request_key' => fake()->uuid()])->json('data.id');
-        Http::fake(['openrouter.ai/*' => Http::response($this->reply($model))]);
+        if ($model !== null) {
+            Http::fake(['openrouter.ai/*' => Http::response($this->reply($model))]);
+        }
         $text = $this->withToken($token)->postJson("/api/v1/conversations/$conversation/messages", ['content' => $content, 'request_key' => fake()->uuid()])
             ->assertCreated()->json('data.1.content');
 
@@ -49,7 +51,16 @@ class AgentTasksTest extends TestCase
     {
         $user = User::factory()->create();
         $token = $user->createToken('t')->plainTextToken;
-        [$conversation, $text] = $this->chat($token, 'قارنلي سعر ايفون 16 في محلات طرابلس', "تمام، بديت ندوّر.\n[[TASK قارن سعر ايفون 16 برو 256 في محلات طرابلس]]");
+        Http::fake([
+            'openrouter.ai/*' => Http::sequence()
+                ->push($this->reply("تمام، بديت ندوّر.\n[[TASK قارن سعر ايفون 16 برو 256 في محلات طرابلس]]"))
+                ->push($this->reply('{"do":"search","query":"سعر ايفون 16 برو طرابلس"}'))
+                ->push($this->reply('{"do":"open","url":"https://shop.example.ly/iphone16"}'))
+                ->push($this->reply('```json {"do":"done","note":"محل النور: 5200 د.ل","report":"| المحل | السعر |\n|---|---|\n| النور | 5200 د.ل |"} ```')),
+            'html.duckduckgo.com/*' => Http::response('<html><body><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fshop.example.ly%2Fiphone16">ايفون 16 - محل النور</a></body></html>', 200, ['Content-Type' => 'text/html']),
+            'shop.example.ly/*' => Http::response('<html><head><title>النور</title></head><body><h1>iPhone 16 Pro</h1><p>السعر 5200 دينار</p><script>evil()</script></body></html>', 200, ['Content-Type' => 'text/html; charset=utf-8']),
+        ]);
+        [$conversation, $text] = $this->chat($token, 'قارنلي سعر ايفون 16 في محلات طرابلس', null);
         $this->assertStringNotContainsString('[[TASK', $text);
         $this->assertStringContainsString('مهامي', $text);
 
@@ -58,14 +69,6 @@ class AgentTasksTest extends TestCase
         $this->assertSame('queued', $tasks[0]['status']);
         $this->assertSame($conversation, $tasks[0]['conversation_id']);
 
-        Http::fake([
-            'openrouter.ai/*' => Http::sequence()
-                ->push($this->reply('{"do":"search","query":"سعر ايفون 16 برو طرابلس"}'))
-                ->push($this->reply('{"do":"open","url":"https://shop.example.ly/iphone16"}'))
-                ->push($this->reply('```json {"do":"done","note":"محل النور: 5200 د.ل","report":"| المحل | السعر |\n|---|---|\n| النور | 5200 د.ل |"} ```')),
-            'html.duckduckgo.com/*' => Http::response('<html><body><a class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fshop.example.ly%2Fiphone16">ايفون 16 - محل النور</a></body></html>', 200, ['Content-Type' => 'text/html']),
-            'shop.example.ly/*' => Http::response('<html><head><title>النور</title></head><body><h1>iPhone 16 Pro</h1><p>السعر 5200 دينار</p><script>evil()</script></body></html>', 200, ['Content-Type' => 'text/html; charset=utf-8']),
-        ]);
         $this->artisan('tasks:run', ['--seconds' => 5])->assertSuccessful();
 
         $task = DB::table('agent_tasks')->first();
