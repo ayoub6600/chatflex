@@ -3,7 +3,9 @@
 namespace App\Domains\Memory;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * Long personal memory: what a customer told the octopus about themselves (city, tastes, family names,
@@ -23,18 +25,44 @@ final class PersonalMemory
 
     private const FORGET_PATTERN = '/\[\[FORGET:\s*([^\]]{2,120}?)\s*\]\]/u';
 
+    /** «ذاكرة الحياة»: [[REMIND: 2026-12-21 09:00 || what to remind]] or [[REMIND: +2h || …]], optional || yearly. */
+    private const REMIND_PATTERN = '/\[\[REMIND:\s*([^\]]{4,400}?)\s*\]\]/u';
+
+    /** Reminders are set and sent in Libya's time. */
+    public const TIMEZONE = 'Africa/Tripoli';
+
+    /** At most this many reminders waiting per customer, so a confused model can't flood their phone. */
+    public const MAX_REMINDERS = 30;
+
     public function enabled(User $user): bool
     {
         return (bool) $user->memory_enabled;
     }
 
-    /** @return list<array{id: int, content: string, follow_up: ?string, source: string, created_at: string}> */
+    /** @return list<array{id: int, content: string, follow_up: ?string, remind_at: ?string, repeat: ?string, source: string, created_at: string}> */
     public function items(int $userId): array
     {
         return DB::table('user_memories')->where('user_id', $userId)->orderBy('id')->get()
             ->map(fn ($row) => ['id' => (int) $row->id, 'content' => (string) $row->content,
                 'follow_up' => $row->asked_at === null && $row->follow_up !== null ? (string) $row->follow_up : null,
+                // Libya time, as the customer reads it: "2026-12-21 09:00".
+                'remind_at' => $this->waiting($row) ? CarbonImmutable::parse($row->remind_at, 'UTC')->setTimezone(self::TIMEZONE)->format('Y-m-d H:i') : null,
+                'repeat' => $row->repeat ?? null,
                 'source' => (string) $row->source, 'created_at' => (string) $row->created_at])->all();
+    }
+
+    private function waiting(object $row): bool
+    {
+        return ($row->remind_at ?? null) !== null && ($row->reminded_at ?? null) === null;
+    }
+
+    /** Now in Libya, the way the model is told it (it writes reminder times in this clock). */
+    public static function libyaNow(): string
+    {
+        $now = CarbonImmutable::now(self::TIMEZONE);
+        $days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+
+        return $days[$now->dayOfWeek].' '.$now->format('Y-m-d H:i');
     }
 
     /** Fixed for this customer until their memory changes, so it stays in the cached prefix. */
@@ -53,7 +81,26 @@ final class PersonalMemory
             .'زيد في آخر ردك سطر: [[ME: المعلومة بجملة قصيرة]]. ولو فيها حاجة تستاهل تسأل عليها في محادثة جاية، زيد بعدها || وسؤال قصير دافي، مثلاً: '
             .'[[ME: خوه أحمد عنده امتحان رياضيات الخميس || كيف مشى امتحان الرياضيات متاع أحمد؟]]. '
             .'ما تحفظش كلمات سر ولا أرقام كروت أو حسابات ولا تفاصيل صحية أو مالية حساسة إلا لو طلب صراحة إنك تتذكرها، وما تعاودش تحفظ حاجة محفوظة. '
-            ."لو طلب تنسى حاجة، زيد [[FORGET: كلمة منها]] وأكدله إنك نسيتها.\n";
+            ."لو طلب تنسى حاجة، زيد [[FORGET: كلمة منها]] وأكدله إنك نسيتها.\n"
+            .$this->lifeInstruction();
+    }
+
+    /**
+     * «ذاكرة الحياة»: the octopus sets reminders by itself for what the customer mentions (an appointment,
+     * a birthday, medicine running out) and the phone gets them at that time. Only the date is in here
+     * (not the minute), so the instructions stay cacheable through the day.
+     */
+    public function lifeInstruction(bool $withClock = false): string
+    {
+        $now = CarbonImmutable::now(self::TIMEZONE);
+
+        return "\nذاكرة الحياة (تذكير من عندك من غير ما يطلب):\n"
+            .'اليوم '.($withClock ? self::libyaNow() : $now->format('Y-m-d'))." بتوقيت ليبيا.\n"
+            .'لو ذكر موعد ولا مناسبة ولا حاجة لازم يديرها في وقت معيّن (طبيب، امتحان، سفر، عرس، دفع فاتورة، تجديد جواز، دوا يكمل، عيد ميلاد حد يحبه)، '
+            .'حطله تذكير بروحك من غير ما تسأله، وقوله في كلمتين «حطيتلك تذكير ⏰». '
+            .'الوقت المناسب: قبل الموعد بساعة، ولو اليوم كله (امتحان، عرس) الصبح 09:00 متاع نفس اليوم، ولو يحتاج تجهيز (سفر، دفع) قبلها بيوم. '
+            ."اكتب في آخر ردك سطر: [[REMIND: YYYY-MM-DD HH:MM || نص التذكير قصير ودافي بالليبي]]، أو لوقت قريب [[REMIND: +30m || ...]] / [[REMIND: +2h || ...]] / [[REMIND: +3d || ...]]. "
+            ."لأعياد الميلاد والمناسبات اللي تتعاود كل سنة زيد في الآخر || yearly. لو طلب يلغي تذكير، استعمل [[FORGET: كلمة منه]].\n";
     }
 
     /** A question waiting from an earlier chat, shown when the customer opens a new one. */
@@ -105,10 +152,17 @@ final class PersonalMemory
                 $saved += $this->add($user->id, (string) $fact, $question, 'chat') !== null ? 1 : 0;
             }
         }
-        $text = trim((string) preg_replace([self::ME_PATTERN, self::FORGET_PATTERN], '', $reply));
+        $reminders = 0;
+        if (preg_match_all(self::REMIND_PATTERN, $reply, $matches) > 0 && $enabled) {
+            foreach ($matches[1] as $note) {
+                [$when, $what, $repeat] = array_pad(array_map('trim', explode('||', (string) $note, 3)), 3, null);
+                $reminders += $this->remind($user->id, (string) $when, (string) $what, $repeat, 'chat') !== null ? 1 : 0;
+            }
+        }
+        $text = trim((string) preg_replace([self::ME_PATTERN, self::FORGET_PATTERN, self::REMIND_PATTERN], '', $reply));
         $text = (string) preg_replace("/\n{3,}/u", "\n\n", $text);
 
-        return ['text' => $text === '' ? 'تمام 👍' : $text, 'saved' => $saved, 'forgotten' => $forgotten];
+        return ['text' => $text === '' ? 'تمام 👍' : $text, 'saved' => $saved, 'forgotten' => $forgotten, 'reminders' => $reminders];
     }
 
     public function add(int $userId, string $content, ?string $followUp = null, string $source = 'manual'): ?int
@@ -137,6 +191,100 @@ final class PersonalMemory
         }
 
         return $id;
+    }
+
+    /**
+     * Saves a reminder the octopus set: a memory that the phone gets as a notification at [when].
+     * The same reminder said twice moves the time instead of adding a second one.
+     */
+    public function remind(int $userId, string $when, string $what, ?string $repeat = null, string $source = 'chat'): ?int
+    {
+        $at = self::parseWhen($when);
+        $what = $this->oneLine($what, 200);
+        if ($at === null || mb_strlen($what) < 3) {
+            return null;
+        }
+        $repeat = $repeat !== null && mb_strtolower(trim($repeat)) === 'yearly' ? 'yearly' : null;
+        $key = $this->normalize($what);
+        foreach (DB::table('user_memories')->where('user_id', $userId)->get(['id', 'content']) as $row) {
+            if ($this->normalize((string) $row->content) === $key) {
+                DB::table('user_memories')->where('id', $row->id)->update([
+                    'remind_at' => $at->utc(), 'repeat' => $repeat, 'reminded_at' => null, 'updated_at' => now()]);
+
+                return (int) $row->id;
+            }
+        }
+        $waiting = DB::table('user_memories')->where('user_id', $userId)->whereNotNull('remind_at')->whereNull('reminded_at')->count();
+        if ($waiting >= self::MAX_REMINDERS) {
+            return null;
+        }
+        $id = $this->add($userId, $what, null, $source);
+        if ($id !== null) {
+            DB::table('user_memories')->where('id', $id)->update(['remind_at' => $at->utc(), 'repeat' => $repeat]);
+        }
+
+        return $id;
+    }
+
+    /**
+     * "2026-12-21 09:00" or "2026-12-21" (09:00) in Libya time, or "+30m", "+2h", "+3d" from now.
+     * Only the future, up to about a year ahead (a yearly reminder this year's date already passed
+     * moves to next year).
+     */
+    public static function parseWhen(string $when): ?CarbonImmutable
+    {
+        $when = trim(strtr($when, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
+        $now = CarbonImmutable::now(self::TIMEZONE);
+        try {
+            if (preg_match('/^\+\s*(\d{1,4})\s*([mhd])$/i', $when, $m) === 1) {
+                $n = (int) $m[1];
+                $at = match (strtolower($m[2])) {
+                    'm' => $now->addMinutes($n), 'h' => $now->addHours($n), default => $now->addDays($n),
+                };
+            } elseif (preg_match('/^(\d{4}-\d{1,2}-\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?$/', $when, $m) === 1) {
+                $at = CarbonImmutable::createFromFormat('Y-n-j G:i', preg_replace('/-0?/', '-', $m[1]).' '.(isset($m[2]) ? ((int) $m[2]).':'.$m[3] : '9:00'), self::TIMEZONE);
+                if ($at === false) {
+                    return null;
+                }
+            } else {
+                return null;
+            }
+        } catch (Throwable) {
+            return null;
+        }
+        if ($at->lessThan($now->addMinutes(1)) || $at->greaterThan($now->addDays(400))) {
+            return null;
+        }
+
+        return $at;
+    }
+
+    /**
+     * Reminders due now, each claimed once (a yearly one moves to next year). Old ones the server
+     * missed by more than a day are dropped quietly: a late «موعدك بعد ساعة» is worse than none.
+     *
+     * @return list<array{id: int, user_id: int, text: string}>
+     */
+    public function claimDue(int $limit = 500): array
+    {
+        $due = DB::table('user_memories')->join('users', 'users.id', '=', 'user_memories.user_id')
+            ->where('users.memory_enabled', true)->whereNull('user_memories.reminded_at')
+            ->where('user_memories.remind_at', '<=', now())->orderBy('user_memories.remind_at')->limit($limit)
+            ->get(['user_memories.id', 'user_memories.user_id', 'user_memories.content', 'user_memories.remind_at', 'user_memories.repeat']);
+        $claimed = [];
+        foreach ($due as $row) {
+            $at = CarbonImmutable::parse($row->remind_at, 'UTC');
+            $changes = $row->repeat === 'yearly'
+                ? ['remind_at' => $at->addYear(), 'updated_at' => now()]
+                : ['reminded_at' => now(), 'updated_at' => now()];
+            $won = DB::table('user_memories')->where('id', $row->id)->whereNull('reminded_at')
+                ->where('remind_at', $row->remind_at)->update($changes) === 1;
+            if ($won && $at->greaterThan(now()->subDay())) {
+                $claimed[] = ['id' => (int) $row->id, 'user_id' => (int) $row->user_id, 'text' => (string) $row->content];
+            }
+        }
+
+        return $claimed;
     }
 
     public function update(int $userId, int $id, string $content): bool

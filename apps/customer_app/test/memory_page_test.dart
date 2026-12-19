@@ -16,6 +16,13 @@ class _MemoryApi extends ChatFlexApiClient {
       'content': 'خوه أحمد عنده امتحان الخميس',
       'follow_up': 'كيف مشى امتحان أحمد؟',
     },
+    {
+      'id': 2,
+      'content': 'عيد ميلاد أمك اليوم 🎂',
+      'follow_up': null,
+      'remind_at': '2027-03-05 09:00',
+      'repeat': 'yearly',
+    },
   ];
 
   Map<String, dynamic> get _state => {
@@ -63,6 +70,8 @@ void main() {
     await tester.pump();
     expect(find.text('خوه أحمد عنده امتحان الخميس'), findsOneWidget);
     expect(find.text('بيسألك: كيف مشى امتحان أحمد؟'), findsOneWidget);
+    // «ذاكرة الحياة»: the reminder it set by itself, with its time.
+    expect(find.text('⏰ يفكّرك كل عام: 2027-03-05 09:00'), findsOneWidget);
     expect(find.textContaining('الذاكرة طافية'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('memory-toggle')));
@@ -71,7 +80,9 @@ void main() {
     expect(changed?['enabled'], isTrue);
     expect(find.textContaining('الذاكرة طافية'), findsNothing);
 
-    await tester.tap(find.byTooltip('امسح'));
+    await tester.tap(find.byTooltip('امسح').first);
+    await tester.pump();
+    await tester.tap(find.byTooltip('امسح').first);
     await tester.pump();
     expect(api.items, isEmpty);
     expect(find.textContaining('ما يعرف عليك'), findsOneWidget);

@@ -3141,4 +3141,21 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get offlineSynced => 'Offline replies were saved to your account.';
+
+  @override
+  String get liveEyesChip => 'Octopus eyes';
+
+  @override
+  String get liveEyesTooltip =>
+      'The octopus watches through the camera and speaks up when it sees something for you';
+
+  @override
+  String memoryRemindAt(String when) {
+    return '⏰ Reminds you: $when';
+  }
+
+  @override
+  String memoryRemindYearly(String when) {
+    return '⏰ Reminds you every year: $when';
+  }
 }

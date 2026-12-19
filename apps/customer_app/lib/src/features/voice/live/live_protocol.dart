@@ -189,6 +189,10 @@ class LiveTask {
 const liveFeelingTool = 'show_feeling';
 const liveEndCallTool = 'end_call';
 
+/// «عيون الأخطبوط»: nothing worth saying about the new picture, so the
+/// phone drops whatever sound that turn would have made.
+const liveQuietTool = 'stay_quiet';
+
 /// A hidden text turn (the note that makes the octopus greet first).
 String liveClientText(String text) => jsonEncode({
   'clientContent': {

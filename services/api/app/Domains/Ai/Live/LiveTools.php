@@ -27,10 +27,16 @@ final class LiveTools
     /** Run on the phone: «سكّر» / «باي» ends the call once the goodbye is heard. */
     public const END_CALL = 'end_call';
 
+    /**
+     * Run on the phone: «عيون الأخطبوط» looks at every new picture by itself; when nothing is worth
+     * saying it calls this, and the phone drops whatever sound that turn would have made.
+     */
+    public const QUIET = 'stay_quiet';
+
     public const FEELINGS = ['neutral', 'happy', 'laughing', 'surprised', 'sad', 'caring', 'thinking', 'excited'];
 
     /** Tools the server runs (the phone relays them to /live/sessions/{id}/tool). */
-    public const SERVER_TOOLS = ['remember_me', 'forget_me', 'send_to_chat', 'market_prices', 'find_in_app', 'prepare_order', 'confirm_order', 'my_orders', 'cancel_order'];
+    public const SERVER_TOOLS = ['remember_me', 'forget_me', 'remind_me', 'send_to_chat', 'market_prices', 'find_in_app', 'prepare_order', 'confirm_order', 'my_orders', 'cancel_order'];
 
     /** «ايه» and the like: an order goes through only when the customer's last words say yes. */
     private const YES = '/(^|\s)(اي+ه|إي+ه|اه|آه|ايوه|ايوا|نعم|باهي|تمام|اكد|أكد|أكّد|اكّد|موافق|اوكي|أوكي|يلا|هيا|اطلب\S*|أطلب\S*|الغي\S*|ألغي\S*|لغي\S*|بطّل\S*|بطل\S*|ok|okay|yes|yeah|yep|sure|confirm\S*|cancel\S*)(\s|$|[.،!؟?,])/iu';
@@ -62,6 +68,10 @@ final class LiveTools
                 'description' => 'End the call when the person clearly says goodbye or asks to hang up (for example «سكّر», «باي», «مع السلامة», «خلاص سكر»). Say a short goodbye first.',
             ],
             [
+                'name' => self::QUIET,
+                'description' => 'Say nothing this turn. Use it when you got a hidden note about a new camera picture and there is nothing new or useful worth telling the person. Never call it when the person spoke to you.',
+            ] + ($withBehavior ? ['behavior' => 'NON_BLOCKING'] : []),
+            [
                 'name' => 'send_to_chat',
                 'description' => 'Write a long or detailed answer (a recipe, steps, a list, a plan, numbers to keep) into the person\'s ChatFlex chat so they can read it later. Use it instead of reading long things out loud, then tell them it is in the chat.',
                 'parameters' => ['type' => 'OBJECT', 'properties' => [
@@ -82,6 +92,15 @@ final class LiveTools
                     'fact' => $string('The fact in one short Arabic sentence.'),
                     'follow_up' => $string('Optional: a short warm question to ask about it in a later chat, for an upcoming event.'),
                 ], 'required' => ['fact']],
+            ];
+            $tools[] = [
+                'name' => 'remind_me',
+                'description' => 'Set a reminder the phone will get as a notification at that time. Use it by yourself, without asking, when the person mentions an appointment, exam, trip, wedding, a bill to pay, a document to renew, medicine running out or a loved one\'s birthday; or when they ask «فكّرني».',
+                'parameters' => ['type' => 'OBJECT', 'properties' => [
+                    'when' => $string('Libya time "YYYY-MM-DD HH:MM", or from now "+30m", "+2h", "+3d". An hour before an appointment; 09:00 the same day for an all-day event; the day before when it needs preparing.'),
+                    'text' => $string('The reminder, short and warm, in Libyan Arabic (for example «موعد طبيب الأسنان بعد ساعة 🦷»).'),
+                    'repeat' => $string('yearly for birthdays and anniversaries, otherwise leave it out.', ['yearly']),
+                ], 'required' => ['when', 'text']],
             ];
             $tools[] = [
                 'name' => 'forget_me',
@@ -124,6 +143,9 @@ final class LiveTools
         if ($mode === 'translate') {
             // The interpreter only carries words between two people: no face changes mid-sentence, no actions.
             $tools = array_values(array_filter($tools, fn ($tool) => $tool['name'] === self::END_CALL));
+        } elseif ($mode === 'drive') {
+            // Nothing to look at while driving: no camera watching.
+            $tools = array_values(array_filter($tools, fn ($tool) => $tool['name'] !== self::QUIET));
         }
 
         return $tools;
@@ -138,7 +160,13 @@ final class LiveTools
             ."- لو الجواب طويل (خطوات، وصفة، قائمة، أرقام)، قول الزبدة في جملة وابعت التفاصيل بـ send_to_chat وقوله «بعثتهالك في الدردشة».\n"
             ."- لو سأل على الدولار ولا الذهب ولا البنزين، استعمل market_prices وقول الرقم بوضوح.\n"
             .'- لو ودّعك ولا قال «سكّر»، ودّعه بجملة قصيرة واستعمل '.self::END_CALL.".\n"
-            ."- خليك سريع: ابدأ ردك طول بجملة قصيرة، وما تعاودش سؤاله. لو قاطعك، وقف فوراً وكمل من كلامه هو.\n";
+            ."- خليك سريع: ابدأ ردك طول بجملة قصيرة، وما تعاودش سؤاله.\n";
+        if ($mode !== 'drive') {
+            $text .= "\nعيون الأخطبوط (لما يشغّلها والكاميرا مفتوحة):\n"
+                ."- تشوف معاه طول الوقت كيف صاحب واقف جنبه. توصلك ملاحظات مخفية «صورة جديدة»: لو فيها حاجة جديدة تستاهل (حاجة يدوّر عليها، خطر، سعر، تاريخ صلاحية، كتابة مهمة، حد ولا حاجة يسأل عليها قبل)، قولها في جملة وحدة قصيرة. ولو ما فيش جديد يستاهل، استعمل ".self::QUIET." وما تقولش حتى كلمة.\n"
+                ."- ما تعاودش توصف نفس الحاجة، وما تعلّقش على كل صورة: صاحب هادي مش معلّق رياضي.\n"
+                ."- خلي في بالك وين شفت الحاجات (مفاتيح، نظارات، محفظة، موبايل، دوا). لو سألك «وين حطيت…؟» قوله آخر مكان شفتها فيه وامتى تقريباً، ولو ما شفتهاش قوله بصراحة.\n";
+        }
         if ($mode === 'drive') {
             $text .= "\nالشخص يسوق توا (وضع السواقة):\n"
                 ."- سلامته أول: ردود قصيرة جداً، جملة وحدة، وما تطلبش منه يشوف الشاشة ولا يكتب ولا يضغط.\n"
@@ -170,7 +198,14 @@ final class LiveTools
         $facts = array_slice(array_map(fn ($item) => $item['content'], $this->memory->items((int) $user->id)), -40);
         $text = "\nذاكرتك على الشخص (هو فعّل «ذاكرتي» وموافق تتذكر):\n"
             .($facts === [] ? "ما تعرف عليه حتى حاجة لين توا.\n" : '- '.implode("\n- ", $facts)."\n")
-            ."استعملها بطبيعية كيف صاحب يعرفه، بدون ما تعددها. لو قالك حاجة شخصية تفيد بعدين، احفظها بـ remember_me بصمت. لو طلب تنسى حاجة استعمل forget_me وأكدله.\n";
+            ."استعملها بطبيعية كيف صاحب يعرفه، بدون ما تعددها. لو قالك حاجة شخصية تفيد بعدين، احفظها بـ remember_me بصمت. لو طلب تنسى حاجة استعمل forget_me وأكدله.\n"
+            ."\nذاكرة الحياة: توا ".PersonalMemory::libyaNow()." بتوقيت ليبيا. لو ذكر موعد ولا مناسبة ولا حاجة لازم يديرها في وقت (طبيب، امتحان، سفر، عرس، فاتورة، تجديد ورقة، دوا يكمل، عيد ميلاد حد يحبه)، "
+            ."حطله تذكير بـ remind_me بروحك من غير ما تسأله، وقوله في كلمتين «حطيتلك تذكير». لو طلب يلغي تذكير استعمل forget_me.\n";
+        $upcoming = array_values(array_filter($this->memory->items((int) $user->id), fn ($item) => $item['remind_at'] !== null));
+        if ($upcoming !== []) {
+            usort($upcoming, fn ($a, $b) => strcmp((string) $a['remind_at'], (string) $b['remind_at']));
+            $text .= "التذكيرات الجاية: ".implode('، ', array_map(fn ($item) => $item['remind_at'].' «'.$item['content'].'»', array_slice($upcoming, 0, 8))).".\n";
+        }
         $last = DB::table('live_sessions')->where('user_id', $user->id)->where('status', 'ended')->whereNotNull('transcript')
             ->where('created_at', '>=', now()->subDays(7))->orderByDesc('id')->first(['transcript', 'created_at']);
         $lines = $last === null ? null : json_decode((string) $last->transcript, true);
@@ -202,6 +237,7 @@ final class LiveTools
             return match ($name) {
                 'remember_me' => $this->rememberMe($user, $args),
                 'forget_me' => $this->forgetMe($user, $args),
+                'remind_me' => $this->remindMe($user, $args),
                 'send_to_chat' => $this->sendToChat($user, $args),
                 'market_prices' => $this->marketPrices(),
                 'find_in_app' => $this->findInApp($user, $args),
@@ -239,6 +275,23 @@ final class LiveTools
         $id = $this->memory->add((int) $user->id, $fact, $followUp === '' ? null : $followUp, 'call');
 
         return ['saved' => true, 'new' => $id !== null];
+    }
+
+    private function remindMe(User $user, array $args): array
+    {
+        if (! $this->memory->enabled($user)) {
+            return ['saved' => false, 'error' => 'memory is off: tell them to turn on «ذاكرتي» in settings for reminders'];
+        }
+        $text = trim((string) ($args['text'] ?? ''));
+        $when = trim((string) ($args['when'] ?? ''));
+        $id = $this->memory->remind((int) $user->id, $when, $text, isset($args['repeat']) ? (string) $args['repeat'] : null, 'call');
+        if ($id === null) {
+            return ['saved' => false, 'error' => 'the time is not valid or already passed (use "YYYY-MM-DD HH:MM" Libya time or "+2h"); ask them when'];
+        }
+        $at = PersonalMemory::parseWhen($when);
+
+        return ['saved' => true, 'show' => ['icon' => 'reminder', 'title' => '⏰ '.mb_substr($text, 0, 80),
+            'subtitle' => $at === null ? '' : $at->format('Y-m-d H:i'), 'state' => 'done']];
     }
 
     private function forgetMe(User $user, array $args): array

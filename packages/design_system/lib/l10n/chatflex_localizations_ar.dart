@@ -3071,4 +3071,21 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get offlineSynced => 'تزامنت ردود بلا نت مع حسابك.';
+
+  @override
+  String get liveEyesChip => 'عيون الأخطبوط';
+
+  @override
+  String get liveEyesTooltip =>
+      'الأخطبوط يشوف معاك بالكاميرا ويحكي وحده لما يشوف حاجة تهمك';
+
+  @override
+  String memoryRemindAt(String when) {
+    return '⏰ يفكّرك: $when';
+  }
+
+  @override
+  String memoryRemindYearly(String when) {
+    return '⏰ يفكّرك كل عام: $when';
+  }
 }

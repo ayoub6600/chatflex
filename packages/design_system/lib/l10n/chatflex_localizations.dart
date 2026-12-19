@@ -5676,6 +5676,30 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Offline replies were saved to your account.'**
   String get offlineSynced;
+
+  /// No description provided for @liveEyesChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Octopus eyes'**
+  String get liveEyesChip;
+
+  /// No description provided for @liveEyesTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'The octopus watches through the camera and speaks up when it sees something for you'**
+  String get liveEyesTooltip;
+
+  /// No description provided for @memoryRemindAt.
+  ///
+  /// In en, this message translates to:
+  /// **'⏰ Reminds you: {when}'**
+  String memoryRemindAt(String when);
+
+  /// No description provided for @memoryRemindYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'⏰ Reminds you every year: {when}'**
+  String memoryRemindYearly(String when);
 }
 
 class _ChatFlexLocalizationsDelegate

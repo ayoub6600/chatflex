@@ -455,6 +455,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _openMarket();
     } else if (data['screen'] == 'study') {
       _openStudy();
+    } else if (data['screen'] == 'memory') {
+      _openMemory();
     }
   }
 
