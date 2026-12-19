@@ -79,8 +79,9 @@ class AgentTasksTest extends TestCase
         $this->assertStringContainsString('خلصت المهمة', $result->content);
         $this->assertStringContainsString('5200', $result->content);
         // The model saw the page's text without its scripts, and the search result's real address.
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'openrouter') && str_contains($r->body(), 'shop.example.ly') && str_contains($r->body(), 'السعر 5200'));
-        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'openrouter') && str_contains($r->body(), 'evil()'));
+        $sentToModel = fn ($r) => str_contains($r->url(), 'openrouter') ? json_encode($r->data(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '';
+        Http::assertSent(fn ($r) => str_contains($sentToModel($r), 'https://shop.example.ly/iphone16') && str_contains($sentToModel($r), 'السعر 5200'));
+        Http::assertNotSent(fn ($r) => str_contains($sentToModel($r), 'evil()'));
     }
 
     public function test_a_form_that_sends_details_waits_for_the_customers_yes_and_payment_is_never_done(): void
