@@ -157,7 +157,9 @@ void main() {
     expect(find.byKey(const ValueKey('low-balance')), findsNothing);
   });
 
-  testWidgets('a healthy balance shows only the counter', (tester) async {
+  testWidgets('a healthy balance shows the orb, numbers one tap away', (
+    tester,
+  ) async {
     FlutterSecureStorage.setMockInitialValues({'chatflex_session': 'test'});
     addTearDown(() => FlutterSecureStorage.setMockInitialValues({}));
     tester.view.physicalSize = const Size(400, 860);
@@ -168,6 +170,8 @@ void main() {
     expect(find.byKey(const ValueKey('low-balance')), findsNothing);
     tester.state<ScaffoldState>(find.byType(Scaffold).first).openEndDrawer();
     await tester.pumpAndSettle();
-    expect(find.text('المحفظة · 120'), findsOneWidget);
+    expect(find.text('المحفظة · 120'), findsNothing);
+    expect(find.byKey(const ValueKey('balance-orb')), findsOneWidget);
+    expect(find.text('رصيدك. اضغط تشوف الأرقام.'), findsOneWidget);
   });
 }

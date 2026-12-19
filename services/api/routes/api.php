@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\LiveCallController;
 use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\MarketController;
 use App\Http\Controllers\Api\V1\MemoryController;
+use App\Http\Controllers\Api\V1\OctopusController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
@@ -85,6 +86,7 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/market/alerts/{id}', [MarketController::class, 'destroy'])->whereNumber('id')->middleware('throttle:30,1');
         Route::get('/billing/wallet', [BillingController::class, 'wallet'])->middleware('throttle:60,1');
         Route::get('/billing/history', [BillingController::class, 'history'])->middleware('throttle:30,1');
+        Route::get('/billing/ledger', [BillingController::class, 'ledger'])->middleware('throttle:30,1');
         Route::get('/referral', [ReferralController::class, 'show'])->middleware('throttle:30,1');
         Route::post('/devices', [PushDeviceController::class, 'store'])->middleware('throttle:20,1');
         Route::delete('/devices', [PushDeviceController::class, 'destroy'])->middleware('throttle:20,1');
@@ -184,6 +186,8 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/auth/sessions/{id}', [SessionsController::class, 'destroy'])->whereNumber('id');
         Route::post('/auth/sessions/others', [SessionsController::class, 'others']);
         Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
+        Route::get('/octopus', [OctopusController::class, 'show']);
+        Route::put('/octopus', [OctopusController::class, 'update'])->middleware('throttle:30,1');
         Route::get('/memory', [MemoryController::class, 'show']);
         Route::patch('/memory', [MemoryController::class, 'settings'])->middleware('throttle:30,1');
         Route::post('/memory/items', [MemoryController::class, 'store'])->middleware('throttle:60,1');

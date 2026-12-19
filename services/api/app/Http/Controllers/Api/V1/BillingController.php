@@ -57,6 +57,83 @@ class BillingController extends Controller
             ->header('Cache-Control', 'no-store');
     }
 
+    /**
+     * Where the messages went: what is left of the plans, use per day and per kind (last 30 days),
+     * and the latest movements. The app shows it behind the animated balance.
+     */
+    public function ledger(Request $request, Wallet $wallet): JsonResponse
+    {
+        $userId = $request->user()->id;
+        $summary = $wallet->summary($userId);
+        $since = now()->subDays(30);
+        $rows = DB::table('ledger_entries')->where('user_id', $userId)->where('created_at', '>=', $since)
+            ->orderBy('id')->get(['kind', 'units', 'reason', 'created_at']);
+        $today = now()->startOfDay();
+        $days = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $days[$today->copy()->subDays($i)->toDateString()] = 0;
+        }
+        $byKind = [];
+        $usedToday = 0;
+        $usedMonth = 0;
+        foreach ($rows as $row) {
+            if (! in_array($row->kind, ['consume', 'refund'], true)) {
+                continue;
+            }
+            $used = -(int) $row->units;
+            $at = Carbon::parse($row->created_at);
+            $usedMonth += $used;
+            if ($at->gte($today)) {
+                $usedToday += $used;
+            }
+            $day = $at->toDateString();
+            if (array_key_exists($day, $days)) {
+                $days[$day] += $used;
+            }
+            if ($row->kind === 'consume') {
+                $key = self::reasonKey((string) $row->reason);
+                $byKind[$key] = ($byKind[$key] ?? 0) + $used;
+            } else {
+                $byKind['refund'] = ($byKind['refund'] ?? 0) + $used;
+            }
+        }
+        arsort($byKind);
+        $entries = DB::table('ledger_entries as l')->leftJoin('subscriptions as s', 's.id', '=', 'l.subscription_id')
+            ->leftJoin('plans as p', 'p.id', '=', 's.plan_id')->where('l.user_id', $userId)->orderByDesc('l.id')->limit(40)
+            ->get(['l.id', 'l.kind', 'l.units', 'l.reason', 'l.created_at', 'p.name_ar', 'p.name_en'])
+            ->map(fn ($row) => [
+                'id' => (int) $row->id, 'kind' => (string) $row->kind, 'units' => (int) $row->units,
+                'reason' => self::reasonKey((string) $row->reason), 'plan_ar' => $row->name_ar, 'plan_en' => $row->name_en,
+                'at' => Carbon::parse($row->created_at)->toIso8601String(),
+            ])->all();
+
+        return response()->json(['data' => [
+            'units_remaining' => $summary['units_remaining'],
+            'units_granted' => (int) collect($summary['subscriptions'])->sum('units_granted'),
+            'voice_minutes_remaining' => $summary['voice_minutes_remaining'],
+            'images_remaining' => $summary['images_remaining'],
+            'subscriptions' => $summary['subscriptions'],
+            'used_today' => max(0, $usedToday), 'used_30_days' => max(0, $usedMonth),
+            'days' => collect($days)->map(fn ($used, $day) => ['day' => $day, 'used' => max(0, $used)])->values()->all(),
+            'by_kind' => collect($byKind)->map(fn ($units, $kind) => ['kind' => $kind, 'units' => $units])->values()->all(),
+            'entries' => $entries,
+        ]])->header('Cache-Control', 'no-store');
+    }
+
+    /** A short key the app can name; owner notes and plan sources stay on the server. */
+    private static function reasonKey(string $reason): string
+    {
+        return match (true) {
+            str_starts_with($reason, 'plan:') => str_ends_with($reason, ':referral') ? 'gift' : 'plan',
+            str_starts_with($reason, 'owner:') => 'owner',
+            in_array($reason, ['message', 'shop_assistant', 'whatsapp_template', 'assistant_failed', 'card'], true) => $reason,
+            str_contains($reason, 'study') => 'study',
+            str_contains($reason, 'image') || str_contains($reason, 'picture') => 'image',
+            str_contains($reason, 'file') => 'file',
+            default => 'other',
+        };
+    }
+
     public function redeem(Request $request, Wallet $wallet): JsonResponse
     {
         $data = $request->validate(['code' => ['required', 'string', 'max:40']]);

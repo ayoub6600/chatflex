@@ -30,6 +30,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'is_admin' => 'boolean',
             'memory_enabled' => 'boolean',
+            'octopus' => 'array',
             'suspended_at' => 'datetime',
         ];
     }

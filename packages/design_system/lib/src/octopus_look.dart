@@ -1,0 +1,198 @@
+import 'package:flutter/widgets.dart';
+
+import 'chatflex_theme.dart';
+
+/// «أخطبوطي»: how a customer dressed their own cartoon octopus: its name,
+/// colour, clothes, hat, glasses and character style. The server keeps it with
+/// the account (`GET/PUT /api/v1/octopus`) so it is the same on every phone.
+@immutable
+class OctopusLook {
+  const OctopusLook({
+    this.name = '',
+    this.skin = 'orange',
+    this.outfit = 'none',
+    this.hat = 'none',
+    this.glasses = 'none',
+    this.style = 'classic',
+    this.bubble = true,
+  });
+
+  /// What the customer calls it (empty: «شات فليكس»).
+  final String name;
+  final String skin;
+  final String outfit;
+  final String hat;
+  final String glasses;
+  final String style;
+
+  /// The round octopus floating at the top of the chat is shown.
+  final bool bubble;
+
+  static const classic = OctopusLook();
+
+  /// Every option, the same lists as the server; the first is the default.
+  static const skins = [
+    'orange',
+    'pink',
+    'purple',
+    'blue',
+    'green',
+    'gold',
+    'red',
+    'mint',
+  ];
+  static const outfits = [
+    'none',
+    'bowtie',
+    'suit',
+    'jersey',
+    'farmla',
+    'scarf',
+    'hoodie',
+  ];
+  static const hats = [
+    'none',
+    'chechia',
+    'cap',
+    'crown',
+    'headphones',
+    'graduate',
+    'chef',
+    'flower',
+  ];
+  static const glassesStyles = ['none', 'round', 'sun', 'star', 'heart'];
+  static const styles = [
+    'classic',
+    'kitten',
+    'bunny',
+    'robot',
+    'alien',
+    'ninja',
+  ];
+
+  factory OctopusLook.fromJson(Map<String, dynamic>? json) {
+    if (json == null) return classic;
+    String pick(String key, List<String> options) {
+      final value = json[key];
+      return value is String && options.contains(value) ? value : options.first;
+    }
+
+    final name = json['name'];
+    return OctopusLook(
+      name: name is String ? name.trim() : '',
+      skin: pick('skin', skins),
+      outfit: pick('outfit', outfits),
+      hat: pick('hat', hats),
+      glasses: pick('glasses', glassesStyles),
+      style: pick('style', styles),
+      bubble: json['bubble'] != false,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'name': name,
+    'skin': skin,
+    'outfit': outfit,
+    'hat': hat,
+    'glasses': glasses,
+    'style': style,
+    'bubble': bubble,
+  };
+
+  OctopusLook copyWith({
+    String? name,
+    String? skin,
+    String? outfit,
+    String? hat,
+    String? glasses,
+    String? style,
+    bool? bubble,
+  }) => OctopusLook(
+    name: name ?? this.name,
+    skin: skin ?? this.skin,
+    outfit: outfit ?? this.outfit,
+    hat: hat ?? this.hat,
+    glasses: glasses ?? this.glasses,
+    style: style ?? this.style,
+    bubble: bubble ?? this.bubble,
+  );
+
+  /// Head light, middle and shadow, then the arms.
+  OctopusSkin get colors => OctopusSkin.of(skin);
+
+  @override
+  bool operator ==(Object other) =>
+      other is OctopusLook &&
+      other.name == name &&
+      other.skin == skin &&
+      other.outfit == outfit &&
+      other.hat == hat &&
+      other.glasses == glasses &&
+      other.style == style &&
+      other.bubble == bubble;
+
+  @override
+  int get hashCode =>
+      Object.hash(name, skin, outfit, hat, glasses, style, bubble);
+}
+
+/// The four colours of one octopus skin.
+@immutable
+class OctopusSkin {
+  const OctopusSkin(this.light, this.middle, this.shadow, this.arm);
+  final Color light;
+  final Color middle;
+  final Color shadow;
+  final Color arm;
+
+  static OctopusSkin of(String skin) => switch (skin) {
+    'pink' => const OctopusSkin(
+      Color(0xFFFFB8D4),
+      Color(0xFFFF6FA8),
+      Color(0xFFC2185B),
+      Color(0xFFE85A97),
+    ),
+    'purple' => const OctopusSkin(
+      Color(0xFFCFB2FF),
+      Color(0xFF9B6BFF),
+      Color(0xFF5B2DB8),
+      Color(0xFF8455F0),
+    ),
+    'blue' => const OctopusSkin(
+      Color(0xFFA6D8FF),
+      Color(0xFF4BA3F5),
+      Color(0xFF1E5FA8),
+      Color(0xFF3B8EE0),
+    ),
+    'green' => const OctopusSkin(
+      Color(0xFFBDF0A8),
+      Color(0xFF5CC46A),
+      Color(0xFF2E7D32),
+      Color(0xFF4CAF5A),
+    ),
+    'gold' => const OctopusSkin(
+      Color(0xFFFFE89A),
+      Color(0xFFF5C542),
+      Color(0xFFB8860B),
+      Color(0xFFE0AE2A),
+    ),
+    'red' => const OctopusSkin(
+      Color(0xFFFFA294),
+      Color(0xFFF0503C),
+      Color(0xFFA82418),
+      Color(0xFFD9402E),
+    ),
+    'mint' => const OctopusSkin(
+      Color(0xFFBDF7E8),
+      Color(0xFF4FD1B4),
+      Color(0xFF1F8A72),
+      Color(0xFF3CBFA2),
+    ),
+    _ => const OctopusSkin(
+      Color(0xFFFFAD61),
+      ChatFlexColors.orange,
+      Color(0xFFBD4C1E),
+      ChatFlexColors.orangeStrong,
+    ),
+  };
+}

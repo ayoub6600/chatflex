@@ -1503,5 +1503,124 @@
   "offlineReplyBadge": "Offline reply",
   "offlineAnswerOnline": "Answer online",
   "offlineBanner": "No internet: Libo is answering from your phone.",
-  "offlineSynced": "Offline replies were saved to your account."
+  "offlineSynced": "Offline replies were saved to your account.",
+  "myOctopus": "My octopus",
+  "myOctopusIntro": "Dress it, name it, make it yours. It floats at the top of your chats and reacts while you talk.",
+  "octopusName": "Its name",
+  "octopusNameHint": "e.g. Bobo",
+  "octopusStyleTitle": "Character",
+  "octopusSkinTitle": "Colour",
+  "octopusOutfitTitle": "Clothes",
+  "octopusHatTitle": "On its head",
+  "octopusGlassesTitle": "Glasses",
+  "octopusBubble": "Float at the top of the chat",
+  "octopusBubbleHint": "Always there and reacts while you chat. Tap it for options, drag it anywhere.",
+  "octopusSave": "Save",
+  "octopusSaved": "Your octopus is ready 🐙",
+  "octopusSaveError": "Couldn't save it. Try again.",
+  "octopusRandom": "Surprise me",
+  "octopusHide": "Hide it",
+  "octopusTalk": "Talk to me",
+  "octopusDress": "Change my look",
+  "octopusHidden": "Hidden. Bring it back from «My octopus».",
+  "octopusOptNone": "None",
+  "octopusOptClassic": "Classic",
+  "octopusOptKitten": "Kitten",
+  "octopusOptBunny": "Bunny",
+  "octopusOptRobot": "Robot",
+  "octopusOptAlien": "Alien",
+  "octopusOptNinja": "Ninja",
+  "octopusOptOrange": "Orange",
+  "octopusOptPink": "Pink",
+  "octopusOptPurple": "Purple",
+  "octopusOptBlue": "Blue",
+  "octopusOptGreen": "Green",
+  "octopusOptGold": "Gold",
+  "octopusOptRed": "Red",
+  "octopusOptMint": "Mint",
+  "octopusOptBowtie": "Bow tie",
+  "octopusOptSuit": "Suit & tie",
+  "octopusOptJersey": "Libya scarf",
+  "octopusOptFarmla": "Farmla vest",
+  "octopusOptScarf": "Winter scarf",
+  "octopusOptHoodie": "Hoodie",
+  "octopusOptChechia": "Chechia",
+  "octopusOptCap": "Cap",
+  "octopusOptCrown": "Crown",
+  "octopusOptHeadphones": "Headphones",
+  "octopusOptGraduate": "Graduation cap",
+  "octopusOptChef": "Chef hat",
+  "octopusOptFlower": "Flower",
+  "octopusOptRound": "Round",
+  "octopusOptSun": "Sunglasses",
+  "octopusOptStar": "Stars",
+  "octopusOptHeart": "Hearts",
+  "balanceTapForDetails": "Your balance. Tap for the numbers.",
+  "ledgerTitle": "My balance",
+  "ledgerToday": "Today",
+  "ledgerMonth": "Last 30 days",
+  "ledgerWeek": "Last 7 days",
+  "ledgerWhere": "Where they went (30 days)",
+  "ledgerMoves": "Transactions",
+  "ledgerEmpty": "No transactions yet.",
+  "ledgerNoPlan": "No plan yet: you chat with the free daily messages.",
+  "ledgerError": "Couldn't load your balance. Try again.",
+  "ledgerRecharge": "Recharge & plans",
+  "ledgerKindMessage": "Chat messages",
+  "ledgerKindShop": "Shop assistant",
+  "ledgerKindWhatsapp": "WhatsApp messages",
+  "ledgerKindStudy": "Study mode",
+  "ledgerKindImage": "Images",
+  "ledgerKindFile": "Files",
+  "ledgerKindRefund": "Given back",
+  "ledgerKindPlan": "New plan",
+  "ledgerKindGift": "Gift",
+  "ledgerKindOwner": "Adjusted by ChatFlex",
+  "ledgerKindFailed": "Given back (reply failed)",
+  "ledgerKindCard": "Recharge card",
+  "ledgerKindOther": "Other",
+  "ledgerKindCancel": "Plan cancelled",
+  "ledgerLeftOf": "{left} of {total} messages left",
+  "@ledgerLeftOf": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerLastsAbout": "At this pace it lasts about {days} days",
+  "@ledgerLastsAbout": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerVoiceMinutes": "{minutes} voice min",
+  "@ledgerVoiceMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerImagesLeft": "{count} images",
+  "@ledgerImagesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerEndsOn": "Ends {date}",
+  "@ledgerEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

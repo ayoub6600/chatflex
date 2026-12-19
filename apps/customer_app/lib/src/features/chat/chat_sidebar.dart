@@ -5,7 +5,9 @@ import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/store_policy.dart';
+import '../octopus/octopus_store.dart';
 import '../study/study_common.dart';
+import '../usage/balance_orb.dart';
 import 'chat_folders.dart';
 import 'pictures.dart';
 
@@ -30,6 +32,9 @@ class ChatSidebar extends StatefulWidget {
     required this.onSettings,
     this.onStudy,
     this.onMarket,
+    this.unitsTotal = 0,
+    this.octopus,
+    this.onOctopus,
   });
 
   final ChatFlexApiClient api;
@@ -54,6 +59,13 @@ class ChatSidebar extends StatefulWidget {
 
   /// Opens «سوق اليوم» (dollar, gold, fuel).
   final VoidCallback? onMarket;
+
+  /// Messages the active plans started with, for the balance orb.
+  final int unitsTotal;
+
+  /// «أخطبوطي»: the customer's octopus and its dressing room.
+  final OctopusStore? octopus;
+  final VoidCallback? onOctopus;
 
   @override
   State<ChatSidebar> createState() => _ChatSidebarState();
@@ -285,6 +297,32 @@ class _ChatSidebarState extends State<ChatSidebar> {
                   ),
                   onTap: widget.onMarket,
                 ),
+              if (widget.onOctopus != null)
+                ListTile(
+                  key: const ValueKey('sidebar-octopus'),
+                  dense: true,
+                  leading: SizedBox.square(
+                    dimension: 26,
+                    child: widget.octopus == null
+                        ? const Icon(Icons.face_rounded)
+                        : ValueListenableBuilder<OctopusLook>(
+                            valueListenable: widget.octopus!,
+                            builder: (context, look, _) => OverflowBox(
+                              maxHeight: 36,
+                              child: OctopusCharacter(
+                                mood: OctopusMood.idle,
+                                size: 30,
+                                look: look,
+                              ),
+                            ),
+                          ),
+                  ),
+                  title: Text(
+                    l10n.myOctopus,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onOctopus,
+                ),
               if (signedIn) _wallet(context),
               if (signedIn)
                 ListTile(
@@ -496,9 +534,11 @@ class _ChatSidebarState extends State<ChatSidebar> {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.account_balance_wallet_rounded,
-                  color: ChatFlexColors.orange,
+                // The balance as a living orb; the numbers are one tap away.
+                BalanceOrb(
+                  key: const ValueKey('balance-orb'),
+                  left: units,
+                  total: widget.unitsTotal,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -514,7 +554,9 @@ class _ChatSidebarState extends State<ChatSidebar> {
                             ? (StorePolicy.purchases
                                   ? l10n.paymentMethodsHint
                                   : l10n.usagePlanHint)
-                            : l10n.walletWithBalance(units),
+                            : warn
+                            ? l10n.walletWithBalance(units)
+                            : l10n.balanceTapForDetails,
                         key: const ValueKey('balance-label'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

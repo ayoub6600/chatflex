@@ -277,6 +277,29 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
+  /// Where the messages went: use per day and per kind, and the latest
+  /// movements (plans received, messages spent, refunds).
+  Future<Map<String, dynamic>> ledger() async {
+    final response = await _dio.get<Map<String, dynamic>>(
+      '/api/v1/billing/ledger',
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// «أخطبوطي»: the customer's own octopus (name, colour, clothes…).
+  Future<Map<String, dynamic>> octopus() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/octopus');
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<Map<String, dynamic>> saveOctopus(Map<String, dynamic> look) async {
+    final response = await _dio.put<Map<String, dynamic>>(
+      '/api/v1/octopus',
+      data: look,
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
   /// Saves this phone's Apple push token for notifications.
   Future<void> registerPushDevice(
     String token, {
