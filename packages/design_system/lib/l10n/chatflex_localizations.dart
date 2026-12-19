@@ -81,7 +81,8 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -89,7 +90,9 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5850,6 +5853,492 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'This link was stopped or doesn\'t exist.'**
   String get sharedChatGone;
+
+  /// No description provided for @myOctopus.
+  ///
+  /// In en, this message translates to:
+  /// **'My octopus'**
+  String get myOctopus;
+
+  /// No description provided for @myOctopusIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Dress it, name it, make it yours. It floats at the top of your chats and reacts while you talk.'**
+  String get myOctopusIntro;
+
+  /// No description provided for @octopusName.
+  ///
+  /// In en, this message translates to:
+  /// **'Its name'**
+  String get octopusName;
+
+  /// No description provided for @octopusNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Bobo'**
+  String get octopusNameHint;
+
+  /// No description provided for @octopusStyleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Character'**
+  String get octopusStyleTitle;
+
+  /// No description provided for @octopusSkinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour'**
+  String get octopusSkinTitle;
+
+  /// No description provided for @octopusOutfitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clothes'**
+  String get octopusOutfitTitle;
+
+  /// No description provided for @octopusHatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'On its head'**
+  String get octopusHatTitle;
+
+  /// No description provided for @octopusGlassesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Glasses'**
+  String get octopusGlassesTitle;
+
+  /// No description provided for @octopusBubble.
+  ///
+  /// In en, this message translates to:
+  /// **'Float at the top of the chat'**
+  String get octopusBubble;
+
+  /// No description provided for @octopusBubbleHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Always there and reacts while you chat. Tap it for options, drag it anywhere.'**
+  String get octopusBubbleHint;
+
+  /// No description provided for @octopusSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get octopusSave;
+
+  /// No description provided for @octopusSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your octopus is ready 🐙'**
+  String get octopusSaved;
+
+  /// No description provided for @octopusSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save it. Try again.'**
+  String get octopusSaveError;
+
+  /// No description provided for @octopusRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise me'**
+  String get octopusRandom;
+
+  /// No description provided for @octopusHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide it'**
+  String get octopusHide;
+
+  /// No description provided for @octopusTalk.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk to me'**
+  String get octopusTalk;
+
+  /// No description provided for @octopusDress.
+  ///
+  /// In en, this message translates to:
+  /// **'Change my look'**
+  String get octopusDress;
+
+  /// No description provided for @octopusHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden. Bring it back from «My octopus».'**
+  String get octopusHidden;
+
+  /// No description provided for @octopusOptNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get octopusOptNone;
+
+  /// No description provided for @octopusOptClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get octopusOptClassic;
+
+  /// No description provided for @octopusOptKitten.
+  ///
+  /// In en, this message translates to:
+  /// **'Kitten'**
+  String get octopusOptKitten;
+
+  /// No description provided for @octopusOptBunny.
+  ///
+  /// In en, this message translates to:
+  /// **'Bunny'**
+  String get octopusOptBunny;
+
+  /// No description provided for @octopusOptRobot.
+  ///
+  /// In en, this message translates to:
+  /// **'Robot'**
+  String get octopusOptRobot;
+
+  /// No description provided for @octopusOptAlien.
+  ///
+  /// In en, this message translates to:
+  /// **'Alien'**
+  String get octopusOptAlien;
+
+  /// No description provided for @octopusOptNinja.
+  ///
+  /// In en, this message translates to:
+  /// **'Ninja'**
+  String get octopusOptNinja;
+
+  /// No description provided for @octopusOptOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Orange'**
+  String get octopusOptOrange;
+
+  /// No description provided for @octopusOptPink.
+  ///
+  /// In en, this message translates to:
+  /// **'Pink'**
+  String get octopusOptPink;
+
+  /// No description provided for @octopusOptPurple.
+  ///
+  /// In en, this message translates to:
+  /// **'Purple'**
+  String get octopusOptPurple;
+
+  /// No description provided for @octopusOptBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue'**
+  String get octopusOptBlue;
+
+  /// No description provided for @octopusOptGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Green'**
+  String get octopusOptGreen;
+
+  /// No description provided for @octopusOptGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Gold'**
+  String get octopusOptGold;
+
+  /// No description provided for @octopusOptRed.
+  ///
+  /// In en, this message translates to:
+  /// **'Red'**
+  String get octopusOptRed;
+
+  /// No description provided for @octopusOptMint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mint'**
+  String get octopusOptMint;
+
+  /// No description provided for @octopusOptBowtie.
+  ///
+  /// In en, this message translates to:
+  /// **'Bow tie'**
+  String get octopusOptBowtie;
+
+  /// No description provided for @octopusOptSuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Suit & tie'**
+  String get octopusOptSuit;
+
+  /// No description provided for @octopusOptJersey.
+  ///
+  /// In en, this message translates to:
+  /// **'Libya scarf'**
+  String get octopusOptJersey;
+
+  /// No description provided for @octopusOptFarmla.
+  ///
+  /// In en, this message translates to:
+  /// **'Farmla vest'**
+  String get octopusOptFarmla;
+
+  /// No description provided for @octopusOptScarf.
+  ///
+  /// In en, this message translates to:
+  /// **'Winter scarf'**
+  String get octopusOptScarf;
+
+  /// No description provided for @octopusOptHoodie.
+  ///
+  /// In en, this message translates to:
+  /// **'Hoodie'**
+  String get octopusOptHoodie;
+
+  /// No description provided for @octopusOptChechia.
+  ///
+  /// In en, this message translates to:
+  /// **'Chechia'**
+  String get octopusOptChechia;
+
+  /// No description provided for @octopusOptCap.
+  ///
+  /// In en, this message translates to:
+  /// **'Cap'**
+  String get octopusOptCap;
+
+  /// No description provided for @octopusOptCrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Crown'**
+  String get octopusOptCrown;
+
+  /// No description provided for @octopusOptHeadphones.
+  ///
+  /// In en, this message translates to:
+  /// **'Headphones'**
+  String get octopusOptHeadphones;
+
+  /// No description provided for @octopusOptGraduate.
+  ///
+  /// In en, this message translates to:
+  /// **'Graduation cap'**
+  String get octopusOptGraduate;
+
+  /// No description provided for @octopusOptChef.
+  ///
+  /// In en, this message translates to:
+  /// **'Chef hat'**
+  String get octopusOptChef;
+
+  /// No description provided for @octopusOptFlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Flower'**
+  String get octopusOptFlower;
+
+  /// No description provided for @octopusOptRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round'**
+  String get octopusOptRound;
+
+  /// No description provided for @octopusOptSun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunglasses'**
+  String get octopusOptSun;
+
+  /// No description provided for @octopusOptStar.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars'**
+  String get octopusOptStar;
+
+  /// No description provided for @octopusOptHeart.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearts'**
+  String get octopusOptHeart;
+
+  /// No description provided for @balanceTapForDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Your balance. Tap for the numbers.'**
+  String get balanceTapForDetails;
+
+  /// No description provided for @ledgerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My balance'**
+  String get ledgerTitle;
+
+  /// No description provided for @ledgerToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get ledgerToday;
+
+  /// No description provided for @ledgerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 30 days'**
+  String get ledgerMonth;
+
+  /// No description provided for @ledgerWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 7 days'**
+  String get ledgerWeek;
+
+  /// No description provided for @ledgerWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where they went (30 days)'**
+  String get ledgerWhere;
+
+  /// No description provided for @ledgerMoves.
+  ///
+  /// In en, this message translates to:
+  /// **'Transactions'**
+  String get ledgerMoves;
+
+  /// No description provided for @ledgerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet.'**
+  String get ledgerEmpty;
+
+  /// No description provided for @ledgerNoPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'No plan yet: you chat with the free daily messages.'**
+  String get ledgerNoPlan;
+
+  /// No description provided for @ledgerError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your balance. Try again.'**
+  String get ledgerError;
+
+  /// No description provided for @ledgerRecharge.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge & plans'**
+  String get ledgerRecharge;
+
+  /// No description provided for @ledgerKindMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat messages'**
+  String get ledgerKindMessage;
+
+  /// No description provided for @ledgerKindShop.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop assistant'**
+  String get ledgerKindShop;
+
+  /// No description provided for @ledgerKindWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp messages'**
+  String get ledgerKindWhatsapp;
+
+  /// No description provided for @ledgerKindStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Study mode'**
+  String get ledgerKindStudy;
+
+  /// No description provided for @ledgerKindImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Images'**
+  String get ledgerKindImage;
+
+  /// No description provided for @ledgerKindFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get ledgerKindFile;
+
+  /// No description provided for @ledgerKindRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Given back'**
+  String get ledgerKindRefund;
+
+  /// No description provided for @ledgerKindPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'New plan'**
+  String get ledgerKindPlan;
+
+  /// No description provided for @ledgerKindGift.
+  ///
+  /// In en, this message translates to:
+  /// **'Gift'**
+  String get ledgerKindGift;
+
+  /// No description provided for @ledgerKindOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted by ChatFlex'**
+  String get ledgerKindOwner;
+
+  /// No description provided for @ledgerKindFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Given back (reply failed)'**
+  String get ledgerKindFailed;
+
+  /// No description provided for @ledgerKindCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Recharge card'**
+  String get ledgerKindCard;
+
+  /// No description provided for @ledgerKindOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get ledgerKindOther;
+
+  /// No description provided for @ledgerKindCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan cancelled'**
+  String get ledgerKindCancel;
+
+  /// No description provided for @ledgerLeftOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} of {total} messages left'**
+  String ledgerLeftOf(int left, int total);
+
+  /// No description provided for @ledgerLastsAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'At this pace it lasts about {days} days'**
+  String ledgerLastsAbout(int days);
+
+  /// No description provided for @ledgerVoiceMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} voice min'**
+  String ledgerVoiceMinutes(int minutes);
+
+  /// No description provided for @ledgerImagesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} images'**
+  String ledgerImagesLeft(int count);
+
+  /// No description provided for @ledgerEndsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends {date}'**
+  String ledgerEndsOn(String date);
 }
 
 class _ChatFlexLocalizationsDelegate

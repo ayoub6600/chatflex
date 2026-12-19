@@ -303,6 +303,43 @@ paths:
       responses:
         '200': {description: "enforced, units_remaining and subscriptions with ends_at and units_remaining"}
         '401': {description: Authentication required}
+  /billing/ledger:
+    get:
+      security: [{bearerAuth: []}]
+      summary: Where the messages went, behind the animated balance
+      description: "Remaining units (units_remaining, units_granted of the active plans, voice and images), used_today and used_30_days (consume minus refunds), days (last 7 days, oldest first, {day, used}), by_kind (last 30 days, consume by reason key plus refund) and the latest 40 entries ({id, kind grant|consume|refund|adjust|cancel, units, reason key, plan_ar, plan_en, at}). Reason keys: message, shop_assistant, whatsapp_template, study, image, file, plan, gift, owner, assistant_failed, card, other. Owner notes and payment sources are never returned."
+      responses:
+        '200': {description: The balance details}
+        '401': {description: Authentication required}
+  /octopus:
+    get:
+      security: [{bearerAuth: []}]
+      summary: «أخطبوطي», the customer's own octopus
+      description: "data {name (max 20, empty means ChatFlex), skin, outfit, hat, glasses, style, bubble} and options (every value the app can draw, first is the default). A named octopus is told its name in the chat prompt."
+      responses:
+        '200': {description: The look and the options}
+        '401': {description: Authentication required}
+    put:
+      security: [{bearerAuth: []}]
+      summary: Dress and name the octopus; omitted fields keep their value
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string, maxLength: 20, nullable: true}
+                skin: {type: string, enum: [orange, pink, purple, blue, green, gold, red, mint]}
+                outfit: {type: string, enum: [none, bowtie, suit, jersey, farmla, scarf, hoodie]}
+                hat: {type: string, enum: [none, chechia, cap, crown, headphones, graduate, chef, flower]}
+                glasses: {type: string, enum: [none, round, sun, star, heart]}
+                style: {type: string, enum: [classic, kitten, bunny, robot, alien, ninja]}
+                bubble: {type: boolean}
+      responses:
+        '200': {description: The saved look}
+        '401': {description: Authentication required}
+        '422': {description: An option the app cannot draw, or a name over 20 characters}
   /billing/redeem:
     post:
       security: [{bearerAuth: []}]

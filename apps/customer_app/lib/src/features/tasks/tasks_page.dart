@@ -52,7 +52,9 @@ class _TasksPageState extends State<TasksPage> {
       });
       // While something is working, the list follows it every few seconds.
       _poll?.cancel();
-      if (tasks.any((t) => t['status'] == 'queued' || t['status'] == 'running')) {
+      if (tasks.any(
+        (t) => t['status'] == 'queued' || t['status'] == 'running',
+      )) {
         _poll = Timer(const Duration(seconds: 5), _load);
       }
     } catch (_) {
@@ -143,17 +145,18 @@ class _TasksPageState extends State<TasksPage> {
                 ),
               )
             else
-              for (final task in tasks) _TaskCard(
-                task: task,
-                onAnswer: (yes) => _answer(task['id'] as int, yes),
-                onCancel: () => _cancel(task['id'] as int),
-                onOpenChat: task['conversation_id'] is int
-                    ? () {
-                        Navigator.of(context).pop();
-                        widget.onOpenChat(task['conversation_id'] as int);
-                      }
-                    : null,
-              ),
+              for (final task in tasks)
+                _TaskCard(
+                  task: task,
+                  onAnswer: (yes) => _answer(task['id'] as int, yes),
+                  onCancel: () => _cancel(task['id'] as int),
+                  onOpenChat: task['conversation_id'] is int
+                      ? () {
+                          Navigator.of(context).pop();
+                          widget.onOpenChat(task['conversation_id'] as int);
+                        }
+                      : null,
+                ),
           ],
         ),
       ),

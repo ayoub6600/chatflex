@@ -4,6 +4,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import 'chatflex_theme.dart';
+import 'octopus_look.dart';
+import 'octopus_outfits.dart';
 
 /// What the octopus is doing, which sets its eyes, mouth and body language.
 enum OctopusMood { idle, listening, thinking, speaking, resting }
@@ -41,7 +43,11 @@ class OctopusCharacter extends StatefulWidget {
     this.size = 240,
     this.pointAt,
     this.feeling = OctopusFeeling.neutral,
+    this.look = OctopusLook.classic,
   });
+
+  /// «أخطبوطي»: the customer's colour, clothes, hat, glasses and style.
+  final OctopusLook look;
 
   final OctopusMood mood;
 
@@ -219,7 +225,7 @@ class _OctopusCharacterState extends State<OctopusCharacter>
     width: widget.size,
     height: widget.size * 1.2,
     child: RepaintBoundary(
-      child: CustomPaint(painter: _OctopusPainter(_pose.copy())),
+      child: CustomPaint(painter: _OctopusPainter(_pose.copy(), widget.look)),
     ),
   );
 }
@@ -264,20 +270,34 @@ class _Pose {
 /// Drawn in the 1024-unit space of the app icon artwork so the character
 /// matches the icon exactly.
 class _OctopusPainter extends CustomPainter {
-  _OctopusPainter(this.p);
+  _OctopusPainter(this.p, this.look) : skin = look.colors;
   final _Pose p;
+  final OctopusLook look;
+  final OctopusSkin skin;
 
-  static const _head1 = Color(0xFFFFAD61);
-  static const _head2 = ChatFlexColors.orange;
-  static const _head3 = Color(0xFFBD4C1E);
-  static const _arm = ChatFlexColors.orangeStrong;
+  Color get _head1 => skin.light;
+  Color get _head2 => skin.middle;
+  Color get _head3 => skin.shadow;
+  Color get _arm => skin.arm;
   static const _ivory = ChatFlexColors.warmIvory;
   static const _cocoa = ChatFlexColors.cocoa;
 
   @override
   void paint(Canvas canvas, Size size) {
     // Visible part of the artwork: x 230..794, y 150..950 → keep aspect.
-    const box = Rect.fromLTWH(220, 150, 584, 790);
+    // Tall ears, antennas, hats and the ninja's knot need a little more room.
+    final top = switch ((look.style, look.hat)) {
+      ('bunny', _) => 30.0,
+      ('robot' || 'alien', _) => 66.0,
+      (_, 'none' || 'flower') => 150.0,
+      _ => 66.0,
+    };
+    final right = look.style == 'ninja'
+        ? 856.0
+        : look.hat == 'cap'
+        ? 812.0
+        : 804.0;
+    final box = Rect.fromLTRB(1024 - right, top, right, 940);
     final scale = math.min(size.width / box.width, size.height / box.height);
     canvas.save();
     canvas.translate(
@@ -322,8 +342,11 @@ class _OctopusPainter extends CustomPainter {
     canvas.rotate(tilt);
     canvas.scale(1 / math.sqrt(squash) * (1 + p.lean * .03), squash);
     canvas.translate(-512, -640);
+    OctopusOutfits.behind(canvas, look, t);
     _head(canvas);
+    OctopusOutfits.onHead(canvas, look, t);
     _face(canvas, t);
+    OctopusOutfits.front(canvas, look, t);
     canvas.restore();
     canvas.restore();
     canvas.restore();
@@ -387,7 +410,7 @@ class _OctopusPainter extends CustomPainter {
     canvas.drawPath(
       head,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [_head1, _head2, _head3],

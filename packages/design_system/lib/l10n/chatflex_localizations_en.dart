@@ -3238,4 +3238,260 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get sharedChatGone => 'This link was stopped or doesn\'t exist.';
+
+  @override
+  String get myOctopus => 'My octopus';
+
+  @override
+  String get myOctopusIntro =>
+      'Dress it, name it, make it yours. It floats at the top of your chats and reacts while you talk.';
+
+  @override
+  String get octopusName => 'Its name';
+
+  @override
+  String get octopusNameHint => 'e.g. Bobo';
+
+  @override
+  String get octopusStyleTitle => 'Character';
+
+  @override
+  String get octopusSkinTitle => 'Colour';
+
+  @override
+  String get octopusOutfitTitle => 'Clothes';
+
+  @override
+  String get octopusHatTitle => 'On its head';
+
+  @override
+  String get octopusGlassesTitle => 'Glasses';
+
+  @override
+  String get octopusBubble => 'Float at the top of the chat';
+
+  @override
+  String get octopusBubbleHint =>
+      'Always there and reacts while you chat. Tap it for options, drag it anywhere.';
+
+  @override
+  String get octopusSave => 'Save';
+
+  @override
+  String get octopusSaved => 'Your octopus is ready 🐙';
+
+  @override
+  String get octopusSaveError => 'Couldn\'t save it. Try again.';
+
+  @override
+  String get octopusRandom => 'Surprise me';
+
+  @override
+  String get octopusHide => 'Hide it';
+
+  @override
+  String get octopusTalk => 'Talk to me';
+
+  @override
+  String get octopusDress => 'Change my look';
+
+  @override
+  String get octopusHidden => 'Hidden. Bring it back from «My octopus».';
+
+  @override
+  String get octopusOptNone => 'None';
+
+  @override
+  String get octopusOptClassic => 'Classic';
+
+  @override
+  String get octopusOptKitten => 'Kitten';
+
+  @override
+  String get octopusOptBunny => 'Bunny';
+
+  @override
+  String get octopusOptRobot => 'Robot';
+
+  @override
+  String get octopusOptAlien => 'Alien';
+
+  @override
+  String get octopusOptNinja => 'Ninja';
+
+  @override
+  String get octopusOptOrange => 'Orange';
+
+  @override
+  String get octopusOptPink => 'Pink';
+
+  @override
+  String get octopusOptPurple => 'Purple';
+
+  @override
+  String get octopusOptBlue => 'Blue';
+
+  @override
+  String get octopusOptGreen => 'Green';
+
+  @override
+  String get octopusOptGold => 'Gold';
+
+  @override
+  String get octopusOptRed => 'Red';
+
+  @override
+  String get octopusOptMint => 'Mint';
+
+  @override
+  String get octopusOptBowtie => 'Bow tie';
+
+  @override
+  String get octopusOptSuit => 'Suit & tie';
+
+  @override
+  String get octopusOptJersey => 'Libya scarf';
+
+  @override
+  String get octopusOptFarmla => 'Farmla vest';
+
+  @override
+  String get octopusOptScarf => 'Winter scarf';
+
+  @override
+  String get octopusOptHoodie => 'Hoodie';
+
+  @override
+  String get octopusOptChechia => 'Chechia';
+
+  @override
+  String get octopusOptCap => 'Cap';
+
+  @override
+  String get octopusOptCrown => 'Crown';
+
+  @override
+  String get octopusOptHeadphones => 'Headphones';
+
+  @override
+  String get octopusOptGraduate => 'Graduation cap';
+
+  @override
+  String get octopusOptChef => 'Chef hat';
+
+  @override
+  String get octopusOptFlower => 'Flower';
+
+  @override
+  String get octopusOptRound => 'Round';
+
+  @override
+  String get octopusOptSun => 'Sunglasses';
+
+  @override
+  String get octopusOptStar => 'Stars';
+
+  @override
+  String get octopusOptHeart => 'Hearts';
+
+  @override
+  String get balanceTapForDetails => 'Your balance. Tap for the numbers.';
+
+  @override
+  String get ledgerTitle => 'My balance';
+
+  @override
+  String get ledgerToday => 'Today';
+
+  @override
+  String get ledgerMonth => 'Last 30 days';
+
+  @override
+  String get ledgerWeek => 'Last 7 days';
+
+  @override
+  String get ledgerWhere => 'Where they went (30 days)';
+
+  @override
+  String get ledgerMoves => 'Transactions';
+
+  @override
+  String get ledgerEmpty => 'No transactions yet.';
+
+  @override
+  String get ledgerNoPlan =>
+      'No plan yet: you chat with the free daily messages.';
+
+  @override
+  String get ledgerError => 'Couldn\'t load your balance. Try again.';
+
+  @override
+  String get ledgerRecharge => 'Recharge & plans';
+
+  @override
+  String get ledgerKindMessage => 'Chat messages';
+
+  @override
+  String get ledgerKindShop => 'Shop assistant';
+
+  @override
+  String get ledgerKindWhatsapp => 'WhatsApp messages';
+
+  @override
+  String get ledgerKindStudy => 'Study mode';
+
+  @override
+  String get ledgerKindImage => 'Images';
+
+  @override
+  String get ledgerKindFile => 'Files';
+
+  @override
+  String get ledgerKindRefund => 'Given back';
+
+  @override
+  String get ledgerKindPlan => 'New plan';
+
+  @override
+  String get ledgerKindGift => 'Gift';
+
+  @override
+  String get ledgerKindOwner => 'Adjusted by ChatFlex';
+
+  @override
+  String get ledgerKindFailed => 'Given back (reply failed)';
+
+  @override
+  String get ledgerKindCard => 'Recharge card';
+
+  @override
+  String get ledgerKindOther => 'Other';
+
+  @override
+  String get ledgerKindCancel => 'Plan cancelled';
+
+  @override
+  String ledgerLeftOf(int left, int total) {
+    return '$left of $total messages left';
+  }
+
+  @override
+  String ledgerLastsAbout(int days) {
+    return 'At this pace it lasts about $days days';
+  }
+
+  @override
+  String ledgerVoiceMinutes(int minutes) {
+    return '$minutes voice min';
+  }
+
+  @override
+  String ledgerImagesLeft(int count) {
+    return '$count images';
+  }
+
+  @override
+  String ledgerEndsOn(String date) {
+    return 'Ends $date';
+  }
 }

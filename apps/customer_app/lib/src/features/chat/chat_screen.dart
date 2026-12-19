@@ -42,6 +42,11 @@ import '../notifications/push_registration.dart';
 import '../share/shared_inbox.dart';
 import '../security/app_lock.dart';
 import '../settings/theme_settings.dart';
+import '../octopus/floating_octopus.dart';
+import '../octopus/my_octopus_page.dart';
+import '../octopus/octopus_store.dart';
+import '../usage/balance_orb.dart';
+import '../usage/ledger_sheet.dart';
 import '../usage/card_payment.dart';
 import '../usage/invite_page.dart';
 import '../usage/lypay_page.dart';
@@ -348,6 +353,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   bool _libyaTools = true;
   Map<String, dynamic>? _balance;
   bool _lowBalanceDismissed = false;
+
+  /// «أخطبوطي»: the customer's own octopus, floating at the top of the chat.
+  late final OctopusStore _octopus = OctopusStore(
+    load: () =>
+        _user == null ? Future.error(StateError('signed out')) : _api.octopus(),
+    save: (look) => _api.saveOctopus(look),
+  );
+
+  /// How the floating octopus feels about the latest reply, and a counter
+  /// that makes it hop when a new reply arrives.
+  OctopusFeeling _octopusFeeling = OctopusFeeling.neutral;
+  String? _octopusEmoji;
+  int _octopusReactions = 0;
+  Timer? _octopusCalm;
   int _generation = 0;
   late final ChatFlexApiClient _api;
   late final ChatCache _cache = widget.cache ?? ChatCache();
@@ -393,6 +412,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _user = null;
       _opener = null;
       _memoryEnabled = null;
+      unawaited(_octopus.reset());
       _history = [];
       _balance = null;
     });
@@ -408,6 +428,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     if (kIsWeb) unawaited(PendingInvite.capture(Uri.base));
     if (kIsWeb) unawaited(SharedChatLink.capture(Uri.base));
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
+    unawaited(_octopus.restore());
     unawaited(
       _restoreSession().whenComplete(() {
         _listenForShares();
@@ -612,7 +633,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             _offline = false;
           });
           unawaited(_refreshBalance());
+          unawaited(_octopus.refresh());
           unawaited(_loadMemory());
+          unawaited(_octopus.refresh());
           _registerPush();
         }
       } catch (error) {
@@ -845,6 +868,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           _user = null;
                           _opener = null;
                           _memoryEnabled = null;
+                          unawaited(_octopus.reset());
                           _history = [];
                           _offline = false;
                           _balance = null;
@@ -1001,6 +1025,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _octopusCalm?.cancel();
+    _octopus.dispose();
     _lockSettings?.removeListener(_lockChanged);
     WidgetsBinding.instance.removeObserver(this);
     _retryTimer?.cancel();
@@ -2185,6 +2211,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         _awaitingReply = false;
         _offline = false;
       });
+      _octopusReact(
+        result.last['content'] as String,
+        result.first['reaction'] as String?,
+      );
       if (result.last['deep_limit'] == true) {
         setState(() => _deep = false);
         ScaffoldMessenger.of(context)
@@ -2870,6 +2900,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _user = null;
       _opener = null;
       _memoryEnabled = null;
+      unawaited(_octopus.reset());
       _history = [];
       _offline = false;
       _balance = null;
@@ -3021,6 +3052,155 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   static const _lowBalanceAt = 10;
+
+  /// Messages the active plans started with, for the balance orb.
+  int get _unitsTotal {
+    final subscriptions = _balance?['subscriptions'];
+    if (subscriptions is! List) return 0;
+    return subscriptions.fold<int>(
+      0,
+      (sum, s) => sum + (((s as Map)['units_granted'] as num?)?.toInt() ?? 0),
+    );
+  }
+
+  /// The orb's numbers: what is left, use per day and kind, transactions.
+  void _openLedger() {
+    if (_user == null || !mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .88,
+      ),
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => GlassSheet(
+        child: LedgerSheet(
+          load: _api.ledger,
+          onWallet: () {
+            Navigator.pop(sheetContext);
+            _wallet();
+          },
+        ),
+      ),
+    ).whenComplete(_refreshBalance);
+  }
+
+  /// «أخطبوطي»: dress the octopus and name it.
+  void _openOctopus() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => MyOctopusPage(store: _octopus)),
+    );
+  }
+
+  /// The octopus shows how it feels about a new reply, then calms down.
+  void _octopusReact(String reply, String? reaction) {
+    if (!mounted) return;
+    final feeling = feelingForReply(reply, reaction: reaction);
+    setState(() {
+      _octopusFeeling = feeling;
+      _octopusEmoji = switch (feeling) {
+        OctopusFeeling.laughing => '😂',
+        OctopusFeeling.excited => '🎉',
+        OctopusFeeling.caring => '🤍',
+        OctopusFeeling.surprised => '😮',
+        _ => reaction,
+      };
+      _octopusReactions++;
+    });
+    _octopusCalm?.cancel();
+    _octopusCalm = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _octopusFeeling = OctopusFeeling.neutral);
+    });
+  }
+
+  /// What the floating octopus is doing right now.
+  OctopusMood get _octopusMood {
+    final last = _answers.isEmpty ? null : _answers.last;
+    if (_awaitingReply && last != null) {
+      if (last.live) return OctopusMood.speaking;
+      return OctopusMood.thinking;
+    }
+    if (_composerFocus.hasFocus && _input.text.trim().isNotEmpty) {
+      return OctopusMood.listening;
+    }
+    return OctopusMood.idle;
+  }
+
+  /// Tapping the floating octopus: talk to it, dress it, or hide it.
+  void _octopusMenu() {
+    final l10n = context.l10n;
+    final look = _octopus.value;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) => GlassSheet(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OctopusCharacter(
+                  mood: OctopusMood.idle,
+                  feeling: OctopusFeeling.happy,
+                  size: 96,
+                  look: look,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  look.name.isEmpty ? 'ChatFlex' : look.name,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 18,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ListTile(
+                  key: const ValueKey('octopus-menu-talk'),
+                  leading: const Icon(Icons.graphic_eq_rounded),
+                  title: Text(l10n.octopusTalk),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openVoice();
+                  },
+                ),
+                ListTile(
+                  key: const ValueKey('octopus-menu-dress'),
+                  leading: const Icon(Icons.checkroom_rounded),
+                  title: Text(l10n.octopusDress),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    _openOctopus();
+                  },
+                ),
+                ListTile(
+                  key: const ValueKey('octopus-menu-hide'),
+                  leading: const Icon(Icons.visibility_off_outlined),
+                  title: Text(l10n.octopusHide),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    final messenger = ScaffoldMessenger.of(context);
+                    _octopus
+                        .update(look.copyWith(bubble: false))
+                        .then(
+                          (_) => messenger.showSnackBar(
+                            SnackBar(content: Text(l10n.octopusHidden)),
+                          ),
+                          onError: (_) => messenger.showSnackBar(
+                            SnackBar(content: Text(l10n.octopusSaveError)),
+                          ),
+                        );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   void _invite() {
     Navigator.of(context).push(
@@ -3438,7 +3618,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       history: _history,
       selectedId: _conversationId,
       unitsLeft: _unitsLeft,
+      unitsTotal: _unitsTotal,
       lowBalance: _lowBalance,
+      octopus: _user == null ? null : _octopus,
+      onOctopus: _user == null
+          ? null
+          : () {
+              closeDrawer();
+              _openOctopus();
+            },
       guestPreview: _messages.isEmpty ? null : _messages.first,
       onNewChat: () {
         _newChat();
@@ -3452,7 +3640,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       onRefresh: _refreshHistory,
       onWallet: () {
         closeDrawer();
-        _wallet();
+        _openLedger();
       },
       onAccount: () {
         closeDrawer();
@@ -3578,6 +3766,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         actions: [
           if (_user != null)
             IconButton(
+              key: const ValueKey('appbar-balance'),
+              tooltip: context.l10n.balanceTapForDetails,
+              onPressed: _openLedger,
+              icon: BalanceOrb(left: _unitsLeft, total: _unitsTotal, size: 26),
+            ),
+          if (_user != null)
+            IconButton(
               key: const ValueKey('open-personas'),
               tooltip: _persona.label(context.l10n),
               onPressed: _openPersonas,
@@ -3661,10 +3856,27 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                     onTap: _user == null
                                                         ? null
                                                         : _openVoice,
-                                                    child: OctopusCharacter(
-                                                      mood: OctopusMood.idle,
-                                                      size: compact ? 112 : 132,
-                                                    ),
+                                                    child:
+                                                        ValueListenableBuilder<
+                                                          OctopusLook
+                                                        >(
+                                                          valueListenable:
+                                                              _octopus,
+                                                          builder:
+                                                              (
+                                                                context,
+                                                                look,
+                                                                _,
+                                                              ) => OctopusCharacter(
+                                                                mood:
+                                                                    OctopusMood
+                                                                        .idle,
+                                                                size: compact
+                                                                    ? 112
+                                                                    : 132,
+                                                                look: look,
+                                                              ),
+                                                        ),
                                                   ),
                                                 ),
                                                 SizedBox(height: 18),
@@ -4467,6 +4679,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
+                if (_user != null && _messages.isNotEmpty)
+                  Positioned.fill(
+                    child: ListenableBuilder(
+                      listenable: Listenable.merge([
+                        _octopus,
+                        _input,
+                        _composerFocus,
+                      ]),
+                      builder: (context, _) => !_octopus.value.bubble
+                          ? const SizedBox.shrink()
+                          : FloatingOctopus(
+                              key: const ValueKey('floating-octopus'),
+                              look: _octopus.value,
+                              mood: _octopusMood,
+                              feeling: _octopusFeeling,
+                              top: topInset,
+                              reactionKey: _octopusReactions,
+                              emoji: _octopusEmoji,
+                              onTap: _octopusMenu,
+                            ),
+                    ),
+                  ),
               ],
             );
           },

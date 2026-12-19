@@ -1467,13 +1467,31 @@
   "offlineModeHint": "ليبو صغير على تلفونك يجاوبك وقت ما يطيح النت",
   "offlineSmall": "صغير وسريع",
   "offlineSmallHint": "{size} جيجا، يتنزّل وحده على الواي فاي",
-  "@offlineSmallHint": {"placeholders": {"size": {"type": "String"}}},
+  "@offlineSmallHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "offlineLarge": "أقوى وأذكى",
   "offlineLargeHint": "{size} جيجا، إجابات أحسن وياكل بطارية أكثر",
-  "@offlineLargeHint": {"placeholders": {"size": {"type": "String"}}},
+  "@offlineLargeHint": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "offlineLargeUnsupported": "يحتاج تلفون أحدث",
   "offlineDownloading": "يتنزّل… {percent}٪",
-  "@offlineDownloading": {"placeholders": {"percent": {"type": "String"}}},
+  "@offlineDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "offlineReady": "جاهز. لو طاح النت، ليبو يجاوبك من تلفونك.",
   "offlineWaitingWifi": "يتنزّل وحده أول ما تتصل بالواي فاي.",
   "offlineDownloadNow": "نزّل توا",
@@ -1510,7 +1528,13 @@
   "deepThinkLimit": "خلصت التفكير العميق المجاني اليوم. مع الباقة بدون حد.",
   "thinkingLive": "قاعد نفكر…",
   "thoughtFor": "فكّر {seconds} ثانية",
-  "@thoughtFor": {"placeholders": {"seconds": {"type": "int"}}},
+  "@thoughtFor": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "thoughtSteps": "خطوات التفكير",
   "chartBar": "أعمدة",
   "chartLine": "خط",
@@ -1529,5 +1553,124 @@
   "shareChatFailed": "ما قدرتش ندير الرابط توا. جرّب مرة ثانية.",
   "sharedChatOpening": "قاعد نفتح دردشة صاحبك…",
   "sharedChatOpened": "هذي دردشة صاحبك: كمّلها!",
-  "sharedChatGone": "الرابط هذا موقّف ولا مش موجود."
+  "sharedChatGone": "الرابط هذا موقّف ولا مش موجود.",
+  "myOctopus": "أخطبوطي",
+  "myOctopusIntro": "لبّسه، سمّيه، وخليه على ذوقك. يطفو فوق في محادثاتك ويتفاعل معاك وانت تحكي.",
+  "octopusName": "اسمه",
+  "octopusNameHint": "مثلاً: بوبو",
+  "octopusStyleTitle": "الشخصية",
+  "octopusSkinTitle": "اللون",
+  "octopusOutfitTitle": "الملابس",
+  "octopusHatTitle": "على راسه",
+  "octopusGlassesTitle": "النظارات",
+  "octopusBubble": "يطفو فوق في المحادثة",
+  "octopusBubbleHint": "دايمًا موجود ويتفاعل وانت تحكي. اضغط عليه للخيارات، واسحبه وين تبي.",
+  "octopusSave": "احفظ",
+  "octopusSaved": "أخطبوطك جاهز 🐙",
+  "octopusSaveError": "ما تحفظش، جرّب مرة ثانية.",
+  "octopusRandom": "فاجئني",
+  "octopusHide": "خبّيه",
+  "octopusTalk": "كلّمني",
+  "octopusDress": "غيّر شكلي",
+  "octopusHidden": "تخبّى. ترجّعه من «أخطبوطي».",
+  "octopusOptNone": "بلاش",
+  "octopusOptClassic": "الأصلي",
+  "octopusOptKitten": "قطوس",
+  "octopusOptBunny": "أرنب",
+  "octopusOptRobot": "روبوت",
+  "octopusOptAlien": "فضائي",
+  "octopusOptNinja": "نينجا",
+  "octopusOptOrange": "برتقالي",
+  "octopusOptPink": "وردي",
+  "octopusOptPurple": "بنفسجي",
+  "octopusOptBlue": "أزرق",
+  "octopusOptGreen": "أخضر",
+  "octopusOptGold": "ذهبي",
+  "octopusOptRed": "أحمر",
+  "octopusOptMint": "نعناعي",
+  "octopusOptBowtie": "فيونكة",
+  "octopusOptSuit": "بدلة وكرافتة",
+  "octopusOptJersey": "شال المنتخب",
+  "octopusOptFarmla": "فرملة ليبية",
+  "octopusOptScarf": "كشكول شتوي",
+  "octopusOptHoodie": "هودي",
+  "octopusOptChechia": "شنّة ليبية",
+  "octopusOptCap": "كاسكيطة",
+  "octopusOptCrown": "تاج",
+  "octopusOptHeadphones": "سماعات",
+  "octopusOptGraduate": "قبعة تخرج",
+  "octopusOptChef": "قبعة طبّاخ",
+  "octopusOptFlower": "وردة",
+  "octopusOptRound": "مدوّرة",
+  "octopusOptSun": "نظارة شمس",
+  "octopusOptStar": "نجوم",
+  "octopusOptHeart": "قلوب",
+  "balanceTapForDetails": "رصيدك. اضغط تشوف الأرقام.",
+  "ledgerTitle": "رصيدي",
+  "ledgerToday": "اليوم",
+  "ledgerMonth": "آخر 30 يوم",
+  "ledgerWeek": "آخر 7 أيام",
+  "ledgerWhere": "وين مشت (30 يوم)",
+  "ledgerMoves": "الحركات",
+  "ledgerEmpty": "لسه ما فيش حركات.",
+  "ledgerNoPlan": "ما عندكش باقة: تحكي بالرسايل المجانية اليومية.",
+  "ledgerError": "ما قدرناش نجيبوا رصيدك. جرّب مرة ثانية.",
+  "ledgerRecharge": "اشحن والباقات",
+  "ledgerKindMessage": "رسايل المحادثة",
+  "ledgerKindShop": "مساعد المحل",
+  "ledgerKindWhatsapp": "رسايل واتساب",
+  "ledgerKindStudy": "وضع الدراسة",
+  "ledgerKindImage": "صور",
+  "ledgerKindFile": "ملفات",
+  "ledgerKindRefund": "رجعتلك",
+  "ledgerKindPlan": "باقة جديدة",
+  "ledgerKindGift": "هدية",
+  "ledgerKindOwner": "تعديل من شات فليكس",
+  "ledgerKindFailed": "رجعتلك (الرد ما كملش)",
+  "ledgerKindCard": "كرت شحن",
+  "ledgerKindOther": "أخرى",
+  "ledgerKindCancel": "باقة اتلغت",
+  "ledgerLeftOf": "باقيلك {left} من {total} رسالة",
+  "@ledgerLeftOf": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerLastsAbout": "على هالحال تكفيك تقريبًا {days} يوم",
+  "@ledgerLastsAbout": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerVoiceMinutes": "{minutes} دقيقة صوت",
+  "@ledgerVoiceMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerImagesLeft": "{count} صورة",
+  "@ledgerImagesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerEndsOn": "تخلص {date}",
+  "@ledgerEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }

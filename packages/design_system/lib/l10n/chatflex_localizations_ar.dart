@@ -3167,4 +3167,259 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get sharedChatGone => 'الرابط هذا موقّف ولا مش موجود.';
+
+  @override
+  String get myOctopus => 'أخطبوطي';
+
+  @override
+  String get myOctopusIntro =>
+      'لبّسه، سمّيه، وخليه على ذوقك. يطفو فوق في محادثاتك ويتفاعل معاك وانت تحكي.';
+
+  @override
+  String get octopusName => 'اسمه';
+
+  @override
+  String get octopusNameHint => 'مثلاً: بوبو';
+
+  @override
+  String get octopusStyleTitle => 'الشخصية';
+
+  @override
+  String get octopusSkinTitle => 'اللون';
+
+  @override
+  String get octopusOutfitTitle => 'الملابس';
+
+  @override
+  String get octopusHatTitle => 'على راسه';
+
+  @override
+  String get octopusGlassesTitle => 'النظارات';
+
+  @override
+  String get octopusBubble => 'يطفو فوق في المحادثة';
+
+  @override
+  String get octopusBubbleHint =>
+      'دايمًا موجود ويتفاعل وانت تحكي. اضغط عليه للخيارات، واسحبه وين تبي.';
+
+  @override
+  String get octopusSave => 'احفظ';
+
+  @override
+  String get octopusSaved => 'أخطبوطك جاهز 🐙';
+
+  @override
+  String get octopusSaveError => 'ما تحفظش، جرّب مرة ثانية.';
+
+  @override
+  String get octopusRandom => 'فاجئني';
+
+  @override
+  String get octopusHide => 'خبّيه';
+
+  @override
+  String get octopusTalk => 'كلّمني';
+
+  @override
+  String get octopusDress => 'غيّر شكلي';
+
+  @override
+  String get octopusHidden => 'تخبّى. ترجّعه من «أخطبوطي».';
+
+  @override
+  String get octopusOptNone => 'بلاش';
+
+  @override
+  String get octopusOptClassic => 'الأصلي';
+
+  @override
+  String get octopusOptKitten => 'قطوس';
+
+  @override
+  String get octopusOptBunny => 'أرنب';
+
+  @override
+  String get octopusOptRobot => 'روبوت';
+
+  @override
+  String get octopusOptAlien => 'فضائي';
+
+  @override
+  String get octopusOptNinja => 'نينجا';
+
+  @override
+  String get octopusOptOrange => 'برتقالي';
+
+  @override
+  String get octopusOptPink => 'وردي';
+
+  @override
+  String get octopusOptPurple => 'بنفسجي';
+
+  @override
+  String get octopusOptBlue => 'أزرق';
+
+  @override
+  String get octopusOptGreen => 'أخضر';
+
+  @override
+  String get octopusOptGold => 'ذهبي';
+
+  @override
+  String get octopusOptRed => 'أحمر';
+
+  @override
+  String get octopusOptMint => 'نعناعي';
+
+  @override
+  String get octopusOptBowtie => 'فيونكة';
+
+  @override
+  String get octopusOptSuit => 'بدلة وكرافتة';
+
+  @override
+  String get octopusOptJersey => 'شال المنتخب';
+
+  @override
+  String get octopusOptFarmla => 'فرملة ليبية';
+
+  @override
+  String get octopusOptScarf => 'كشكول شتوي';
+
+  @override
+  String get octopusOptHoodie => 'هودي';
+
+  @override
+  String get octopusOptChechia => 'شنّة ليبية';
+
+  @override
+  String get octopusOptCap => 'كاسكيطة';
+
+  @override
+  String get octopusOptCrown => 'تاج';
+
+  @override
+  String get octopusOptHeadphones => 'سماعات';
+
+  @override
+  String get octopusOptGraduate => 'قبعة تخرج';
+
+  @override
+  String get octopusOptChef => 'قبعة طبّاخ';
+
+  @override
+  String get octopusOptFlower => 'وردة';
+
+  @override
+  String get octopusOptRound => 'مدوّرة';
+
+  @override
+  String get octopusOptSun => 'نظارة شمس';
+
+  @override
+  String get octopusOptStar => 'نجوم';
+
+  @override
+  String get octopusOptHeart => 'قلوب';
+
+  @override
+  String get balanceTapForDetails => 'رصيدك. اضغط تشوف الأرقام.';
+
+  @override
+  String get ledgerTitle => 'رصيدي';
+
+  @override
+  String get ledgerToday => 'اليوم';
+
+  @override
+  String get ledgerMonth => 'آخر 30 يوم';
+
+  @override
+  String get ledgerWeek => 'آخر 7 أيام';
+
+  @override
+  String get ledgerWhere => 'وين مشت (30 يوم)';
+
+  @override
+  String get ledgerMoves => 'الحركات';
+
+  @override
+  String get ledgerEmpty => 'لسه ما فيش حركات.';
+
+  @override
+  String get ledgerNoPlan => 'ما عندكش باقة: تحكي بالرسايل المجانية اليومية.';
+
+  @override
+  String get ledgerError => 'ما قدرناش نجيبوا رصيدك. جرّب مرة ثانية.';
+
+  @override
+  String get ledgerRecharge => 'اشحن والباقات';
+
+  @override
+  String get ledgerKindMessage => 'رسايل المحادثة';
+
+  @override
+  String get ledgerKindShop => 'مساعد المحل';
+
+  @override
+  String get ledgerKindWhatsapp => 'رسايل واتساب';
+
+  @override
+  String get ledgerKindStudy => 'وضع الدراسة';
+
+  @override
+  String get ledgerKindImage => 'صور';
+
+  @override
+  String get ledgerKindFile => 'ملفات';
+
+  @override
+  String get ledgerKindRefund => 'رجعتلك';
+
+  @override
+  String get ledgerKindPlan => 'باقة جديدة';
+
+  @override
+  String get ledgerKindGift => 'هدية';
+
+  @override
+  String get ledgerKindOwner => 'تعديل من شات فليكس';
+
+  @override
+  String get ledgerKindFailed => 'رجعتلك (الرد ما كملش)';
+
+  @override
+  String get ledgerKindCard => 'كرت شحن';
+
+  @override
+  String get ledgerKindOther => 'أخرى';
+
+  @override
+  String get ledgerKindCancel => 'باقة اتلغت';
+
+  @override
+  String ledgerLeftOf(int left, int total) {
+    return 'باقيلك $left من $total رسالة';
+  }
+
+  @override
+  String ledgerLastsAbout(int days) {
+    return 'على هالحال تكفيك تقريبًا $days يوم';
+  }
+
+  @override
+  String ledgerVoiceMinutes(int minutes) {
+    return '$minutes دقيقة صوت';
+  }
+
+  @override
+  String ledgerImagesLeft(int count) {
+    return '$count صورة';
+  }
+
+  @override
+  String ledgerEndsOn(String date) {
+    return 'تخلص $date';
+  }
 }
