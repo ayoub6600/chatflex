@@ -1581,8 +1581,46 @@
   "ledgerKindOther": "أخرى",
   "ledgerKindCancel": "باقة اتلغت",
   "ledgerLeftOf": "باقيلك {left} من {total} رسالة",
+  "@ledgerLeftOf": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "ledgerLastsAbout": "على هالحال تكفيك تقريبًا {days} يوم",
+  "@ledgerLastsAbout": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "ledgerVoiceMinutes": "{minutes} دقيقة صوت",
+  "@ledgerVoiceMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "ledgerImagesLeft": "{count} صورة",
-  "ledgerEndsOn": "تخلص {date}"
+  "@ledgerImagesLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ledgerEndsOn": "تخلص {date}",
+  "@ledgerEndsOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  }
 }
