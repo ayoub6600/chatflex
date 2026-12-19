@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Agent\AgentTasks;
 use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiAdmissionDenied;
@@ -301,9 +302,9 @@ class ConversationController extends Controller
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($voiceMode ? '' : ReplyBrain::INSTRUCTION)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction().GiftCards::instruction() : '')
-                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).app(OctopusLook::class)->instruction($request->user()).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).app(OctopusLook::class)->instruction($request->user()).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT.($lessonCommand === null ? AgentTasks::INSTRUCTION : '') : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
                     // What changes with this message, sent just before it.
-                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)),
+                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).($lessonCommand === null ? AgentTasks::waitingInstruction((int) $request->user()->id) : ''),
                 ]));
             }
             // «لايك» or «قلب» on the customer's message, like a friend would, when it fits.
@@ -383,6 +384,30 @@ class ConversationController extends Controller
                 if ($pcJob !== null) {
                     app(DesktopAgent::class)->queue($request->user(), $conversation->id, $pcJob);
                     $reply['text'] = ($reply['text'] === '' ? 'تمام، بديت.' : $reply['text'])."\n\n🖥️ قاعد نخدم على الكمبيوتر… النتيجة توصلك هنا.";
+                }
+            }
+            // «مهام تخدم وحدها»: a long job goes to the server, and the customer's yes or no reaches a waiting task.
+            if ($lessonCommand === null && ! $reply['escalate']) {
+                $agent = AgentTasks::extract($reply['text']);
+                $reply['text'] = $agent['text'];
+                foreach ($agent['answers'] as $answer) {
+                    app(AgentTasks::class)->answer((int) $request->user()->id, $answer['id'], $answer['ok']);
+                }
+                if ($agent['stop']) {
+                    $stopped = app(AgentTasks::class)->cancel((int) $request->user()->id);
+                    $reply['text'] = ($reply['text'] === '' ? 'تمام.' : $reply['text']).($stopped > 0 ? "\n\n⏹️ وقّفت المهام." : '');
+                }
+                if ($agent['goal'] !== null && ! $voiceMode) {
+                    $started = app(AgentTasks::class)->start($request->user(), $agent['goal'], $conversation->id);
+                    $reply['text'] = ($reply['text'] === '' ? 'تمام، بديت.' : $reply['text']).match ($started['code'] ?? null) {
+                        null => "\n\n🛠️ المهمة تخدم وحدها، تقدر تسكّر التطبيق ونبعتلك إشعار لما تكمل. تتابعها من «مهامي».",
+                        'daily_limit' => "\n\n(خلصت مهامك لليوم، تقدر تزيد بالاشتراك.)",
+                        'too_many_open' => "\n\n(عندك 3 مهام شغالات، استنى وحدة تكمل.)",
+                        default => '',
+                    };
+                }
+                if (trim($reply['text']) === '') {
+                    $reply['text'] = '👍';
                 }
             }
             if (($connectedPlugins ?? []) !== [] && ! $reply['escalate']) {

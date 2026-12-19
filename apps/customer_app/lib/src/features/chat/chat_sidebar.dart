@@ -35,6 +35,7 @@ class ChatSidebar extends StatefulWidget {
     this.unitsTotal = 0,
     this.octopus,
     this.onOctopus,
+    this.onTasks,
   });
 
   final ChatFlexApiClient api;
@@ -66,6 +67,9 @@ class ChatSidebar extends StatefulWidget {
   /// «أخطبوطي»: the customer's octopus and its dressing room.
   final OctopusStore? octopus;
   final VoidCallback? onOctopus;
+
+  /// Opens «مهامي» (background tasks); null hides it (visitors).
+  final VoidCallback? onTasks;
 
   @override
   State<ChatSidebar> createState() => _ChatSidebarState();
@@ -322,6 +326,20 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   onTap: widget.onOctopus,
+                ),
+              if (widget.onTasks != null)
+                ListTile(
+                  key: const ValueKey('sidebar-tasks'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.auto_mode_rounded,
+                    color: ChatFlexColors.orange,
+                  ),
+                  title: const Text(
+                    'مهامي',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onTasks,
                 ),
               if (signedIn) _wallet(context),
               if (signedIn)

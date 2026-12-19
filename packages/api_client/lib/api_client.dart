@@ -227,6 +227,35 @@ class ChatFlexApiClient {
     return response.data!['data'] as Map<String, dynamic>;
   }
 
+  /// «مهامي»: background tasks (newest first) and today's limit in `meta`.
+  Future<Map<String, dynamic>> agentTasks() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/tasks');
+    return response.data!;
+  }
+
+  /// Starts a background task. Throws [DioException] 429 `daily_limit` or
+  /// 422 `too_many_open`.
+  Future<Map<String, dynamic>> startAgentTask(String goal) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/tasks',
+      data: {'goal': goal},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// Yes or no to the form a waiting task wants to send.
+  Future<Map<String, dynamic>> answerAgentTask(int id, bool approve) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/tasks/$id/answer',
+      data: {'approve': approve},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  Future<void> cancelAgentTask(int id) async {
+    await _dio.delete<void>('/api/v1/tasks/$id');
+  }
+
   /// The customer's price alerts, newest first.
   Future<List<Map<String, dynamic>>> priceAlerts() async {
     final response = await _dio.get<Map<String, dynamic>>(
