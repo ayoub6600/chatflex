@@ -5676,6 +5676,156 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Offline replies were saved to your account.'**
   String get offlineSynced;
+
+  /// No description provided for @deepThink.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep thinking'**
+  String get deepThink;
+
+  /// No description provided for @deepThinkOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep thinking is on: it thinks longer and shows its steps.'**
+  String get deepThinkOn;
+
+  /// No description provided for @deepThinkOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep thinking is off.'**
+  String get deepThinkOff;
+
+  /// No description provided for @deepThinkLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You used today\'s free deep thinking. It\'s unlimited with a plan.'**
+  String get deepThinkLimit;
+
+  /// No description provided for @thinkingLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking…'**
+  String get thinkingLive;
+
+  /// No description provided for @thoughtFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Thought for {seconds}s'**
+  String thoughtFor(int seconds);
+
+  /// No description provided for @thoughtSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Thinking steps'**
+  String get thoughtSteps;
+
+  /// No description provided for @chartBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Bars'**
+  String get chartBar;
+
+  /// No description provided for @chartLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get chartLine;
+
+  /// No description provided for @chartPie.
+  ///
+  /// In en, this message translates to:
+  /// **'Pie'**
+  String get chartPie;
+
+  /// No description provided for @chartDrawing.
+  ///
+  /// In en, this message translates to:
+  /// **'Drawing a chart…'**
+  String get chartDrawing;
+
+  /// No description provided for @copyTable.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy table'**
+  String get copyTable;
+
+  /// No description provided for @tableCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Table copied'**
+  String get tableCopied;
+
+  /// No description provided for @shareChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Share chat'**
+  String get shareChat;
+
+  /// No description provided for @shareChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this chat'**
+  String get shareChatTitle;
+
+  /// No description provided for @shareChatBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with the link can read this chat up to now and continue it in their own ChatFlex. New messages stay private until you share again.'**
+  String get shareChatBody;
+
+  /// No description provided for @shareChatSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the link'**
+  String get shareChatSend;
+
+  /// No description provided for @shareChatCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get shareChatCopy;
+
+  /// No description provided for @shareChatCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get shareChatCopied;
+
+  /// No description provided for @shareChatStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop sharing'**
+  String get shareChatStop;
+
+  /// No description provided for @shareChatStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing stopped: the link no longer opens.'**
+  String get shareChatStopped;
+
+  /// No description provided for @shareChatFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t make the link now. Try again.'**
+  String get shareChatFailed;
+
+  /// No description provided for @sharedChatOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening your friend\'s chat…'**
+  String get sharedChatOpening;
+
+  /// No description provided for @sharedChatOpened.
+  ///
+  /// In en, this message translates to:
+  /// **'Your friend\'s chat is here: continue it!'**
+  String get sharedChatOpened;
+
+  /// No description provided for @sharedChatGone.
+  ///
+  /// In en, this message translates to:
+  /// **'This link was stopped or doesn\'t exist.'**
+  String get sharedChatGone;
 }
 
 class _ChatFlexLocalizationsDelegate

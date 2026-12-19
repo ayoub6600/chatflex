@@ -407,6 +407,11 @@ class _ChatSidebarState extends State<ChatSidebar> {
           ),
           PopupMenuItem(value: 'rename', child: Text(l10n.renameConversation)),
           PopupMenuItem(
+            key: ValueKey('conversation-share-$id'),
+            value: 'share',
+            child: Text(l10n.shareChat),
+          ),
+          PopupMenuItem(
             key: ValueKey('conversation-folder-$id'),
             value: 'folder',
             child: Text(

@@ -48,9 +48,11 @@ final class DeepSeekProvider implements AiProvider
         }
         // «ذكي» in the app: the stronger model, thinking first, room for a fuller answer.
         $smart = ($request->context['level'] ?? null) === 'smart';
+        // «تفكير عميق» turned on by the customer: think long, with the most room and time.
+        $deep = (bool) ($request->context['deep'] ?? false);
         // «تلقائي» with a hard ask (maths, a plan, code, several asks): think first. The owner and
         // subscribers get the stronger model for it; everyone else thinks on the cheap one.
-        $thinks = $smart || (bool) ($request->context['think'] ?? false);
+        $thinks = $smart || $deep || (bool) ($request->context['think'] ?? false);
         $model = $smart || ($thinks && (bool) ($request->context['strong'] ?? false)) ? 'deepseek-v4-pro' : $this->model();
         // A file made from the chat (FileMaker) is long: more room and more time.
         $file = isset($request->context['file']);
@@ -69,14 +71,14 @@ final class DeepSeekProvider implements AiProvider
             'model' => $model,
             'messages' => $messages,
             // Thinking tokens count toward the cap, so a thinking reply gets much more room.
-            'max_tokens' => $thinks ? ($file ? 12288 : 8192) : ($file ? 8192 : max(self::MIN_OUTPUT_TOKENS, min(2048, $this->configuredOutputTokens ?? 512))),
+            'max_tokens' => $thinks ? ($file || $deep ? 12288 : 8192) : ($file ? 8192 : max(self::MIN_OUTPUT_TOKENS, min(2048, $this->configuredOutputTokens ?? 512))),
             'thinking' => ['type' => $thinks ? 'enabled' : 'disabled'],
-        ], $file ? 160 : ($thinks ? 120 : 45));
+        ], $file || $deep ? 170 : ($thinks ? 120 : 45));
 
         return new AiResult(text: $reply['text'], model: $model, usage: [
             'input_tokens' => $reply['input'],
             'output_tokens' => $reply['output'],
-        ]);
+        ], thinking: $reply['thinking'] ?? null);
     }
 
     private function model(): string

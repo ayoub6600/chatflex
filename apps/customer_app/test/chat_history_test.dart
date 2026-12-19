@@ -64,6 +64,8 @@ class HistoryApi extends FakeChatApi {
     bool tools = true,
     void Function(String text)? onText,
     void Function()? onThinking,
+    bool deep = false,
+    void Function(String thoughts)? onThought,
   }) async {
     sentKeys.add(requestKey);
     if (offline) throw _offline();
