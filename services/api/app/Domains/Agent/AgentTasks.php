@@ -373,7 +373,7 @@ final class AgentTasks
             'status' => 'waiting', 'question' => $question, 'activity' => '✋ نستنى موافقتك',
             'state' => json_encode($state, JSON_UNESCAPED_UNICODE), 'updated_at' => now(),
         ]);
-        $this->post($task, "✋ مهمة «".mb_substr($task->goal, 0, 80)."»: {$question}\n\nقولي «إيه كمّل» ولا «لا»، ولا من «مهامي».");
+        $this->post($task, '✋ مهمة «'.mb_substr($task->goal, 0, 80)."»: {$question}\n\nقولي «إيه كمّل» ولا «لا»، ولا من «مهامي».");
         $this->push->notify((int) $task->user_id, [
             'ar' => ['✋ نحتاج موافقتك', mb_substr($question, 0, 160)],
             'en' => ['✋ Your OK is needed', mb_substr($question, 0, 160)],
@@ -387,7 +387,7 @@ final class AgentTasks
         if ($failure === null && $report === '') {
             $report = self::notesReport($state);
         }
-        $text = $failure === null ? "✅ خلصت المهمة: «".mb_substr($task->goal, 0, 120)."»\n\n".$report : '⚠️ '.$failure;
+        $text = $failure === null ? '✅ خلصت المهمة: «'.mb_substr($task->goal, 0, 120)."»\n\n".$report : '⚠️ '.$failure;
         $messageId = $this->post($task, $text);
         DB::table('agent_tasks')->where('id', $task->id)->update([
             'status' => $failure === null ? 'done' : 'failed', 'activity' => $failure === null ? 'خلصت ✅' : $failure,

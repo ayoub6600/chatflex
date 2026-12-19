@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Agent\AgentTasks;
 use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiAdmissionDenied;
@@ -24,7 +25,6 @@ use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\GiftCards;
 use App\Domains\Billing\Referrals;
 use App\Domains\Billing\Wallet;
-use App\Domains\Agent\AgentTasks;
 use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Links\LinkedApps;
 use App\Domains\Memory\PersonalMemory;

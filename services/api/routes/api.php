@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccountController;
 use App\Http\Controllers\Api\V1\AccountRecoveryController;
+use App\Http\Controllers\Api\V1\AgentTaskController;
 use App\Http\Controllers\Api\V1\AppErrorController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BillingController;
@@ -25,7 +26,6 @@ use App\Http\Controllers\Api\V1\OwnerCardsController;
 use App\Http\Controllers\Api\V1\PicturesController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
-use App\Http\Controllers\Api\V1\AgentTaskController;
 use App\Http\Controllers\Api\V1\SessionsController;
 use App\Http\Controllers\Api\V1\ShopController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
