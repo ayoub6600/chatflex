@@ -10,7 +10,7 @@ final class OpenAiChat
 {
     /**
      * @param  array<string, mixed>  $payload
-     * @return array{text: string, model: ?string, input: ?int, output: ?int}
+     * @return array{text: string, model: ?string, input: ?int, output: ?int, thinking: ?string}
      */
     public static function call(string $url, string $key, array $payload, int $timeout, ?float $firstTokenSeconds = null): array
     {
@@ -22,8 +22,11 @@ final class OpenAiChat
                 throw new RuntimeException('Provider failed with status '.$response->status().'.');
             }
 
+            $reasoning = $response->json('choices.0.message.reasoning_content') ?? $response->json('choices.0.message.reasoning');
+
             return ['text' => $content, 'model' => $response->json('model'),
-                'input' => $response->json('usage.prompt_tokens'), 'output' => $response->json('usage.completion_tokens')];
+                'input' => $response->json('usage.prompt_tokens'), 'output' => $response->json('usage.completion_tokens'),
+                'thinking' => is_string($reasoning) && trim($reasoning) !== '' ? $reasoning : null];
         }
 
         $response = Http::withToken($key)->withOptions(['stream' => true, 'read_timeout' => min($timeout, 20)])
@@ -36,6 +39,7 @@ final class OpenAiChat
         $started = microtime(true);
         $buffer = '';
         $text = '';
+        $reasoning = '';
         $model = null;
         $input = $output = null;
         while (! $body->eof()) {
@@ -60,10 +64,14 @@ final class OpenAiChat
                 $model = is_string($chunk['model'] ?? null) ? $chunk['model'] : $model;
                 $input = $chunk['usage']['prompt_tokens'] ?? $input;
                 $output = $chunk['usage']['completion_tokens'] ?? $output;
-                // A thinking model reasons first: the app shows «قاعد نفكر…» meanwhile.
-                $thought = $chunk['choices'][0]['delta']['reasoning_content'] ?? null;
-                if (is_string($thought) && $thought !== '' && $text === '') {
-                    $stream->thinking();
+                // A thinking model reasons first: the app shows its thoughts live meanwhile.
+                $thought = $chunk['choices'][0]['delta']['reasoning_content'] ?? $chunk['choices'][0]['delta']['reasoning'] ?? null;
+                if (is_string($thought) && $thought !== '') {
+                    $reasoning .= $thought;
+                    if ($text === '') {
+                        $stream->thinking();
+                        $stream->thought($thought);
+                    }
                 }
                 $piece = $chunk['choices'][0]['delta']['content'] ?? null;
                 if (is_string($piece) && $piece !== '') {
@@ -80,6 +88,7 @@ final class OpenAiChat
             throw new RuntimeException('Provider returned an empty reply.');
         }
 
-        return ['text' => $text, 'model' => $model, 'input' => is_int($input) ? $input : null, 'output' => is_int($output) ? $output : null];
+        return ['text' => $text, 'model' => $model, 'input' => is_int($input) ? $input : null, 'output' => is_int($output) ? $output : null,
+            'thinking' => trim($reasoning) !== '' ? $reasoning : null];
     }
 }

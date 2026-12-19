@@ -88,3 +88,74 @@ class ReplyLevelSheet extends StatelessWidget {
     );
   }
 }
+
+/// «تفكير عميق» beside the model picker: one tap turns it on (it glows and
+/// says its name), one tap turns it off.
+class DeepThinkButton extends StatelessWidget {
+  const DeepThinkButton({super.key, required this.on, required this.onTap});
+
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Tooltip(
+      message: l10n.deepThink,
+      child: Semantics(
+        button: true,
+        toggled: on,
+        label: l10n.deepThink,
+        child: InkWell(
+          key: const ValueKey('deep-think-button'),
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            padding: EdgeInsets.symmetric(horizontal: on ? 9 : 6, vertical: 6),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              color: on
+                  ? ChatFlexColors.orange.withValues(alpha: .16)
+                  : Colors.transparent,
+              border: Border.all(
+                color: on
+                    ? ChatFlexColors.orange.withValues(alpha: .55)
+                    : Colors.transparent,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.psychology_rounded,
+                  size: 18,
+                  color: on ? ChatFlexColors.orange : muted,
+                ),
+                Flexible(
+                  child: on
+                      ? Padding(
+                          padding: const EdgeInsetsDirectional.only(start: 4),
+                          child: Text(
+                            l10n.deepThink,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: ChatFlexColors.orange,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

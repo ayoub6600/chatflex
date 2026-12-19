@@ -9,5 +9,7 @@ final readonly class AiResult
         public string $text,
         public string $model,
         public array $usage = [],
+        /** What a thinking model reasoned before answering, when it shared it. */
+        public ?string $thinking = null,
     ) {}
 }

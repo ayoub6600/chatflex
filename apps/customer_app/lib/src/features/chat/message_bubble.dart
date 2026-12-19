@@ -9,6 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'picture_save.dart';
 import 'picture_viewer.dart';
 import 'pictures.dart';
+import 'rich_reply.dart';
 
 /// One chat bubble. The octopus and its replies always sit on the LEFT and the
 /// customer's messages on the RIGHT, whatever the language direction, like
@@ -24,7 +25,14 @@ class MessageBubble extends StatelessWidget {
     this.typing = false,
     this.thinking = false,
     this.reaction,
+    this.thoughts,
+    this.thoughtSeconds,
   });
+
+  /// «تفكير عميق»: what the model thought before answering. Shown live while
+  /// it thinks, then folded above the reply («فكّر 12 ثانية»).
+  final String? thoughts;
+  final int? thoughtSeconds;
 
   /// The octopus's emoji on the customer's message, like a friend's «لايك».
   final String? reaction;
@@ -82,11 +90,13 @@ class MessageBubble extends StatelessWidget {
 
   /// The reply as a person reads it: no notes for the server (the English
   /// drawing prompt) and no picture links. Used to copy, read aloud and share.
-  static String readable(String text) => text
-      .replaceAll(_notes, '')
-      .replaceAll(drawing, '')
-      .replaceAll(_picture, '')
-      .trim();
+  static String readable(String text) => RichReply.plain(
+    text
+        .replaceAll(_notes, '')
+        .replaceAll(drawing, '')
+        .replaceAll(_picture, '')
+        .trim(),
+  );
 
   /// The pictures in a reply, at the address they were drawn or found.
   static List<Uri> pictureUrls(String text) => [
@@ -128,7 +138,15 @@ class MessageBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           ?image,
-          if (typing && thinking)
+          if (!fromUser && (thoughts ?? '').trim().isNotEmpty)
+            ThinkingPanel(
+              thoughts: thoughts!,
+              seconds: thoughtSeconds,
+              live: typing,
+            ),
+          if (typing && thinking && (thoughts ?? '').trim().isNotEmpty)
+            const SizedBox.shrink()
+          else if (typing && thinking)
             Semantics(
               label: text,
               child: Row(
@@ -150,6 +168,8 @@ class MessageBubble extends StatelessWidget {
             )
           else if (typing)
             Semantics(label: text, child: const TypingDots())
+          else if (!fromUser && RichReply.hasRich(shown))
+            RichReply(shown, style: const TextStyle(height: 1.55))
           else
             LinkText(shown, style: const TextStyle(height: 1.55)),
           if (pictures.isNotEmpty)
@@ -678,6 +698,175 @@ class _Reaction extends StatelessWidget {
           ],
         ),
         child: Text(emoji, style: const TextStyle(fontSize: 15)),
+      ),
+    );
+  }
+}
+
+/// «تفكير عميق»: the model's thinking as steps. While it thinks it is open
+/// and follows the newest step; afterwards it folds to «فكّر 12 ثانية ▾».
+class ThinkingPanel extends StatefulWidget {
+  const ThinkingPanel({
+    super.key,
+    required this.thoughts,
+    this.seconds,
+    this.live = false,
+  });
+
+  final String thoughts;
+  final int? seconds;
+  final bool live;
+
+  /// The thinking cut into short steps (paragraphs or lines).
+  static List<String> steps(String thoughts) => [
+    for (final part in thoughts.split(RegExp(r'\n\s*\n|\n')))
+      if (part.trim().isNotEmpty) part.trim().replaceAll('**', ''),
+  ];
+
+  @override
+  State<ThinkingPanel> createState() => _ThinkingPanelState();
+}
+
+class _ThinkingPanelState extends State<ThinkingPanel>
+    with SingleTickerProviderStateMixin {
+  bool _open = false;
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  );
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.live) _pulse.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(ThinkingPanel old) {
+    super.didUpdateWidget(old);
+    if (widget.live && !_pulse.isAnimating) _pulse.repeat(reverse: true);
+    if (!widget.live && _pulse.isAnimating) _pulse.stop();
+    if (widget.live) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) {
+          _scroll.jumpTo(_scroll.position.maxScrollExtent);
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final steps = ThinkingPanel.steps(widget.thoughts);
+    final open = widget.live || _open;
+    final muted = scheme.onSurfaceVariant;
+    final title = widget.live
+        ? l10n.thinkingLive
+        : widget.seconds == null
+        ? l10n.thoughtSteps
+        : l10n.thoughtFor(widget.seconds!);
+    return Padding(
+      key: const ValueKey('thinking-panel'),
+      padding: EdgeInsets.only(bottom: widget.live ? 0 : 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            key: const ValueKey('thinking-toggle'),
+            borderRadius: BorderRadius.circular(10),
+            onTap: widget.live ? null : () => setState(() => _open = !_open),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FadeTransition(
+                    opacity: Tween(begin: .45, end: 1.0).animate(_pulse),
+                    child: const Icon(
+                      Icons.psychology_rounded,
+                      size: 18,
+                      color: ChatFlexColors.orange,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: muted,
+                    ),
+                  ),
+                  if (!widget.live)
+                    Icon(
+                      open
+                          ? Icons.keyboard_arrow_up_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: muted,
+                    ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: !open
+                ? const SizedBox(width: double.infinity)
+                : Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsetsDirectional.only(start: 10),
+                    decoration: BoxDecoration(
+                      border: BorderDirectional(
+                        start: BorderSide(
+                          color: ChatFlexColors.orange.withValues(alpha: .45),
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                    constraints: BoxConstraints(
+                      maxHeight: widget.live ? 150 : 320,
+                    ),
+                    child: ListView.builder(
+                      controller: _scroll,
+                      shrinkWrap: true,
+                      padding: EdgeInsets.zero,
+                      itemCount: steps.length,
+                      itemBuilder: (context, index) {
+                        final newest = widget.live && index == steps.length - 1;
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: AnimatedOpacity(
+                            duration: const Duration(milliseconds: 300),
+                            opacity: newest ? 1 : .78,
+                            child: Text(
+                              steps[index],
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                height: 1.45,
+                                color: muted,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }

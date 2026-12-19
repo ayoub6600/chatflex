@@ -546,6 +546,10 @@ class ChatFlexApiClient {
     if (saved is int && saved > 0 && messages.isNotEmpty) {
       messages.last = {...messages.last, 'remembered': saved};
     }
+    // Free deep thinking used up today: answered normally, and the app says so.
+    if (meta is Map && meta['deep'] == 'limit' && messages.isNotEmpty) {
+      messages.last = {...messages.last, 'deep_limit': true};
+    }
   }
 
   /// «ذاكرتي»: whether long memory is on, what the octopus knows, and a
@@ -613,6 +617,29 @@ class ChatFlexApiClient {
         .cast<Map<String, dynamic>>();
   }
 
+  /// «شارك الدردشة»: a link to this chat as it is now. Sharing again moves
+  /// the same link forward to the newest message.
+  Future<String> shareConversation(int id) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$id/share',
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['url'] as String;
+  }
+
+  /// Stops the chat's link: it no longer opens.
+  Future<void> stopSharingConversation(int id) async {
+    await _dio.delete<void>('/api/v1/conversations/$id/share');
+  }
+
+  /// Continues a friend's shared chat: a copy becomes one of this account's
+  /// chats (the same one when opened again). Returns its id.
+  Future<int> continueSharedConversation(String token) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/shared/$token/continue',
+    );
+    return (response.data!['data'] as Map<String, dynamic>)['id'] as int;
+  }
+
   Future<List<Map<String, dynamic>>> conversationMessages(int id) async {
     final response = await _dio.get<Map<String, dynamic>>(
       '/api/v1/conversations/$id',
@@ -654,8 +681,11 @@ class ChatFlexApiClient {
     int? opener,
     void Function(String text)? onText,
     void Function()? onThinking,
+    bool deep = false,
+    void Function(String thoughts)? onThought,
   }) async {
     final fields = <String, dynamic>{
+      if (deep) 'deep': true,
       if (photo != null) 'lens': ?lens,
       if (search) 'search': true,
       if (!tools) 'tools': false,
@@ -674,6 +704,7 @@ class ChatFlexApiClient {
         fields,
         onText,
         onThinking: onThinking,
+        onThought: onThought,
       );
       if (streamed != null) return streamed;
     }
@@ -717,6 +748,7 @@ class ChatFlexApiClient {
     Map<String, dynamic> fields,
     void Function(String text) onText, {
     void Function()? onThinking,
+    void Function(String thoughts)? onThought,
   }) async {
     final path = '/api/v1/conversations/$id/messages/stream';
     final Response<ResponseBody> response;
@@ -739,6 +771,7 @@ class ChatFlexApiClient {
       rethrow;
     }
     var text = '';
+    var thoughts = '';
     var event = '';
     var pending = '';
     Map<String, dynamic>? done;
@@ -760,9 +793,17 @@ class ChatFlexApiClient {
             onText(text);
           } else if (event == 'thinking') {
             if (text.isEmpty) onThinking?.call();
+          } else if (event == 'thought' &&
+              data is Map &&
+              data['thought'] is String) {
+            // «تفكير عميق»: what the model is thinking, shown live.
+            thoughts += data['thought'] as String;
+            if (text.isEmpty) onThought?.call(thoughts);
           } else if (event == 'reset') {
             text = '';
+            thoughts = '';
             onText('');
+            onThought?.call('');
           } else if (event == 'done' && data is Map) {
             done = data.cast<String, dynamic>();
           }
