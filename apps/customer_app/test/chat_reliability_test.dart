@@ -104,6 +104,8 @@ class FakeChatApi extends ChatFlexApiClient {
     bool tools = true,
     void Function(String text)? onText,
     void Function()? onThinking,
+    bool deep = false,
+    void Function(String thoughts)? onThought,
   }) async {
     sentKeys.add(requestKey);
     personas.add(persona);

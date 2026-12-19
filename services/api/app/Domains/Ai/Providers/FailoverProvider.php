@@ -38,7 +38,7 @@ final class FailoverProvider implements AiProvider
                 app(ReplyStream::class)->fallbackReady = $index < count($chain) - 1;
                 $result = $provider->respond($request);
 
-                return new AiResult(text: $result->text, model: $result->model, usage: $result->usage + ['served_by' => $provider->id()]);
+                return new AiResult(text: $result->text, model: $result->model, usage: $result->usage + ['served_by' => $provider->id()], thinking: $result->thinking);
             } catch (Throwable $exception) {
                 app(ReplyStream::class)->reset();
                 AppErrors::record('server', 'ai_fallback', $provider->id(), $exception->getMessage());

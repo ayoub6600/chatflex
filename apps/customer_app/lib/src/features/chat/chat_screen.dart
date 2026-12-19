@@ -22,6 +22,7 @@ import '../offline/offline_outbox.dart';
 import '../offline/offline_settings.dart';
 import '../desktop/desktop_agent.dart';
 import '../market/market_page.dart';
+import '../tasks/tasks_page.dart';
 import '../stories/story_page.dart';
 import '../plugins/plugins_page.dart';
 import '../study/study_common.dart';
@@ -60,6 +61,7 @@ import 'message_bubble.dart';
 import 'picture_save.dart';
 import 'picture_viewer.dart';
 import 'pictures.dart';
+import 'share_chat.dart';
 import 'share_reply.dart';
 import 'reply_level.dart';
 import 'snap_lens.dart';
@@ -85,7 +87,11 @@ class _PendingText {
     this.documentName,
     this.opener,
     this.lens,
+    this.deep = false,
   });
+
+  /// «تفكير عميق» was on when this was sent.
+  final bool deep;
 
   /// The warm question from «ذاكرتي» this new chat opened with.
   final int? opener;
@@ -121,19 +127,27 @@ class _Reply {
     this.rating,
     this.quote,
     this.onDevice = false,
+    this.thoughts,
+    this.thoughtSeconds,
   }) : notice = null,
        typing = false,
        live = false;
 
   /// The reply as the model is still writing it (no actions yet).
-  _Reply.live(this.content, {this.onDevice = false})
-    : notice = null,
-      id = null,
-      quote = null,
-      typing = false,
-      live = true;
+  _Reply.live(
+    this.content, {
+    this.onDevice = false,
+    this.thoughts,
+    this.thoughtSeconds,
+  }) : notice = null,
+       id = null,
+       quote = null,
+       typing = false,
+       live = true;
   _Reply.notice(this.notice)
     : content = null,
+      thoughts = null,
+      thoughtSeconds = null,
       onDevice = false,
       id = null,
       quote = null,
@@ -143,6 +157,8 @@ class _Reply {
   /// The reply is being written: shown as moving dots.
   _Reply.typing()
     : notice = ((l10n) => l10n.preparingReply),
+      thoughts = null,
+      thoughtSeconds = null,
       onDevice = false,
       content = null,
       id = null,
@@ -151,8 +167,9 @@ class _Reply {
       live = false;
 
   /// A hard ask: the model thinks before it writes, shown with its own words.
-  _Reply.thinking()
+  _Reply.thinking({this.thoughts})
     : notice = ((l10n) => l10n.thinkingReply),
+      thoughtSeconds = null,
       onDevice = false,
       content = null,
       id = null,
@@ -162,6 +179,10 @@ class _Reply {
 
   final bool typing;
   final bool live;
+
+  /// «تفكير عميق»: what the model thought before answering, and for how long.
+  final String? thoughts;
+  final int? thoughtSeconds;
 
   /// Written by the small model on the phone with no internet («رد بلا نت»).
   final bool onDevice;
@@ -313,6 +334,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   Map<String, dynamic>? _opener;
   ReplyLevel _level = ReplyLevel.auto;
 
+  /// «تفكير عميق» is on: the next messages think long and show their steps.
+  bool _deep = false;
+
   /// «ابحث في الويب» is on for the next messages (from the + menu).
   bool _webSearch = false;
 
@@ -381,6 +405,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
     WidgetsBinding.instance.addObserver(this);
     if (kIsWeb) unawaited(PendingInvite.capture(Uri.base));
+    if (kIsWeb) unawaited(SharedChatLink.capture(Uri.base));
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
     unawaited(
       _restoreSession().whenComplete(() {
@@ -422,6 +447,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       unawaited(_offerAccount(advanced: true));
       return;
     }
+    // A friend's shared-chat link shared from WhatsApp: open the chat itself.
+    final sharedToken = SharedChatLink.tokenIn(item.text ?? '');
+    if (sharedToken != null && item.photo == null) {
+      unawaited(_continueShared(sharedToken));
+      return;
+    }
     _newChat();
     final text = item.text;
     final photo = item.photo;
@@ -453,6 +484,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _invite();
     } else if (data['screen'] == 'market') {
       _openMarket();
+    } else if (data['screen'] == 'tasks') {
+      _openTasks();
     } else if (data['screen'] == 'study') {
       _openStudy();
     } else if (data['screen'] == 'memory') {
@@ -468,6 +501,66 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       ),
     );
     unawaited(_redeemPendingInvite());
+    unawaited(_openPendingShare());
+  }
+
+  /// «كمّلها في شات فليكس» on a shared chat's web page brought this visitor:
+  /// once signed in, the chat opens as their own.
+  Future<void> _openPendingShare() async {
+    final token = await SharedChatLink.take();
+    if (token != null && mounted) await _continueShared(token);
+  }
+
+  /// A friend's shared chat becomes one of this account's chats and opens.
+  Future<void> _continueShared(String token) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(l10n.sharedChatOpening)));
+    try {
+      final id = await _api.continueSharedConversation(token);
+      if (!mounted) return;
+      await _loadConversation(id);
+      unawaited(_refreshHistoryQuietly());
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.sharedChatOpened)));
+    } catch (error) {
+      final gone = error is DioException && error.response?.statusCode == 404;
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(gone ? l10n.sharedChatGone : l10n.shareChatFailed),
+          ),
+        );
+    }
+  }
+
+  Future<void> _refreshHistoryQuietly() async {
+    try {
+      final history = await _api.conversations();
+      if (mounted) setState(() => _setHistory(history));
+    } catch (_) {}
+  }
+
+  /// «شارك الدردشة»: a link to this chat as it is now, sent from the sheet.
+  Future<void> _shareChat(int id) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    try {
+      final url = await _api.shareConversation(id);
+      if (!mounted) return;
+      await showShareChat(
+        context,
+        url: url,
+        stop: () => _api.stopSharingConversation(id),
+        send: widget.share ?? systemShare,
+      );
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.shareChatFailed)));
+    }
   }
 
   /// Opened from a friend's invite link: their code is entered after sign-in,
@@ -549,6 +642,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     final messenger = ScaffoldMessenger.of(context);
     try {
       switch (action) {
+        case 'share':
+          await _shareChat(id);
+          return;
         case 'pin':
           await _api.updateConversation(id, pinned: chat['pinned'] != true);
         case 'rename':
@@ -894,6 +990,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             quote: reply['quote'] is Map<String, dynamic>
                 ? reply['quote'] as Map<String, dynamic>
                 : null,
+            thoughts: reply['thinking'] as String?,
+            thoughtSeconds: (reply['thinking_seconds'] as num?)?.toInt(),
           ),
         );
       }
@@ -1623,6 +1721,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
       return;
     }
+    // A friend's shared-chat link: open it to continue instead of asking about it.
+    final sharedToken = photo == null && document == null
+        ? SharedChatLink.tokenIn(value)
+        : null;
+    if (sharedToken != null && _user != null && value.length < 160) {
+      _input.clear();
+      await _continueShared(sharedToken);
+      return;
+    }
     final image = _image;
     final filename = _filename;
     final generation = _generation;
@@ -1667,6 +1774,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         document: document?.bytes,
         documentName: document?.name,
         lens: lens?.apiName,
+        deep: _deep,
       );
       _pendingText = pending;
       if (pending.opener != null) setState(() => _opener = null);
@@ -1977,6 +2085,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (!mounted || generation != _generation) return null;
       _conversationId = id;
       _offlineChatKey = null;
+      // «تفكير عميق»: the thinking shown live, then how long it took.
+      var thoughts = '';
+      final asked = DateTime.now();
+      int? thoughtSeconds;
       final result = await _api.sendMessage(
         id,
         pending.content,
@@ -1993,6 +2105,18 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         documentName: pending.documentName,
         lens: pending.lens,
         tools: _libyaTools,
+        deep: pending.deep,
+        onThought: pending.voice
+            ? null
+            : (text) {
+                if (!mounted || generation != _generation) return;
+                thoughts = text;
+                setState(
+                  () => _answers[pending.position] = _Reply.thinking(
+                    thoughts: text,
+                  ),
+                );
+              },
         // Typed chats show the reply as it is written, like a person typing.
         // Voice replies stream too, so the voice can start at the first sentence.
         onText: pending.voice
@@ -2005,17 +2129,33 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             : (text) {
                 if (!mounted || generation != _generation) return;
                 final shown = MessageBubble.whileWriting(text);
+                if (shown.isNotEmpty && thoughts.isNotEmpty) {
+                  thoughtSeconds ??= max(
+                    1,
+                    DateTime.now().difference(asked).inSeconds,
+                  );
+                }
                 setState(() {
                   _answers[pending.position] = shown.isEmpty
-                      ? _Reply.typing()
-                      : _Reply.live(shown);
+                      ? (thoughts.isEmpty
+                            ? _Reply.typing()
+                            : _Reply.thinking(thoughts: thoughts))
+                      : _Reply.live(
+                          shown,
+                          thoughts: thoughts.isEmpty ? null : thoughts,
+                          thoughtSeconds: thoughtSeconds,
+                        );
                 });
               },
         onThinking: pending.voice
             ? null
             : () {
                 if (!mounted || generation != _generation) return;
-                setState(() => _answers[pending.position] = _Reply.thinking());
+                setState(
+                  () => _answers[pending.position] = _Reply.thinking(
+                    thoughts: thoughts.isEmpty ? null : thoughts,
+                  ),
+                );
               },
       );
       if (!mounted || generation != _generation) return null;
@@ -2028,16 +2168,28 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           _reactions[pending.position] = reaction;
         }
         final quote = result.last['quote'];
+        final saved = result.last['thinking'];
         _answers[pending.position] = _Reply.server(
           result.last['content'] as String,
           id: messageId is int ? messageId : null,
           quote: quote is Map<String, dynamic> ? quote : null,
+          thoughts: saved is String && saved.trim().isNotEmpty
+              ? saved
+              : (thoughts.isEmpty ? null : thoughts),
+          thoughtSeconds:
+              (result.last['thinking_seconds'] as num?)?.toInt() ??
+              thoughtSeconds,
         );
         _pendingText = null;
         _awaitingReply = false;
         _offline = false;
       });
-      if (result.last['remembered'] is int) {
+      if (result.last['deep_limit'] == true) {
+        setState(() => _deep = false);
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(context.l10n.deepThinkLimit)));
+      } else if (result.last['remembered'] is int) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
@@ -2752,6 +2904,21 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   String get _personaName => _study != null ? 'study' : _persona.apiName;
 
+  /// «تفكير عميق»: one tap on, one tap off; stays on for the next messages.
+  void _toggleDeep() {
+    setState(() => _deep = !_deep);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          duration: const Duration(seconds: 2),
+          content: Text(
+            _deep ? context.l10n.deepThinkOn : context.l10n.deepThinkOff,
+          ),
+        ),
+      );
+  }
+
   String? get _levelName => _level == ReplyLevel.auto ? null : _level.apiName;
 
   /// ChatGPT-style model menu: auto, fast, smart.
@@ -2912,6 +3079,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MarketPage(api: _api, signedIn: _user != null),
+      ),
+    );
+  }
+
+  void _openTasks() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TasksPage(api: _api, onOpenChat: _loadConversation),
       ),
     );
   }
@@ -3283,6 +3458,12 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         closeDrawer();
         _openMarket();
       },
+      onTasks: _user == null
+          ? null
+          : () {
+              closeDrawer();
+              _openTasks();
+            },
     );
   }
 
@@ -3381,6 +3562,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               tooltip: _persona.label(context.l10n),
               onPressed: _openPersonas,
               icon: Text(_persona.emoji, style: const TextStyle(fontSize: 22)),
+            ),
+          if (_user != null && _conversationId != null && _messages.isNotEmpty)
+            IconButton(
+              key: const ValueKey('share-chat'),
+              tooltip: context.l10n.shareChat,
+              onPressed: () => _shareChat(_conversationId!),
+              icon: const Icon(Icons.group_add_rounded),
             ),
           IconButton(
             tooltip: context.l10n.newConversation,
@@ -3607,6 +3795,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                             return MessageBubble(
                                               fromUser: false,
                                               text: text,
+                                              thoughts: reply.thoughts,
+                                              thoughtSeconds:
+                                                  reply.thoughtSeconds,
                                               typing: reply.typing,
                                               thinking:
                                                   reply.typing &&
@@ -3692,18 +3883,20 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         MessageBubble.makesFile(
                                                           reply.content ?? '',
                                                         ),
-                                                    onDone: (content) =>
-                                                        setState(
-                                                          () => _answers[turn] =
-                                                              _Reply.server(
-                                                                content,
-                                                                id: reply.id,
-                                                                rating: reply
-                                                                    .rating,
-                                                                quote:
-                                                                    reply.quote,
-                                                              ),
-                                                        ),
+                                                    onDone: (content) => setState(
+                                                      () => _answers[turn] =
+                                                          _Reply.server(
+                                                            content,
+                                                            id: reply.id,
+                                                            rating:
+                                                                reply.rating,
+                                                            quote: reply.quote,
+                                                            thoughts:
+                                                                reply.thoughts,
+                                                            thoughtSeconds: reply
+                                                                .thoughtSeconds,
+                                                          ),
+                                                    ),
                                                   ),
                                                 if (reply.id != null &&
                                                     !reply.live &&
@@ -4078,6 +4271,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                               ),
                                                             ),
                                                           ),
+                                                          if (_user != null)
+                                                            Flexible(
+                                                              child: DeepThinkButton(
+                                                                on: _deep,
+                                                                onTap:
+                                                                    _toggleDeep,
+                                                              ),
+                                                            ),
                                                           if (_study != null)
                                                             InputChip(
                                                               key: const ValueKey(

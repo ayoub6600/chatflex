@@ -30,6 +30,7 @@ class ChatSidebar extends StatefulWidget {
     required this.onSettings,
     this.onStudy,
     this.onMarket,
+    this.onTasks,
   });
 
   final ChatFlexApiClient api;
@@ -54,6 +55,9 @@ class ChatSidebar extends StatefulWidget {
 
   /// Opens «سوق اليوم» (dollar, gold, fuel).
   final VoidCallback? onMarket;
+
+  /// Opens «مهامي» (background tasks); null hides it (visitors).
+  final VoidCallback? onTasks;
 
   @override
   State<ChatSidebar> createState() => _ChatSidebarState();
@@ -285,6 +289,20 @@ class _ChatSidebarState extends State<ChatSidebar> {
                   ),
                   onTap: widget.onMarket,
                 ),
+              if (widget.onTasks != null)
+                ListTile(
+                  key: const ValueKey('sidebar-tasks'),
+                  dense: true,
+                  leading: const Icon(
+                    Icons.auto_mode_rounded,
+                    color: ChatFlexColors.orange,
+                  ),
+                  title: const Text(
+                    'مهامي',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  onTap: widget.onTasks,
+                ),
               if (signedIn) _wallet(context),
               if (signedIn)
                 ListTile(
@@ -406,6 +424,11 @@ class _ChatSidebarState extends State<ChatSidebar> {
             child: Text(pinned ? l10n.unpinConversation : l10n.pinConversation),
           ),
           PopupMenuItem(value: 'rename', child: Text(l10n.renameConversation)),
+          PopupMenuItem(
+            key: ValueKey('conversation-share-$id'),
+            value: 'share',
+            child: Text(l10n.shareChat),
+          ),
           PopupMenuItem(
             key: ValueKey('conversation-folder-$id'),
             value: 'folder',

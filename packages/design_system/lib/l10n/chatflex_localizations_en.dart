@@ -3158,4 +3158,84 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String memoryRemindYearly(String when) {
     return '⏰ Reminds you every year: $when';
   }
+
+  @override
+  String get deepThink => 'Deep thinking';
+
+  @override
+  String get deepThinkOn =>
+      'Deep thinking is on: it thinks longer and shows its steps.';
+
+  @override
+  String get deepThinkOff => 'Deep thinking is off.';
+
+  @override
+  String get deepThinkLimit =>
+      'You used today\'s free deep thinking. It\'s unlimited with a plan.';
+
+  @override
+  String get thinkingLive => 'Thinking…';
+
+  @override
+  String thoughtFor(int seconds) {
+    return 'Thought for ${seconds}s';
+  }
+
+  @override
+  String get thoughtSteps => 'Thinking steps';
+
+  @override
+  String get chartBar => 'Bars';
+
+  @override
+  String get chartLine => 'Line';
+
+  @override
+  String get chartPie => 'Pie';
+
+  @override
+  String get chartDrawing => 'Drawing a chart…';
+
+  @override
+  String get copyTable => 'Copy table';
+
+  @override
+  String get tableCopied => 'Table copied';
+
+  @override
+  String get shareChat => 'Share chat';
+
+  @override
+  String get shareChatTitle => 'Share this chat';
+
+  @override
+  String get shareChatBody =>
+      'Anyone with the link can read this chat up to now and continue it in their own ChatFlex. New messages stay private until you share again.';
+
+  @override
+  String get shareChatSend => 'Send the link';
+
+  @override
+  String get shareChatCopy => 'Copy link';
+
+  @override
+  String get shareChatCopied => 'Link copied';
+
+  @override
+  String get shareChatStop => 'Stop sharing';
+
+  @override
+  String get shareChatStopped => 'Sharing stopped: the link no longer opens.';
+
+  @override
+  String get shareChatFailed => 'Couldn\'t make the link now. Try again.';
+
+  @override
+  String get sharedChatOpening => 'Opening your friend\'s chat…';
+
+  @override
+  String get sharedChatOpened => 'Your friend\'s chat is here: continue it!';
+
+  @override
+  String get sharedChatGone => 'This link was stopped or doesn\'t exist.';
 }

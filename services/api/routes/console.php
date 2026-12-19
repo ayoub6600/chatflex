@@ -40,3 +40,4 @@ Schedule::command('market:watch')->everyMinute()->withoutOverlapping(2);
 Schedule::command('memory:remind')->everyMinute()->withoutOverlapping(2);
 Schedule::command('study:remind')->everyFifteenMinutes()->withoutOverlapping(5);
 Schedule::command('study:parents-weekly')->weeklyOn(5, '17:00')->timezone('Africa/Tripoli')->withoutOverlapping();
+Schedule::command('tasks:run')->everyMinute()->withoutOverlapping(5);
