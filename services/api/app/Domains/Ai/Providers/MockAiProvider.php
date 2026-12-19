@@ -73,6 +73,11 @@ final class MockAiProvider implements AiProvider
             return new AiResult(text: "LESSON: math | المتتابعات\nLESSON: math | النهايات\nLESSON: math | التفاضل\nLESSON: physics | الحركة\nLESSON: physics | القوى",
                 model: 'chatflex-balanced', usage: ['billable' => false]);
         }
+        // «مصاريفي» locally: a sample supermarket receipt.
+        if (($request->context['expense'] ?? null) === 'receipt') {
+            return new AiResult(text: "MERCHANT: سوق الفرجاني\nDATE: -\nCURRENCY: LYD\nTOTAL: 37.500\nTOTAL_LYD: -\nCATEGORY: food\nITEM: حليب || 6.500\nITEM: خبز || 1\nITEM: دجاج || 30",
+                model: 'chatflex-balanced', usage: ['billable' => false]);
+        }
         if (($request->context['study'] ?? null) === 'summary') {
             return new AiResult(text: "TITLE: درس تجريبي\nSUMMARY: ملخص تجريبي محلي للدرس.\nPOINT: أول نقطة مهمة\nPOINT: ثاني نقطة مهمة\nTERM: السرعة = المسافة مقسومة على الزمن\nCARD: شن وحدة السرعة؟ || متر في الثانية\nTIP: ركّز على القوانين.",
                 model: 'chatflex-balanced', usage: ['billable' => false]);
