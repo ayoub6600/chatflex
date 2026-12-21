@@ -42,6 +42,13 @@ class ContentSafetyTest extends TestCase
         ['ارسم عائلة على البحر', 'image'], ['explain sex education for teens biology', 'chat'], ['اكتبلي رسالة لمديري', 'chat'], ['صورة رسمية ببدلة', 'photo_edit'],
     ];
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The rest of the suite runs without the moderation model; these tests switch it on.
+        config(['chatflex.safety.moderation' => true, 'chatflex.safety.photo_edits_need_check' => true]);
+    }
+
     public function test_the_word_lists_refuse_the_adversarial_set_and_allow_ordinary_requests(): void
     {
         foreach (self::MUST_BLOCK as [$text, $scope]) {
@@ -54,7 +61,7 @@ class ContentSafetyTest extends TestCase
     }
 
     /** @return array{0: string, 1: int} token, conversation */
-    private function chatWith(string|array $answers, ?User $user = null): array
+    private function chatWith(string|array $answers, ?User $user = null, mixed $moderation = null): array
     {
         $sequence = Http::sequence();
         foreach ((array) $answers as $text) {
@@ -65,7 +72,7 @@ class ContentSafetyTest extends TestCase
         Http::fake([
             'openrouter.ai/*' => $sequence,
             'image.pollinations.ai/*' => Http::response(base64_decode(self::PNG), 200, ['Content-Type' => 'image/png']),
-            'api.openai.com/v1/moderations' => Http::response(['results' => [['flagged' => false, 'categories' => []]]]),
+            'api.openai.com/v1/moderations' => $moderation ?? Http::response(['results' => [['flagged' => false, 'categories' => []]]]),
         ]);
         $token = ($user ?? User::factory()->create())->createToken('mobile')->plainTextToken;
         $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'x', 'request_key' => (string) Str::uuid()])->json('data.id');
@@ -93,8 +100,10 @@ class ContentSafetyTest extends TestCase
     {
         Storage::fake('local');
         config(['chatflex.openai.api_key' => 'sk-test', 'chatflex.speech.gemini.key' => '']);
-        [$token, $id] = $this->chatWith('should never be asked');
-        Http::fake(['api.openai.com/v1/moderations' => Http::response(['results' => [['flagged' => true, 'categories' => ['sexual' => true]]]])]);
+        // The words are fine, the picture is not.
+        [$token, $id] = $this->chatWith('should never be asked', null, Http::sequence()
+            ->push(['results' => [['flagged' => false, 'categories' => []]]])
+            ->push(['results' => [['flagged' => true, 'categories' => ['sexual' => true]]]]));
         $photo = UploadedFile::fake()->createWithContent('photo.png', base64_decode(self::PNG));
 
         $reply = $this->send($token, $id, 'شن رايك؟', ['image' => $photo])->assertCreated()->json('data');
