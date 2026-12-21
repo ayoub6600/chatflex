@@ -482,11 +482,12 @@ class _ChatSidebarState extends State<ChatSidebar> {
             child: Text(pinned ? l10n.unpinConversation : l10n.pinConversation),
           ),
           PopupMenuItem(value: 'rename', child: Text(l10n.renameConversation)),
-          PopupMenuItem(
-            key: ValueKey('conversation-share-$id'),
-            value: 'share',
-            child: Text(l10n.shareChat),
-          ),
+          if (StorePolicy.chatSharing)
+            PopupMenuItem(
+              key: ValueKey('conversation-share-$id'),
+              value: 'share',
+              child: Text(l10n.shareChat),
+            ),
           PopupMenuItem(
             key: ValueKey('conversation-folder-$id'),
             value: 'folder',

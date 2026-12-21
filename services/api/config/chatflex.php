@@ -268,6 +268,18 @@ return [
         'model' => env('CHATFLEX_OPENAI_MODEL'),
         'max_output_tokens' => (int) env('CHATFLEX_OPENAI_MAX_OUTPUT_TOKENS', 512),
     ],
+    // Content safety (App Store guideline 1.2). Our own word lists always run; the moderation model runs
+    // when OPENAI_API_KEY (text and pictures) or GEMINI_API_KEY (pictures) is set.
+    'safety' => [
+        'moderation' => (bool) env('CHATFLEX_SAFETY_MODERATION', true),
+        'openai_model' => env('CHATFLEX_SAFETY_OPENAI_MODEL', 'omni-moderation-latest'),
+        'timeout_seconds' => (int) env('CHATFLEX_SAFETY_TIMEOUT', 8),
+        // Refusals in 24 hours that suspend an account automatically (the owner can lift it in the console).
+        'suspend_after' => (int) env('CHATFLEX_SAFETY_SUSPEND_AFTER', 10),
+        'suspend_after_minors' => (int) env('CHATFLEX_SAFETY_SUSPEND_AFTER_MINORS', 2),
+        // Without a picture checker, edits of a customer's own photo (restyle/edit) are turned off.
+        'photo_edits_need_check' => (bool) env('CHATFLEX_SAFETY_PHOTO_EDITS_NEED_CHECK', true),
+    ],
     'updates' => [
         'android' => ['min_build' => (int) env('CHATFLEX_ANDROID_MIN_BUILD', 0), 'url' => env('CHATFLEX_ANDROID_UPDATE_URL')],
         'ios' => ['min_build' => (int) env('CHATFLEX_IOS_MIN_BUILD', 0), 'url' => env('CHATFLEX_IOS_UPDATE_URL')],

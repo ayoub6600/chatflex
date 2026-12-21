@@ -26,6 +26,7 @@ import '../market/market_page.dart';
 import '../tasks/tasks_page.dart';
 import '../stories/story_page.dart';
 import '../plugins/plugins_page.dart';
+import '../safety/report_sheet.dart';
 import '../study/study_common.dart';
 import '../study/study_page.dart';
 import '../auth/auth_screen.dart';
@@ -1255,6 +1256,29 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } catch (_) {
       if (mounted) setState(() => reply.rating = before);
       messenger.showSnackBar(SnackBar(content: Text(l10n.requestFailed)));
+    }
+  }
+
+  /// «بلّغ» under a reply or picture (App Store 1.2): the reason, then a
+  /// confirmation that the ChatFlex team will review it.
+  Future<void> _report(_Reply reply) async {
+    final conversation = _conversationId;
+    final id = reply.id;
+    if (conversation == null || id == null) return;
+    final choice = await showReportSheet(context);
+    if (choice == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    final failed = context.l10n.requestFailed;
+    try {
+      final thanks = await _api.reportMessage(
+        conversation,
+        id,
+        choice.reason,
+        note: choice.note,
+      );
+      if (mounted) showReportSent(context, thanks);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(failed)));
     }
   }
 
@@ -4070,6 +4094,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                           : (rating) => _rate(
                                                               reply,
                                                               rating,
+                                                            ),
+                                                      onReport:
+                                                          reply.id == null ||
+                                                              _conversationId ==
+                                                                  null
+                                                          ? null
+                                                          : () => _report(
+                                                              reply,
                                                             ),
                                                       onAskAgain:
                                                           last &&

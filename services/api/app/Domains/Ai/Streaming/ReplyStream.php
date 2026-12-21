@@ -2,6 +2,7 @@
 
 namespace App\Domains\Ai\Streaming;
 
+use App\Domains\Safety\ContentSafety;
 use App\Domains\Teaching\DialectTeacher;
 use Closure;
 
@@ -52,6 +53,14 @@ final class ReplyStream
         // A question for the owner: the customer only ever sees the holding reply at the end.
         if (str_contains(mb_substr($this->text, 0, 60), DialectTeacher::ESCALATE_MARKER)) {
             $this->muted = true;
+
+            return;
+        }
+        // App Store 1.2: a reply that turns objectionable is taken off the screen at once;
+        // the saved reply (checked again at the end) replaces it.
+        if (ContentSafety::local(mb_substr($this->text, -400), 'chat') !== null) {
+            $this->muted = true;
+            ($this->sink)(['reset' => true]);
 
             return;
         }

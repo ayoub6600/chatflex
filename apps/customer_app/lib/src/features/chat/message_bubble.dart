@@ -301,6 +301,7 @@ class ReplyActions extends StatelessWidget {
     this.onRate,
     this.onAskAgain,
     this.onShare,
+    this.onReport,
   });
 
   final int index;
@@ -312,9 +313,13 @@ class ReplyActions extends StatelessWidget {
   final VoidCallback? onAskAgain;
   final VoidCallback? onShare;
 
+  /// «بلّغ» (App Store 1.2): sends this reply or picture to the owner's review.
+  final VoidCallback? onReport;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     Widget action(
       String key,
@@ -377,6 +382,13 @@ class ReplyActions extends StatelessWidget {
               Icons.refresh_rounded,
               l10n.askAgain,
               onAskAgain,
+            ),
+          if (onReport != null)
+            action(
+              'reply-report',
+              Icons.outlined_flag_rounded,
+              arabic ? 'بلّغ' : 'Report',
+              onReport,
             ),
         ],
       ),

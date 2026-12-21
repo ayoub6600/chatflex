@@ -2,6 +2,8 @@
 
 namespace App\Domains\Ai\Search;
 
+use App\Domains\Safety\ContentSafety;
+use App\Models\Conversation;
 use App\Models\Message;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +40,9 @@ final class ImageMaker
     private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
 
     public const FAILED = "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)";
+
+    /** Why the last drawn picture was thrown away by the content check (App Store 1.2), if it was. */
+    private ?string $lastBlocked = null;
 
     private const SIZES = ['square' => [1024, 1024], 'story' => [576, 1024]];
 
@@ -133,14 +138,50 @@ final class ImageMaker
                 && (preg_match(self::REFERENCE, $words) === 1 || preg_match(self::ASKED_SAME, $asked) === 1)) {
                 $marker = '[[RESTYLE]]';
             }
-            $job ??= $words === '' ? null : $this->job($marker, $words, $conversationId, $photo, $asked);
+            if ($job === null && $words !== '') {
+                $job = $this->job($marker, $words, $conversationId, $photo, $asked);
+                $jobMarker = $marker;
+            }
         }
         $text = trim(implode("\n", $kept));
         if ($job === null) {
             return $text;
         }
+        // App Store 1.2: nothing sexual, suggestive, gory or hateful is drawn, and a customer's photo
+        // is never undressed or turned into anyone in a revealing or intimate way.
+        $refusal = $this->refusal($job, $jobMarker ?? '', $asked, $conversationId);
+        if ($refusal !== null) {
+            return ($text === '' ? '' : $text."\n\n").$refusal;
+        }
 
         return ($text === '' ? '🎨' : $text).self::pending($job);
+    }
+
+    /**
+     * The customer's words to show instead of drawing, or null when the picture may be drawn.
+     *
+     * @param  array<string, mixed>  $job
+     */
+    private function refusal(array $job, string $marker, string $asked, int $conversationId): ?string
+    {
+        $editsPhoto = $marker === '[[RESTYLE]]' || $marker === '[[EDIT]]';
+        $scope = $editsPhoto ? 'photo_edit' : 'image';
+        $safety = app(ContentSafety::class);
+        $category = ContentSafety::local((string) $job['p'], $scope)
+            ?? ContentSafety::local((string) ($job['o'] ?? ''), $scope)
+            ?? ContentSafety::local($asked, $scope)
+            ?? $safety->text((string) $job['p'], $scope);
+        if ($category === null && $marker === '[[RESTYLE]]' && isset($job['src'])
+            && config('chatflex.safety.photo_edits_need_check', true) && ! ContentSafety::imageCheckAvailable()) {
+            // A customer's photo is only redrawn when the result can be looked at before it is shown.
+            return '(تحويل صور الناس متوقف مؤقتًا. نقدر نرسملك صورة جديدة من وصفك 🎨)';
+        }
+        if ($category === null) {
+            return null;
+        }
+        $safety->record(Conversation::whereKey($conversationId)->value('user_id'), 'draw_prompt', $category, mb_substr($asked !== '' ? $asked : (string) $job['p'], 0, 300));
+
+        return ContentSafety::message($editsPhoto && $category !== 'sexual_minors' ? 'photo_edit' : $category);
     }
 
     /**
@@ -306,11 +347,15 @@ final class ImageMaker
         $source = isset($job['src']) && is_string($job['src']) ? $job['src'] : null;
         $names = [];
         $started = microtime(true);
+        $this->lastBlocked = null;
         for ($i = 0; $i < $count && microtime(true) - $started < 75; $i++) {
             $name = $this->draw($prompt, $seed + $i, $size, $source, $userId, $paid);
             if ($name !== null) {
                 $names[] = $name;
             }
+        }
+        if ($names === [] && $this->lastBlocked !== null) {
+            return "\n\n".ContentSafety::message($source !== null && $this->lastBlocked !== 'sexual_minors' ? 'photo_edit' : $this->lastBlocked);
         }
         if ($names === []) {
             return $source !== null ? "\n\n(ما قدرتش نرسمها من صورتك توا 🙏 الرسّام كان نايم وقاعد يصحى، قول «عاود» بعد دقيقة.)" : self::FAILED;
@@ -356,6 +401,22 @@ final class ImageMaker
             };
             if ($image === null) {
                 continue;
+            }
+            // Every picture is looked at before anyone sees it; a bad one is thrown away, never kept.
+            if (ContentSafety::imageCheckAvailable()) {
+                $mime = match (strtolower($image['extension'])) {
+                    'png' => 'image/png',
+                    'webp' => 'image/webp',
+                    default => 'image/jpeg',
+                };
+                $safety = app(ContentSafety::class);
+                $verdict = $safety->image($image['bytes'], $mime);
+                if ($verdict !== null) {
+                    $this->lastBlocked = $verdict;
+                    $safety->record($userId, 'picture', $verdict, mb_substr($prompt, 0, 300));
+
+                    return null;
+                }
             }
             $cost = match ($provider) {
                 'nano_libo' => (float) config('chatflex.images.nano_libo.cost_usd', 0),

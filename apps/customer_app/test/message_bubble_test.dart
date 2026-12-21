@@ -13,6 +13,18 @@ import 'voice_session_test.dart' show FakeVoiceDevice;
 
 class RatingApi extends FakeChatApi {
   final ratings = <String>[];
+  final reports = <String>[];
+
+  @override
+  Future<String> reportMessage(
+    int conversationId,
+    int messageId,
+    String reason, {
+    String? note,
+  }) async {
+    reports.add('$conversationId/$messageId/$reason/${note ?? ''}');
+    return 'وصلنا بلاغك';
+  }
 
   @override
   Future<List<Map<String, dynamic>>> sendMessage(
@@ -156,5 +168,26 @@ void main() {
     expect(api.sentKeys.length, 2);
     expect(find.text('وصل الرد التجريبي'), findsNWidgets(2));
     expect(find.text('مسودة'), findsOneWidget);
+  });
+
+  testWidgets('a reply is reported with a reason and a confirmation', (
+    tester,
+  ) async {
+    final api = await chat(tester, TextDirection.rtl, FakeVoiceDevice());
+
+    await tester.tap(find.byKey(const ValueKey('reply-report-0')));
+    await tester.pumpAndSettle();
+    // Nothing is sent before a reason is picked.
+    await tester.tap(find.byKey(const ValueKey('report-send')));
+    await tester.pumpAndSettle();
+    expect(api.reports, isEmpty);
+    await tester.tap(find.byKey(const ValueKey('report-reason-sexual')));
+    await tester.pump();
+    await tester.enterText(find.byKey(const ValueKey('report-note')), 'مش لايق');
+    await tester.tap(find.byKey(const ValueKey('report-send')));
+    await tester.pumpAndSettle();
+
+    expect(api.reports, ['3/11/sexual/مش لايق']);
+    expect(find.text('وصلنا بلاغك'), findsOneWidget);
   });
 }

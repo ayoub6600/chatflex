@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../safety/player_menu.dart';
 import 'study_common.dart';
 
 /// Asks for the nickname (and city, school) shown in challenges and on the
@@ -173,6 +174,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             onPressed: _editProfile,
             icon: const Icon(Icons.badge_rounded),
           ),
+          IconButton(
+            key: const ValueKey('blocked-players'),
+            tooltip: tr(context, 'المحظورين', 'Blocked people'),
+            onPressed: () async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => BlockedPlayersScreen(api: widget.api),
+                ),
+              );
+              _load();
+            },
+            icon: const Icon(Icons.block_rounded),
+          ),
         ],
       ),
       body: Column(
@@ -276,12 +290,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             subtitle: row['city'] == null
                                 ? null
                                 : Text(row['city'] as String),
-                            trailing: Text(
-                              '${row['points']}',
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                              ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '${row['points']}',
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                if (row['player'] is String)
+                                  PlayerMenu(
+                                    api: widget.api,
+                                    player: row['player'] as String,
+                                    nickname: row['nickname'] as String? ?? '',
+                                    onBlocked: _load,
+                                  ),
+                              ],
                             ),
                           ),
                         );
@@ -426,11 +452,23 @@ class _ChallengeScreenState extends State<ChallengeScreen> {
                             '${players[i]['seconds']} s',
                           ),
                         ),
-                  trailing: Text(
-                    players[i]['score'] == null
-                        ? tr(context, 'ما كملش', 'Not done')
-                        : '${players[i]['score']}/${players[i]['total']}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        players[i]['score'] == null
+                            ? tr(context, 'ما كملش', 'Not done')
+                            : '${players[i]['score']}/${players[i]['total']}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      if (players[i]['player'] is String)
+                        PlayerMenu(
+                          api: widget.api,
+                          player: players[i]['player'] as String,
+                          nickname: players[i]['nickname'] as String? ?? '',
+                          onBlocked: _refresh,
+                        ),
+                    ],
                   ),
                 ),
               ),

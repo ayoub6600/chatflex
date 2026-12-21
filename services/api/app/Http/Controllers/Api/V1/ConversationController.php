@@ -32,6 +32,7 @@ use App\Domains\Memory\PersonalMemory;
 use App\Domains\Octopus\OctopusLook;
 use App\Domains\Plugins\Plugins;
 use App\Domains\Release\PlayTesters;
+use App\Domains\Safety\ContentSafety;
 use App\Domains\Shop\ShopDirectory;
 use App\Domains\Study\StudyCoach;
 use App\Domains\Teaching\DialectTeacher;
@@ -186,6 +187,20 @@ class ConversationController extends Controller
         }
         $hash = hash('sha256', $data['content'].($image === null ? '' : "\0".$image['hash']).($document === null ? '' : "\0".$document['hash']));
         $isOwner = (bool) $request->user()->is_admin;
+        // App Store 1.2: an objectionable message or photo never reaches a model. The customer gets a short
+        // refusal as the reply, nothing is charged, the attempt is logged and repeated attempts suspend the account.
+        $safety = app(ContentSafety::class);
+        $blocked = $safety->text($data['content'], 'chat');
+        $blockedWhere = 'input';
+        if ($blocked === null && $image !== null && ContentSafety::imageCheckAvailable()) {
+            $blocked = $safety->image($image['bytes'], $image['mime']);
+            $blockedWhere = 'photo';
+        }
+        if ($blocked !== null) {
+            $safety->record((int) $request->user()->id, $blockedWhere, $blocked, $data['content']);
+            // A refused photo is not kept.
+            $image = null;
+        }
         // The owner's chat commands: teach the dialect, or add Google Play testers.
         $lessonCommand = $isOwner ? ($learning->command($data['content']) ?? PlayTesters::command($data['content'])) : null;
         $voiceMode = ($data['mode'] ?? 'text') === 'voice';
@@ -196,12 +211,12 @@ class ConversationController extends Controller
         }
         $persona = $conversation->persona;
         try {
-            [$operationId, $plan] = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand, $voiceMode, $voice) {
+            [$operationId, $plan] = DB::transaction(function () use ($conversation, $data, $hash, $runtime, $provider, $request, $wallet, $isOwner, $lessonCommand, $voiceMode, $voice, $blocked) {
                 $id = DB::table('conversation_requests')->insertGetId([
                     'conversation_id' => $conversation->id, 'request_key' => $data['request_key'],
                     'content_hash' => $hash, 'status' => 'pending', 'created_at' => now(), 'updated_at' => now(),
                 ]);
-                if ($lessonCommand !== null) {
+                if ($lessonCommand !== null || $blocked !== null) {
                     return [$id, null];
                 }
                 if ($voiceMode) {
@@ -292,6 +307,8 @@ class ConversationController extends Controller
                 $result = $lessonCommand['source'] === 'testers'
                     ? new AiResult(text: app(PlayTesters::class)->handle((int) $request->user()->id, $lessonCommand['emails']), model: 'owner-testers', usage: ['billable' => false])
                     : new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
+            } elseif ($blocked !== null) {
+                $result = new AiResult(text: ContentSafety::message($blocked), model: 'content-safety', usage: ['billable' => false, 'served_by' => 'safety']);
             } else {
                 $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()
                     ->map(fn ($m) => ['role' => $m->role, 'content' => $m->role === 'assistant' ? ImageMaker::forHistory((string) $m->content) : $m->content])->all();
@@ -317,7 +334,7 @@ class ConversationController extends Controller
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
                         .($voiceMode ? '' : ReplyBrain::INSTRUCTION.ReplyBrain::RICH_INSTRUCTION)
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction().GiftCards::instruction() : '')
-                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).app(OctopusLook::class)->instruction($request->user()).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT.($lessonCommand === null ? AgentTasks::INSTRUCTION : '') : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : ''),
+                        .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).app(OctopusLook::class)->instruction($request->user()).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT.($lessonCommand === null ? AgentTasks::INSTRUCTION : '') : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : '').ContentSafety::INSTRUCTION,
                     // What changes with this message, sent just before it.
                     'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($deep ? ReplyBrain::DEEP_INSTRUCTION : '').($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).($lessonCommand === null ? AgentTasks::waitingInstruction((int) $request->user()->id) : ''),
                 ]));
@@ -331,6 +348,11 @@ class ConversationController extends Controller
                 $answer = trim((string) preg_replace(self::REACT_PATTERN, '', $answer));
             }
             $reply = $teacher->interpret($answer);
+            // The reply is checked too: if a model ever slips, the customer sees a refusal instead.
+            if ($blocked === null && ($slipped = ContentSafety::local($reply['text'], 'chat')) !== null) {
+                $safety->record((int) $request->user()->id, 'reply', $slipped, mb_substr($reply['text'], 0, 300));
+                $reply['text'] = ContentSafety::message($slipped);
+            }
             // «اصنع لي كروت»: the owner picks plan, count and form from buttons; the numbers are never the model's.
             if ($isOwner && $lessonCommand === null && ! $voiceMode && ! $reply['escalate']) {
                 $reply['text'] = GiftCards::extract($reply['text'], $data['content']);

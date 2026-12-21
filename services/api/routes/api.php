@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\V1\OwnerCardsController;
 use App\Http\Controllers\Api\V1\PicturesController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\ReferralController;
+use App\Http\Controllers\Api\V1\SafetyController;
 use App\Http\Controllers\Api\V1\SessionsController;
 use App\Http\Controllers\Api\V1\ShopController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
@@ -240,6 +241,13 @@ Route::prefix('v1')->group(function (): void {
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:120,1');
         Route::post('/conversations/{conversation}/messages/{message}/feedback', [MessageFeedbackController::class, 'store'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:60,1');
+        // App Store 1.2: report a reply or picture, report or block another student.
+        Route::post('/conversations/{conversation}/messages/{message}/report', [SafetyController::class, 'reportMessage'])
+            ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:30,1');
+        Route::post('/study/report', [SafetyController::class, 'reportPlayer'])->middleware('throttle:30,1');
+        Route::get('/blocks', [SafetyController::class, 'blocks'])->middleware('throttle:60,1');
+        Route::post('/blocks', [SafetyController::class, 'block'])->middleware('throttle:30,1');
+        Route::delete('/blocks/{id}', [SafetyController::class, 'unblock'])->whereNumber('id')->middleware('throttle:30,1');
         Route::post('/conversations/{conversation}/messages/{message}/speech', [SpeechController::class, 'render'])
             ->whereNumber('conversation')->whereNumber('message')->middleware('throttle:40,1');
         Route::post('/conversations/{conversation}/speech/preview', [SpeechController::class, 'preview'])
