@@ -6,6 +6,7 @@ use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Safety\ContentSafety;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
 use App\Http\Controllers\Controller;
@@ -46,13 +47,20 @@ class GuestChatController extends Controller
         if (Cache::increment($today) > (int) config('chatflex.guest.daily_limit')) {
             return response()->json(['code' => 'guest_busy', 'message' => 'Sign in to keep chatting.'], 429);
         }
+        // App Store 1.2: the same content rules as a signed-in customer, before any model is asked.
+        $safety = app(ContentSafety::class);
+        if (($blocked = $safety->text($data['content'], 'chat')) !== null) {
+            $safety->record(null, 'guest', $blocked, $data['content']);
+
+            return response()->json(['data' => ['reply' => ContentSafety::message($blocked), 'mood' => 'neutral']])->header('Cache-Control', 'no-store');
+        }
         $mood = $emotions->read($data['content']);
         $lessons = $teacher->relevantLessons($data['content']);
         try {
             $result = $live->respond(new AiRequest(message: $data['content'], context: [
                 'messages' => array_map(fn ($line) => ['role' => $line['role'], 'content' => $line['content']], $data['history'] ?? []),
                 'lessons' => $lessons, 'mood' => $mood,
-                'system' => $teacher->instructions($lessons, [], $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge()).self::GUEST_NOTE,
+                'system' => $teacher->instructions($lessons, [], $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge()).self::GUEST_NOTE.ContentSafety::INSTRUCTION,
             ]));
         } catch (Throwable) {
             return response()->json(['code' => 'guest_failed', 'message' => 'Try again in a moment.'], 503);
@@ -60,6 +68,10 @@ class GuestChatController extends Controller
         $reply = $teacher->interpret($result->text);
         // Nothing is saved for a visitor, so a question for the owner could never be answered: ask them instead.
         $text = $reply['escalate'] ? 'ما فهمتكش مزبوط 😅 تقدر توضحلي شوية شن تقصد؟' : $reply['text'];
+        if (($slipped = ContentSafety::local($text, 'chat')) !== null) {
+            $safety->record(null, 'reply', $slipped, mb_substr($text, 0, 300));
+            $text = ContentSafety::message($slipped);
+        }
 
         return response()->json(['data' => ['reply' => $text, 'mood' => $mood]])->header('Cache-Control', 'no-store');
     }

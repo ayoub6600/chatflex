@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\Safety\ContentSafety;
 use App\Domains\Study\StudyCoach;
 use App\Domains\Study\StudyReport;
 use App\Http\Controllers\Controller;
@@ -10,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Study mode with other people: challenges between friends, the honour board by city
@@ -39,6 +41,14 @@ final class StudySocialController extends Controller
             'school' => ['nullable', 'string', 'max:80'],
         ]);
         $school = trim((string) ($data['school'] ?? '')) ?: null;
+        // Nicknames are seen by other students (App Store 1.2): nothing sexual, hateful or violent.
+        $safety = app(ContentSafety::class);
+        foreach (['nickname' => $data['nickname'], 'school' => (string) $school] as $field => $value) {
+            if ($value !== '' && ($blocked = ContentSafety::local($value, 'image') ?? $safety->text($value, 'image')) !== null) {
+                $safety->record((int) $request->user()->id, 'nickname', $blocked, $value);
+                throw ValidationException::withMessages([$field => 'الاسم هذا ما ينفعش يظهر للطلاب، اختار اسم ثاني.']);
+            }
+        }
         DB::table('study_profiles')->updateOrInsert(['user_id' => $request->user()->id], [
             'nickname' => trim($data['nickname']), 'city' => $data['city'] ?? null, 'school' => $school,
             'school_key' => $school === null ? null : mb_strtolower((string) preg_replace('/\s+|ال/u', '', $school)),
@@ -54,8 +64,11 @@ final class StudySocialController extends Controller
         $data = $request->validate(['scope' => ['sometimes', Rule::in(['all', 'city', 'school'])]]);
         $scope = $data['scope'] ?? 'all';
         $mine = DB::table('study_profiles')->where('user_id', $request->user()->id)->first();
+        // Students this customer blocked never show on their board.
+        $blocked = SafetyController::blockedBy((int) $request->user()->id);
         $board = DB::table('study_quizzes as q')->join('study_profiles as p', 'p.user_id', '=', 'q.user_id')
             ->whereNotNull('q.finished_at')->where('q.finished_at', '>=', StudyReport::weekStart())
+            ->when($blocked !== [], fn ($q) => $q->whereNotIn('q.user_id', $blocked))
             ->when($scope === 'city', fn ($q) => $q->where('p.city', $mine?->city ?? '—'))
             ->when($scope === 'school', fn ($q) => $q->where('p.school_key', $mine?->school_key ?? '—'))
             ->groupBy('q.user_id', 'p.nickname', 'p.city')
@@ -66,7 +79,8 @@ final class StudySocialController extends Controller
         return response()->json(['data' => [
             'scope' => $scope, 'week_start' => StudyReport::weekStart()->toIso8601String(),
             'top' => $board->take(20)->values()->map(fn ($row, $i) => ['rank' => $i + 1, 'nickname' => $row->nickname, 'city' => $row->city,
-                'points' => (int) $row->points, 'quizzes' => (int) $row->quizzes, 'me' => (int) $row->user_id === $request->user()->id]),
+                'points' => (int) $row->points, 'quizzes' => (int) $row->quizzes, 'me' => (int) $row->user_id === $request->user()->id,
+                'player' => (int) $row->user_id === $request->user()->id ? null : SafetyController::playerToken((int) $row->user_id)]),
             'me' => $rank === false ? null : ['rank' => $rank + 1, 'points' => (int) $board[$rank]->points],
             'profile' => $mine === null ? null : $this->profilePayload($mine),
         ]]);
@@ -190,13 +204,17 @@ final class StudySocialController extends Controller
         $players = DB::table('study_quizzes as q')->leftJoin('study_profiles as p', 'p.user_id', '=', 'q.user_id')
             ->where('q.challenge_id', $challenge->id)->orderByRaw('q.finished_at is null')->orderByDesc('q.score')->orderBy('q.seconds')
             ->limit(50)->get(['q.user_id', 'q.score', 'q.total', 'q.seconds', 'q.finished_at', 'p.nickname']);
+        // Students this customer blocked are left out of the challenge they see.
+        $blocked = SafetyController::blockedBy($userId);
+        $players = $players->reject(fn ($p) => in_array((int) $p->user_id, $blocked, true));
 
         return [
             'code' => $challenge->code, 'subject' => $challenge->subject, 'subject_name' => StudyCoach::SUBJECTS[$challenge->subject] ?? '',
             'topic' => $challenge->topic, 'expires_at' => $challenge->expires_at, 'mine' => (int) $challenge->user_id === $userId,
             'share' => 'تحديتك في '.(StudyCoach::SUBJECTS[$challenge->subject] ?? 'امتحان').' على شات فلكس 🎓 خش لوضع الدراسة ← «عندي كود تحدي» واكتب: '.$challenge->code,
             'players' => $players->map(fn ($p) => ['nickname' => $p->nickname ?: 'طالب', 'score' => $p->finished_at === null ? null : (int) $p->score,
-                'total' => (int) $p->total, 'seconds' => $p->seconds === null ? null : (int) $p->seconds, 'me' => (int) $p->user_id === $userId])->values(),
+                'total' => (int) $p->total, 'seconds' => $p->seconds === null ? null : (int) $p->seconds, 'me' => (int) $p->user_id === $userId,
+                'player' => (int) $p->user_id === $userId ? null : SafetyController::playerToken((int) $p->user_id)])->values(),
         ];
     }
 

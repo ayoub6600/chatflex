@@ -12,4 +12,13 @@ abstract final class StorePolicy {
 
   static bool get purchases =>
       debugPurchases ?? (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS);
+
+  static bool? debugChatSharing;
+
+  /// Sharing a whole chat by public link (App Store guideline 1.2): other
+  /// people would see it with no way to report or block from inside the app,
+  /// so the iPhone app does not offer it. A shared reply still goes through
+  /// the phone's own share sheet as text.
+  static bool get chatSharing =>
+      debugChatSharing ?? (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS);
 }

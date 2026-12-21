@@ -1750,6 +1750,58 @@ class ChatFlexApiClient {
     );
   }
 
+  /// «بلّغ» under a reply (App Store 1.2): sends the reply to the owner's review.
+  /// [reason] is one of sexual, violence, hate, harassment, self_harm, illegal,
+  /// spam, other. Returns the server's thank-you line.
+  Future<String> reportMessage(
+    int conversationId,
+    int messageId,
+    String reason, {
+    String? note,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/conversations/$conversationId/messages/$messageId/report',
+      data: {'reason': reason, 'note': ?note},
+    );
+    return (response.data?['message'] as String?) ?? '';
+  }
+
+  /// «بلّغ» on another student (leaderboard or challenge), blocked at once
+  /// when [block] is true. [player] is the row's opaque `player` token.
+  Future<String> reportPlayer(
+    String player,
+    String reason, {
+    String? note,
+    bool block = false,
+  }) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/study/report',
+      data: {'player': player, 'reason': reason, 'note': ?note, 'block': block},
+    );
+    return (response.data?['message'] as String?) ?? '';
+  }
+
+  /// «احظر»: the student disappears from this account's board and challenges.
+  Future<String> blockPlayer(String player) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/blocks',
+      data: {'player': player},
+    );
+    return (response.data?['message'] as String?) ?? '';
+  }
+
+  /// Students this account blocked: `id`, `nickname`, `blocked_at`.
+  Future<List<Map<String, dynamic>>> blockedPlayers() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/blocks');
+    return ((response.data?['data'] as List?) ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+  }
+
+  Future<void> unblockPlayer(int id) async {
+    await _dio.delete<Map<String, dynamic>>('/api/v1/blocks/$id');
+  }
+
   /// «اصنع لي صورة»: draws the picture a reply promised; returns the reply's
   /// new content with the picture (or a short note when it could not draw).
   Future<String> drawImage(int conversationId, int messageId) async {

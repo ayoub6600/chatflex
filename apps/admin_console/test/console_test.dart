@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:chatflex_admin/console/console_api.dart';
 import 'package:chatflex_admin/console/nano_libo_page.dart';
+import 'package:chatflex_admin/console/reports_page.dart';
 import 'package:chatflex_admin/main.dart';
 import 'package:chatflex_admin/session/admin_api.dart';
 import 'package:design_system/design_system.dart';
@@ -35,6 +36,43 @@ class FakeConsole extends ConsoleApi {
   };
 
   final uploaded = <String>[];
+
+  final resolved = <String>[];
+
+  @override
+  Future<PageResult> safetyReports({
+    String status = 'open',
+    int page = 1,
+  }) async => PageResult(
+    items: status != 'open' || resolved.isNotEmpty
+        ? const []
+        : [
+            {
+              'id': 4,
+              'kind': 'message',
+              'reason': 'sexual',
+              'note': 'مش لايق',
+              'snapshot': 'رد فيه كلام مش لايق',
+              'status': 'open',
+              'created_at': '2026-12-21T10:00:00Z',
+            },
+          ],
+    extra: {
+      'summary': {
+        'open': resolved.isEmpty ? 1 : 0,
+        'refused_today': 3,
+        'auto_suspended_week': 0,
+      },
+    },
+  );
+
+  @override
+  Future<PageResult> safetyEvents({int page = 1}) async =>
+      const PageResult(items: []);
+
+  @override
+  Future<void> resolveReport(int id, String action) async =>
+      resolved.add('$id:$action');
 
   @override
   Future<Json> nanoLiboPhotos({String? category}) async => {
@@ -461,5 +499,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(console.uploaded, ['clothing:mine:a.jpg', 'clothing:mine:b.jpg']);
     expect(find.text('وصلت 2 من 2'), findsOneWidget);
+  });
+
+  testWidgets('the owner removes a reported reply after confirming', (
+    tester,
+  ) async {
+    _wide(tester);
+    final console = FakeConsole();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Scaffold(body: ReportsPage(api: console)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('رد فيه كلام مش لايق'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('report-remove-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تأكيد'));
+    await tester.pumpAndSettle();
+    expect(console.resolved, ['4:remove']);
+    expect(find.text('ما فيش بلاغات هنا.'), findsOneWidget);
   });
 }

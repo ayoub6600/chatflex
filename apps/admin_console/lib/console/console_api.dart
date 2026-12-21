@@ -207,6 +207,17 @@ class ConsoleApi {
         await _get('/activity/requests', {'status': status, 'page': page}),
       );
 
+  Future<PageResult> safetyReports({String status = 'open', int page = 1}) async =>
+      PageResult.fromJson(
+        await _get('/reports', {'status': status, 'page': page}),
+      );
+
+  Future<PageResult> safetyEvents({int page = 1}) async =>
+      PageResult.fromJson(await _get('/reports/events', {'page': page}));
+
+  Future<void> resolveReport(int id, String action) =>
+      _send('POST', '/reports/$id', {'action': action});
+
   Future<PageResult> errors({String status = 'open', int page = 1}) async =>
       PageResult.fromJson(
         await _get('/errors', {'status': status, 'page': page}),
