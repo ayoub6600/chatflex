@@ -61,8 +61,8 @@ class NanoLiboAndSpendTest extends TestCase
         $this->getJson('/admin/api/console/spend')->assertOk()
             ->assertJsonPath('data.deepseek.balance_usd', 0.5)
             ->assertJsonPath('data.deepseek.advice', 'top_up')
-            ->assertJsonPath('data.images.providers.1.provider', 'gemini')
-            ->assertJsonPath('data.images.providers.1.month', 25)
+            ->assertJsonPath('data.images.providers.2.provider', 'gemini')
+            ->assertJsonPath('data.images.providers.2.month', 25)
             ->assertJsonPath('data.images.gemini_advice', 'near_budget');
     }
 }
