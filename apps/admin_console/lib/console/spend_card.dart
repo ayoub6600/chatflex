@@ -46,6 +46,9 @@ class _SpendCardState extends State<SpendCard> {
           final budget = images['gemini_budget_usd'] as num?;
           final cloudflare = (images['cloudflare'] as Map?)
               ?.cast<String, dynamic>();
+          final falToday = (images['nano_libo_fal'] as Map?)
+              ?.cast<String, dynamic>();
+          num asNum(Object? value) => (value as num?) ?? 0;
           final providers = (images['providers'] as List).cast<Map>().map(
             (e) => e.cast<String, dynamic>(),
           );
@@ -53,7 +56,15 @@ class _SpendCardState extends State<SpendCard> {
               '\$${((value as num?) ?? 0).toStringAsFixed(2)}';
           String name(String id) => switch (id) {
             'nano_libo' => t('نانو ليبو (موديلنا)', 'Nano Libo (ours)'),
-            'cloudflare' => t('Cloudflare (مجاني للحد)', 'Cloudflare (free to limit)'),
+            'cloudflare' => t(
+              'Cloudflare (مجاني للحد)',
+              'Cloudflare (free to limit)',
+            ),
+            'nano_libo_fal' => t('نانو ليبو على fal', 'Nano Libo on fal'),
+            'nano_libo_eval' => t(
+              'تقييم نسخ نانو ليبو',
+              'Nano Libo blind tests',
+            ),
             'gemini' => t('نانو بنانا (جوجل)', 'Nano Banana (Google)'),
             _ => t('Pollinations (مجاني)', 'Pollinations (free)'),
           };
@@ -132,6 +143,15 @@ class _SpendCardState extends State<SpendCard> {
                   _advice(
                     '${formatNumber(asInt(cloudflare['today']))} / ${formatNumber(asInt(cloudflare['daily_limit']))}${cloudflare['stopped'] == true ? t(' · واقف لبكرة (الحد المجاني خلص)', ' · stopped until tomorrow (free allowance used)') : ''}',
                     cloudflare['stopped'] == true,
+                    false,
+                  ),
+                ),
+              if (falToday != null && asNum(falToday['daily_usd']) > 0)
+                InfoRow(
+                  t('fal اليوم', 'fal today'),
+                  _advice(
+                    '${usd(falToday['spent_usd'])} / ${usd(falToday['daily_usd'])}${falToday['stopped'] == true ? t(' · واقف لبكرة', ' · stopped until tomorrow') : ''}',
+                    falToday['stopped'] == true,
                     false,
                   ),
                 ),

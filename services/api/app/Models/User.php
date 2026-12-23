@@ -32,6 +32,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'memory_enabled' => 'boolean',
             'octopus' => 'array',
             'suspended_at' => 'datetime',
+            'train_consent_at' => 'datetime',
         ];
     }
 }

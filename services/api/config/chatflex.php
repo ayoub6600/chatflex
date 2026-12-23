@@ -202,6 +202,42 @@ return [
             'key' => env('CHATFLEX_NANO_LIBO_KEY'),
             // GPU seconds per picture × GPU price; an estimate for the console.
             'cost_usd' => (float) env('CHATFLEX_NANO_LIBO_COST_USD', 0.002),
+            // Seconds a sleeping GPU gets to wake for a job that needs the customer's photo.
+            'wake_seconds' => (float) env('CHATFLEX_NANO_LIBO_WAKE_SECONDS', 125),
+            // Every trained LoRA lives in this private Hugging Face repo as nano-libo-v{N}.safetensors.
+            'hf_repo' => env('CHATFLEX_NANO_LIBO_HF_REPO'),
+            'hf_token' => env('CHATFLEX_HF_TOKEN'),
+            'base_model' => env('CHATFLEX_NANO_LIBO_BASE_MODEL', 'black-forest-labs/FLUX.2-klein-base-4B'),
+            // The approved LoRA drawn on fal when our own GPU does not answer (Cloudflare has no LoRA for pictures).
+            'fal' => [
+                'key' => env('CHATFLEX_FAL_KEY'),
+                'model' => env('CHATFLEX_NANO_LIBO_FAL_MODEL', 'fal-ai/flux-2/klein/4b/lora'),
+                'scale' => (float) env('CHATFLEX_NANO_LIBO_FAL_SCALE', 1.0),
+                // fal stops for the day (UTC) once this much was spent; 0 turns it off.
+                'daily_usd' => (float) env('CHATFLEX_NANO_LIBO_FAL_DAILY_USD', 0.5),
+                // fal's price per megapixel for this model.
+                'cost_usd' => (float) env('CHATFLEX_NANO_LIBO_FAL_COST_USD', 0.01),
+            ],
+            // «ساعد ليبو يتعلّم من صوري» → owner review → dataset → LoRA on Kaggle → blind test → approval.
+            'training' => [
+                // Only pictures drawn by these are kept. Nano Banana (Google) is left out on purpose:
+                // its terms do not allow training another model on what it draws.
+                'providers' => array_values(array_filter(array_map('trim', explode(',', (string) env('CHATFLEX_NANO_LIBO_TRAIN_PROVIDERS', 'nano_libo,nano_libo_fal,cloudflare,pollinations'))))),
+                'min_new_samples' => (int) env('CHATFLEX_NANO_LIBO_TRAIN_MIN_SAMPLES', 200),
+                'min_days' => (int) env('CHATFLEX_NANO_LIBO_TRAIN_MIN_DAYS', 14),
+                'rank' => (int) env('CHATFLEX_NANO_LIBO_TRAIN_RANK', 16),
+                'steps' => (int) env('CHATFLEX_NANO_LIBO_TRAIN_STEPS', 1500),
+                'resolution' => (int) env('CHATFLEX_NANO_LIBO_TRAIN_RESOLUTION', 512),
+                // The Kaggle notebook proves itself to this server with this token (a Kaggle secret there).
+                'token' => env('CHATFLEX_NANO_LIBO_TRAIN_TOKEN'),
+                // Optional: with these the server starts the Kaggle notebook itself; without them the owner presses Run on Kaggle.
+                'kaggle_username' => env('CHATFLEX_KAGGLE_USERNAME'),
+                'kaggle_key' => env('CHATFLEX_KAGGLE_KEY'),
+                'kaggle_kernel' => env('CHATFLEX_KAGGLE_KERNEL', 'nano-libo-train'),
+                // fal's paid trainer instead of Kaggle: off. fal has no FLUX.2 klein 4B trainer at the moment
+                // (withdrawn), so turning this on only stops new runs with a clear reason.
+                'fal_trainer' => (bool) env('CHATFLEX_NANO_LIBO_FAL_TRAINER', false),
+            ],
         ],
         // Cloudflare Workers AI (FLUX.2 klein 4B): the main picture maker after our own Nano Libo.
         // The free plan gives 10,000 neurons a day (about 95 pictures of 1024x1024), reset at 00:00 UTC.

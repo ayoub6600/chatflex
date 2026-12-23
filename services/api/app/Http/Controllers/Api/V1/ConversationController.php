@@ -29,6 +29,7 @@ use App\Domains\Billing\Wallet;
 use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Links\LinkedApps;
 use App\Domains\Memory\PersonalMemory;
+use App\Domains\NanoLibo\TrainingSamples;
 use App\Domains\Octopus\OctopusLook;
 use App\Domains\Plugins\Plugins;
 use App\Domains\Release\PlayTesters;
@@ -651,6 +652,10 @@ class ConversationController extends Controller
                 };
                 if (($from ?? null) !== null && $replacement === ImageMaker::FAILED) {
                     $maker->giveBack((int) $user->id, $from);
+                }
+                if (($from ?? null) !== null && $job !== null) {
+                    // «ساعد ليبو يتعلّم من صوري»: only for customers who turned it on, and never their own photos.
+                    app(TrainingSamples::class)->collect($user, $job, $maker->drawn(), (int) $row->id);
                 }
                 $row->forceFill(['content' => str_replace($match[0], $replacement, (string) $row->content)])->save();
             }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'console_api.dart';
 import 'console_text.dart';
+import 'nano_libo_training.dart';
 import 'pick_photos_stub.dart'
     if (dart.library.js_interop) 'pick_photos_web.dart';
 import 'widgets.dart';
@@ -268,6 +269,7 @@ class _NanoLiboPageState extends State<NanoLiboPage> {
             );
           },
         ),
+        NanoLiboTraining(api: widget.api),
       ],
     );
   }

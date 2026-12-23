@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:chatflex_admin/console/console_api.dart';
 import 'package:chatflex_admin/console/nano_libo_page.dart';
+import 'package:chatflex_admin/console/nano_libo_training.dart';
 import 'package:chatflex_admin/console/reports_page.dart';
 import 'package:chatflex_admin/main.dart';
 import 'package:chatflex_admin/session/admin_api.dart';
@@ -73,6 +74,79 @@ class FakeConsole extends ConsoleApi {
   @override
   Future<void> resolveReport(int id, String action) async =>
       resolved.add('$id:$action');
+
+  final reviewed = <String>[];
+  final votes = <String>[];
+  bool trained = false;
+  bool approvedVersion = false;
+
+  @override
+  Future<Json> nanoLiboSamples() async => {
+    'counts': {'pending': 1, 'approved': 4, 'rejected': 2},
+    'consenting_users': 3,
+    'samples': [
+      {'id': 7, 'caption': 'bazin on a plate', 'provider': 'cloudflare'},
+    ],
+  };
+
+  @override
+  Future<void> reviewNanoLiboSamples(
+    List<int> ids,
+    String action, {
+    String? reason,
+  }) async => reviewed.add('$action:${ids.join(',')}:${reason ?? ''}');
+
+  @override
+  Future<Json> nanoLiboTraining() async => {
+    'due': {
+      'new_samples': 4,
+      'min_new_samples': 200,
+      'days_since_last': 3,
+      'min_days': 14,
+      'due': false,
+      'running': false,
+    },
+    'set_up': {
+      'hf_repo': true,
+      'hf_token': true,
+      'trainer_token': true,
+      'kaggle': false,
+      'fal': true,
+    },
+    'versions': [
+      {
+        'id': 2,
+        'number': 2,
+        'name': 'nano-libo-v2',
+        'status': 'candidate',
+        'samples_count': 210,
+        'steps': 1500,
+        'eval_requested': true,
+        'eval': {'prompts': 50, 'drawn': 50, 'voted': 50, 'finished': true},
+      },
+    ],
+    'runs': <Json>[],
+  };
+
+  @override
+  Future<void> startNanoLiboTraining() async => trained = true;
+
+  @override
+  Future<void> approveNanoLiboVersion(int version) async =>
+      approvedVersion = true;
+
+  @override
+  Future<Json> nanoLiboEval(int version) async => {
+    'prompts': 50,
+    'pairs': [
+      {'id': 11, 'prompt': 'red tea with foam', 'picked': null},
+      {'id': 12, 'prompt': 'Ghadames old town', 'picked': null},
+    ],
+  };
+
+  @override
+  Future<void> voteNanoLiboEval(int pair, String pick) async =>
+      votes.add('$pair:$pick');
 
   @override
   Future<Json> nanoLiboPhotos({String? category}) async => {
@@ -501,6 +575,65 @@ void main() {
     expect(console.uploaded, ['clothing:mine:a.jpg', 'clothing:mine:b.jpg']);
     expect(find.text('وصلت 2 من 2'), findsOneWidget);
   });
+
+  testWidgets(
+    'the owner reviews pictures, trains and approves after a blind test',
+    (tester) async {
+      _wide(tester);
+      final console = FakeConsole();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: ChatFlexLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            ChatFlexLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: Scaffold(
+            body: SingleChildScrollView(child: NanoLiboTraining(api: console)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('1 تستنى مراجعتك'), findsOneWidget);
+      expect(find.text('4 / 200'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('nano-libo-approve-7')));
+      await tester.pumpAndSettle();
+      expect(console.reviewed, ['approve:7:']);
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('nano-libo-train-now')),
+      );
+      await tester.tap(find.byKey(const ValueKey('nano-libo-train-now')));
+      await tester.pumpAndSettle();
+      expect(console.trained, isTrue);
+
+      // The blind test: two unnamed sides, the owner taps one.
+      final open = find.byKey(const ValueKey('nano-libo-eval-open-2'));
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(find.text('A'), findsOneWidget);
+      expect(find.text('B'), findsOneWidget);
+      expect(find.textContaining('nano-libo-v1'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('nano-libo-pick-right')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('nano-libo-pick-tie')));
+      await tester.pumpAndSettle();
+      expect(console.votes, ['11:right', '12:tie']);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+
+      final approve = find.byKey(const ValueKey('nano-libo-approve-version-2'));
+      await tester.ensureVisible(approve);
+      await tester.tap(approve);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'اعتمدها').last);
+      await tester.pumpAndSettle();
+      expect(console.approvedVersion, isTrue);
+    },
+  );
 
   testWidgets('the owner removes a reported reply after confirming', (
     tester,

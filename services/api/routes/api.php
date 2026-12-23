@@ -24,6 +24,8 @@ use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\NanoLiboConsentController;
+use App\Http\Controllers\Api\V1\NanoLiboTrainerController;
 use App\Http\Controllers\Api\V1\OctopusController;
 use App\Http\Controllers\Api\V1\OwnerCardsController;
 use App\Http\Controllers\Api\V1\PicturesController;
@@ -73,6 +75,14 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
     Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
+    // The Nano Libo training notebook (Kaggle); every call needs the trainer token.
+    Route::prefix('nano-libo/training')->middleware('throttle:30,1')->group(function (): void {
+        Route::get('/job', [NanoLiboTrainerController::class, 'job']);
+        Route::get('/dataset', [NanoLiboTrainerController::class, 'dataset']);
+        Route::get('/script', [NanoLiboTrainerController::class, 'script']);
+        Route::post('/done', [NanoLiboTrainerController::class, 'done']);
+        Route::post('/failed', [NanoLiboTrainerController::class, 'failed']);
+    });
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
         Route::post('/auth/social', [SocialAuthController::class, 'authenticate'])->middleware('throttle:10,1');
         Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
@@ -203,6 +213,8 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
         Route::get('/octopus', [OctopusController::class, 'show']);
         Route::put('/octopus', [OctopusController::class, 'update'])->middleware('throttle:30,1');
+        Route::get('/nano-libo/consent', [NanoLiboConsentController::class, 'show']);
+        Route::patch('/nano-libo/consent', [NanoLiboConsentController::class, 'update'])->middleware('throttle:20,1');
         Route::get('/memory', [MemoryController::class, 'show']);
         Route::patch('/memory', [MemoryController::class, 'settings'])->middleware('throttle:30,1');
         Route::post('/memory/items', [MemoryController::class, 'store'])->middleware('throttle:60,1');

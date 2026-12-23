@@ -2,6 +2,8 @@ import 'package:api_client/api_client.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import 'libo_learning_card.dart';
+
 /// «ذاكرتي»: the customer turns long memory on or off and sees, edits or
 /// deletes everything the octopus knows about them.
 class MemoryPage extends StatefulWidget {
@@ -172,6 +174,8 @@ class _MemoryPageState extends State<MemoryPage> {
                       style: TextStyle(color: scheme.onSurfaceVariant),
                     ),
                   ),
+                const SizedBox(height: 8),
+                LiboLearningCard(api: widget.api),
                 const SizedBox(height: 16),
                 Row(
                   children: [

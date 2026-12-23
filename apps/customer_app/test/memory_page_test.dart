@@ -10,6 +10,12 @@ class _MemoryApi extends ChatFlexApiClient {
   _MemoryApi() : super(baseUrl: 'https://example.test');
 
   bool enabled = false;
+
+  @override
+  Future<Map<String, dynamic>> liboLearning() async => {
+    'enabled': false,
+    'pictures': 0,
+  };
   final items = <Map<String, dynamic>>[
     {
       'id': 1,

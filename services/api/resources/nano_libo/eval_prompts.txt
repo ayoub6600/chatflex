@@ -1,0 +1,57 @@
+# Nano Libo: 50 fixed test prompts. Draw each with the same seed before and after training (base FLUX.2 klein 4B vs + LoRA),
+# then the owner picks the better picture in a blind side-by-side. Do not change these between runs.
+# Food
+bazeen, barley dough dome in red tomato-lamb sauce with boiled eggs and potatoes, on one big round plate, family eating by hand, top view
+Libyan red tea poured from high into small glasses with thick foam, peanuts on the side, brass tray, warm evening light
+Libyan couscous with lamb and chickpeas in a large clay dish, close up
+sfenz, round fried dough rings on a paper plate at a street stall in the morning
+usban, stuffed lamb sausage in red sauce, home kitchen, Eid table
+mbakbaka, pasta in spicy red sauce in a pot, steam rising, close up
+asida with date syrup and butter in the centre, served for a newborn celebration
+Libyan shorba soup with orzo and mint in a white bowl, Ramadan iftar table with dates and milk
+a Libyan Ramadan iftar table for a family, bazeen, shorba, brik, dates, red tea
+a plate of Libyan dates and a glass of laban, simple wooden table
+# Places
+whitewashed old Tripoli medina alley with arches and blue doors, afternoon sun
+the Red Castle (Assaraya al-Hamra) of Tripoli by the sea at sunset, palm trees on the corniche
+Martyrs' Square in Tripoli at night with lights and people walking
+Ghadames old mud-brick town with white roofs, covered passages, soft light
+Leptis Magna Roman ruins, arch of Septimius Severus, blue sky
+Sabratha Roman theatre by the Mediterranean sea, golden hour
+Acacus desert rock arches with sand dunes at dawn
+Ubari lakes oasis among high sand dunes, palm trees
+Benghazi corniche and lighthouse, clear morning
+Cyrene Greek ruins in the Green Mountain with olive trees
+a narrow street in Tripoli with old Italian-era buildings and balconies
+a Libyan village in the Nafusa mountains with stone houses
+a beach near Tripoli in summer, families under umbrellas
+a mosque with a white minaret in an old Libyan town, evening call to prayer
+a Libyan desert road with a pickup truck and camels in the distance
+# Clothing and people (no real persons)
+an old Libyan man wearing a white jard wool wrap over the shoulder and a red kabbous cap, sitting in front of a shop
+a Libyan bride in a red and gold silk rida wrap with gold jewellery, wedding hall
+a young Libyan man in an embroidered farmla vest at a wedding, traditional music
+Libyan women in colourful traditional dress dancing at a henna night
+a Libyan grandmother pouring red tea for her grandchildren at home
+a Libyan family picnic in the countryside in spring
+boys playing football in a Tripoli neighbourhood street at sunset
+a Libyan fisherman mending nets at the old Tripoli harbour
+# Shops and ads
+the Friday market (Souq al-Jumaa) in Tripoli with spice sacks and vegetables
+a Libyan bakery with round bread and baguettes in the window
+a Libyan butcher's shop with lamb hanging, clean white tiles
+a gold souq shop in the Tripoli medina with bracelets in glass cases
+a small Libyan coffee shop with espresso machine and plastic chairs outside
+a Libyan mobile phone shop at night with bright signs
+a square social media ad background for a Libyan sweets shop, trays of baklava and makrouth, no text
+a story ad background for a Libyan restaurant, plate of bazeen on a wooden table, empty space at top, no text
+a carpet and textile shop in an old Libyan souq
+a fruit stall with watermelons and grapes on a Libyan roadside in summer
+# Style and edits
+a watercolour painting of the Tripoli medina with blue doors
+a cartoon illustration of a Libyan tea glass with foam, cute style
+a children's book illustration of a camel in the Libyan desert
+a flat vector illustration of the Red Castle of Tripoli
+an oil painting of a Libyan grandmother making bread on a clay oven
+a 1970s style photograph of a Tripoli street with old cars
+a night view of Tripoli skyline from the sea with city lights

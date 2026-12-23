@@ -1702,6 +1702,41 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
       'Memory is off: nothing new is saved and nothing below is used.';
 
   @override
+  String get liboLearnToggle => 'Help Libo learn from my pictures';
+
+  @override
+  String get liboLearnHint =>
+      'Pictures Libo draws for you help us train it to draw Libyan things better. Off until you turn it on.';
+
+  @override
+  String get liboLearnConfirmTitle => 'Help Libo learn?';
+
+  @override
+  String get liboLearnConfirmBody =>
+      'If you agree, pictures Libo draws for you from now on (with their descriptions) are kept by us, and the app owner reviews them before any is used to train the picture model.\n\nWe never take: personal photos you send, any picture with a real face, or your name, phone or email.\n\nYou can turn this off at any time, and all your pictures are then deleted from our side.';
+
+  @override
+  String get liboLearnAgree => 'I agree, and I am 18 or older';
+
+  @override
+  String get liboLearnOffConfirm =>
+      'Turning this off deletes all your pictures kept for training now, and nothing new is kept.';
+
+  @override
+  String get liboLearnOffButton => 'Turn off and delete my pictures';
+
+  @override
+  String liboLearnOn(int count) {
+    return 'On. Your pictures kept for training: $count';
+  }
+
+  @override
+  String get liboLearnNotAllowed => 'This is only for people aged 18 or older.';
+
+  @override
+  String get liboLearnError => 'Could not save your choice. Try again shortly.';
+
+  @override
   String get memoryEmpty =>
       'It doesn\'t know anything about you yet. Tell it in a chat, or add something here.';
 

@@ -41,3 +41,6 @@ Schedule::command('memory:remind')->everyMinute()->withoutOverlapping(2);
 Schedule::command('study:remind')->everyFifteenMinutes()->withoutOverlapping(5);
 Schedule::command('study:parents-weekly')->weeklyOn(5, '17:00')->timezone('Africa/Tripoli')->withoutOverlapping();
 Schedule::command('tasks:run')->everyMinute()->withoutOverlapping(5);
+// Nano Libo: a new LoRA run once 200 new approved pictures came in and 14 days passed; blind-test pairs a few at a time.
+Schedule::command('nano-libo:train')->dailyAt('03:20')->timezone('Africa/Tripoli')->withoutOverlapping();
+Schedule::command('nano-libo:eval')->everyMinute()->withoutOverlapping(5);

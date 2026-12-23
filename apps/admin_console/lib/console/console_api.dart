@@ -155,6 +155,51 @@ class ConsoleApi {
   String nanoLiboPhotoUrl(int id) =>
       '${_http.options.baseUrl}$_base/nano-libo/photos/$id';
 
+  // «تدريب نانو ليبو»: review, training runs, versions and the blind test.
+  Future<Json> nanoLiboSamples() async =>
+      (await _get('/nano-libo/samples'))['data'] as Json;
+
+  Future<void> reviewNanoLiboSamples(
+    List<int> ids,
+    String action, {
+    String? reason,
+  }) => _send('POST', '/nano-libo/samples/review', {
+    'ids': ids,
+    'action': action,
+    'reason': ?reason,
+  });
+
+  String nanoLiboSampleUrl(int id) =>
+      '${_http.options.baseUrl}$_base/nano-libo/samples/$id/picture';
+
+  Future<Json> nanoLiboTraining() async =>
+      (await _get('/nano-libo/training'))['data'] as Json;
+
+  Future<void> startNanoLiboTraining() =>
+      _send('POST', '/nano-libo/training/start');
+
+  Future<void> registerNanoLiboVersion(int number) =>
+      _send('POST', '/nano-libo/versions', {'number': number});
+
+  Future<void> startNanoLiboEval(int version) =>
+      _send('POST', '/nano-libo/versions/$version/eval/start');
+
+  Future<Json> nanoLiboEval(int version) async =>
+      (await _get('/nano-libo/versions/$version/eval'))['data'] as Json;
+
+  Future<void> voteNanoLiboEval(int pair, String pick) =>
+      _send('POST', '/nano-libo/eval/$pair', {'pick': pick});
+
+  /// One side of a blind pair. The address never says which version drew it.
+  String nanoLiboEvalUrl(int pair, String side) =>
+      '${_http.options.baseUrl}$_base/nano-libo/eval/$pair/$side';
+
+  Future<void> approveNanoLiboVersion(int version) =>
+      _send('POST', '/nano-libo/versions/$version/approve');
+
+  Future<void> retireNanoLiboVersion(int version) =>
+      _send('POST', '/nano-libo/versions/$version/retire');
+
   Future<PageResult> users({
     String? search,
     String filter = 'all',
@@ -207,10 +252,12 @@ class ConsoleApi {
         await _get('/activity/requests', {'status': status, 'page': page}),
       );
 
-  Future<PageResult> safetyReports({String status = 'open', int page = 1}) async =>
-      PageResult.fromJson(
-        await _get('/reports', {'status': status, 'page': page}),
-      );
+  Future<PageResult> safetyReports({
+    String status = 'open',
+    int page = 1,
+  }) async => PageResult.fromJson(
+    await _get('/reports', {'status': status, 'page': page}),
+  );
 
   Future<PageResult> safetyEvents({int page = 1}) async =>
       PageResult.fromJson(await _get('/reports/events', {'page': page}));

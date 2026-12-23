@@ -2,6 +2,7 @@
 
 namespace App\Domains\Ai\Search;
 
+use App\Domains\NanoLibo\FalLora;
 use App\Domains\Safety\ContentSafety;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -44,6 +45,9 @@ final class ImageMaker
 
     /** Why the last drawn picture was thrown away by the content check (App Store 1.2), if it was. */
     private ?string $lastBlocked = null;
+
+    /** @var array<string, string> the pictures of the last finish(): file name => the provider that drew it */
+    private array $drawn = [];
 
     private const SIZES = ['square' => [1024, 1024], 'story' => [576, 1024]];
 
@@ -309,7 +313,7 @@ final class ImageMaker
     /** Four options need more than the free per-server allowance. */
     public static function canDrawMany(): bool
     {
-        return self::nanoLiboReady() || self::cloudflareReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+        return self::nanoLiboReady() || app(FalLora::class)->ready() || self::cloudflareReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
     }
 
     /** «نانو ليبو», our own picture model, is set up. */
@@ -347,7 +351,8 @@ final class ImageMaker
     /** Redrawing someone's photo needs a model that reads pictures. */
     public static function canRestyle(): bool
     {
-        return self::canDrawMany();
+        // The LoRA on fal only draws from words, so it does not count here.
+        return self::nanoLiboReady() || self::cloudflareReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
     }
 
     /**
@@ -375,6 +380,7 @@ final class ImageMaker
         $names = [];
         $started = microtime(true);
         $this->lastBlocked = null;
+        $this->drawn = [];
         for ($i = 0; $i < $count && microtime(true) - $started < 75; $i++) {
             $name = $this->draw($prompt, $seed + $i, $size, $source, $userId, $paid);
             if ($name !== null) {
@@ -405,7 +411,8 @@ final class ImageMaker
     /**
      * Makes one picture and keeps it; returns its file name under generated/.
      *
-     * «نانو ليبو» draws first, then Cloudflare Workers AI (free up to its daily limit). Nano Banana
+     * «نانو ليبو» draws first: on our own GPU, then (when a trained version is approved) with its
+     * LoRA on fal up to a daily spend, then Cloudflare Workers AI (free up to its daily limit). Nano Banana
      * (Gemini, billed per picture) only draws paid pictures: first for the hard ones (a customer's
      * photo, people, writing), otherwise only when the others fail. Pollinations (free) is the last resort.
      *
@@ -415,8 +422,8 @@ final class ImageMaker
     {
         // The strongest model first for a paid picture that is hard to get right: a customer's photo,
         // people and faces, hands, writing. Easy pictures (food, places, things) stay on our own Nano Libo.
-        $order = $paid && ($source !== null || self::hard($prompt)) ? ['gemini', 'nano_libo', 'cloudflare', 'pollinations']
-            : ['nano_libo', 'cloudflare', 'gemini', 'pollinations'];
+        $order = $paid && ($source !== null || self::hard($prompt)) ? ['gemini', 'nano_libo', 'nano_libo_fal', 'cloudflare', 'pollinations']
+            : ['nano_libo', 'nano_libo_fal', 'cloudflare', 'gemini', 'pollinations'];
         // Free Pollinations ignores the photo (its photo model needs a key) and would draw a stranger.
         if ($source !== null && trim((string) config('chatflex.images.pollinations_key', '')) === '') {
             $order = array_values(array_diff($order, ['pollinations']));
@@ -424,6 +431,7 @@ final class ImageMaker
         foreach ($order as $provider) {
             $image = match ($provider) {
                 'nano_libo' => $this->nanoLiboWaking(self::polish($prompt), $seed, $size, $source),
+                'nano_libo_fal' => app(FalLora::class)->draw(self::polish($prompt), $seed, $size, $source),
                 'cloudflare' => $this->cloudflare(self::polish($prompt), $seed, $size, $source),
                 'gemini' => config('chatflex.images.gemini') && $paid && self::geminiBudgetLeft() ? $this->gemini($prompt, $source, $size) : null,
                 default => $this->pollinations(self::polish($prompt), $seed, $size, $source),
@@ -449,6 +457,7 @@ final class ImageMaker
             }
             $cost = match ($provider) {
                 'nano_libo' => (float) config('chatflex.images.nano_libo.cost_usd', 0),
+                'nano_libo_fal' => app(FalLora::class)->cost($size),
                 'cloudflare' => (float) config('chatflex.images.cloudflare.cost_usd', 0),
                 'gemini' => (float) config('chatflex.images.gemini_cost_usd', 0),
                 default => 0.0,
@@ -459,10 +468,23 @@ final class ImageMaker
                 // Counting must never cost the customer their picture.
             }
 
-            return self::keep($image['bytes'], $image['extension']);
+            $name = self::keep($image['bytes'], $image['extension']);
+            $this->drawn[$name] = $provider;
+
+            return $name;
         }
 
         return null;
+    }
+
+    /**
+     * The pictures drawn since the last finish() began, with who drew each (for Nano Libo's training set).
+     *
+     * @return array<string, string>
+     */
+    public function drawn(): array
+    {
+        return $this->drawn;
     }
 
     /**
@@ -880,7 +902,7 @@ final class ImageMaker
     }
 
     /** @return array{bytes: string, extension: string}|null */
-    private static function checked(string $bytes): ?array
+    public static function checked(string $bytes): ?array
     {
         $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
         $mime = $bytes === '' ? null : (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes);

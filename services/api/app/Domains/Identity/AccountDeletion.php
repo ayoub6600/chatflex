@@ -64,6 +64,10 @@ final class AccountDeletion
         if (Schema::hasTable('lypay_requests')) {
             $paths = DB::table('lypay_requests')->where('user_id', $user->id)->whereNotNull('receipt_path')->pluck('receipt_path')->all();
         }
+        if (Schema::hasTable('nano_libo_samples')) {
+            // Pictures kept for Nano Libo's training go with the account.
+            array_push($paths, ...DB::table('nano_libo_samples')->where('user_id', $user->id)->pluck('path')->all());
+        }
         if ($conversations === []) {
             return $paths;
         }

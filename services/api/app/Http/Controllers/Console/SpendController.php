@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Console;
 
 use App\Domains\Ai\Search\ImageMaker;
+use App\Domains\NanoLibo\FalLora;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -87,12 +88,14 @@ class SpendController extends ConsoleController
         $today = $rows(now()->startOfDay());
         $month = $rows(now()->startOfMonth());
         $providers = [];
-        foreach (['nano_libo', 'cloudflare', 'gemini', 'pollinations'] as $provider) {
+        foreach (['nano_libo', 'cloudflare', 'gemini', 'pollinations', 'nano_libo_fal', 'nano_libo_eval'] as $provider) {
             $providers[] = [
                 'provider' => $provider,
                 'ready' => match ($provider) {
                     'nano_libo' => filled(config('chatflex.images.nano_libo.url')),
                     'cloudflare' => ImageMaker::cloudflareReady(),
+                    'nano_libo_fal' => app(FalLora::class)->ready(),
+                    'nano_libo_eval' => app(FalLora::class)->configured(),
                     'gemini' => (bool) config('chatflex.images.gemini') && filled(config('chatflex.speech.gemini.key')),
                     default => true,
                 },
@@ -108,6 +111,8 @@ class SpendController extends ConsoleController
             'providers' => $providers,
             // Cloudflare's free day (UTC): pictures drawn, the limit we set, and whether it stopped (limit or 429).
             'cloudflare' => ImageMaker::cloudflareToday(),
+            // The approved LoRA on fal: today's spend against the daily ceiling.
+            'nano_libo_fal' => app(FalLora::class)->today(),
             'gemini_budget_usd' => $budget > 0 ? $budget : null,
             // Nano Banana has no wallet: 'near_budget' means this month's pictures are close to the ceiling.
             'gemini_advice' => $budget > 0 && $gemini >= 0.8 * $budget ? 'near_budget' : 'ok',

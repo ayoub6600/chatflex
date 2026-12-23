@@ -3088,6 +3088,66 @@ abstract class ChatFlexLocalizations {
   /// **'Memory is off: nothing new is saved and nothing below is used.'**
   String get memoryOff;
 
+  /// No description provided for @liboLearnToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help Libo learn from my pictures'**
+  String get liboLearnToggle;
+
+  /// No description provided for @liboLearnHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pictures Libo draws for you help us train it to draw Libyan things better. Off until you turn it on.'**
+  String get liboLearnHint;
+
+  /// No description provided for @liboLearnConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help Libo learn?'**
+  String get liboLearnConfirmTitle;
+
+  /// No description provided for @liboLearnConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you agree, pictures Libo draws for you from now on (with their descriptions) are kept by us, and the app owner reviews them before any is used to train the picture model.\n\nWe never take: personal photos you send, any picture with a real face, or your name, phone or email.\n\nYou can turn this off at any time, and all your pictures are then deleted from our side.'**
+  String get liboLearnConfirmBody;
+
+  /// No description provided for @liboLearnAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I agree, and I am 18 or older'**
+  String get liboLearnAgree;
+
+  /// No description provided for @liboLearnOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning this off deletes all your pictures kept for training now, and nothing new is kept.'**
+  String get liboLearnOffConfirm;
+
+  /// No description provided for @liboLearnOffButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off and delete my pictures'**
+  String get liboLearnOffButton;
+
+  /// No description provided for @liboLearnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. Your pictures kept for training: {count}'**
+  String liboLearnOn(int count);
+
+  /// No description provided for @liboLearnNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'This is only for people aged 18 or older.'**
+  String get liboLearnNotAllowed;
+
+  /// No description provided for @liboLearnError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your choice. Try again shortly.'**
+  String get liboLearnError;
+
   /// No description provided for @memoryEmpty.
   ///
   /// In en, this message translates to:

@@ -643,6 +643,22 @@ class ChatFlexApiClient {
   Future<Map<String, dynamic>> setMemoryEnabled(bool enabled) =>
       _memory(_dio.patch('/api/v1/memory', data: {'enabled': enabled}));
 
+  /// «ساعد ليبو يتعلّم من صوري»: off until the customer agrees; `enabled`,
+  /// `pictures` (kept for training) and, after turning it off, `deleted`.
+  Future<Map<String, dynamic>> liboLearning() =>
+      _memory(_dio.get('/api/v1/nano-libo/consent'));
+
+  /// Turning it on is the customer's clear yes, and their word that they are
+  /// 18 or older. Turning it off deletes every picture kept for training.
+  Future<Map<String, dynamic>> setLiboLearning(bool enabled) => _memory(
+    _dio.patch(
+      '/api/v1/nano-libo/consent',
+      data: enabled
+          ? {'enabled': true, 'agreed': true, 'adult': true}
+          : {'enabled': false},
+    ),
+  );
+
   Future<Map<String, dynamic>> addMemory(String content) =>
       _memory(_dio.post('/api/v1/memory/items', data: {'content': content}));
 

@@ -1661,6 +1661,41 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
       'الذاكرة طافية: ما يتحفظ شي جديد، واللي فوق ما يتستعملش.';
 
   @override
+  String get liboLearnToggle => 'ساعد ليبو يتعلّم من صوري';
+
+  @override
+  String get liboLearnHint =>
+      'الصور اللي يرسمهالك ليبو تساعدنا ندرّبوه يرسم الحاجات الليبية أحسن. طافي لين تفعّله أنت.';
+
+  @override
+  String get liboLearnConfirmTitle => 'تساعد ليبو يتعلّم؟';
+
+  @override
+  String get liboLearnConfirmBody =>
+      'لو وافقت، الصور اللي يرسمهالك ليبو من توا (مع وصفها) تتحفظ عندنا، وصاحب التطبيق يراجعها قبل ما تدخل في تدريب موديل الرسم.\n\nما ناخذوش أبدًا: صورك الشخصية اللي تبعثها، ولا أي صورة فيها وجه حقيقي، ولا اسمك ولا رقمك ولا إيميلك.\n\nتقدر تطفّيها في أي وقت، ووقتها تتمسح كل صورك من عندنا.';
+
+  @override
+  String get liboLearnAgree => 'موافق، وعمري 18 سنة أو أكثر';
+
+  @override
+  String get liboLearnOffConfirm =>
+      'لو طفّيتها، كل صورك المحفوظة للتدريب تتمسح توا وما يتحفظ شي جديد.';
+
+  @override
+  String get liboLearnOffButton => 'طفّيها وامسح صوري';
+
+  @override
+  String liboLearnOn(int count) {
+    return 'مفعّلة. صورك المحفوظة للتدريب: $count';
+  }
+
+  @override
+  String get liboLearnNotAllowed => 'الخاصية هذي للي عمرهم 18 سنة أو أكثر بس.';
+
+  @override
+  String get liboLearnError => 'ما قدرناش نحفظ اختيارك، جرّب بعد شوية.';
+
+  @override
   String get memoryEmpty =>
       'ما يعرف عليك حتى حاجة لين توا. احكيله عن روحك في الدردشة، أو زيد هنا.';
 
