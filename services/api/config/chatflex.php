@@ -203,6 +203,17 @@ return [
             // GPU seconds per picture × GPU price; an estimate for the console.
             'cost_usd' => (float) env('CHATFLEX_NANO_LIBO_COST_USD', 0.002),
         ],
+        // Cloudflare Workers AI (FLUX.2 klein 4B): the main picture maker after our own Nano Libo.
+        // The free plan gives 10,000 neurons a day (about 95 pictures of 1024x1024), reset at 00:00 UTC.
+        'cloudflare' => [
+            'account_id' => env('CHATFLEX_CLOUDFLARE_ACCOUNT_ID'),
+            'token' => env('CHATFLEX_CLOUDFLARE_AI_TOKEN'),
+            'model' => env('CHATFLEX_CLOUDFLARE_IMAGE_MODEL', '@cf/black-forest-labs/flux-2-klein-4b'),
+            // Pictures a day (UTC) before the next provider takes over; 90 stays inside the free plan.
+            'daily_limit' => (int) env('CHATFLEX_CLOUDFLARE_IMAGE_DAILY_LIMIT', 90),
+            // What one 1024x1024 picture would cost on the paid plan; an estimate for the console.
+            'cost_usd' => (float) env('CHATFLEX_CLOUDFLARE_IMAGE_COST_USD', 0.0011),
+        ],
     ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.

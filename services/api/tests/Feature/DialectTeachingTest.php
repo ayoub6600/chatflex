@@ -99,7 +99,7 @@ class DialectTeachingTest extends TestCase
         $this->putJson("/admin/api/teaching/lessons/{$id}", ['phrase' => 'باهي', 'guidance' => 'تمام.', 'active' => false])
             ->assertOk()->assertJsonPath('data.active', false);
         $this->putJson('/admin/api/teaching/lessons/999', ['phrase' => 'x1', 'guidance' => 'y1'])->assertNotFound();
-        $this->getJson('/admin/api/teaching/lessons?q=هلبا')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/admin/api/teaching/lessons?'.http_build_query(['q' => 'هلبا']))->assertOk()->assertJsonCount(1, 'data');
 
         $this->getJson('/admin/api/teaching/export')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.messages.0.content', 'هلبا')->assertJsonPath('data.0.messages.1.content', 'تعني كثير.');

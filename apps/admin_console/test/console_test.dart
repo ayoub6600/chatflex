@@ -118,6 +118,7 @@ class FakeConsole extends ConsoleApi {
           'month_usd': 0,
         },
       ],
+      'cloudflare': {'today': 12, 'daily_limit': 90, 'stopped': false},
       'gemini_budget_usd': null,
       'gemini_advice': 'ok',
     },
