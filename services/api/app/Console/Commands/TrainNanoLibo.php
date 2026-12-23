@@ -17,7 +17,7 @@ class TrainNanoLibo extends Command
     {
         if ($this->option('now')) {
             try {
-                $trainer->request('kaggle');
+                $trainer->request();
             } catch (DomainException $e) {
                 $this->error($e->getMessage());
 

@@ -3,38 +3,29 @@
 namespace App\Domains\NanoLibo;
 
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 /**
- * fal.ai: draws with our LoRA on the fast FLUX.2 klein 4B, and (only when the owner allows it and
- * presses the button) trains one on the base klein 4B, the model a klein LoRA has to be trained on.
+ * fal.ai draws with our LoRA on the fast FLUX.2 klein 4B. It does not train: fal lists no klein 4B
+ * trainer any more (Dec 2026), and a LoRA from its 9B trainer does not load on the 4B model.
  */
 final class Fal
 {
     private const DRAW = 'https://fal.run/fal-ai/flux-2/klein/4b/lora';
 
-    private const TRAINER = 'https://queue.fal.run/fal-ai/flux-2-klein-4b-base-trainer';
+    private const PAUSED = 'nano-libo-fal:paused';
 
-    public const STEPS = 1500;
+    public static function paused(): bool
+    {
+        return Cache::has(self::PAUSED);
+    }
 
     public static function ready(): bool
     {
         return filled(config('chatflex.nano_libo.fal_key'));
-    }
-
-    public static function trainingAllowed(): bool
-    {
-        return self::ready() && (bool) config('chatflex.nano_libo.train_fal');
-    }
-
-    /** Our estimate for one paid training: the steps, and 50 pairs of comparison pictures. */
-    public static function trainingCost(): float
-    {
-        return round(self::STEPS * (float) config('chatflex.nano_libo.train_fal_usd_per_step') + self::comparisonCost(), 2);
     }
 
     /** 50 pairs of 768 × 768 pictures. */
@@ -87,6 +78,10 @@ final class Fal
             'num_images' => 1, 'output_format' => 'jpeg', 'enable_safety_checker' => true, 'sync_mode' => true,
             'loras' => $lora === null ? [] : [['path' => $lora, 'scale' => (float) config('chatflex.nano_libo.lora_scale')]],
         ]);
+        if (in_array($response->status(), [401, 402, 403, 429], true)) {
+            // No balance, a bad key, or too many at once: customers should not wait for fal again for a while.
+            Cache::put(self::PAUSED, true, now()->addMinutes($response->status() === 429 ? 2 : 30));
+        }
         $url = $response->json('images.0.url');
         if (! $response->successful() || ! is_string($url) || $response->json('has_nsfw_concepts.0') === true) {
             return null;
@@ -100,42 +95,6 @@ final class Fal
         $file = Http::connectTimeout(5)->timeout(30)->get($url);
 
         return $file->successful() ? $file->body() : null;
-    }
-
-    /** Starts the paid training; returns fal's request id. */
-    public function startTraining(string $zip): string
-    {
-        $response = $this->request()->timeout(60)->post(self::TRAINER, ['image_data_url' => $zip, 'steps' => self::STEPS, 'learning_rate' => 0.00005]);
-        $id = $response->json('request_id');
-        if (! $response->successful() || ! is_string($id) || preg_match('/^[\w-]{8,80}$/', $id) !== 1) {
-            throw new RuntimeException('fal did not start the training (HTTP '.$response->status().').');
-        }
-
-        return $id;
-    }
-
-    /** Null while fal is still training, then the address of the finished file. */
-    public function trained(string $id): ?string
-    {
-        $status = $this->ok($this->request()->timeout(30)->get(self::TRAINER.'/requests/'.$id.'/status'));
-        if ($status->json('status') !== 'COMPLETED') {
-            return null;
-        }
-        $url = $this->ok($this->request()->timeout(30)->get(self::TRAINER.'/requests/'.$id))->json('diffusers_lora_file.url');
-        if (! is_string($url) || ! str_starts_with($url, 'https://')) {
-            throw new RuntimeException('fal finished without a trained file.');
-        }
-
-        return $url;
-    }
-
-    private function ok(Response $response): Response
-    {
-        if (! $response->successful()) {
-            throw new RuntimeException('fal answered HTTP '.$response->status().'.');
-        }
-
-        return $response;
     }
 
     private function request(): PendingRequest

@@ -20,7 +20,7 @@ final class Dataset
      * @param  array<string, string>  $extra  more files for the zip: name inside => path on disk
      * @return array{path: string, count: int, ids: list<int>, manifest: array<string, mixed>}
      */
-    public function export(array $extra = [], bool $heic = true): array
+    public function export(array $extra = []): array
     {
         $disk = Storage::disk('local');
         $disk->makeDirectory(self::FOLDER);
@@ -34,7 +34,7 @@ final class Dataset
         $scrubber = new PiiScrubber;
         $seen = $ids = $files = [];
         $bytes = 0;
-        $skipped = ['missing' => 0, 'duplicate' => 0, 'format' => 0, 'over_limit' => 0];
+        $skipped = ['missing' => 0, 'duplicate' => 0, 'over_limit' => 0];
         // The owner's own photos come first: they are real, and worth more than drawn pictures.
         $rows = self::usable()
             ->orderByRaw("CASE WHEN s.source = 'owner_upload' THEN 0 ELSE 1 END")->orderByDesc('s.id')
@@ -46,11 +46,6 @@ final class Dataset
                 continue;
             }
             $extension = strtolower(pathinfo($row->path, PATHINFO_EXTENSION));
-            if (! $heic && in_array($extension, ['heic', 'heif'], true)) {
-                $skipped['format']++;
-
-                continue;
-            }
             $hash = $row->hash ?? hash_file('sha256', $disk->path($row->path));
             if (isset($seen[$hash])) {
                 $skipped['duplicate']++;
@@ -90,10 +85,16 @@ final class Dataset
         return ['path' => $path, 'count' => count($ids), 'ids' => $ids, 'manifest' => $manifest];
     }
 
-    /** What may be trained on: approved, and for a customer's picture still agreed to and not rated 👎. */
+    /**
+     * What may be trained on: approved, and for a customer's picture still agreed to, and not rated 👎,
+     * reported, or from an account that is suspended or now known to be under 18.
+     */
     public static function usable(): Builder
     {
         return DB::table('nano_libo_samples as s')->leftJoin('users as u', 'u.id', '=', 's.user_id')->where('s.status', 'approved')
-            ->where(fn ($q) => $q->where('s.source', 'owner_upload')->orWhere(fn ($c) => $c->whereNotNull('u.train_consent_at')->where('s.rating', '>=', 0)));
+            ->where(fn ($q) => $q->where('s.source', 'owner_upload')->orWhere(fn ($c) => $c
+                ->whereNotNull('u.train_consent_at')->whereNull('u.suspended_at')->where('s.rating', '>=', 0)
+                ->whereNotIn('s.user_id', Samples::schoolAccounts('study_notes'))->whereNotIn('s.user_id', Samples::schoolAccounts('study_quizzes'))
+                ->whereNotExists(fn ($report) => $report->from('content_reports as r')->whereColumn('r.message_id', 's.message_id')->where('r.status', '!=', 'dismissed'))));
     }
 }

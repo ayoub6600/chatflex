@@ -179,13 +179,10 @@ class ConsoleApi {
   Future<Json> nanoLiboTraining() async =>
       (await _get('/nano-libo/training'))['data'] as Json;
 
-  /// «درّب توا». [costUsd] is the price the owner saw; a paid run needs it.
-  Future<void> startNanoLiboTraining(String engine, {num? costUsd}) => _send(
-    'POST',
-    '/nano-libo/training',
-    {'engine': engine, 'cost_usd': ?costUsd},
-  );
+  /// «درّب توا», free on Kaggle.
+  Future<void> startNanoLiboTraining() => _send('POST', '/nano-libo/training');
 
+  /// Paid; [costUsd] is the price the owner saw.
   Future<void> drawNanoLiboComparison(int id, num costUsd) =>
       _send('POST', '/nano-libo/versions/$id/compare', {'cost_usd': costUsd});
 

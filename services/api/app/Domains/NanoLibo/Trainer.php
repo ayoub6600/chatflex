@@ -6,10 +6,8 @@ use DomainException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
 use RuntimeException;
 use stdClass;
 use Throwable;
@@ -18,8 +16,8 @@ use ZipArchive;
 /**
  * Takes one training run from the approved pictures to a candidate version, one step at a time.
  *
- * tick() runs from the scheduler. Kaggle: queued → uploading → training → done. fal (paid, only by the
- * owner's button): queued → training → evaluating → done. Any step may end in failed.
+ * tick() runs from the scheduler: queued → uploading → training → done, on Kaggle. A run with the engine
+ * fal only draws comparison pictures (evaluating → done), and only the owner's button asks for one.
  */
 final class Trainer
 {
@@ -29,8 +27,6 @@ final class Trainer
     private const ACTIVE = ['queued', 'uploading', 'training', 'evaluating'];
 
     private const KAGGLE_HOURS = 14;
-
-    private const FAL_HOURS = 6;
 
     /** fal draws this many comparison pairs per tick. */
     private const PAIRS_PER_TICK = 10;
@@ -53,25 +49,22 @@ final class Trainer
     }
 
     /** Asks for a run; the scheduler does the work. The message of a DomainException is shown to the owner. */
-    public function request(string $engine): int
+    public function request(): int
     {
-        if ($engine === 'fal' && ! Fal::trainingAllowed()) {
-            throw new DomainException('التدريب المدفوع على fal مطفي. يتفعّل بـ CHATFLEX_NANO_LIBO_TRAIN_FAL=true ومفتاح fal.');
-        }
-        if ($engine === 'kaggle' && ! Kaggle::ready()) {
+        if (! Kaggle::ready()) {
             throw new DomainException('Kaggle مش مربوط توا. حط CHATFLEX_KAGGLE_USERNAME و CHATFLEX_KAGGLE_KEY في السيرفر.');
         }
         if (self::approvedPhotos() < self::FLOOR) {
             throw new DomainException('لازم '.self::FLOOR.' صورة موافق عليها على الأقل.');
         }
 
-        return Cache::lock('nano-libo-request', 10)->block(5, function () use ($engine): int {
+        return Cache::lock('nano-libo-request', 10)->block(5, function (): int {
             if (self::active() !== null) {
                 throw new DomainException('فيه تدريب شغّال توا، استنى لين يكمل.');
             }
 
             return DB::table('nano_libo_runs')->insertGetId([
-                'engine' => $engine, 'cost_usd' => $engine === 'fal' ? Fal::trainingCost() : 0, 'state' => '{}', 'created_at' => now(), 'updated_at' => now(),
+                'engine' => 'kaggle', 'state' => '{}', 'created_at' => now(), 'updated_at' => now(),
             ]);
         });
     }
@@ -130,7 +123,7 @@ final class Trainer
             $this->versions->retryUploads();
             $run = self::active();
             if ($run === null && $mayStart && self::waitingFor() === null) {
-                $run = DB::table('nano_libo_runs')->find($this->request('kaggle'));
+                $run = DB::table('nano_libo_runs')->find($this->request());
             }
             if ($run === null) {
                 return null;
@@ -151,8 +144,6 @@ final class Trainer
                 'kaggle:queued' => $this->upload($run, $state),
                 'kaggle:uploading' => $this->startNotebook($run, $state),
                 'kaggle:training' => $this->collectFromKaggle($run, $state),
-                'fal:queued' => $this->startFal($run, $state),
-                'fal:training' => $this->collectFromFal($run, $state),
                 'fal:evaluating' => $this->drawPairs($run, $state),
                 default => throw new RuntimeException('Unknown step.'),
             };
@@ -164,8 +155,7 @@ final class Trainer
             $message = Secrets::clean($e->getMessage());
             Log::warning('Nano Libo training, '.$run->status.': '.$message);
             $tries = (int) ($state['tries'] ?? 0) + 1;
-            // A paid start is never repeated by itself: fal may have accepted the first one.
-            if ($e instanceof DomainException || $tries >= 3 || ($run->engine === 'fal' && $run->status === 'queued')) {
+            if ($e instanceof DomainException || $tries >= 3) {
                 $this->fail($run, $message);
 
                 return;
@@ -238,48 +228,6 @@ final class Trainer
     }
 
     /** @param  array<string, mixed>  $state */
-    private function startFal(stdClass $run, array $state): void
-    {
-        if (! Fal::trainingAllowed()) {
-            throw new DomainException('Paid training on fal is off.');
-        }
-        $export = $this->dataset->export([], heic: false);
-        try {
-            $this->enough($export['count']);
-            $id = $this->fal->startTraining(self::datasetUrl($export['path']));
-        } catch (Throwable $e) {
-            Storage::disk('local')->delete($export['path']);
-            throw $e;
-        }
-        $this->update($run, ['status' => 'training', 'photos' => $export['count'], 'error' => null,
-            'state' => ['ids' => $export['ids'], 'since' => now()->timestamp, 'request' => $id, 'zip' => $export['path']]]);
-    }
-
-    /** @param  array<string, mixed>  $state */
-    private function collectFromFal(stdClass $run, array $state): void
-    {
-        $url = $this->fal->trained((string) $state['request']);
-        if ($url === null) {
-            $this->expire($state, self::FAL_HOURS);
-
-            return;
-        }
-        $disk = Storage::disk('local');
-        $folder = 'nano-libo/runs/'.$run->id;
-        $disk->makeDirectory($folder);
-        $got = Http::connectTimeout(15)->timeout(900)->sink($disk->path($folder.'/nano-libo.safetensors'))->get($url);
-        if (! $got->successful()) {
-            throw new RuntimeException('fal did not give the trained file (HTTP '.$got->status().').');
-        }
-        // The pairs are drawn next; until then the version cannot be compared or chosen.
-        $version = $this->versions->add($folder.'/nano-libo.safetensors', (int) $run->photos,
-            ['engine' => 'fal', 'steps' => Fal::STEPS, 'learning_rate' => 0.00005], 0);
-        $disk->deleteDirectory($folder);
-        $disk->delete((string) ($state['zip'] ?? ''));
-        $this->update($run, ['status' => 'evaluating', 'version_id' => $version->id, 'error' => null, 'state' => ['ids' => $state['ids'], 'since' => now()->timestamp, 'drawn' => 0]]);
-    }
-
-    /** @param  array<string, mixed>  $state */
     private function drawPairs(stdClass $run, array $state): void
     {
         $version = DB::table('nano_libo_versions')->find($run->version_id);
@@ -322,10 +270,6 @@ final class Trainer
 
     private function fail(stdClass $run, string $message): void
     {
-        $state = (array) json_decode((string) $run->state, true);
-        if (isset($state['zip'])) {
-            Storage::disk('local')->delete($state['zip']);
-        }
         Storage::disk('local')->deleteDirectory('nano-libo/runs/'.$run->id);
         if ($run->engine === 'kaggle' && $run->status !== 'queued') {
             $this->clearKaggle();
@@ -409,10 +353,5 @@ final class Trainer
         } finally {
             Storage::disk('local')->delete($path);
         }
-    }
-
-    private static function datasetUrl(string $path): string
-    {
-        return url(URL::temporarySignedRoute('nano-libo.dataset', now()->addHours(self::FAL_HOURS), ['name' => basename($path, '.zip')], absolute: false));
     }
 }

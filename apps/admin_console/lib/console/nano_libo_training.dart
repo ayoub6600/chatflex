@@ -24,23 +24,10 @@ class _NanoLiboTrainingState extends State<NanoLiboTraining> {
     _data = widget.api.nanoLiboTraining();
   });
 
-  Future<void> _start(String engine, {num? cost}) async {
-    if (cost != null) {
-      final ok = await confirmAction(
-        context,
-        title: _t(context, 'تدريب مدفوع على fal', 'Paid training on fal'),
-        body: _t(
-          context,
-          'التكلفة التقريبية \$${cost.toStringAsFixed(2)}، تنخصم من رصيدك في fal. التدريب على Kaggle مجاني.',
-          'About \$${cost.toStringAsFixed(2)}, taken from your fal balance. Training on Kaggle is free.',
-        ),
-        action: _t(context, 'موافق، درّب', 'Agree and train'),
-      );
-      if (!ok || !mounted) return;
-    }
+  Future<void> _start() async {
     await runAction(
       context,
-      () => widget.api.startNanoLiboTraining(engine, costUsd: cost),
+      widget.api.startNanoLiboTraining,
       success: _t(
         context,
         'تسجّل. يبدأ خلال 5 دقائق.',
@@ -127,7 +114,6 @@ class _NanoLiboTrainingState extends State<NanoLiboTraining> {
       final versions = (data['versions'] as List).cast<Map>();
       final active = data['active'] == true;
       final enough = asInt(data['approved']) >= asInt(data['minimum']);
-      final trainingUsd = (data['fal_training_usd'] as num?) ?? 0;
       final compareUsd = (data['fal_compare_usd'] as num?) ?? 0;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -179,28 +165,24 @@ class _NanoLiboTrainingState extends State<NanoLiboTraining> {
                       onPressed:
                           active || !enough || data['kaggle_ready'] != true
                           ? null
-                          : () => _start('kaggle'),
+                          : _start,
                       icon: const Icon(Icons.model_training),
                       label: Text(
                         _t(context, 'درّب توا (مجاني)', 'Train now (free)'),
                       ),
                     ),
-                    if (data['fal_training'] == true)
-                      OutlinedButton.icon(
-                        onPressed: active || !enough
-                            ? null
-                            : () => _start('fal', cost: trainingUsd),
-                        icon: const Icon(Icons.payments_outlined),
-                        label: Text(
-                          _t(
-                            context,
-                            'درّب على fal (حوالي \$${trainingUsd.toStringAsFixed(2)})',
-                            'Train on fal (about \$${trainingUsd.toStringAsFixed(2)})',
-                          ),
-                        ),
-                      ),
                   ],
                 ),
+                if (data['fal_training_wanted'] == true) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _t(
+                      context,
+                      'التدريب المدفوع على fal مش متوفر: fal ما عندهمش توا مدرّب لموديلنا. التدريب على Kaggle بس.',
+                      'Paid training on fal is not available: fal has no trainer for our model now. Kaggle only.',
+                    ),
+                  ),
+                ],
                 if (!enough) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -214,7 +196,7 @@ class _NanoLiboTrainingState extends State<NanoLiboTraining> {
                 for (final run in runs) ...[
                   const Divider(height: 24),
                   Text(
-                    '${formatDateTime(run['created_at'] as String?)} · ${run['engine'] == 'fal' ? 'fal' : 'Kaggle'} · ${_runStatus('${run['status']}')}'
+                    '${formatDateTime(run['created_at'] as String?)} · ${run['engine'] == 'fal' ? _t(context, 'صور مقارنة', 'Comparison') : 'Kaggle'} · ${_runStatus('${run['status']}')}'
                     '${asInt(run['photos']) > 0 ? ' · ${_t(context, '${run['photos']} صورة', '${run['photos']} pictures')}' : ''}'
                     '${((run['cost_usd'] as num?) ?? 0) > 0 ? ' · ~\$${(run['cost_usd'] as num).toStringAsFixed(2)}' : ''}',
                   ),

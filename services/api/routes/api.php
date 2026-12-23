@@ -61,7 +61,6 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/files/{name}', [ConversationController::class, 'file'])->middleware('throttle:120,1');
     // For fal and our own GPU only: the address is signed and expires.
     Route::get('/nano-libo/{name}.safetensors', [NanoLiboFileController::class, 'lora'])->where('name', 'nano-libo-v\d+')->middleware('signed:relative')->name('nano-libo.lora');
-    Route::get('/nano-libo/{name}.zip', [NanoLiboFileController::class, 'dataset'])->where('name', 'nano-libo-[0-9]{8}-[0-9]{6}-[a-z0-9]{24}')->middleware('signed:relative')->name('nano-libo.dataset');
     Route::get('/models', ModelCatalogController::class);
     Route::get('/shared/{token}', [ChatShareController::class, 'show'])->where('token', '[A-Za-z0-9]{16,32}')->middleware('throttle:60,1');
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');

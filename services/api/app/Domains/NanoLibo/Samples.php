@@ -5,6 +5,7 @@ namespace App\Domains\NanoLibo;
 use App\Domains\Libo\PiiScrubber;
 use App\Domains\Safety\ContentSafety;
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -54,12 +55,18 @@ final class Samples
     public static function minor(int $userId): bool
     {
         foreach (['study_notes', 'study_quizzes'] as $table) {
-            if (DB::table($table)->where('user_id', $userId)->whereIn('grade', ['primary', 'prep', 'sec1', 'sec2', 'sec3'])->exists()) {
+            if (self::schoolAccounts($table)->where('user_id', $userId)->exists()) {
                 return true;
             }
         }
 
         return DB::table('study_guardians')->where('student_id', $userId)->exists();
+    }
+
+    /** Accounts that study at a school stage in «وضع الدراسة». */
+    public static function schoolAccounts(string $table): Builder
+    {
+        return DB::table($table)->whereNotNull('user_id')->whereIn('grade', ['primary', 'prep', 'sec1', 'sec2', 'sec3'])->select('user_id');
     }
 
     public function consent(User $user, bool $on): void

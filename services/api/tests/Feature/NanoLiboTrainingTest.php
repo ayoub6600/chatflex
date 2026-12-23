@@ -170,6 +170,7 @@ class NanoLiboTrainingTest extends TestCase
 
         $this->assertDatabaseHas('nano_libo_samples', ['id' => $ids[0], 'status' => 'approved']);
         $this->assertDatabaseHas('nano_libo_samples', ['id' => $ids[1], 'status' => 'rejected', 'reject_reason' => 'مش واضحة']);
+        $this->assertCount(1, Storage::disk('local')->allFiles('nano-libo'));
         $this->getJson('/admin/api/console/nano-libo/training')->assertOk()->assertJsonPath('data.approved', 1)->assertJsonPath('data.pending', 0);
     }
 
@@ -334,7 +335,7 @@ class NanoLiboTrainingTest extends TestCase
         $this->keys();
         $this->samples(20);
         Http::fake(['api.kaggle.com/*' => Http::response(['message' => 'bad token '.self::TOKENS[1].' at https://api.kaggle.com/x?key=1'], 401)]);
-        app(Trainer::class)->request('kaggle');
+        app(Trainer::class)->request();
         foreach (range(1, 3) as $ignored) {
             app(Trainer::class)->tick(false);
         }
@@ -350,43 +351,66 @@ class NanoLiboTrainingTest extends TestCase
         }
     }
 
-    public function test_paid_training_needs_the_switch_the_button_and_the_shown_price(): void
+    public function test_an_existing_lora_is_added_and_its_paid_comparison_needs_the_shown_price(): void
     {
         $this->keys();
-        $this->samples(20);
         $this->owner();
-        $this->postJson('/admin/api/console/nano-libo/training', ['engine' => 'fal', 'cost_usd' => 7.49])->assertStatus(422);
+        $file = (string) tempnam(sys_get_temp_dir(), 'nl');
+        file_put_contents($file, 'not a lora at all');
+        Http::fake([
+            'huggingface.co/api/models/me/libo' => Http::response(['private' => true]),
+            'huggingface.co/me/libo.git/*' => Http::response(['objects' => [['size' => 1]]]),
+            'huggingface.co/*' => Http::response(['ok' => true]),
+            'fal.run/*' => Http::response(['images' => [['url' => 'data:image/jpeg;base64,'.self::PNG]]]),
+        ]);
+        $this->artisan('nano-libo:add-version', ['file' => $file])->assertFailed();
+        file_put_contents($file, $this->lora());
+        $this->artisan('nano-libo:add-version', ['file' => $file, '--photos' => 621, '--steps' => 2500, '--rank' => 16])->assertSuccessful();
+        $this->assertFileExists($file);
+        $version = DB::table('nano_libo_versions')->first();
+        $this->assertSame(['candidate', 621, 'me/libo/nano-libo-v1.safetensors'], [$version->status, (int) $version->photos, $version->hf_path]);
 
-        config(['chatflex.nano_libo.train_fal' => true]);
-        $price = $this->getJson('/admin/api/console/nano-libo/training')->assertJsonPath('data.fal_training', true)->json('data.fal_training_usd');
-        $this->postJson('/admin/api/console/nano-libo/training', ['engine' => 'fal'])->assertUnprocessable();
-        $this->postJson('/admin/api/console/nano-libo/training', ['engine' => 'fal', 'cost_usd' => 1])->assertConflict();
-        $this->postJson('/admin/api/console/nano-libo/training', ['engine' => 'fal', 'cost_usd' => $price])->assertStatus(202);
-        $this->postJson('/admin/api/console/nano-libo/training', ['engine' => 'kaggle'])->assertStatus(422);
-
-        Http::fake(function (ClientRequest $r) {
-            return match (true) {
-                $r->method() === 'POST' && str_contains($r->url(), 'base-trainer') => Http::response(['request_id' => 'request-1234']),
-                str_ends_with($r->url(), '/status') => Http::response(['status' => 'COMPLETED']),
-                str_ends_with($r->url(), '/requests/request-1234') => Http::response(['diffusers_lora_file' => ['url' => 'https://cdn.fal.example/lora']]),
-                $r->url() === 'https://cdn.fal.example/lora' => Http::response($this->lora()),
-                str_starts_with($r->url(), 'https://fal.run/') => Http::response(['images' => [['url' => 'data:image/jpeg;base64,'.self::PNG]]]),
-                default => Http::response(['private' => false]),
-            };
-        });
-        app(Trainer::class)->tick();
-        $sent = Http::recorded(fn (ClientRequest $r) => str_contains($r->url(), 'base-trainer'))->first()[0];
-        $path = (string) parse_url($sent['image_data_url'], PHP_URL_PATH).'?'.parse_url($sent['image_data_url'], PHP_URL_QUERY);
-        $this->get($path)->assertOk();
-        $this->get(strtok($path, '?'))->assertForbidden();
-        foreach (range(1, 6) as $ignored) {
+        $url = '/admin/api/console/nano-libo/versions/'.$version->id;
+        $this->postJson($url.'/choose', ['side' => 'a'])->assertConflict();
+        $price = $this->getJson('/admin/api/console/nano-libo/training')->json('data.fal_compare_usd');
+        $this->postJson($url.'/compare')->assertUnprocessable();
+        $this->postJson($url.'/compare', ['cost_usd' => 0.01])->assertConflict();
+        $this->postJson($url.'/compare', ['cost_usd' => $price])->assertStatus(202);
+        foreach (range(1, 5) as $ignored) {
             app(Trainer::class)->tick();
         }
 
-        $this->assertDatabaseHas('nano_libo_runs', ['engine' => 'fal', 'status' => 'done']);
-        $this->assertDatabaseHas('nano_libo_versions', ['number' => 1, 'eval_pairs' => 50]);
+        $this->assertDatabaseHas('nano_libo_versions', ['id' => $version->id, 'eval_pairs' => 50]);
         $this->assertSame(100, DB::table('image_draws')->where('provider', 'nano_libo_eval')->count());
-        $this->get($path)->assertNotFound();
+    }
+
+    public function test_reported_suspended_and_school_accounts_are_left_out_of_training(): void
+    {
+        [$fine, $suspended, $school] = [$this->consented(), $this->consented(), $this->consented()];
+        foreach ([$fine, $fine, $suspended, $school] as $i => $user) {
+            $this->sample(['source' => 'customer', 'user_id' => $user->id, 'message_id' => $i + 1]);
+        }
+        $this->sample();
+        $this->assertSame(5, Trainer::approvedPhotos());
+
+        DB::table('content_reports')->insert(['reporter_id' => $fine->id, 'kind' => 'message', 'message_id' => 2, 'reason' => 'other', 'created_at' => now(), 'updated_at' => now()]);
+        $suspended->forceFill(['suspended_at' => now()])->save();
+        DB::table('study_notes')->insert($this->fill('study_notes', ['user_id' => $school->id, 'grade' => 'sec1']));
+
+        $this->assertSame(2, Trainer::approvedPhotos());
+        $this->assertSame(2, app(Dataset::class)->export()['count']);
+    }
+
+    public function test_fal_is_left_alone_for_a_while_when_it_has_no_balance(): void
+    {
+        $this->keys();
+        $this->version(1, 'approved');
+        Http::fake(['fal.run/*' => Http::response('no balance', 402), 'image.pollinations.ai/*' => Http::response(base64_decode(self::PNG))]);
+        $maker = app(ImageMaker::class);
+        $maker->draw('a cat', 1);
+        $maker->draw('a cat', 2);
+
+        $this->assertCount(1, Http::recorded(fn (ClientRequest $r) => str_contains($r->url(), 'fal.run')));
     }
 
     // ---- Blind choice ----

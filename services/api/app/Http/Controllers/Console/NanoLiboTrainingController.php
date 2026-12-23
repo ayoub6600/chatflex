@@ -46,7 +46,12 @@ class NanoLiboTrainingController extends ConsoleController
             'reason' => ['nullable', 'string', 'max:200'],
         ]);
         $approve = $data['decision'] === 'approve';
-        $changed = DB::table('nano_libo_samples')->where('source', 'customer')->whereIn('id', $data['ids'])->update([
+        $rows = DB::table('nano_libo_samples')->where('source', 'customer')->where('status', '!=', 'rejected')->whereIn('id', $data['ids']);
+        if (! $approve) {
+            // Only the row stays, so the same picture is not collected again.
+            Storage::disk('local')->delete((clone $rows)->pluck('path')->all());
+        }
+        $changed = $rows->update([
             'status' => $approve ? 'approved' : 'rejected', 'reject_reason' => $approve ? null : ($data['reason'] ?? null),
             'reviewed_at' => now(), 'updated_at' => now(),
         ]);
@@ -72,8 +77,8 @@ class NanoLiboTrainingController extends ConsoleController
             'kaggle_ready' => Kaggle::ready(),
             'hugging_face_ready' => HuggingFace::ready(),
             'fal_ready' => Fal::ready(),
-            'fal_training' => Fal::trainingAllowed(),
-            'fal_training_usd' => Fal::trainingCost(),
+            // The owner's switch for paid training; fal has no trainer for our model now, so it only shows why.
+            'fal_training_wanted' => (bool) config('chatflex.nano_libo.train_fal'),
             'fal_compare_usd' => Fal::comparisonCost(),
             'fal_daily_usd' => (float) config('chatflex.nano_libo.fal_daily_usd'),
             'runs' => $runs->map(fn ($run) => [
@@ -87,20 +92,21 @@ class NanoLiboTrainingController extends ConsoleController
         ]]);
     }
 
-    /** «درّب توا». A paid run needs the price the owner saw. */
-    public function start(Request $request, Trainer $trainer): JsonResponse
+    /** «درّب توا», free on Kaggle. */
+    public function start(Trainer $trainer): JsonResponse
     {
-        $data = $request->validate(['engine' => ['required', 'in:kaggle,fal'], 'cost_usd' => ['required_if:engine,fal', 'numeric']]);
-
-        return $this->started($data, Fal::trainingCost(), fn () => $trainer->request($data['engine']), 'nano_libo.training.requested');
+        return $this->started(fn () => $trainer->request(), 'nano_libo.training.requested');
     }
 
-    /** Draws missing comparison pictures through fal; paid too. */
+    /** Draws missing comparison pictures through fal; paid, so it needs the price the owner saw. */
     public function compare(Request $request, int $id, Trainer $trainer): JsonResponse
     {
-        $data = $request->validate(['cost_usd' => ['required', 'numeric']]) + ['engine' => 'fal'];
+        $cost = (float) $request->validate(['cost_usd' => ['required', 'numeric']])['cost_usd'];
+        if (abs($cost - Fal::comparisonCost()) > 0.001) {
+            return $this->json(['message' => 'السعر تبدّل، حدّث الصفحة وشوف السعر الجديد.'], 409);
+        }
 
-        return $this->started($data, Fal::comparisonCost(), fn () => $trainer->compare($id), 'nano_libo.comparison.requested');
+        return $this->started(fn () => $trainer->compare($id), 'nano_libo.comparison.requested');
     }
 
     /** The test prompts of a version; which side is the new one is not in the answer. */
@@ -136,18 +142,14 @@ class NanoLiboTrainingController extends ConsoleController
         return $this->json(['data' => $result]);
     }
 
-    /** @param  array<string, mixed>  $data */
-    private function started(array $data, float $cost, callable $start, string $event): JsonResponse
+    private function started(callable $start, string $event): JsonResponse
     {
-        if ($data['engine'] === 'fal' && abs((float) $data['cost_usd'] - $cost) > 0.001) {
-            return $this->json(['message' => 'السعر تبدّل، حدّث الصفحة وشوف السعر الجديد.'], 409);
-        }
         try {
             $id = $start();
         } catch (DomainException $e) {
             return $this->json(['message' => $e->getMessage()], 422);
         }
-        $this->audit($event, ['run' => $id, 'engine' => $data['engine']]);
+        $this->audit($event, ['run' => $id]);
 
         return $this->json(['data' => ['run' => $id]], 202);
     }

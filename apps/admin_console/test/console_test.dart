@@ -83,7 +83,6 @@ class FakeConsole extends ConsoleApi {
   };
 
   final training = <String>[];
-  bool falTraining = false;
 
   @override
   Future<Json> nanoLiboTraining() async => {
@@ -98,8 +97,7 @@ class FakeConsole extends ConsoleApi {
     'kaggle_ready': true,
     'hugging_face_ready': true,
     'fal_ready': true,
-    'fal_training': falTraining,
-    'fal_training_usd': 7.49,
+    'fal_training_wanted': false,
     'fal_compare_usd': 0.59,
     'runs': const [],
     'versions': [
@@ -109,6 +107,14 @@ class FakeConsole extends ConsoleApi {
         'photos': 40,
         'status': 'candidate',
         'pairs': 1,
+        'uploaded': true,
+      },
+      {
+        'id': 4,
+        'number': 1,
+        'photos': 621,
+        'status': 'candidate',
+        'pairs': 0,
         'uploaded': true,
       },
     ],
@@ -134,8 +140,11 @@ class FakeConsole extends ConsoleApi {
   }) async => training.add('${approve ? 'approve' : 'reject'}:$ids');
 
   @override
-  Future<void> startNanoLiboTraining(String engine, {num? costUsd}) async =>
-      training.add('$engine:$costUsd');
+  Future<void> startNanoLiboTraining() async => training.add('train');
+
+  @override
+  Future<void> drawNanoLiboComparison(int id, num costUsd) async =>
+      training.add('draw:$id:$costUsd');
 
   @override
   Future<Json> nanoLiboVersion(int id) async => {
@@ -571,55 +580,54 @@ void main() {
     expect(find.text('وصلت 2 من 2'), findsOneWidget);
   });
 
-  testWidgets(
-    'the owner reviews, trains with the price shown, and picks blind',
-    (tester) async {
-      _wide(tester);
-      final console = FakeConsole()..falTraining = true;
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: const Locale('ar'),
-          supportedLocales: ChatFlexLocalizations.supportedLocales,
-          localizationsDelegates: const [
-            ChatFlexLocalizations.delegate,
-            ...GlobalMaterialLocalizations.delegates,
-          ],
-          home: Scaffold(
-            body: NanoLiboPage(api: console, pick: () async => const []),
-          ),
+  testWidgets('the owner reviews, trains, sees prices, and picks blind', (
+    tester,
+  ) async {
+    _wide(tester);
+    final console = FakeConsole();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Scaffold(
+          body: NanoLiboPage(api: console, pick: () async => const []),
         ),
-      );
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
       await tester.pumpAndSettle();
-      Future<void> tap(Finder finder) async {
-        await tester.ensureVisible(finder);
-        await tester.pumpAndSettle();
-        await tester.tap(finder);
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
 
-      await tap(find.byKey(const ValueKey('sample-11')));
-      await tap(find.text('وافق على 1'));
-      await tap(find.text('اختار الكل'));
-      await tap(find.text('وافق على 2'));
-      expect(console.training, ['approve:[11]', 'approve:[11, 12]']);
+    await tap(find.byKey(const ValueKey('sample-11')));
+    await tap(find.text('وافق على 1'));
+    await tap(find.text('اختار الكل'));
+    await tap(find.text('وافق على 2'));
+    expect(console.training, ['approve:[11]', 'approve:[11, 12]']);
 
-      await tap(find.text('درّب توا (مجاني)'));
-      expect(console.training.last, 'kaggle:null');
-      // The paid one shows its price and waits for a yes.
-      await tap(find.textContaining('درّب على fal'));
-      expect(find.textContaining('7.49'), findsWidgets);
-      expect(console.training.last, 'kaggle:null');
-      await tap(find.text('موافق، درّب'));
-      expect(console.training.last, 'fal:7.49');
+    await tap(find.text('درّب توا (مجاني)'));
+    expect(console.training.last, 'train');
+    // Paid comparison pictures show their price and wait for a yes.
+    await tap(find.textContaining('ارسم المقارنة'));
+    expect(find.textContaining('0.59'), findsWidgets);
+    expect(console.training.last, 'train');
+    await tap(find.text('موافق، ارسم'));
+    expect(console.training.last, 'draw:4:0.59');
 
-      await tap(find.text('قارن'));
-      expect(find.textContaining('Libyan red tea'), findsOneWidget);
-      await tap(find.text('«ب» أحسن'));
-      await tap(find.text('أكّد'));
-      expect(console.training.last, 'choose:5:b');
-      expect(find.textContaining('اخترت الجديدة'), findsOneWidget);
-    },
-  );
+    await tap(find.text('قارن'));
+    expect(find.textContaining('Libyan red tea'), findsOneWidget);
+    await tap(find.text('«ب» أحسن'));
+    await tap(find.text('أكّد'));
+    expect(console.training.last, 'choose:5:b');
+    expect(find.textContaining('اخترت الجديدة'), findsOneWidget);
+  });
 
   testWidgets('the owner removes a reported reply after confirming', (
     tester,

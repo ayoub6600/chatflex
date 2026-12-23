@@ -228,9 +228,9 @@ return [
         'fal_key' => env('CHATFLEX_FAL_KEY'),
         'fal_daily_usd' => (float) (is_numeric(env('CHATFLEX_NANO_LIBO_FAL_DAILY_USD')) ? env('CHATFLEX_NANO_LIBO_FAL_DAILY_USD') : 0.5),
         'fal_usd_per_mp' => (float) (env('CHATFLEX_NANO_LIBO_FAL_USD_PER_MP') ?: 0.01),
-        // Paid training on fal: off, and even when on it only starts from the owner's button, never by itself.
+        // Paid training on fal: off. fal lists no trainer for our 4B model now (only 9B, whose LoRA does not
+        // load on 4B), so turning it on spends nothing and the console says why.
         'train_fal' => filter_var(env('CHATFLEX_NANO_LIBO_TRAIN_FAL', false), FILTER_VALIDATE_BOOL),
-        'train_fal_usd_per_step' => (float) (env('CHATFLEX_NANO_LIBO_TRAIN_FAL_USD_PER_STEP') ?: 0.0046),
         'train_min_new' => (int) (env('CHATFLEX_NANO_LIBO_TRAIN_MIN_NEW') ?: 200),
         'train_every_days' => (int) (env('CHATFLEX_NANO_LIBO_TRAIN_EVERY_DAYS') ?: 14),
         'max_photos' => (int) (env('CHATFLEX_NANO_LIBO_MAX_PHOTOS') ?: 1200),

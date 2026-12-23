@@ -88,11 +88,21 @@ new. Only when the owner picks the new side does it become approved and draw for
   gets the file from ChatFlex by a signed address that expires. The repo stays private.
 - `CHATFLEX_NANO_LIBO_URL` set (our own GPU): `server.py` downloads and loads the approved version.
 
-### Paid training on fal (off)
+### Paid training on fal: not available
 
-Only with `CHATFLEX_NANO_LIBO_TRAIN_FAL=true`, and then only from the owner's button, which shows the
-estimated price first (about $7.5 for 1,500 steps and the comparison). It never starts by itself. The
-price per step is our estimate: check it on fal.ai and set `CHATFLEX_NANO_LIBO_TRAIN_FAL_USD_PER_STEP`.
+fal lists no FLUX.2 klein 4B trainer any more (checked Dec 23 2026), and a LoRA from its 9B trainer does
+not load on our 4B model. `CHATFLEX_NANO_LIBO_TRAIN_FAL` spends nothing; the console only says why.
+
+### Using a LoRA we already have (run 2, Dec 17 2026)
+
+Copy `nano-libo-lora-run2.safetensors` from the Mac to the server, then:
+
+```bash
+php artisan nano-libo:add-version /path/nano-libo-lora-run2.safetensors --photos=621 --steps=2500 --rank=16
+```
+
+It is uploaded to the private repo and becomes a candidate. It has no comparison pictures, so the
+console offers to draw them on fal (100 pictures, about $0.59, shown before you agree).
 
 ### Which model the LoRA is trained on
 
@@ -105,8 +115,10 @@ gradient checkpointing, to fit 16 GB. After 8.5 hours it stops and keeps the las
 ### Privacy rules in the code
 
 Never collected: guests, accounts without consent, accounts known to be under 18, anything made from
-a customer's photo, clear faces, pictures not checked by `ContentSafety`, 👎, and pictures drawn by
-Gemini (Google's terms). Withdrawing deletes the rows, the files and any export. The Kaggle dataset
+a customer's photo, clear faces, reported replies, suspended accounts, pictures not checked by `ContentSafety`, 👎, and pictures drawn by
+Gemini (Google's terms). Withdrawing deletes the rows, the files and any export;
+rejecting deletes the file. Every version trains from the start on the pictures allowed that day, not
+on top of the last version, so what was withdrawn is really out of the next one. The Kaggle dataset
 is emptied after every run. A version that is already trained cannot forget a picture.
 
 ### Rented GPUs

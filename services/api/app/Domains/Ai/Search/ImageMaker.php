@@ -869,7 +869,7 @@ final class ImageMaker
         $size = Fal::fit($size);
         try {
             $version = Fal::ready() ? Versions::current() : null;
-            if ($version === null || ! Fal::budgetLeft($size)) {
+            if ($version === null || Fal::paused() || ! Fal::budgetLeft($size)) {
                 return null;
             }
             $bytes = app(Fal::class)->draw($prompt, $seed, $size, Versions::url($version));
