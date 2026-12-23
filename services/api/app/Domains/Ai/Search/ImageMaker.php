@@ -40,6 +40,12 @@ final class ImageMaker
     /** The customer points back at the person in a photo they sent («نفس الراجل», «صورتي», «وجهي»). */
     private const ASKED_SAME = '/(نفس\s*(ال)?(راجل|رجل|شخص|بنت|طفل|ولد|مرا|امرأة|وجه|واحد|صورة|ملامح)|بنفس\s*(ال)?(وجه|ملامح|شكل)|صورتي|وجهي|حوّلني|هو نفسه|هي نفسها)/u';
 
+    /** The customer asks to change the picture they attached («عدّل الصورة هذي», «خلي لونه أزرق»). */
+    private const ASKED_CHANGE = '/(?<!\p{L})(و|ف)?(عدّ?ل|غيّ?ر|بدّ?ل(?!ة)|حوّ?ل|لوّن|خلّ?ي|شيل|نحّ?ي|امسح|زيد|حطّ?|حسّ?ن|صلّ?ح)/u';
+
+    /** …but «ارسملي زي هذي» wants a new picture. */
+    private const ASKED_NEW = '/(?<!\p{L})(و|ف)?(ارسم|أرسم|اصنع|صمّ?م)/u';
+
     private const MARKERS = ['[[DRAW4]]', '[[DRAW]]', '[[EDIT]]', '[[AD]]', '[[RESTYLE]]'];
 
     public const FAILED = "\n\n(ما قدرتش نرسمها توا 🙏 جرّب بعد شوية.)";
@@ -111,7 +117,7 @@ final class ImageMaker
         return trim($content);
     }
 
-    public function extract(string $reply, int $conversationId, callable $photo, string $asked = ''): string
+    public function extract(string $reply, int $conversationId, callable $photo, string $asked = '', bool $attached = false): string
     {
         $job = null;
         $kept = [];
@@ -142,6 +148,11 @@ final class ImageMaker
             // «the same man from the reference photo»: redraw the photo the customer sent, not a stranger.
             if (in_array($marker, ['[[DRAW]]', '[[EDIT]]'], true)
                 && (preg_match(self::REFERENCE, $words) === 1 || preg_match(self::ASKED_SAME, $asked) === 1)) {
+                $marker = '[[RESTYLE]]';
+            }
+            // «عدّل الصورة هذي» with a photo attached: change that photo, not a new picture that looks like it.
+            if ($attached && ($marker === '[[EDIT]]' || ($marker === '[[DRAW]]'
+                && preg_match(self::ASKED_CHANGE, $asked) === 1 && preg_match(self::ASKED_NEW, $asked) !== 1))) {
                 $marker = '[[RESTYLE]]';
             }
             if ($job === null && $words !== '') {

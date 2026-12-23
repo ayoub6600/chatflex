@@ -255,4 +255,24 @@ class PicturesTest extends TestCase
         $this->assertStringContainsString('Do not add glasses', $job['p']);
         $this->assertArrayHasKey('src', $job);
     }
+
+    public function test_asking_to_change_an_attached_photo_edits_that_photo(): void
+    {
+        Storage::fake('local');
+        $maker = app(ImageMaker::class);
+        $src = function (string $asked, bool $attached, string $marker = '[[DRAW]]') use ($maker): bool {
+            $reply = $maker->extract("توا\n{$marker} a blue teapot on a table", 1, fn () => 'photo.png', $asked, $attached);
+            $this->assertSame(1, preg_match(ImageMaker::PENDING, $reply, $match), $asked);
+
+            return isset(ImageMaker::decode($match[1])['src']);
+        };
+        foreach (['عدّل الصورة هذي: خلي لون البراد أزرق', 'عدل الصورة', 'خلّي لونه أزرق', 'غيّر الخلفية', 'شيل الكاس وبدّل اللون'] as $asked) {
+            $this->assertTrue($src($asked, true), $asked);
+            $this->assertFalse($src($asked, false), $asked);
+        }
+        foreach (['ارسملي زي هذي وخليها أزرق', 'نبي بدلة زي هذي', 'شن معدل البيع؟'] as $asked) {
+            $this->assertFalse($src($asked, true), $asked);
+        }
+        $this->assertTrue($src('أزرق أحسن', true, '[[EDIT]]'));
+    }
 }
