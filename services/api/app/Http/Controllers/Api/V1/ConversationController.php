@@ -390,7 +390,7 @@ class ConversationController extends Controller
                 $offers = $showQueries === [] ? [] : $directory->offers($data['content'], $showQueries);
                 // «اصنع لي صورة»: the app draws it from the [[DRAW:…]] marker while the customer plays.
                 $reply['text'] = $voiceMode ? (string) preg_replace('/^\s*\[\[(DRAW4?|EDIT|AD|RESTYLE|MAKE)\]\].*$/mu', '', $reply['text'])
-                    : $maker->extract($reply['text'], $conversation->id, fn () => $image === null ? ImageMaker::lastPhoto($conversation->id) : ImageMaker::keep($image['bytes'], $image['extension']), $data['content']);
+                    : $maker->extract($reply['text'], $conversation->id, fn () => $image === null ? ImageMaker::lastPhoto($conversation->id) : ImageMaker::keep($image['bytes'], $image['extension']), $data['content'], $image !== null);
                 // «ديرلي PDF / باوربوينت / محاكي»: the file is made the same way, while the customer plays.
                 ['text' => $reply['text'], 'job' => $fileJob] = FileMaker::extract($reply['text']);
                 if ($fileJob !== null && ! $voiceMode && ! str_contains($reply['text'], '[[DRAW:')) {
