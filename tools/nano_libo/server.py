@@ -2,7 +2,8 @@
 
 Same API as serve_modal.py, so ChatFlex only needs CHATFLEX_NANO_LIBO_URL / _KEY:
 
-    POST /draw  {"prompt": "...", "seed": 7, "width": 768, "height": 768, "image": "<base64, optional>"}
+    POST /draw  {"prompt": "...", "seed": 7, "width": 768, "height": 768, "image": "<base64, optional>",
+                 "lora": {"name": "nano-libo-v3", "url": "<signed address>", "scale": 1.0}  (optional)}
     Authorization: Bearer <NANO_LIBO_KEY>
     -> 200 image/jpeg
     POST /upscale {"image": "<base64>", "scale": 2}   (same auth)
@@ -18,6 +19,7 @@ import hmac
 import io
 import os
 import threading
+import urllib.request
 
 import numpy as np
 import torch
@@ -31,6 +33,7 @@ BASE = os.environ.get("NANO_LIBO_BASE", "black-forest-labs/FLUX.2-klein-4B")
 pipe = DiffusionPipeline.from_pretrained(BASE, torch_dtype=torch.bfloat16).to("cuda")
 if os.environ.get("NANO_LIBO_LORA"):
     pipe.load_lora_weights(os.environ["NANO_LIBO_LORA"])
+loaded_lora = None  # name of the version ChatFlex sent last
 lock = threading.Lock()  # one picture at a time per GPU
 app = FastAPI()
 
@@ -65,6 +68,31 @@ def clamp(size: int) -> int:
     return max(256, min(1024, size // 16 * 16))
 
 
+def use_lora(lora: dict | None):
+    """Loads the approved version ChatFlex names, once; without one the server keeps what it has."""
+    global loaded_lora
+    name = str((lora or {}).get("name", ""))
+    if not name or not name.replace("-", "").isalnum():
+        return
+    if name != loaded_lora:
+        path = os.path.join(os.environ.get("HF_HOME", "/tmp"), name + ".safetensors")
+        try:
+            if not os.path.exists(path):
+                if not str(lora.get("url", "")).startswith("https://"):
+                    return
+                with urllib.request.urlopen(lora["url"], timeout=60) as source, open(path + ".part", "wb") as out:
+                    out.write(source.read())
+                os.replace(path + ".part", path)
+            pipe.unload_lora_weights()
+            loaded_lora = None
+            pipe.load_lora_weights(path, adapter_name="libo")
+            loaded_lora = name
+        except Exception as error:  # a picture without the LoRA is better than no picture
+            print("LoRA not loaded:", type(error).__name__)
+            return
+    pipe.set_adapters(["libo"], [float(lora.get("scale", 1.0))])
+
+
 @app.get("/health")
 def health():
     return {"ok": True}
@@ -83,6 +111,7 @@ def draw(request: Request, body: dict):
     if body.get("image"):
         args["image"] = [Image.open(io.BytesIO(base64.b64decode(body["image"]))).convert("RGB")]
     with lock:
+        use_lora(body.get("lora"))
         picture = pipe(**args).images[0]
     out = io.BytesIO()
     picture.save(out, format="JPEG", quality=90)

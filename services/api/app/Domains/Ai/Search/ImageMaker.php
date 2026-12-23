@@ -2,6 +2,8 @@
 
 namespace App\Domains\Ai\Search;
 
+use App\Domains\NanoLibo\Fal;
+use App\Domains\NanoLibo\Versions;
 use App\Domains\Safety\ContentSafety;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -44,6 +46,9 @@ final class ImageMaker
 
     /** Why the last drawn picture was thrown away by the content check (App Store 1.2), if it was. */
     private ?string $lastBlocked = null;
+
+    /** @var list<array{name: string, provider: string}> the pictures the last finish() kept, and who drew each */
+    public array $drawn = [];
 
     private const SIZES = ['square' => [1024, 1024], 'story' => [576, 1024]];
 
@@ -309,7 +314,13 @@ final class ImageMaker
     /** Four options need more than the free per-server allowance. */
     public static function canDrawMany(): bool
     {
-        return self::nanoLiboReady() || self::cloudflareReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+        return self::canRestyle() || self::nanoLiboFalReady();
+    }
+
+    /** fal can draw with our own approved version. */
+    public static function nanoLiboFalReady(): bool
+    {
+        return Fal::ready() && Versions::current() !== null;
     }
 
     /** «نانو ليبو», our own picture model, is set up. */
@@ -347,7 +358,7 @@ final class ImageMaker
     /** Redrawing someone's photo needs a model that reads pictures. */
     public static function canRestyle(): bool
     {
-        return self::canDrawMany();
+        return self::nanoLiboReady() || self::cloudflareReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
     }
 
     /**
@@ -373,6 +384,7 @@ final class ImageMaker
         $size = $count === 4 ? [768, 768] : [(int) ($job['w'] ?? 768), (int) ($job['h'] ?? 768)];
         $source = isset($job['src']) && is_string($job['src']) ? $job['src'] : null;
         $names = [];
+        $this->drawn = [];
         $started = microtime(true);
         $this->lastBlocked = null;
         for ($i = 0; $i < $count && microtime(true) - $started < 75; $i++) {
@@ -405,9 +417,10 @@ final class ImageMaker
     /**
      * Makes one picture and keeps it; returns its file name under generated/.
      *
-     * «نانو ليبو» draws first, then Cloudflare Workers AI (free up to its daily limit). Nano Banana
-     * (Gemini, billed per picture) only draws paid pictures: first for the hard ones (a customer's
-     * photo, people, writing), otherwise only when the others fail. Pollinations (free) is the last resort.
+     * «نانو ليبو» draws first: on our own GPU, else on fal with the last approved version (up to a
+     * daily ceiling). Then Cloudflare Workers AI (free up to its daily limit). Nano Banana (Gemini,
+     * billed per picture) only draws paid pictures: first for the hard ones (a customer's photo,
+     * people, writing), otherwise only when the others fail. Pollinations (free) is the last resort.
      *
      * @param  array{0: int, 1: int}  $size
      */
@@ -415,8 +428,8 @@ final class ImageMaker
     {
         // The strongest model first for a paid picture that is hard to get right: a customer's photo,
         // people and faces, hands, writing. Easy pictures (food, places, things) stay on our own Nano Libo.
-        $order = $paid && ($source !== null || self::hard($prompt)) ? ['gemini', 'nano_libo', 'cloudflare', 'pollinations']
-            : ['nano_libo', 'cloudflare', 'gemini', 'pollinations'];
+        $order = $paid && ($source !== null || self::hard($prompt)) ? ['gemini', 'nano_libo', 'nano_libo_fal', 'cloudflare', 'pollinations']
+            : ['nano_libo', 'nano_libo_fal', 'cloudflare', 'gemini', 'pollinations'];
         // Free Pollinations ignores the photo (its photo model needs a key) and would draw a stranger.
         if ($source !== null && trim((string) config('chatflex.images.pollinations_key', '')) === '') {
             $order = array_values(array_diff($order, ['pollinations']));
@@ -424,6 +437,7 @@ final class ImageMaker
         foreach ($order as $provider) {
             $image = match ($provider) {
                 'nano_libo' => $this->nanoLiboWaking(self::polish($prompt), $seed, $size, $source),
+                'nano_libo_fal' => $source === null ? $this->nanoLiboFal(self::polish($prompt), $seed, $size) : null,
                 'cloudflare' => $this->cloudflare(self::polish($prompt), $seed, $size, $source),
                 'gemini' => config('chatflex.images.gemini') && $paid && self::geminiBudgetLeft() ? $this->gemini($prompt, $source, $size) : null,
                 default => $this->pollinations(self::polish($prompt), $seed, $size, $source),
@@ -449,6 +463,7 @@ final class ImageMaker
             }
             $cost = match ($provider) {
                 'nano_libo' => (float) config('chatflex.images.nano_libo.cost_usd', 0),
+                'nano_libo_fal' => Fal::cost(Fal::fit($size)),
                 'cloudflare' => (float) config('chatflex.images.cloudflare.cost_usd', 0),
                 'gemini' => (float) config('chatflex.images.gemini_cost_usd', 0),
                 default => 0.0,
@@ -459,7 +474,10 @@ final class ImageMaker
                 // Counting must never cost the customer their picture.
             }
 
-            return self::keep($image['bytes'], $image['extension']);
+            $name = self::keep($image['bytes'], $image['extension']);
+            $this->drawn[] = ['name' => $name, 'provider' => $provider];
+
+            return $name;
         }
 
         return null;
@@ -716,6 +734,11 @@ final class ImageMaker
         // The 24 GB GPU draws up to 1536 on the long side; bigger asks keep their shape at that size.
         $fit = min(1.0, 1536 / max($size[0], $size[1], 1));
         $body = ['prompt' => $prompt, 'seed' => $seed, 'width' => (int) (round($size[0] * $fit / 16) * 16), 'height' => (int) (round($size[1] * $fit / 16) * 16)];
+        // The GPU loads the approved version once and keeps it (tools/nano_libo/server.py).
+        $version = Versions::current();
+        if ($version !== null) {
+            $body['lora'] = ['name' => 'nano-libo-v'.$version->number, 'url' => Versions::url($version), 'scale' => (float) config('chatflex.nano_libo.lora_scale')];
+        }
         if ($source !== null) {
             if (! Storage::disk('local')->exists('generated/'.$source)) {
                 return null;
@@ -832,6 +855,29 @@ final class ImageMaker
         $reference = (string) ob_get_clean();
 
         return $reference === '' ? null : $reference;
+    }
+
+    /**
+     * fal draws with the approved version, only while there is one and today's ceiling allows it.
+     * It cannot see a photo, so photo jobs never come here.
+     *
+     * @param  array{0: int, 1: int}  $size
+     * @return array{bytes: string, extension: string}|null
+     */
+    private function nanoLiboFal(string $prompt, int $seed, array $size): ?array
+    {
+        $size = Fal::fit($size);
+        try {
+            $version = Fal::ready() ? Versions::current() : null;
+            if ($version === null || Fal::paused() || ! Fal::budgetLeft($size)) {
+                return null;
+            }
+            $bytes = app(Fal::class)->draw($prompt, $seed, $size, Versions::url($version));
+        } catch (Throwable) {
+            return null;
+        }
+
+        return $bytes === null ? null : self::checked($bytes);
     }
 
     /** @return array{bytes: string, extension: string}|null */

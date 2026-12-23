@@ -1,0 +1,10 @@
+# On top of the torch that Kaggle's GPU image already has.
+diffusers==0.43.0
+transformers>=4.57
+accelerate>=1.10
+peft>=0.18
+bitsandbytes>=0.47
+datasets>=4.0
+sentencepiece
+pillow-heif
+tensorboard

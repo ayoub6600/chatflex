@@ -30,19 +30,101 @@ so the same words mean the same thing everywhere.
 Console → «صور نانو ليبو»: the owner picks pictures on the phone (gallery or camera), chooses the
 kind (food, places, clothing, ads) and who took them («أنا صوّرتها» / «واحد ثاني وموافق»).
 Files: `storage/app/nano-libo/<kind>/` on the server, rows in `nano_libo_photos` (consent + note).
-For training they are copied to the Mac (scp via Mac Remote Control) next to the open-licence set
-in `~/Code/nano-libo-data/`.
+They enter training as approved. Customers' pictures enter only with their consent, and wait for
+the owner's yes on the same page.
 
-## Training (LoRA), free first
+## Training by itself
 
-- Tool: ai-toolkit (ostris) or diffusers' LoRA example, rank 16-32, ~2,000-4,000 steps.
-- **Kaggle (free)**: a notebook with a 16 GB T4 (or P100), about 30 GPU hours a week free. klein 4B
-  LoRA needs ~12 GB, so it fits with 8-bit / gradient checkpointing; slower (several hours) but $0.
-  Data goes up as a private Kaggle dataset; the LoRA comes back as a file.
-- If Kaggle is too slow or out of hours: a rented 24 GB GPU for 1-3 hours (~$1-3 once).
-- Check: 50 fixed test prompts (Libyan food, places, clothes, ads) drawn before/after; ship only
-  when the owner picks the new pictures as better in a blind side-by-side.
-- LoRA weights go to a private Hugging Face repo (`NANO_LIBO_LORA`).
+```
+owner uploads ─┐
+customers who ─┴─> nano_libo_samples ──approved──> Kaggle (free T4) ──> candidate version
+agreed (reviewed)                                                         │ blind choice in the console
+                              private Hugging Face repo <─────────────────┤
+                              drawing for customers <── approved ─────────┘
+```
+
+`php artisan nano-libo:train` runs every five minutes from the scheduler and moves one run a step at
+a time: export, upload, notebook, download, Hugging Face. It starts by itself when there are 200 new
+approved pictures and 14 days since the last training, and stops after 3 failures in a row.
+
+### 1. Prepare Kaggle (free, once)
+
+1. Make an account on kaggle.com and **verify the phone number** (Settings > Phone verification).
+   Without it Kaggle gives no GPU and no internet to notebooks.
+2. Settings > API > create a token. Put the username and key in the server's `.env`:
+   `CHATFLEX_KAGGLE_USERNAME`, `CHATFLEX_KAGGLE_KEY`.
+
+Kaggle Secrets are **not needed**: the notebook holds and reads no token. ChatFlex collects the
+trained file from Kaggle and uploads it to Hugging Face itself.
+
+### 2. Prepare Hugging Face (free, once)
+
+1. Make an account on huggingface.co, then Settings > Access Tokens > a token with **write** access.
+2. In `.env`: `CHATFLEX_HF_TOKEN`, and `CHATFLEX_NANO_LIBO_HF_REPO` as `account/nano-libo`.
+   ChatFlex creates the repo as private. If the repo is public, it uploads nothing.
+
+Run `php artisan config:cache` after changing `.env`.
+
+### 3. The first training
+
+1. Console > «صور نانو ليبو»: upload pictures (at least 20; 300+ to see a difference; 1,000+ is the
+   real goal) and approve the ones waiting.
+2. Press «درّب توا (مجاني)», or on the server `php artisan nano-libo:train --now`.
+3. Follow it on the same page. It takes hours. Kaggle gives about 30 GPU hours a week.
+
+`php artisan nano-libo:export-dataset` only makes the zip (pictures, captions, `manifest.json`), for
+looking at it or training elsewhere. Delete it afterwards.
+
+### 4. Approving a version
+
+Every new version draws the 50 prompts in `eval_prompts.txt`, and so does the version in use (or the
+plain model). Console > «النسخ» > «قارن» shows them side by side as «أ» and «ب» without saying which is
+new. Only when the owner picks the new side does it become approved and draw for customers.
+
+### Drawing with the approved version
+
+- `CHATFLEX_FAL_KEY` set: provider `nano_libo_fal`, about $0.01 per 1024 px picture, up to
+  `CHATFLEX_NANO_LIBO_FAL_DAILY_USD` a day (0.5). fal cannot read a private Hugging Face repo, so it
+  gets the file from ChatFlex by a signed address that expires. The repo stays private.
+- `CHATFLEX_NANO_LIBO_URL` set (our own GPU): `server.py` downloads and loads the approved version.
+
+### Paid training on fal: not available
+
+fal lists no FLUX.2 klein 4B trainer any more (checked Dec 23 2026), and a LoRA from its 9B trainer does
+not load on our 4B model. `CHATFLEX_NANO_LIBO_TRAIN_FAL` spends nothing; the console only says why.
+
+### Using a LoRA we already have (run 2, Dec 17 2026)
+
+Copy `nano-libo-lora-run2.safetensors` from the Mac to the server, then:
+
+```bash
+php artisan nano-libo:add-version /path/nano-libo-lora-run2.safetensors --photos=621 --steps=2500 --rank=16
+```
+
+It is uploaded to the private repo and becomes a candidate. It has no comparison pictures, so the
+console offers to draw them on fal (100 pictures, about $0.59, shown before you agree).
+
+### Which model the LoRA is trained on
+
+`FLUX.2-klein-base-4B` (undistilled), as Black Forest Labs advises; the file then loads on the fast
+`FLUX.2-klein-4B`, which `fal-ai/flux-2/klein/4b/lora` and `server.py` use. `train/train.py` uses
+diffusers' own klein LoRA script at a pinned version: rank 16, 768 px, 4-bit base, 8-bit Adam and
+gradient checkpointing, to fit 16 GB. After 8.5 hours it stops and keeps the last checkpoint.
+**Not yet run on a real Kaggle T4**: if it runs out of memory, lower `--resolution` to 512.
+
+### Privacy rules in the code
+
+Never collected: guests, accounts without consent, accounts known to be under 18, anything made from
+a customer's photo, clear faces, reported replies, suspended accounts, pictures not checked by `ContentSafety`, 👎, and pictures drawn by
+Gemini (Google's terms). Withdrawing deletes the rows, the files and any export;
+rejecting deletes the file. Every version trains from the start on the pictures allowed that day, not
+on top of the last version, so what was withdrawn is really out of the next one. The Kaggle dataset
+is emptied after every run. A version that is already trained cannot forget a picture.
+
+### Rented GPUs
+
+Never leave a **stopped** Vast.ai instance: its disk is billed every day (Dec 2026: about $2.27 a day
+for three stopped ones). Delete it when the work is done.
 
 ## Serving
 

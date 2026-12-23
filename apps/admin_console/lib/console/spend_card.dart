@@ -53,7 +53,15 @@ class _SpendCardState extends State<SpendCard> {
               '\$${((value as num?) ?? 0).toStringAsFixed(2)}';
           String name(String id) => switch (id) {
             'nano_libo' => t('نانو ليبو (موديلنا)', 'Nano Libo (ours)'),
-            'cloudflare' => t('Cloudflare (مجاني للحد)', 'Cloudflare (free to limit)'),
+            'nano_libo_fal' => t('نانو ليبو على fal', 'Nano Libo on fal'),
+            'nano_libo_eval' => t(
+              'صور مقارنة النسخ (fal)',
+              'Version comparison (fal)',
+            ),
+            'cloudflare' => t(
+              'Cloudflare (مجاني للحد)',
+              'Cloudflare (free to limit)',
+            ),
             'gemini' => t('نانو بنانا (جوجل)', 'Nano Banana (Google)'),
             _ => t('Pollinations (مجاني)', 'Pollinations (free)'),
           };

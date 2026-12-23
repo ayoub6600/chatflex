@@ -2,6 +2,7 @@
 
 namespace App\Domains\Identity;
 
+use App\Domains\NanoLibo\Samples;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -29,6 +30,8 @@ final class AccountDeletion
     {
         $conversations = DB::table('conversations')->where('user_id', $user->id)->pluck('id')->all();
         $files = $this->files($user, $conversations);
+        // Their pictures leave Nano Libo's training folder first, while the rows still say which are theirs.
+        app(Samples::class)->forget($user->id);
 
         DB::transaction(function () use ($user): void {
             $user->tokens()->delete();

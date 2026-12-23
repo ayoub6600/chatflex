@@ -1644,6 +1644,31 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
       'الشخصية تتحفظ للمحادثة هذي، وكل محادثة تقدر تعطيها شخصية.';
 
   @override
+  String get trainConsentTitle => 'ساعد ليبو يتعلّم من صوري';
+
+  @override
+  String get trainConsentHint =>
+      'مطفي إلا لو شغّلته انت. تقدر توقفه في أي وقت.';
+
+  @override
+  String trainConsentOn(int count) {
+    return 'شغّال، وعندنا منك $count صورة. طفّيه وتتمسح كلها.';
+  }
+
+  @override
+  String get trainConsentAsk =>
+      'لو وافقت، ناخذو نسخة من الصور اللي يرسمهالك ليبو في الدردشة مع وصفها، باش يتعلّم يرسم الحاجات الليبية أحسن.\n\nما ناخذوش: الصور اللي تبعتها انت، ولا صورة فيها وجه واضح، ولا صورة عطيتها 👎. ونمسحو الأسماء والأرقام والإيميلات من الوصف.\n\nالصور يراجعها صاحب ChatFlex، وتنرفع لخدمة تدريب في مكان خاص وتنمسح منها بعد التدريب.\n\nتقدر توقف في أي وقت ونمسحو صورك. لكن نسخة تعلّمت قبل ما توقف، ما نقدروش نخلوها تنسى.\n\nالإعداد هذا للي عمره 18 أو أكثر.';
+
+  @override
+  String get trainConsentAgree => 'عمري 18 أو أكثر وموافق';
+
+  @override
+  String get trainConsentStopped => 'وقّفناه ومسحنا صورك من التدريب.';
+
+  @override
+  String get trainConsentError => 'ما قدرناش نحفظو الإعداد. جرّب بعد شوية.';
+
+  @override
   String get memoryTitle => 'ذاكرتي';
 
   @override

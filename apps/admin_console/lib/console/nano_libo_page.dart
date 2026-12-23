@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'console_api.dart';
 import 'console_text.dart';
+import 'nano_libo_training.dart';
 import 'pick_photos_stub.dart'
     if (dart.library.js_interop) 'pick_photos_web.dart';
 import 'widgets.dart';
@@ -26,6 +27,7 @@ class _NanoLiboPageState extends State<NanoLiboPage> {
   int _sent = 0;
   int _toSend = 0;
   int _failed = 0;
+  int _refreshes = 0;
 
   bool get _sending => _toSend > 0 && _sent + _failed < _toSend;
 
@@ -40,6 +42,12 @@ class _NanoLiboPageState extends State<NanoLiboPage> {
       _data = widget.api.nanoLiboPhotos();
     });
     await _data.catchError((_) => <String, dynamic>{});
+  }
+
+  /// Pull to refresh also reloads the training cards.
+  Future<void> _refresh() async {
+    setState(() => _refreshes++);
+    await _reload();
   }
 
   String _t(String arabic, String english) => context.tx.ar ? arabic : english;
@@ -112,7 +120,7 @@ class _NanoLiboPageState extends State<NanoLiboPage> {
         'ارفع صور ليبية من تلفونك باش نعلّموا بيها نانو ليبو يرسم. صورك انت، أو صور ناس موافقين. ما تحطش صور من الفيسبوك أو النت.',
         'Upload Libyan pictures from your phone to teach Nano Libo to draw. Your own pictures, or from people who agreed. No pictures taken from Facebook or the web.',
       ),
-      onRefresh: _reload,
+      onRefresh: _refresh,
       children: [
         SectionCard(
           title: _t('رفع صور', 'Upload'),
@@ -191,6 +199,7 @@ class _NanoLiboPageState extends State<NanoLiboPage> {
             ],
           ),
         ),
+        NanoLiboTraining(key: ValueKey(_refreshes), api: widget.api),
         Loader<Json>(
           future: _data,
           onRetry: _reload,

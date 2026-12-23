@@ -51,10 +51,19 @@ class NanoLiboController extends ConsoleController
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
         $path = 'nano-libo/'.$data['category'].'/'.Str::lower(Str::random(32)).'.'.$extension;
         Storage::disk('local')->put($path, (string) file_get_contents($file->getRealPath()));
-        $id = DB::table('nano_libo_photos')->insertGetId([
-            'category' => $data['category'], 'path' => $path, 'consent' => $data['consent'],
-            'note' => $data['note'] ?? null, 'uploaded_by' => Auth::guard('web')->id(), 'created_at' => now(),
-        ]);
+        $id = DB::transaction(function () use ($data, $path): int {
+            $id = DB::table('nano_libo_photos')->insertGetId([
+                'category' => $data['category'], 'path' => $path, 'consent' => $data['consent'],
+                'note' => $data['note'] ?? null, 'uploaded_by' => Auth::guard('web')->id(), 'created_at' => now(),
+            ]);
+            // The owner chose this picture, so it is approved for training already.
+            DB::table('nano_libo_samples')->insert([
+                'source' => 'owner_upload', 'photo_id' => $id, 'path' => $path, 'hash' => hash_file('sha256', Storage::disk('local')->path($path)),
+                'caption' => $data['note'] ?? '', 'category' => $data['category'], 'status' => 'approved', 'created_at' => now(), 'updated_at' => now(),
+            ]);
+
+            return $id;
+        });
 
         return $this->json(['data' => ['id' => $id]], 201);
     }
@@ -72,6 +81,7 @@ class NanoLiboController extends ConsoleController
         $path = DB::table('nano_libo_photos')->where('id', $id)->value('path');
         abort_unless(is_string($path), 404);
         Storage::disk('local')->delete($path);
+        DB::table('nano_libo_samples')->where('photo_id', $id)->delete();
         DB::table('nano_libo_photos')->where('id', $id)->delete();
         $this->audit('nano_libo.photo.deleted', ['id' => $id]);
 

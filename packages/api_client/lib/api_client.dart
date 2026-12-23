@@ -663,6 +663,14 @@ class ChatFlexApiClient {
     return ((response.data as Map)['data'] as Map).cast<String, dynamic>();
   }
 
+  /// «ساعد ليبو يتعلّم من صوري»: off until the customer turns it on.
+  Future<Map<String, dynamic>> trainingConsent() =>
+      _memory(_dio.get('/api/v1/training-consent'));
+
+  /// Turning it off also deletes the pictures collected so far.
+  Future<Map<String, dynamic>> setTrainingConsent(bool enabled) =>
+      _memory(_dio.put('/api/v1/training-consent', data: {'enabled': enabled}));
+
   /// Removes a chat from the list.
   Future<void> deleteConversation(int id) async {
     await _dio.delete<void>('/api/v1/conversations/$id');

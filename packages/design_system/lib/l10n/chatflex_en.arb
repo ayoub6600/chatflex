@@ -785,6 +785,20 @@
   "personaSheikh": "Kind elder",
   "personaSheikhHint": "Wisdom, Libyan proverbs and warm advice",
   "personaPerChat": "Saved for this chat. Each chat can have its own personality.",
+  "trainConsentTitle": "Help Libo learn from my pictures",
+  "trainConsentHint": "Off unless you turn it on. You can stop at any time.",
+  "trainConsentOn": "On. We have {count} of your pictures. Turn it off to delete them all.",
+  "@trainConsentOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainConsentAsk": "If you agree, we keep a copy of the pictures Libo draws for you in chat, with their description, so it learns to draw Libyan things better.\n\nWe never take photos you send, pictures with a clear face, or pictures you rated 👎. Names, numbers and emails are removed from the description.\n\nThe owner of ChatFlex reviews the pictures. They are uploaded privately to a training service and deleted from it after training.\n\nYou can stop at any time and we delete your pictures. A version that learned before you stopped cannot be made to forget.\n\nThis setting is for people aged 18 or over.",
+  "trainConsentAgree": "I am 18 or over and I agree",
+  "trainConsentStopped": "Stopped. Your pictures were deleted from training.",
+  "trainConsentError": "Couldn't save the setting. Try again shortly.",
   "memoryTitle": "My memory",
   "memoryIntro": "When it is on, the octopus remembers what you tell it about yourself (city, tastes, family names, coming events) and asks about them later, like a friend. Everything shows here and you can edit or delete it.",
   "memoryToggle": "Let the octopus remember me",

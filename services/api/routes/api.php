@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\V1\MemoryController;
 use App\Http\Controllers\Api\V1\MessageFeedbackController;
 use App\Http\Controllers\Api\V1\MetaInboxController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
+use App\Http\Controllers\Api\V1\NanoLiboFileController;
 use App\Http\Controllers\Api\V1\OctopusController;
 use App\Http\Controllers\Api\V1\OwnerCardsController;
 use App\Http\Controllers\Api\V1\PicturesController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Api\V1\StudyBankController;
 use App\Http\Controllers\Api\V1\StudyController;
 use App\Http\Controllers\Api\V1\StudySocialController;
 use App\Http\Controllers\Api\V1\StudyTutorController;
+use App\Http\Controllers\Api\V1\TrainingConsentController;
 use App\Http\Controllers\Api\V1\UsageController;
 use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\MoamalatCheckoutController;
@@ -57,6 +59,8 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/health', HealthController::class);
     Route::get('/pictures/{name}', [ConversationController::class, 'picture'])->middleware('throttle:240,1');
     Route::get('/files/{name}', [ConversationController::class, 'file'])->middleware('throttle:120,1');
+    // For fal and our own GPU only: the address is signed and expires.
+    Route::get('/nano-libo/{name}.safetensors', [NanoLiboFileController::class, 'lora'])->where('name', 'nano-libo-v\d+')->middleware('signed:relative')->name('nano-libo.lora');
     Route::get('/models', ModelCatalogController::class);
     Route::get('/shared/{token}', [ChatShareController::class, 'show'])->where('token', '[A-Za-z0-9]{16,32}')->middleware('throttle:60,1');
     Route::get('/billing/plans', [BillingController::class, 'plans'])->middleware('throttle:60,1');
@@ -203,6 +207,8 @@ Route::prefix('v1')->group(function (): void {
         Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
         Route::get('/octopus', [OctopusController::class, 'show']);
         Route::put('/octopus', [OctopusController::class, 'update'])->middleware('throttle:30,1');
+        Route::get('/training-consent', [TrainingConsentController::class, 'show']);
+        Route::put('/training-consent', [TrainingConsentController::class, 'update'])->middleware('throttle:20,1');
         Route::get('/memory', [MemoryController::class, 'show']);
         Route::patch('/memory', [MemoryController::class, 'settings'])->middleware('throttle:30,1');
         Route::post('/memory/items', [MemoryController::class, 'store'])->middleware('throttle:60,1');

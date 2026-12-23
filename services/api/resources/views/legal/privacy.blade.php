@@ -1,7 +1,7 @@
 @extends('legal.layout', ['title' => 'سياسة الخصوصية'])
 @section('content')
 <h1>سياسة الخصوصية</h1>
-<p class="muted">شات فلكس (ChatFlex) — آخر تحديث: 14 ديسمبر 2026</p>
+<p class="muted">شات فلكس (ChatFlex) — آخر تحديث: 23 ديسمبر 2026</p>
 
 <h2>شن نجمعو</h2>
 <ul>
@@ -19,6 +19,9 @@
   <li>الإشعارات: تذكير بالباقة وأخبار حسابك.</li>
   <li>ما نبيعوش بياناتك، وما نستعملوهاش في إعلانات.</li>
 </ul>
+
+<h2>«ساعد ليبو يتعلّم من صوري» (اختياري)</h2>
+<p>الإعداد هذا مطفي إلا لو شغّلته انت، وهو للي عمره 18 أو أكثر. لو شغّلته، ناخدو نسخة من الصور اللي يرسمهالك ليبو في المحادثة مع وصفها، باش نعلّمو موديل الرسم متاعنا «نانو ليبو». ما ناخدوش الصور اللي تبعتها انت، ولا الصور المرسومة منها، ولا صورة فيها وجه واضح، ولا صورة عطيتها 👎. نشيلو من الوصف الأسماء والأرقام والإيميلات، ويراجع الصور صاحب ChatFlex قبل التدريب. للتدريب نرفعو الصور في مكان خاص على خدمة تدريب (Kaggle)، ونمسحوها منها بعد التدريب. تقدر توقف في أي وقت من «ذاكرتي»: صورك تتمسح من مجلد التدريب وما تدخلش في التدريب الجاي. لكن نسخة تدرّبت قبل ما توقف ما نقدروش نخلوها تنسى.</p>
 
 <h2>ربط تطبيقاتنا</h2>
 <p>لو ربطت حسابك في أطلب ولا تاكسيستا ولا جول ماستر ولا فيس كار، نحفظو مفتاح الربط مشفّر، ونستعملوه بس باش ندوّرو ونجهزو طلبات انت تطلبها. أي طلبية ما تتنفذش إلا لما تضغط «تأكيد». تقدر تفك الربط في أي وقت من صفحة الإضافات.</p>
@@ -44,9 +47,10 @@
 
 <section lang="en">
 <h1>Privacy Policy</h1>
-<p class="muted">ChatFlex — last updated December 14, 2026</p>
+<p class="muted">ChatFlex — last updated December 23, 2026</p>
 <p>We collect your account details (name, email; from Google or Apple sign-in only your name and email), what you send in chat (text, photos, files, voice) and the assistant's replies, your plans and payment history (card details are entered on the payment provider's page and never reach us), and your push token if you allow notifications. Camera and microphone are used only while you open voice chat or the live camera.</p>
 <p>We use this to answer you: messages are sent to AI providers (such as DeepSeek, OpenRouter, OpenAI and Google Gemini) and voice to speech services (Google, Microsoft Azure). To improve the service and teach our assistant the Libyan dialect, we may use chat text after removing names, phone numbers, emails and other identifying details. We do not sell your data or use it for ads.</p>
+<p><b>"Help Libo learn from my pictures" (optional):</b> this is off unless you turn it on, and is for people aged 18 or over. When on, we keep a copy of the pictures Libo draws for you in chat, with their description, to train our own drawing model. We never take photos you send, pictures made from them, pictures with a clear face, or pictures you rated 👎. Names, numbers and emails are removed from the description, and the owner of ChatFlex reviews the pictures before training. For training they are uploaded privately to a training service (Kaggle), and removed from it afterwards. You can stop at any time under "My memory": your pictures are deleted from the training folder and left out of the next training. A version trained before you stopped cannot be made to forget.</p>
 <p>If you link Otlop, Taxista, GoalMaster or FaceCar, we keep the link key encrypted and use it only to search and prepare orders you ask for; nothing is ordered until you tap "Confirm". You can unlink at any time.</p>
 <p><b>Shop assistant (WhatsApp, Messenger, Instagram):</b> when a shop links its WhatsApp Business number, Facebook Page or Instagram account, we receive from Meta its customers' messages to that account (number or ID, display name, message text). We use them only to show them to the shop in the app and to let the shop assistant reply from the facts the shop entered, with replies generated through an AI provider. The assistant says it is automated when asked and hands the customer to the shop when a person is needed. We do not send promotional messages the customer did not start, and do not sell this data or use it for ads. The shop can stop the assistant or unlink at any time; customers can ask us to delete their messages at the email below.</p>
 <p>If the shop keeps its number in the WhatsApp Business app and ChatFlex together, we also receive the replies the shop types in the app and, with the shop's consent, its earlier chats from the app (up to the last 6 months) and contact names, so the full conversation shows. The assistant never answers those earlier chats.</p>

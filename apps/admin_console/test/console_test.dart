@@ -82,6 +82,84 @@ class FakeConsole extends ConsoleApi {
     'recent': const [],
   };
 
+  final training = <String>[];
+
+  @override
+  Future<Json> nanoLiboTraining() async => {
+    'pending': 2,
+    'approved': 40,
+    'new': 40,
+    'minimum': 20,
+    'min_new': 200,
+    'every_days': 14,
+    'waiting_for': 'photos',
+    'active': false,
+    'kaggle_ready': true,
+    'hugging_face_ready': true,
+    'fal_ready': true,
+    'fal_training_wanted': false,
+    'fal_compare_usd': 0.59,
+    'runs': const [],
+    'versions': [
+      {
+        'id': 5,
+        'number': 2,
+        'photos': 40,
+        'status': 'candidate',
+        'pairs': 1,
+        'uploaded': true,
+      },
+      {
+        'id': 4,
+        'number': 1,
+        'photos': 621,
+        'status': 'candidate',
+        'pairs': 0,
+        'uploaded': true,
+      },
+    ],
+  };
+
+  @override
+  Future<PageResult> nanoLiboSamples({
+    String status = 'pending',
+    int page = 1,
+  }) async => const PageResult(
+    total: 2,
+    items: [
+      {'id': 11, 'caption': 'bazeen', 'category': 'food'},
+      {'id': 12, 'caption': 'medina', 'category': 'places'},
+    ],
+  );
+
+  @override
+  Future<void> reviewNanoLiboSamples(
+    List<int> ids, {
+    required bool approve,
+    String? reason,
+  }) async => training.add('${approve ? 'approve' : 'reject'}:$ids');
+
+  @override
+  Future<void> startNanoLiboTraining() async => training.add('train');
+
+  @override
+  Future<void> drawNanoLiboComparison(int id, num costUsd) async =>
+      training.add('draw:$id:$costUsd');
+
+  @override
+  Future<Json> nanoLiboVersion(int id) async => {
+    'id': id,
+    'number': 2,
+    'status': 'candidate',
+    'prompts': ['Libyan red tea'],
+  };
+
+  @override
+  Future<bool> chooseNanoLiboVersion(int id, String side) async {
+    training.add('choose:$id:$side');
+    return true;
+  }
+
   @override
   Future<void> uploadNanoLiboPhoto({
     required String category,
@@ -500,6 +578,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(console.uploaded, ['clothing:mine:a.jpg', 'clothing:mine:b.jpg']);
     expect(find.text('وصلت 2 من 2'), findsOneWidget);
+  });
+
+  testWidgets('the owner reviews, trains, sees prices, and picks blind', (
+    tester,
+  ) async {
+    _wide(tester);
+    final console = FakeConsole();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: ChatFlexLocalizations.supportedLocales,
+        localizationsDelegates: const [
+          ChatFlexLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        home: Scaffold(
+          body: NanoLiboPage(api: console, pick: () async => const []),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byKey(const ValueKey('sample-11')));
+    await tap(find.text('وافق على 1'));
+    await tap(find.text('اختار الكل'));
+    await tap(find.text('وافق على 2'));
+    expect(console.training, ['approve:[11]', 'approve:[11, 12]']);
+
+    await tap(find.text('درّب توا (مجاني)'));
+    expect(console.training.last, 'train');
+    // Paid comparison pictures show their price and wait for a yes.
+    await tap(find.textContaining('ارسم المقارنة'));
+    expect(find.textContaining('0.59'), findsWidgets);
+    expect(console.training.last, 'train');
+    await tap(find.text('موافق، ارسم'));
+    expect(console.training.last, 'draw:4:0.59');
+
+    await tap(find.text('قارن'));
+    expect(find.textContaining('Libyan red tea'), findsOneWidget);
+    await tap(find.text('«ب» أحسن'));
+    await tap(find.text('أكّد'));
+    expect(console.training.last, 'choose:5:b');
+    expect(find.textContaining('اخترت الجديدة'), findsOneWidget);
   });
 
   testWidgets('the owner removes a reported reply after confirming', (

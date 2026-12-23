@@ -311,6 +311,30 @@ paths:
       responses:
         '200': {description: The balance details}
         '401': {description: Authentication required}
+  /training-consent:
+    get:
+      security: [{bearerAuth: []}]
+      summary: «ساعد ليبو يتعلّم من صوري», whether this customer's drawn pictures may train Nano Libo
+      description: "data {enabled (false until the customer turns it on), available (false for accounts known to be under 18), consented_at, pictures (how many are kept)}"
+      responses:
+        '200': {description: The setting}
+        '401': {description: Authentication required}
+    put:
+      security: [{bearerAuth: []}]
+      summary: Give or withdraw consent; withdrawing deletes every kept picture
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: {type: boolean}
+      responses:
+        '200': {description: The setting after the change}
+        '401': {description: Authentication required}
+        '403': {description: The account is known to be under 18}
   /octopus:
     get:
       security: [{bearerAuth: []}]
