@@ -14,14 +14,17 @@ final class OctopusLook
 
     /** Every option the app can draw; the first is the default. */
     public const OPTIONS = [
-        'skin' => ['orange', 'pink', 'purple', 'blue', 'green', 'gold', 'red', 'mint'],
+        'skin' => ['orange', 'pink', 'purple', 'blue', 'green', 'gold', 'red', 'mint', 'brown', 'gray'],
         'outfit' => ['none', 'bowtie', 'suit', 'jersey', 'farmla', 'scarf', 'hoodie'],
-        'hat' => ['none', 'chechia', 'cap', 'crown', 'headphones', 'graduate', 'chef', 'flower'],
+        'hat' => ['none', 'chechia', 'cap', 'crown', 'headphones', 'graduate', 'chef', 'flower', 'hijab'],
         'glasses' => ['none', 'round', 'sun', 'star', 'heart'],
         'style' => ['classic', 'kitten', 'bunny', 'robot', 'alien', 'ninja'],
+        // Who it is: the octopus, an animal or a cartoon person (Dec 23).
+        'character' => ['octopus', 'cat', 'bear', 'anime', 'woman', 'man', 'girl', 'boy', 'haj', 'hajja', 'tuareg', 'bride'],
+        'tone' => ['tan', 'light', 'brown', 'dark'],
     ];
 
-    /** @return array{name: string, skin: string, outfit: string, hat: string, glasses: string, style: string, bubble: bool} */
+    /** @return array{name: string, skin: string, outfit: string, hat: string, glasses: string, style: string, character: string, tone: string, bubble: bool} */
     public function get(User $user): array
     {
         $saved = is_array($user->octopus) ? $user->octopus : [];
@@ -49,16 +52,29 @@ final class OctopusLook
         return $rules;
     }
 
-    /** Fixed per customer, so it stays in the cached prompt prefix. Empty when the octopus has no name. */
+    /** What the octopus looks like in the app when the customer picked another character. */
+    private const CHARACTER_NAMES = [
+        'cat' => 'قطوس كرتوني', 'bear' => 'دبدوب كرتوني', 'anime' => 'شخصية أنمي', 'woman' => 'بنية كرتونية',
+        'man' => 'راجل كرتوني', 'girl' => 'طفلة كرتونية', 'boy' => 'ولد كرتوني',
+        'haj' => 'حاج ليبي كرتوني بالشنة الحمرا والجرد', 'hajja' => 'حاجة ليبية كرتونية بالردا الأبيض والذهب',
+        'tuareg' => 'طارقي كرتوني بالتاقلموست الزرقا', 'bride' => 'عروسة ليبية كرتونية بالأحمر والذهب',
+    ];
+
+    /** Fixed per customer, so it stays in the cached prompt prefix. Empty for the unnamed octopus. */
     public function instruction(User $user): string
     {
-        $name = $this->get($user)['name'];
-        if ($name === '') {
-            return '';
+        $look = $this->get($user);
+        $out = '';
+        if ($look['name'] !== '') {
+            $out .= "\nالزبون سمّاك «{$look['name']}». هذا اسمك معاه: لو ناداك بيه رد عادي، ولو سألك شن اسمك قول «{$look['name']}» "
+                ."(وتقدر تقول إنك من شات فليكس). ما تعاودش الاسم في كل رد.\n";
+        }
+        $shape = self::CHARACTER_NAMES[$look['character']] ?? null;
+        if ($shape !== null) {
+            $out .= "\nالزبون اختارلك في التطبيق شكل {$shape} بدل الأخطبوط: لو سألك عن شكلك أو جاب سيرته، احكي على هالشكل مش على الأخطبوط.\n";
         }
 
-        return "\nالزبون سمّاك «{$name}». هذا اسمك معاه: لو ناداك بيه رد عادي، ولو سألك شن اسمك قول «{$name}» "
-            ."(وتقدر تقول إنك من شات فليكس). ما تعاودش الاسم في كل رد.\n";
+        return $out;
     }
 
     /** @param array<string, mixed> $look */

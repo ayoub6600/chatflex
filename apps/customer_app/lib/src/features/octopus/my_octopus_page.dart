@@ -33,7 +33,10 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
   }
 
   void _pick(OctopusLook look) => setState(() {
-    _look = look;
+    // The hijab only fits women and girls; wrapped characters wear no hat.
+    _look = look.hatChoices.contains(look.hat)
+        ? look
+        : look.copyWith(hat: 'none');
     _hop++;
   });
 
@@ -44,7 +47,8 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
       _look.copyWith(
         skin: any(OctopusLook.skins),
         outfit: any(OctopusLook.outfits),
-        hat: any(OctopusLook.hats),
+        hat: any(_look.hatChoices),
+        tone: any(OctopusLook.tones),
         glasses: any(OctopusLook.glassesStyles),
         style: any(OctopusLook.styles),
       ),
@@ -137,27 +141,53 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
                 ),
               ),
               _section(
-                l10n.octopusStyleTitle,
-                'style',
-                OctopusLook.styles,
-                _look.style,
-                (v) => _look.copyWith(style: v),
-              ),
-              _colors(l10n.octopusSkinTitle),
-              _section(
-                l10n.octopusOutfitTitle,
-                'outfit',
-                OctopusLook.outfits,
-                _look.outfit,
-                (v) => _look.copyWith(outfit: v),
+                l10n.characterTitle,
+                'character',
+                OctopusLook.characters
+                    .where((c) => !OctopusLook.libyan.contains(c))
+                    .toList(),
+                _look.character,
+                (v) => _look.copyWith(character: v),
               ),
               _section(
-                l10n.octopusHatTitle,
-                'hat',
-                OctopusLook.hats,
-                _look.hat,
-                (v) => _look.copyWith(hat: v),
+                l10n.octopusLibyanTitle,
+                'character',
+                OctopusLook.libyan,
+                _look.character,
+                (v) => _look.copyWith(character: v),
               ),
+              if (_look.isOctopus)
+                _section(
+                  l10n.octopusStyleTitle,
+                  'style',
+                  OctopusLook.styles,
+                  _look.style,
+                  (v) => _look.copyWith(style: v),
+                ),
+              if (_look.isPerson) _tones(l10n.toneTitle),
+              _colors(
+                _look.isOctopus
+                    ? l10n.octopusSkinTitle
+                    : _look.isPerson
+                    ? l10n.clothesColorTitle
+                    : l10n.furColorTitle,
+              ),
+              if (_look.character != 'hajja')
+                _section(
+                  l10n.octopusOutfitTitle,
+                  'outfit',
+                  OctopusLook.outfits,
+                  _look.outfit,
+                  (v) => _look.copyWith(outfit: v),
+                ),
+              if (_look.hatChoices.length > 1)
+                _section(
+                  l10n.octopusHatTitle,
+                  'hat',
+                  _look.hatChoices,
+                  _look.hat,
+                  (v) => _look.copyWith(hat: v),
+                ),
               _section(
                 l10n.octopusGlassesTitle,
                 'glasses',
@@ -293,6 +323,49 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
                 ),
               );
             },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _tones(String title) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title(title),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Wrap(
+            spacing: 12,
+            children: [
+              for (final tone in OctopusLook.tones)
+                Semantics(
+                  selected: tone == _look.tone,
+                  button: true,
+                  label: toneLabel(l10n, tone),
+                  child: GestureDetector(
+                    key: ValueKey('octopus-tone-$tone'),
+                    onTap: () => _pick(_look.copyWith(tone: tone)),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _look.copyWith(tone: tone).toneColors.$1,
+                        border: Border.all(
+                          color: tone == _look.tone
+                              ? Theme.of(context).colorScheme.onSurface
+                              : _look.copyWith(tone: tone).toneColors.$2,
+                          width: 3,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ],

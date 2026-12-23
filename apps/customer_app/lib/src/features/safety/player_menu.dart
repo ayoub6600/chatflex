@@ -28,7 +28,8 @@ class PlayerMenu extends StatelessWidget {
       key: ValueKey('player-menu-$nickname'),
       tooltip: tr(context, 'خيارات', 'Options'),
       icon: const Icon(Icons.more_vert_rounded, size: 20),
-      onSelected: (value) => value == 'block' ? _block(context) : _report(context),
+      onSelected: (value) =>
+          value == 'block' ? _block(context) : _report(context),
       itemBuilder: (context) => [
         PopupMenuItem(
           value: 'report',
@@ -54,7 +55,11 @@ class PlayerMenu extends StatelessWidget {
     final choice = await showReportSheet(context, offerBlock: true);
     if (choice == null || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final failed = tr(context, 'ما نجحش، جرّب مرة ثانية.', 'That did not work, try again.');
+    final failed = tr(
+      context,
+      'ما نجحش، جرّب مرة ثانية.',
+      'That did not work, try again.',
+    );
     try {
       final thanks = await api.reportPlayer(
         player,
@@ -72,7 +77,11 @@ class PlayerMenu extends StatelessWidget {
   Future<void> _block(BuildContext context) async {
     if (!await confirmBlock(context, nickname) || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
-    final failed = tr(context, 'ما نجحش، جرّب مرة ثانية.', 'That did not work, try again.');
+    final failed = tr(
+      context,
+      'ما نجحش، جرّب مرة ثانية.',
+      'That did not work, try again.',
+    );
     try {
       final done = await api.blockPlayer(player);
       messenger.showSnackBar(SnackBar(content: Text(done)));
@@ -120,7 +129,9 @@ class _BlockedPlayersScreenState extends State<BlockedPlayersScreen> {
           ? const Center(child: CircularProgressIndicator())
           : rows.isEmpty
           ? Center(
-              child: Text(tr(context, 'ما حظرت حد.', 'You have not blocked anyone.')),
+              child: Text(
+                tr(context, 'ما حظرت حد.', 'You have not blocked anyone.'),
+              ),
             )
           : ListView(
               children: [

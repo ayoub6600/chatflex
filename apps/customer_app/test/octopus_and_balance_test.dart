@@ -65,7 +65,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_app(MyOctopusPage(store: store)));
     await tester.pumpAndSettle();
-    expect(find.text('أخطبوطي'), findsOneWidget);
+    expect(find.text('شخصيتي'), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('octopus-skin-purple')));
     await tester.tap(find.byKey(const ValueKey('octopus-style-kitten')));
@@ -80,6 +80,73 @@ void main() {
     expect(sent?['style'], 'kitten');
     expect(sent?['hat'], 'chechia');
     expect(store.value.name, 'زعتر');
+    store.dispose();
+  });
+
+  testWidgets('another character: a cartoon woman in a hijab, brown skin', (
+    tester,
+  ) async {
+    Map<String, dynamic>? sent;
+    final store = OctopusStore(save: (look) async => sent = look);
+    tester.view.physicalSize = const Size(900, 2800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(MyOctopusPage(store: store)));
+    await tester.pumpAndSettle();
+    // The hijab and skin tones are only offered for people.
+    expect(find.byKey(const ValueKey('octopus-hat-hijab')), findsNothing);
+    expect(find.byKey(const ValueKey('octopus-tone-brown')), findsNothing);
+    expect(find.byKey(const ValueKey('octopus-style-kitten')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('octopus-character-woman')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('octopus-style-kitten')), findsNothing);
+    expect(find.text('لون اللبس'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('octopus-tone-brown')));
+    await tester.ensureVisible(find.byKey(const ValueKey('octopus-hat-hijab')));
+    await tester.tap(find.byKey(const ValueKey('octopus-hat-hijab')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('octopus-save')));
+    await tester.pumpAndSettle();
+    expect(sent?['character'], 'woman');
+    expect(sent?['tone'], 'brown');
+    expect(sent?['hat'], 'hijab');
+
+    // Switching to the man takes the hijab off.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_app(MyOctopusPage(store: store)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('octopus-character-man')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('octopus-save')));
+    await tester.pumpAndSettle();
+    expect(sent?['character'], 'man');
+    expect(sent?['hat'], 'none');
+    store.dispose();
+  });
+
+  testWidgets('Libyan characters: the grandmother in her rida wears no hat', (
+    tester,
+  ) async {
+    Map<String, dynamic>? sent;
+    final store = OctopusStore(save: (look) async => sent = look);
+    store.value = const OctopusLook(character: 'man', hat: 'chechia');
+    tester.view.physicalSize = const Size(900, 2800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(MyOctopusPage(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('شخصيات ليبية'), findsOneWidget);
+    expect(find.byKey(const ValueKey('octopus-hat-chechia')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('octopus-character-hajja')));
+    await tester.pumpAndSettle();
+    // The rida covers her: no hats and no other clothes to pick.
+    expect(find.byKey(const ValueKey('octopus-hat-chechia')), findsNothing);
+    expect(find.byKey(const ValueKey('octopus-outfit-farmla')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('octopus-save')));
+    await tester.pumpAndSettle();
+    expect(sent?['character'], 'hajja');
+    expect(sent?['hat'], 'none');
     store.dispose();
   });
 

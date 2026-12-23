@@ -14,8 +14,12 @@ class VoiceCallScreen extends StatefulWidget {
     super.key,
     required this.session,
     this.reducedVoice = false,
+    this.look = OctopusLook.classic,
   });
   final VoiceSession session;
+
+  /// «شخصيتي»: the character the customer chose and dressed.
+  final OctopusLook look;
 
   /// The plan's voice minutes are used up, so replies use the phone's own
   /// voice until the plan is renewed.
@@ -220,6 +224,7 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
                                   level: session.level,
                                   mouth: () => session.device.mouth,
                                   size: character,
+                                  look: widget.look,
                                 ),
                               ),
                             ),

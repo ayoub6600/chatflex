@@ -15,7 +15,15 @@ class OctopusLook {
     this.glasses = 'none',
     this.style = 'classic',
     this.bubble = true,
+    this.character = 'octopus',
+    this.tone = 'tan',
   });
+
+  /// Who the character is: the octopus, an animal or a cartoon person.
+  final String character;
+
+  /// Skin tone for the cartoon people.
+  final String tone;
 
   /// What the customer calls it (empty: «شات فليكس»).
   final String name;
@@ -40,6 +48,8 @@ class OctopusLook {
     'gold',
     'red',
     'mint',
+    'brown',
+    'gray',
   ];
   static const outfits = [
     'none',
@@ -59,6 +69,7 @@ class OctopusLook {
     'graduate',
     'chef',
     'flower',
+    'hijab',
   ];
   static const glassesStyles = ['none', 'round', 'sun', 'star', 'heart'];
   static const styles = [
@@ -69,6 +80,56 @@ class OctopusLook {
     'alien',
     'ninja',
   ];
+  static const characters = [
+    'octopus',
+    'cat',
+    'bear',
+    'anime',
+    'woman',
+    'man',
+    'girl',
+    'boy',
+    'haj',
+    'hajja',
+    'tuareg',
+    'bride',
+  ];
+
+  /// Original Libyan-style characters: an old man with the red chechia and
+  /// the white jard, a grandmother wrapped in her white rida with gold and a
+  /// chin tattoo, a man from the south in the indigo veil, and a bride in
+  /// red and gold.
+  static const libyan = ['haj', 'hajja', 'tuareg', 'bride'];
+  static const tones = ['light', 'tan', 'brown', 'dark'];
+
+  /// A cartoon person (not the octopus or an animal).
+  bool get isPerson => const {
+    'anime',
+    'woman',
+    'man',
+    'girl',
+    'boy',
+    'haj',
+    'hajja',
+    'tuareg',
+    'bride',
+  }.contains(character);
+
+  /// Characters that may wear the hijab.
+  static const hijabFits = {'woman', 'girl', 'anime', 'bride'};
+
+  /// Wrapped characters (the rida, the indigo veil) wear no other hat.
+  bool get isWrapped => character == 'hajja' || character == 'tuareg';
+
+  /// The octopus's own decorations (kitten ears, robot…) only fit it.
+  bool get isOctopus => character == 'octopus';
+
+  /// The hats that fit this character (the hijab is for women and girls).
+  List<String> get hatChoices => isWrapped
+      ? const ['none']
+      : hijabFits.contains(character)
+      ? hats
+      : hats.where((h) => h != 'hijab').toList();
 
   factory OctopusLook.fromJson(Map<String, dynamic>? json) {
     if (json == null) return classic;
@@ -86,6 +147,8 @@ class OctopusLook {
       glasses: pick('glasses', glassesStyles),
       style: pick('style', styles),
       bubble: json['bubble'] != false,
+      character: pick('character', characters),
+      tone: pick('tone', ['tan', ...tones.where((t) => t != 'tan')]),
     );
   }
 
@@ -97,6 +160,8 @@ class OctopusLook {
     'glasses': glasses,
     'style': style,
     'bubble': bubble,
+    'character': character,
+    'tone': tone,
   };
 
   OctopusLook copyWith({
@@ -107,6 +172,8 @@ class OctopusLook {
     String? glasses,
     String? style,
     bool? bubble,
+    String? character,
+    String? tone,
   }) => OctopusLook(
     name: name ?? this.name,
     skin: skin ?? this.skin,
@@ -115,6 +182,8 @@ class OctopusLook {
     glasses: glasses ?? this.glasses,
     style: style ?? this.style,
     bubble: bubble ?? this.bubble,
+    character: character ?? this.character,
+    tone: tone ?? this.tone,
   );
 
   /// Head light, middle and shadow, then the arms.
@@ -129,11 +198,30 @@ class OctopusLook {
       other.hat == hat &&
       other.glasses == glasses &&
       other.style == style &&
-      other.bubble == bubble;
+      other.bubble == bubble &&
+      other.character == character &&
+      other.tone == tone;
 
   @override
-  int get hashCode =>
-      Object.hash(name, skin, outfit, hat, glasses, style, bubble);
+  int get hashCode => Object.hash(
+    name,
+    skin,
+    outfit,
+    hat,
+    glasses,
+    style,
+    bubble,
+    character,
+    tone,
+  );
+
+  /// Skin colours for the cartoon people: light, shadow.
+  (Color, Color) get toneColors => switch (tone) {
+    'light' => (const Color(0xFFFFE0C7), const Color(0xFFE9B998)),
+    'brown' => (const Color(0xFFC68B5E), const Color(0xFF9A6440)),
+    'dark' => (const Color(0xFF8A5A3B), const Color(0xFF5E3B25)),
+    _ => (const Color(0xFFF1C29A), const Color(0xFFD29A6E)),
+  };
 }
 
 /// The four colours of one octopus skin.
@@ -187,6 +275,18 @@ class OctopusSkin {
       Color(0xFF4FD1B4),
       Color(0xFF1F8A72),
       Color(0xFF3CBFA2),
+    ),
+    'brown' => const OctopusSkin(
+      Color(0xFFC9946A),
+      Color(0xFF9C6644),
+      Color(0xFF5E3A22),
+      Color(0xFF8A5638),
+    ),
+    'gray' => const OctopusSkin(
+      Color(0xFFD5D9E0),
+      Color(0xFF9AA3B0),
+      Color(0xFF5C6573),
+      Color(0xFF8790A0),
     ),
     _ => const OctopusSkin(
       Color(0xFFFFAD61),

@@ -2455,6 +2455,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               MaterialPageRoute(
                 fullscreenDialog: true,
                 builder: (_) => LiveCallScreen(
+                  look: _octopus.value,
                   call: call,
                   voice: current.voice,
                   translate: current.translate,
@@ -2573,6 +2574,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 260),
           pageBuilder: (context, _, _) => VoiceCallScreen(
+            look: _octopus.value,
             session: activeSession,
             reducedVoice: reducedVoice,
           ),
@@ -3759,69 +3761,165 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           bottomEdgeOnly: true,
           child: SizedBox.expand(),
         ),
-        title: wide
-            ? Text(
-                context.l10n.newConversation,
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!compact) ...[
-                    ChatFlexMark(size: 34),
-                    SizedBox(width: 10),
-                  ],
-                  Flexible(
-                    child: Text(
-                      'ChatFlex',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textDirection: TextDirection.ltr,
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
+        automaticallyImplyLeading: false,
+        // Our own menu button is in the title row; no automatic one.
+        actions: const [SizedBox.shrink()],
+        titleSpacing: 4,
+        // The customer's character sits exactly in the middle of the top bar,
+        // like the assistant's picture in the big chat apps. The chats menu
+        // and «⋯» are on the left, a new chat and the balance on the right.
+        title: SizedBox(
+          height: kToolbarHeight,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 104),
+                child: _user != null && _messages.isNotEmpty
+                    ? ListenableBuilder(
+                        listenable: _octopus,
+                        builder: (context, _) => !_octopus.value.bubble
+                            ? const SizedBox.shrink()
+                            : FloatingOctopus(
+                                key: const ValueKey('floating-octopus'),
+                                look: _octopus.value,
+                                mood: _octopusMood,
+                                feeling: _octopusFeeling,
+                                top: 0,
+                                reactionKey: _octopusReactions,
+                                emoji: _octopusEmoji,
+                                onTap: _octopusMenu,
+                                docked: true,
+                              ),
+                      )
+                    : wide
+                    ? Text(
+                        context.l10n.newConversation,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (!compact) ...[
+                            ChatFlexMark(size: 34),
+                            SizedBox(width: 10),
+                          ],
+                          Flexible(
+                            child: Text(
+                              'ChatFlex',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textDirection: TextDirection.ltr,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                  ),
-                ],
               ),
-        // In Arabic the menu button sits on the left too, by the chats panel.
-        automaticallyImplyLeading: !rtl,
-        actions: [
-          if (_user != null)
-            IconButton(
-              key: const ValueKey('appbar-balance'),
-              tooltip: context.l10n.balanceTapForDetails,
-              onPressed: _openLedger,
-              icon: BalanceOrb(left: _unitsLeft, total: _unitsTotal, size: 26),
-            ),
-          if (_user != null)
-            IconButton(
-              key: const ValueKey('open-personas'),
-              tooltip: _persona.label(context.l10n),
-              onPressed: _openPersonas,
-              icon: Text(_persona.emoji, style: const TextStyle(fontSize: 22)),
-            ),
-          if (_user != null && _conversationId != null && _messages.isNotEmpty)
-            IconButton(
-              key: const ValueKey('share-chat'),
-              tooltip: context.l10n.shareChat,
-              onPressed: () => _shareChat(_conversationId!),
-              icon: const Icon(Icons.group_add_rounded),
-            ),
-          IconButton(
-            tooltip: context.l10n.newConversation,
-            onPressed: _newChat,
-            icon: Icon(Icons.edit_square),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  textDirection: TextDirection.ltr,
+                  children: [
+                    if (!wide)
+                      IconButton(
+                        key: const ValueKey('open-chats'),
+                        tooltip: MaterialLocalizations.of(context)
+                            .openAppDrawerTooltip,
+                        onPressed: () => rtl
+                            ? _scaffold.currentState?.openEndDrawer()
+                            : _scaffold.currentState?.openDrawer(),
+                        icon: const Icon(Icons.menu_rounded),
+                      ),
+                    if (_user != null)
+                      PopupMenuButton<String>(
+                        key: const ValueKey('appbar-more'),
+                        tooltip: context.l10n.moreOptions,
+                        icon: const Icon(Icons.more_horiz_rounded),
+                        onSelected: (v) {
+                          switch (v) {
+                            case 'persona':
+                              _openPersonas();
+                            case 'share':
+                              _shareChat(_conversationId!);
+                            default:
+                              _openOctopus();
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            key: const ValueKey('open-personas'),
+                            value: 'persona',
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Text(
+                                _persona.emoji,
+                                style: const TextStyle(fontSize: 22),
+                              ),
+                              title: Text(_persona.label(context.l10n)),
+                            ),
+                          ),
+                          PopupMenuItem(
+                            key: const ValueKey('open-my-character'),
+                            value: 'character',
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(
+                                Icons.face_retouching_natural_rounded,
+                              ),
+                              title: Text(context.l10n.myOctopus),
+                            ),
+                          ),
+                          if (_conversationId != null && _messages.isNotEmpty)
+                            PopupMenuItem(
+                              key: const ValueKey('share-chat'),
+                              value: 'share',
+                              child: ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: const Icon(Icons.group_add_rounded),
+                                title: Text(context.l10n.shareChat),
+                              ),
+                            ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  textDirection: TextDirection.ltr,
+                  children: [
+                    IconButton(
+                      tooltip: context.l10n.newConversation,
+                      onPressed: _newChat,
+                      icon: Icon(Icons.edit_square),
+                    ),
+                    if (_user != null)
+                      IconButton(
+                        key: const ValueKey('appbar-balance'),
+                        tooltip: context.l10n.balanceTapForDetails,
+                        onPressed: _openLedger,
+                        icon: BalanceOrb(
+                          left: _unitsLeft,
+                          total: _unitsTotal,
+                          size: 26,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
-          if (rtl && !wide)
-            IconButton(
-              key: const ValueKey('open-chats'),
-              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-              onPressed: () => _scaffold.currentState?.openEndDrawer(),
-              icon: const Icon(Icons.menu_rounded),
-            ),
-        ],
+        ),
       ),
       body: PictureActionsScope(
         onAction: _pictureAction,
@@ -4100,9 +4198,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                               _conversationId ==
                                                                   null
                                                           ? null
-                                                          : () => _report(
-                                                              reply,
-                                                            ),
+                                                          : () =>
+                                                                _report(reply),
                                                       onAskAgain:
                                                           last &&
                                                               !_busy &&
@@ -4711,28 +4808,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                if (_user != null && _messages.isNotEmpty)
-                  Positioned.fill(
-                    child: ListenableBuilder(
-                      listenable: Listenable.merge([
-                        _octopus,
-                        _input,
-                        _composerFocus,
-                      ]),
-                      builder: (context, _) => !_octopus.value.bubble
-                          ? const SizedBox.shrink()
-                          : FloatingOctopus(
-                              key: const ValueKey('floating-octopus'),
-                              look: _octopus.value,
-                              mood: _octopusMood,
-                              feeling: _octopusFeeling,
-                              top: topInset,
-                              reactionKey: _octopusReactions,
-                              emoji: _octopusEmoji,
-                              onTap: _octopusMenu,
-                            ),
-                    ),
-                  ),
               ],
             );
           },

@@ -354,11 +354,13 @@ paths:
               type: object
               properties:
                 name: {type: string, maxLength: 20, nullable: true}
-                skin: {type: string, enum: [orange, pink, purple, blue, green, gold, red, mint]}
+                skin: {type: string, enum: [orange, pink, purple, blue, green, gold, red, mint, brown, gray]}
                 outfit: {type: string, enum: [none, bowtie, suit, jersey, farmla, scarf, hoodie]}
-                hat: {type: string, enum: [none, chechia, cap, crown, headphones, graduate, chef, flower]}
+                hat: {type: string, enum: [none, chechia, cap, crown, headphones, graduate, chef, flower, hijab]}
                 glasses: {type: string, enum: [none, round, sun, star, heart]}
                 style: {type: string, enum: [classic, kitten, bunny, robot, alien, ninja]}
+                character: {type: string, enum: [octopus, cat, bear, anime, woman, man, girl, boy, haj, hajja, tuareg, bride], description: Who the character is (octopus is the default)}
+                tone: {type: string, enum: [tan, light, brown, dark], description: Skin tone for the cartoon people}
                 bubble: {type: boolean}
       responses:
         '200': {description: The saved look}

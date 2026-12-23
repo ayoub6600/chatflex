@@ -72,6 +72,21 @@ class OctopusStore extends ValueNotifier<OctopusLook> {
 /// The name of one option, in the customer's language.
 String octopusOptionLabel(ChatFlexLocalizations l10n, String option) =>
     switch (option) {
+      'octopus' => l10n.octopusOptOctopus,
+      'cat' => l10n.octopusOptCat,
+      'bear' => l10n.octopusOptBear,
+      'anime' => l10n.octopusOptAnime,
+      'woman' => l10n.octopusOptWoman,
+      'man' => l10n.octopusOptMan,
+      'girl' => l10n.octopusOptGirl,
+      'boy' => l10n.octopusOptBoy,
+      'haj' => l10n.octopusOptHaj,
+      'hajja' => l10n.octopusOptHajja,
+      'tuareg' => l10n.octopusOptTuareg,
+      'bride' => l10n.octopusOptBride,
+      'brown' => l10n.octopusOptBrown,
+      'gray' => l10n.octopusOptGray,
+      'hijab' => l10n.octopusOptHijab,
       'classic' => l10n.octopusOptClassic,
       'kitten' => l10n.octopusOptKitten,
       'bunny' => l10n.octopusOptBunny,
@@ -105,6 +120,14 @@ String octopusOptionLabel(ChatFlexLocalizations l10n, String option) =>
       'heart' => l10n.octopusOptHeart,
       _ => l10n.octopusOptNone,
     };
+
+/// The name of a skin tone for the cartoon people.
+String toneLabel(ChatFlexLocalizations l10n, String tone) => switch (tone) {
+  'light' => l10n.toneLight,
+  'brown' => l10n.toneBrown,
+  'dark' => l10n.toneDark,
+  _ => l10n.toneTan,
+};
 
 /// How the octopus feels about a reply, from the emoji it reacted with and
 /// the words of the reply: it laughs with a joke, cares with bad news…

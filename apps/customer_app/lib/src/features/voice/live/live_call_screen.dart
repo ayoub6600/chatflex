@@ -22,7 +22,11 @@ class LiveCallScreen extends StatefulWidget {
     this.translate,
     this.screen,
     this.drive = false,
+    this.look = OctopusLook.classic,
   });
+
+  /// «شخصيتي»: the character the customer chose and dressed.
+  final OctopusLook look;
 
   /// «سواقة»: hands-free for driving. Nothing to read, big buttons, and the
   /// octopus answers in one short sentence.
@@ -354,6 +358,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                             feeling: call.feeling,
                             size: math.min(size.width * .26, 110),
                             pointAt: const Offset(1, -.5),
+                            look: widget.look,
                           ),
                           Expanded(
                             child: Center(
@@ -386,6 +391,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                         mouth: call.mouth,
                         feeling: call.feeling,
                         size: drive ? character * 1.15 : character,
+                        look: widget.look,
                       ),
                     ),
             ),

@@ -173,7 +173,9 @@ class _ReportSheetState extends State<_ReportSheet> {
                 onChanged: (value) => setState(() => _block = value ?? false),
                 contentPadding: EdgeInsets.zero,
                 controlAffinity: ListTileControlAffinity.leading,
-                title: Text(tr(context, 'احظره كمان', 'Also block this person')),
+                title: Text(
+                  tr(context, 'احظره كمان', 'Also block this person'),
+                ),
               ),
             const SizedBox(height: 8),
             FilledButton(
