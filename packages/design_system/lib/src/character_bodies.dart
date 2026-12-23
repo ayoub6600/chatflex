@@ -45,11 +45,27 @@ class CharacterBodies {
   }
 
   /// Hair colour: anime hair takes the chosen colour; people have dark hair.
-  static Color _hair(OctopusLook look) =>
-      look.character == 'anime' ? look.colors.middle : const Color(0xFF2E2019);
+  static Color _hair(OctopusLook look) => switch (look.character) {
+    'anime' => look.colors.middle,
+    'haj' => const Color(0xFFEDEAE3),
+    _ => const Color(0xFF2E2019),
+  };
 
-  static Color _hairShade(OctopusLook look) =>
-      look.character == 'anime' ? look.colors.shadow : const Color(0xFF1C130E);
+  static Color _hairShade(OctopusLook look) => switch (look.character) {
+    'anime' => look.colors.shadow,
+    'haj' => const Color(0xFFC9C3B8),
+    _ => const Color(0xFF1C130E),
+  };
+
+  static const _gold = Color(0xFFF2C14E);
+  static const _goldDeep = Color(0xFFB8860B);
+  static const _indigo = Color(0xFF1E2A66);
+  static const _indigoDeep = Color(0xFF121A45);
+  static const _rida = Color(0xFFF7F3EA);
+  static const _ridaShade = Color(0xFFD9D1C0);
+
+  static bool _hijab(OctopusLook look) =>
+      look.hat == 'hijab' && OctopusLook.hijabFits.contains(look.character);
 
   /// Clothes colour for people: the chosen colour.
   static OctopusSkin _clothes(OctopusLook look) => look.colors;
@@ -143,6 +159,7 @@ class CharacterBodies {
           ..quadraticBezierTo(512, 772, 574, 712),
         _stroke(_clothes(look).shadow, 10),
       );
+      _dress(canvas, look);
     } else {
       canvas.drawPath(
         body,
@@ -320,8 +337,7 @@ class CharacterBodies {
     if (!look.isPerson) return;
     final hair = _fill(_hair(look));
     final sway = math.sin(t * 1.4) * 6;
-    if (look.hat == 'hijab' &&
-        const {'woman', 'girl', 'anime'}.contains(look.character)) {
+    if (_hijab(look)) {
       final scarf = look.colors;
       canvas.drawPath(
         Path()
@@ -342,7 +358,52 @@ class CharacterBodies {
       return;
     }
     switch (look.character) {
-      case 'woman':
+      case 'hajja':
+        // The white rida wraps her from head to toe.
+        canvas.drawPath(
+          Path()
+            ..moveTo(512, 190)
+            ..cubicTo(250, 190, 226, 470, 262, 650)
+            ..quadraticBezierTo(282, 840, 300, 950)
+            ..lineTo(724, 950)
+            ..quadraticBezierTo(742, 840, 762, 650)
+            ..cubicTo(798, 470, 774, 190, 512, 190)
+            ..close(),
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_rida, _rida, _ridaShade],
+            ).createShader(const Rect.fromLTWH(226, 190, 572, 760)),
+        );
+        // Soft folds and the coloured woven stripe along its edge.
+        final fold = _stroke(_ridaShade, 7);
+        for (final side in [-1.0, 1.0]) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(512 + side * 150, 720)
+              ..quadraticBezierTo(
+                512 + side * 190,
+                830 + sway,
+                512 + side * 170,
+                940,
+              ),
+            fold,
+          );
+        }
+        canvas.drawPath(
+          Path()
+            ..moveTo(304, 940)
+            ..quadraticBezierTo(512, 900, 720, 940),
+          _stroke(look.colors.middle, 16),
+        );
+      case 'tuareg':
+        // The indigo turban, a big wrap around the head.
+        canvas.drawOval(
+          const Rect.fromLTRB(270, 196, 754, 724),
+          _fill(_indigoDeep),
+        );
+      case 'woman' || 'bride':
         canvas.drawPath(
           Path()
             ..moveTo(512, 226)
@@ -387,10 +448,7 @@ class CharacterBodies {
   /// Fringe and hair on top, and the man's beard (over the face).
   static void front(Canvas canvas, OctopusLook look, double t) {
     if (!look.isPerson) return;
-    final hijab =
-        look.hat == 'hijab' &&
-        const {'woman', 'girl', 'anime'}.contains(look.character);
-    if (hijab) {
+    if (_hijab(look)) {
       // The front edge of the hijab framing the face.
       final scarf = look.colors;
       canvas.drawPath(
@@ -413,6 +471,89 @@ class CharacterBodies {
     final hair = _fill(_hair(look));
     final shade = _hairShade(look);
     switch (look.character) {
+      case 'haj':
+        // White hair at the sides under the chechia, a full white beard.
+        for (final side in [-1.0, 1.0]) {
+          canvas.drawOval(
+            Rect.fromCenter(
+              center: Offset(512 + side * 188, 380),
+              width: 70,
+              height: 120,
+            ),
+            hair,
+          );
+        }
+        canvas.drawPath(
+          Path()
+            ..moveTo(316, 500)
+            ..quadraticBezierTo(320, 740, 512, 770)
+            ..quadraticBezierTo(704, 740, 708, 500)
+            ..quadraticBezierTo(690, 640, 590, 636)
+            ..quadraticBezierTo(512, 606, 434, 636)
+            ..quadraticBezierTo(334, 640, 316, 500)
+            ..close(),
+          hair,
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(512, 690)
+            ..quadraticBezierTo(500, 730, 512, 756),
+          _stroke(shade, 5),
+        );
+        // A thick white moustache.
+        for (final side in [-1.0, 1.0]) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(512, 528)
+              ..quadraticBezierTo(512 + side * 40, 510, 512 + side * 82, 546)
+              ..quadraticBezierTo(512 + side * 40, 540, 512, 540)
+              ..close(),
+            _fill(_hair(look)),
+          );
+        }
+      case 'hajja':
+        // The rida's front edge frames her face, gold coins on the brow.
+        canvas.drawPath(
+          Path()
+            ..moveTo(296, 520)
+            ..cubicTo(290, 240, 734, 240, 728, 520)
+            ..lineTo(708, 520)
+            ..cubicTo(700, 300, 324, 300, 316, 520)
+            ..close(),
+          _fill(_rida),
+        );
+        canvas.drawPath(
+          Path()
+            ..moveTo(306, 500)
+            ..cubicTo(306, 270, 718, 270, 718, 500),
+          _stroke(look.colors.middle, 10),
+        );
+        _coins(canvas, t, y: 318, spread: 150, count: 7);
+      case 'bride':
+        canvas.drawPath(
+          Path()
+            ..moveTo(312, 470)
+            ..cubicTo(296, 230, 728, 230, 712, 470)
+            ..quadraticBezierTo(660, 340, 540, 360)
+            ..quadraticBezierTo(420, 330, 360, 400)
+            ..quadraticBezierTo(320, 430, 312, 470)
+            ..close(),
+          hair,
+        );
+        // The gold head piece across the brow and big gold earrings.
+        _coins(canvas, t, y: 300, spread: 170, count: 9);
+        canvas.drawCircle(const Offset(512, 270), 24, _fill(_gold));
+        canvas.drawCircle(
+          const Offset(512, 270),
+          11,
+          _fill(look.colors.middle),
+        );
+        final swing = math.sin(t * 2.1) * 6;
+        for (final side in [-1.0, 1.0]) {
+          final c = Offset(512 + side * 206 + swing, 572);
+          canvas.drawCircle(c, 26, _stroke(_gold, 9));
+          canvas.drawCircle(c + const Offset(0, 26), 9, _fill(_gold));
+        }
       case 'man':
         canvas.drawPath(
           Path()
@@ -504,6 +645,149 @@ class CharacterBodies {
             ..quadraticBezierTo(560, 140 + math.sin(t * 3) * 10, 600, 170),
           _stroke(_hair(look), 18),
         );
+    }
+  }
+
+  /// What goes over the face: the tuareg's veil, the grandmother's tattoo.
+  static void overFace(Canvas canvas, OctopusLook look, double t) {
+    switch (look.character) {
+      case 'tuareg':
+        // Only the eyes show through the indigo wrap.
+        final wrap = Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTRB(278, 200, 746, 730),
+              const Radius.circular(200),
+            ),
+          )
+          ..addRRect(
+            RRect.fromRectAndRadius(
+              const Rect.fromLTRB(326, 398, 698, 506),
+              const Radius.circular(54),
+            ),
+          );
+        canvas.drawPath(
+          wrap,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF34449A), _indigo, _indigoDeep],
+            ).createShader(const Rect.fromLTRB(278, 200, 746, 730)),
+        );
+        // The folds of the wrap, and the veil moving as it talks.
+        final fold = _stroke(const Color(0xFF5566B8).withValues(alpha: .5), 8);
+        for (final y in [262.0, 318.0, 370.0]) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(312, y + 30)
+              ..quadraticBezierTo(512, y - 30, 712, y + 30),
+            fold,
+          );
+        }
+        for (final y in [570.0, 640.0]) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(330, y)
+              ..quadraticBezierTo(512, y + 40, 694, y),
+            fold,
+          );
+        }
+        // A tail of the wrap hanging on the side.
+        final sway = math.sin(t * 1.6) * 10;
+        canvas.drawPath(
+          Path()
+            ..moveTo(700, 560)
+            ..quadraticBezierTo(780 + sway, 680, 750 + sway, 820),
+          _stroke(_indigo, 40),
+        );
+      case 'hajja':
+        // The old tattoo on the chin: a line of small marks.
+        final ink = _fill(const Color(0xFF2F6F6A).withValues(alpha: .8));
+        canvas.drawRect(const Rect.fromLTWH(509, 618, 6, 46), ink);
+        for (final (x, y) in const [
+          (494.0, 632.0),
+          (530.0, 632.0),
+          (512.0, 676.0),
+        ]) {
+          canvas.drawCircle(Offset(x, y), 6, ink);
+        }
+    }
+  }
+
+  /// A row of gold coins hanging across the brow.
+  static void _coins(
+    Canvas canvas,
+    double t, {
+    required double y,
+    required double spread,
+    required int count,
+  }) {
+    final chain = Path()..moveTo(512 - spread, y + 40);
+    chain.quadraticBezierTo(512, y - 20, 512 + spread, y + 40);
+    canvas.drawPath(chain, _stroke(_goldDeep, 6));
+    for (var i = 0; i < count; i++) {
+      final f = i / (count - 1);
+      final x = 512 - spread + 2 * spread * f;
+      // On the curve: y at the ends is y+40, in the middle about y+10.
+      final cy = y + 40 - 60 * f * (1 - f) * 2 + 20;
+      final swing = math.sin(t * 2 + i) * 3;
+      canvas.drawCircle(Offset(x + swing, cy), 13, _fill(_gold));
+      canvas.drawCircle(Offset(x + swing, cy), 13, _stroke(_goldDeep, 3));
+    }
+  }
+
+  /// Traditional touches on the clothes: the haj's white jard over one
+  /// shoulder, the bride's gold embroidery.
+  static void _dress(Canvas canvas, OctopusLook look) {
+    switch (look.character) {
+      case 'haj':
+        final jard = Path()
+          ..moveTo(316, 740)
+          ..quadraticBezierTo(400, 700, 476, 708)
+          ..lineTo(748, 940)
+          ..lineTo(560, 940)
+          ..quadraticBezierTo(400, 840, 286, 830)
+          ..close();
+        canvas.drawPath(
+          jard,
+          Paint()
+            ..shader = const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_rida, _ridaShade],
+            ).createShader(const Rect.fromLTWH(286, 700, 462, 240)),
+        );
+        final fold = _stroke(_ridaShade, 6);
+        for (final d in [0.0, 50.0]) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(360 + d, 760 + d * .3)
+              ..quadraticBezierTo(520 + d, 820, 640 + d * .6, 930),
+            fold,
+          );
+        }
+      case 'bride':
+        final gold = _stroke(_gold, 12);
+        canvas.drawPath(
+          Path()
+            ..moveTo(420, 712)
+            ..lineTo(512, 830)
+            ..lineTo(604, 712),
+          gold,
+        );
+        for (var i = 0; i < 4; i++) {
+          canvas.drawCircle(Offset(512, 860 + i * 22.0), 7, _fill(_gold));
+        }
+        for (final side in [-1.0, 1.0]) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(512 + side * 160, 760)
+              ..quadraticBezierTo(512 + side * 200, 850, 512 + side * 190, 936),
+            _stroke(_gold, 8),
+          );
+        }
     }
   }
 }

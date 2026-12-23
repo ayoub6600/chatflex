@@ -5824,6 +5824,12 @@ abstract class ChatFlexLocalizations {
   /// **'Table copied'**
   String get tableCopied;
 
+  /// No description provided for @moreOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get moreOptions;
+
   /// No description provided for @shareChat.
   ///
   /// In en, this message translates to:
@@ -5905,7 +5911,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @myOctopusIntro.
   ///
   /// In en, this message translates to:
-  /// **'Pick who it is: the octopus, a cat, anime or a cartoon person. Then dress it and name it. It floats at the top of your chats and reacts while you talk.'**
+  /// **'Pick who it is: the octopus, a cat, anime, a cartoon person or a Libyan character. Then dress it and name it. It sits in the middle of the top bar and reacts while you talk.'**
   String get myOctopusIntro;
 
   /// No description provided for @octopusName.
@@ -5953,13 +5959,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @octopusBubble.
   ///
   /// In en, this message translates to:
-  /// **'Float at the top of the chat'**
+  /// **'Show in the middle of the top bar'**
   String get octopusBubble;
 
   /// No description provided for @octopusBubbleHint.
   ///
   /// In en, this message translates to:
-  /// **'Always there and reacts while you chat. Tap it for options, drag it anywhere.'**
+  /// **'Always there and reacts while you chat. Tap it for options.'**
   String get octopusBubbleHint;
 
   /// No description provided for @octopusSave.
@@ -6453,6 +6459,36 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Boy'**
   String get octopusOptBoy;
+
+  /// No description provided for @octopusOptHaj.
+  ///
+  /// In en, this message translates to:
+  /// **'Libyan haj'**
+  String get octopusOptHaj;
+
+  /// No description provided for @octopusOptHajja.
+  ///
+  /// In en, this message translates to:
+  /// **'Grandma in rida'**
+  String get octopusOptHajja;
+
+  /// No description provided for @octopusOptTuareg.
+  ///
+  /// In en, this message translates to:
+  /// **'Tuareg'**
+  String get octopusOptTuareg;
+
+  /// No description provided for @octopusOptBride.
+  ///
+  /// In en, this message translates to:
+  /// **'Libyan bride'**
+  String get octopusOptBride;
+
+  /// No description provided for @octopusLibyanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Libyan characters'**
+  String get octopusLibyanTitle;
 
   /// No description provided for @octopusOptBrown.
   ///

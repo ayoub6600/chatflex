@@ -288,6 +288,7 @@ class _OctopusPainter extends CustomPainter {
     // Visible part of the artwork: x 230..794, y 150..950 → keep aspect.
     // Tall ears, antennas, hats and the ninja's knot need a little more room.
     final top = switch ((look.style, look.hat)) {
+      _ when look.character == 'haj' && look.hat == 'none' => 130.0,
       _ when !look.isOctopus => switch (look.hat) {
         'none' ||
         'flower' ||
@@ -370,6 +371,7 @@ class _OctopusPainter extends CustomPainter {
       CharacterBodies.front(canvas, look, t);
     }
     _face(canvas, t);
+    if (!look.isOctopus) CharacterBodies.overFace(canvas, look, t);
     OctopusOutfits.front(canvas, look, t);
     canvas.restore();
     canvas.restore();

@@ -3157,6 +3157,9 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get tableCopied => 'تنسخ الجدول';
 
   @override
+  String get moreOptions => 'المزيد';
+
+  @override
   String get shareChat => 'شارك الدردشة';
 
   @override
@@ -3198,7 +3201,7 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get myOctopusIntro =>
-      'اختار شنو يكون: الأخطبوط، قطوس، أنمي ولا شخص كرتوني، وبعدين لبّسه وسمّيه. يطفو فوق في محادثاتك ويتفاعل معاك وانت تحكي.';
+      'اختار شنو يكون: الأخطبوط، قطوس، أنمي، شخص كرتوني ولا شخصية ليبية، وبعدين لبّسه وسمّيه. يقعد في نص الشريط اللي فوق ويتفاعل معاك وانت تحكي.';
 
   @override
   String get octopusName => 'اسمه';
@@ -3222,11 +3225,11 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get octopusGlassesTitle => 'النظارات';
 
   @override
-  String get octopusBubble => 'يطفو فوق في المحادثة';
+  String get octopusBubble => 'يظهر في نص الشريط اللي فوق';
 
   @override
   String get octopusBubbleHint =>
-      'دايمًا موجود ويتفاعل وانت تحكي. اضغط عليه للخيارات، واسحبه وين تبي.';
+      'دايمًا موجود ويتفاعل وانت تحكي. اضغط عليه للخيارات.';
 
   @override
   String get octopusSave => 'احفظ';
@@ -3483,6 +3486,21 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get octopusOptBoy => 'ولد';
+
+  @override
+  String get octopusOptHaj => 'حاج ليبي';
+
+  @override
+  String get octopusOptHajja => 'حاجة بالردا';
+
+  @override
+  String get octopusOptTuareg => 'طارقي';
+
+  @override
+  String get octopusOptBride => 'عروسة ليبية';
+
+  @override
+  String get octopusLibyanTitle => 'شخصيات ليبية';
 
   @override
   String get octopusOptBrown => 'بني';

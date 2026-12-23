@@ -89,19 +89,45 @@ class OctopusLook {
     'man',
     'girl',
     'boy',
+    'haj',
+    'hajja',
+    'tuareg',
+    'bride',
   ];
+
+  /// Original Libyan-style characters: an old man with the red chechia and
+  /// the white jard, a grandmother wrapped in her white rida with gold and a
+  /// chin tattoo, a man from the south in the indigo veil, and a bride in
+  /// red and gold.
+  static const libyan = ['haj', 'hajja', 'tuareg', 'bride'];
   static const tones = ['light', 'tan', 'brown', 'dark'];
 
   /// A cartoon person (not the octopus or an animal).
-  bool get isPerson =>
-      const {'anime', 'woman', 'man', 'girl', 'boy'}.contains(character);
+  bool get isPerson => const {
+    'anime',
+    'woman',
+    'man',
+    'girl',
+    'boy',
+    'haj',
+    'hajja',
+    'tuareg',
+    'bride',
+  }.contains(character);
+
+  /// Characters that may wear the hijab.
+  static const hijabFits = {'woman', 'girl', 'anime', 'bride'};
+
+  /// Wrapped characters (the rida, the indigo veil) wear no other hat.
+  bool get isWrapped => character == 'hajja' || character == 'tuareg';
 
   /// The octopus's own decorations (kitten ears, robot…) only fit it.
   bool get isOctopus => character == 'octopus';
 
   /// The hats that fit this character (the hijab is for women and girls).
-  List<String> get hatChoices =>
-      const {'woman', 'girl', 'anime'}.contains(character)
+  List<String> get hatChoices => isWrapped
+      ? const ['none']
+      : hijabFits.contains(character)
       ? hats
       : hats.where((h) => h != 'hijab').toList();
 

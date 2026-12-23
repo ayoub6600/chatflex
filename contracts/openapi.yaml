@@ -359,7 +359,7 @@ paths:
                 hat: {type: string, enum: [none, chechia, cap, crown, headphones, graduate, chef, flower, hijab]}
                 glasses: {type: string, enum: [none, round, sun, star, heart]}
                 style: {type: string, enum: [classic, kitten, bunny, robot, alien, ninja]}
-                character: {type: string, enum: [octopus, cat, bear, anime, woman, man, girl, boy], description: Who the character is (octopus is the default)}
+                character: {type: string, enum: [octopus, cat, bear, anime, woman, man, girl, boy, haj, hajja, tuareg, bride], description: Who the character is (octopus is the default)}
                 tone: {type: string, enum: [tan, light, brown, dark], description: Skin tone for the cartoon people}
                 bubble: {type: boolean}
       responses:

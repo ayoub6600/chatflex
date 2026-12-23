@@ -19,7 +19,12 @@ class FloatingOctopus extends StatefulWidget {
     required this.onTap,
     this.reactionKey = 0,
     this.emoji,
+    this.docked = false,
   });
+
+  /// Sits still in the middle of the top bar (like a profile picture)
+  /// instead of floating over the chat.
+  final bool docked;
 
   final OctopusLook look;
   final OctopusMood mood;
@@ -90,6 +95,9 @@ class _FloatingOctopusState extends State<FloatingOctopus>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.docked) {
+      return GestureDetector(onTap: widget.onTap, child: _bubble(context));
+    }
     const size = FloatingOctopus.size;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     return LayoutBuilder(
@@ -134,7 +142,8 @@ class _FloatingOctopusState extends State<FloatingOctopus>
   }
 
   Widget _bubble(BuildContext context) {
-    const size = FloatingOctopus.size;
+    final docked = widget.docked;
+    final size = docked ? 42.0 : FloatingOctopus.size;
     final name = widget.look.name.isEmpty ? 'ChatFlex' : widget.look.name;
     final glow = switch (widget.mood) {
       OctopusMood.thinking => const Color(0xFF8E7CFF),
@@ -149,15 +158,15 @@ class _FloatingOctopusState extends State<FloatingOctopus>
         animation: Listenable.merge([_hop, _float]),
         builder: (context, child) {
           final hop = math.sin(_hop.value * math.pi) * (1 - _hop.value);
-          final float = (_float.value - .5) * 6;
+          final float = (_float.value - .5) * (docked ? 2 : 6);
           return Transform.translate(
-            offset: Offset(0, float - 22 * hop),
+            offset: Offset(0, float - (docked ? 6 : 22) * hop),
             child: Transform.scale(scale: 1 + .12 * hop, child: child),
           );
         },
         child: SizedBox(
-          width: size + 30,
-          height: size + 30,
+          width: size + (docked ? 14 : 30),
+          height: size + (docked ? 10 : 30),
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.center,
@@ -174,7 +183,7 @@ class _FloatingOctopusState extends State<FloatingOctopus>
                       widget.look.colors.light.withValues(alpha: .75),
                     ],
                   ),
-                  border: Border.all(color: glow, width: 2.5),
+                  border: Border.all(color: glow, width: docked ? 2 : 2.5),
                   boxShadow: [
                     BoxShadow(
                       color: glow.withValues(
@@ -213,8 +222,8 @@ class _FloatingOctopusState extends State<FloatingOctopus>
               if (widget.mood == OctopusMood.thinking)
                 const Positioned(top: 0, right: 2, child: _ThinkingDots()),
               Positioned(
-                top: -6,
-                left: 0,
+                top: docked ? -4 : -6,
+                left: docked ? -12 : 0,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 250),
                   transitionBuilder: (child, a) =>

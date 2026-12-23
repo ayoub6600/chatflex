@@ -33,7 +33,7 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
   }
 
   void _pick(OctopusLook look) => setState(() {
-    // The hijab only fits the women and girls.
+    // The hijab only fits women and girls; wrapped characters wear no hat.
     _look = look.hatChoices.contains(look.hat)
         ? look
         : look.copyWith(hat: 'none');
@@ -143,7 +143,16 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
               _section(
                 l10n.characterTitle,
                 'character',
-                OctopusLook.characters,
+                OctopusLook.characters
+                    .where((c) => !OctopusLook.libyan.contains(c))
+                    .toList(),
+                _look.character,
+                (v) => _look.copyWith(character: v),
+              ),
+              _section(
+                l10n.octopusLibyanTitle,
+                'character',
+                OctopusLook.libyan,
                 _look.character,
                 (v) => _look.copyWith(character: v),
               ),
@@ -163,20 +172,22 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
                     ? l10n.clothesColorTitle
                     : l10n.furColorTitle,
               ),
-              _section(
-                l10n.octopusOutfitTitle,
-                'outfit',
-                OctopusLook.outfits,
-                _look.outfit,
-                (v) => _look.copyWith(outfit: v),
-              ),
-              _section(
-                l10n.octopusHatTitle,
-                'hat',
-                _look.hatChoices,
-                _look.hat,
-                (v) => _look.copyWith(hat: v),
-              ),
+              if (_look.character != 'hajja')
+                _section(
+                  l10n.octopusOutfitTitle,
+                  'outfit',
+                  OctopusLook.outfits,
+                  _look.outfit,
+                  (v) => _look.copyWith(outfit: v),
+                ),
+              if (_look.hatChoices.length > 1)
+                _section(
+                  l10n.octopusHatTitle,
+                  'hat',
+                  _look.hatChoices,
+                  _look.hat,
+                  (v) => _look.copyWith(hat: v),
+                ),
               _section(
                 l10n.octopusGlassesTitle,
                 'glasses',

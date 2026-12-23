@@ -20,7 +20,7 @@ final class OctopusLook
         'glasses' => ['none', 'round', 'sun', 'star', 'heart'],
         'style' => ['classic', 'kitten', 'bunny', 'robot', 'alien', 'ninja'],
         // Who it is: the octopus, an animal or a cartoon person (Dec 23).
-        'character' => ['octopus', 'cat', 'bear', 'anime', 'woman', 'man', 'girl', 'boy'],
+        'character' => ['octopus', 'cat', 'bear', 'anime', 'woman', 'man', 'girl', 'boy', 'haj', 'hajja', 'tuareg', 'bride'],
         'tone' => ['tan', 'light', 'brown', 'dark'],
     ];
 
@@ -56,6 +56,8 @@ final class OctopusLook
     private const CHARACTER_NAMES = [
         'cat' => 'قطوس كرتوني', 'bear' => 'دبدوب كرتوني', 'anime' => 'شخصية أنمي', 'woman' => 'بنية كرتونية',
         'man' => 'راجل كرتوني', 'girl' => 'طفلة كرتونية', 'boy' => 'ولد كرتوني',
+        'haj' => 'حاج ليبي كرتوني بالشنة الحمرا والجرد', 'hajja' => 'حاجة ليبية كرتونية بالردا الأبيض والذهب',
+        'tuareg' => 'طارقي كرتوني بالتاقلموست الزرقا', 'bride' => 'عروسة ليبية كرتونية بالأحمر والذهب',
     ];
 
     /** Fixed per customer, so it stays in the cached prompt prefix. Empty for the unnamed octopus. */

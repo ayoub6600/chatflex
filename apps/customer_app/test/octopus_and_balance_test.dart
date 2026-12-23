@@ -125,6 +125,31 @@ void main() {
     store.dispose();
   });
 
+  testWidgets('Libyan characters: the grandmother in her rida wears no hat', (
+    tester,
+  ) async {
+    Map<String, dynamic>? sent;
+    final store = OctopusStore(save: (look) async => sent = look);
+    store.value = const OctopusLook(character: 'man', hat: 'chechia');
+    tester.view.physicalSize = const Size(900, 2800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_app(MyOctopusPage(store: store)));
+    await tester.pumpAndSettle();
+    expect(find.text('شخصيات ليبية'), findsOneWidget);
+    expect(find.byKey(const ValueKey('octopus-hat-chechia')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('octopus-character-hajja')));
+    await tester.pumpAndSettle();
+    // The rida covers her: no hats and no other clothes to pick.
+    expect(find.byKey(const ValueKey('octopus-hat-chechia')), findsNothing);
+    expect(find.byKey(const ValueKey('octopus-outfit-farmla')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('octopus-save')));
+    await tester.pumpAndSettle();
+    expect(sent?['character'], 'hajja');
+    expect(sent?['hat'], 'none');
+    store.dispose();
+  });
+
   testWidgets('the floating octopus can be tapped and shows its feeling', (
     tester,
   ) async {

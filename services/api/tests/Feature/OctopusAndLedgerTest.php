@@ -33,6 +33,11 @@ class OctopusAndLedgerTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/octopus', ['character' => 'woman', 'tone' => 'brown', 'hat' => 'hijab'])->assertOk()
             ->assertJsonPath('data.character', 'woman')->assertJsonPath('data.tone', 'brown')->assertJsonPath('data.hat', 'hijab')
             ->assertJsonPath('data.skin', 'purple');
+        // Libyan characters: the haj, the grandmother in her rida, the tuareg, the bride.
+        foreach (['haj', 'hajja', 'tuareg', 'bride'] as $character) {
+            $this->withToken($token)->putJson('/api/v1/octopus', ['character' => $character])->assertOk()
+                ->assertJsonPath('data.character', $character);
+        }
         $this->withToken($token)->putJson('/api/v1/octopus', ['character' => 'dragon'])->assertUnprocessable();
         $this->withToken($token)->putJson('/api/v1/octopus', ['hat' => 'tophat'])->assertUnprocessable();
         $this->withToken($token)->putJson('/api/v1/octopus', ['name' => str_repeat('ا', 21)])->assertUnprocessable();

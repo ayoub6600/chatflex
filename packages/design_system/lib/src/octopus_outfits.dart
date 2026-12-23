@@ -184,7 +184,13 @@ class OctopusOutfits {
     // Other characters wear their clothes on the body (see [outfit]).
     if (look.isOctopus) outfit(canvas, look, t);
     _glasses(canvas, look.glasses, t);
-    _hat(canvas, look.hat, t);
+    if (!look.hatChoices.contains(look.hat)) return;
+    // The haj keeps his red chechia unless another hat is picked.
+    _hat(
+      canvas,
+      look.character == 'haj' && look.hat == 'none' ? 'chechia' : look.hat,
+      t,
+    );
   }
 
   /// The clothes. On the octopus they sit at the bottom of the head; other
