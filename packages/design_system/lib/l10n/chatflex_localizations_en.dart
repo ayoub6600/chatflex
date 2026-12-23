@@ -1684,6 +1684,33 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
       'Saved for this chat. Each chat can have its own personality.';
 
   @override
+  String get trainConsentTitle => 'Help Libo learn from my pictures';
+
+  @override
+  String get trainConsentHint =>
+      'Off unless you turn it on. You can stop at any time.';
+
+  @override
+  String trainConsentOn(int count) {
+    return 'On. We have $count of your pictures. Turn it off to delete them all.';
+  }
+
+  @override
+  String get trainConsentAsk =>
+      'If you agree, we keep a copy of the pictures Libo draws for you in chat, with their description, so it learns to draw Libyan things better.\n\nWe never take photos you send, pictures with a clear face, or pictures you rated 👎. Names, numbers and emails are removed from the description.\n\nThe owner of ChatFlex reviews the pictures. They are uploaded privately to a training service and deleted from it after training.\n\nYou can stop at any time and we delete your pictures. A version that learned before you stopped cannot be made to forget.\n\nThis setting is for people aged 18 or over.';
+
+  @override
+  String get trainConsentAgree => 'I am 18 or over and I agree';
+
+  @override
+  String get trainConsentStopped =>
+      'Stopped. Your pictures were deleted from training.';
+
+  @override
+  String get trainConsentError =>
+      'Couldn\'t save the setting. Try again shortly.';
+
+  @override
   String get memoryTitle => 'My memory';
 
   @override

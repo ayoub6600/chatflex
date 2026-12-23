@@ -10,6 +10,22 @@ class _MemoryApi extends ChatFlexApiClient {
   _MemoryApi() : super(baseUrl: 'https://example.test');
 
   bool enabled = false;
+  bool training = false;
+  bool adult = true;
+
+  @override
+  Future<Map<String, dynamic>> trainingConsent() async => {
+    'enabled': training,
+    'available': adult,
+    'pictures': training ? 3 : 0,
+  };
+
+  @override
+  Future<Map<String, dynamic>> setTrainingConsent(bool on) async {
+    training = on;
+    return trainingConsent();
+  }
+
   final items = <Map<String, dynamic>>[
     {
       'id': 1,
@@ -86,6 +102,49 @@ void main() {
     await tester.pump();
     expect(api.items, isEmpty);
     expect(find.textContaining('ما يعرف عليك'), findsOneWidget);
+  });
+
+  testWidgets(
+    'training on my pictures is off, asks first, and can be stopped',
+    (tester) async {
+      final api = _MemoryApi();
+      await tester.pumpWidget(_app(MemoryPage(api: api)));
+      await tester.pump();
+      await tester.pump();
+      final toggle = find.byKey(const ValueKey('train-consent-toggle'));
+      expect(find.text('ساعد ليبو يتعلّم من صوري'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+
+      // Closing the explanation is not a yes.
+      await tester.ensureVisible(toggle);
+      await tester.tap(toggle);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.textContaining('ما ناخذوش'), findsOneWidget);
+      await tester.tap(find.byType(TextButton).last);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(api.training, isFalse);
+
+      await tester.tap(toggle);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const ValueKey('train-consent-agree')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(api.training, isTrue);
+      expect(find.textContaining('3 صورة'), findsOneWidget);
+
+      await tester.tap(toggle);
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(api.training, isFalse);
+      expect(find.textContaining('مسحنا صورك'), findsOneWidget);
+    },
+  );
+
+  testWidgets('an account known to be under 18 does not see the setting', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(MemoryPage(api: _MemoryApi()..adult = false)));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byKey(const ValueKey('train-consent-toggle')), findsNothing);
   });
 
   testWidgets('the personality sheet lists the four characters', (

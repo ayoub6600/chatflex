@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Domains\NanoLibo\Samples;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -58,6 +59,8 @@ class MessageFeedbackController extends Controller
             }
             DB::table('message_feedback')->updateOrInsert(['message_id' => $reply->id], $row);
         });
+        // A picture the customer did not like never trains «نانو ليبو».
+        app(Samples::class)->rated($reply->id, ['up' => 1, 'down' => -1, 'none' => 0][$data['rating']]);
 
         return response()->json(['data' => ['message_id' => $reply->id, 'rating' => $data['rating']]]);
     }

@@ -16,6 +16,10 @@ mkdir -p "$STAGE"
 git -C "$ROOT" archive HEAD services/api | tar -x -C "$STAGE" --strip-components=2
 (cd "$STAGE" && composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader)
 
+# «نانو ليبو» sends these to Kaggle from the server.
+mkdir -p "$STAGE/resources/nano_libo"
+git -C "$ROOT" archive HEAD tools/nano_libo/train tools/nano_libo/eval_prompts.txt | tar -x -C "$STAGE/resources/nano_libo" --strip-components=2
+
 for app in customer_app:app admin_console:console; do
   dir="${app%%:*}"; path="${app##*:}"
   (cd "$ROOT/apps/$dir" && flutter pub get && flutter build web --release \

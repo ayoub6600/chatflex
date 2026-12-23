@@ -29,6 +29,7 @@ use App\Domains\Billing\Wallet;
 use App\Domains\Desktop\DesktopAgent;
 use App\Domains\Links\LinkedApps;
 use App\Domains\Memory\PersonalMemory;
+use App\Domains\NanoLibo\Samples;
 use App\Domains\Octopus\OctopusLook;
 use App\Domains\Plugins\Plugins;
 use App\Domains\Release\PlayTesters;
@@ -653,6 +654,17 @@ class ConversationController extends Controller
                     $maker->giveBack((int) $user->id, $from);
                 }
                 $row->forceFill(['content' => str_replace($match[0], $replacement, (string) $row->content)])->save();
+                if ($maker->drawn !== [] && ! $user->is_admin && Samples::mayCollect($user)) {
+                    // «ساعد ليبو يتعلّم من صوري»: after the answer is sent, so the customer never waits for it.
+                    [$userId, $messageId, $drawn] = [(int) $user->id, (int) $row->id, $maker->drawn];
+                    dispatch(function () use ($userId, $messageId, $job, $drawn): void {
+                        try {
+                            app(Samples::class)->collect($userId, $messageId, $job, $drawn);
+                        } catch (\Throwable $e) {
+                            report($e);
+                        }
+                    })->afterResponse();
+                }
             }
         } finally {
             $lock->release();

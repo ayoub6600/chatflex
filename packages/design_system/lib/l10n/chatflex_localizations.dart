@@ -81,8 +81,7 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -3057,6 +3054,48 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Saved for this chat. Each chat can have its own personality.'**
   String get personaPerChat;
+
+  /// No description provided for @trainConsentTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Help Libo learn from my pictures'**
+  String get trainConsentTitle;
+
+  /// No description provided for @trainConsentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Off unless you turn it on. You can stop at any time.'**
+  String get trainConsentHint;
+
+  /// No description provided for @trainConsentOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On. We have {count} of your pictures. Turn it off to delete them all.'**
+  String trainConsentOn(int count);
+
+  /// No description provided for @trainConsentAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'If you agree, we keep a copy of the pictures Libo draws for you in chat, with their description, so it learns to draw Libyan things better.\n\nWe never take photos you send, pictures with a clear face, or pictures you rated 👎. Names, numbers and emails are removed from the description.\n\nThe owner of ChatFlex reviews the pictures. They are uploaded privately to a training service and deleted from it after training.\n\nYou can stop at any time and we delete your pictures. A version that learned before you stopped cannot be made to forget.\n\nThis setting is for people aged 18 or over.'**
+  String get trainConsentAsk;
+
+  /// No description provided for @trainConsentAgree.
+  ///
+  /// In en, this message translates to:
+  /// **'I am 18 or over and I agree'**
+  String get trainConsentAgree;
+
+  /// No description provided for @trainConsentStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. Your pictures were deleted from training.'**
+  String get trainConsentStopped;
+
+  /// No description provided for @trainConsentError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save the setting. Try again shortly.'**
+  String get trainConsentError;
 
   /// No description provided for @memoryTitle.
   ///

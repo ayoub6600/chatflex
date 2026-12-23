@@ -204,6 +204,30 @@ return [
             'cost_usd' => (float) env('CHATFLEX_NANO_LIBO_COST_USD', 0.002),
         ],
     ],
+    // «نانو ليبو» learns by itself (tools/nano_libo/README.md). Every key is empty until the owner adds it, and an
+    // empty value in .env means the default. Nothing here is ever sent to an app or written to a log.
+    'nano_libo' => [
+        // The trained versions go to this private repo («account/name»); the token needs write access.
+        'hf_token' => env('CHATFLEX_HF_TOKEN'),
+        'hf_repo' => env('CHATFLEX_NANO_LIBO_HF_REPO'),
+        // Free training on Kaggle's T4.
+        'kaggle_username' => env('CHATFLEX_KAGGLE_USERNAME'),
+        'kaggle_key' => env('CHATFLEX_KAGGLE_KEY'),
+        // Drawing with the approved version, about $0.01 per megapixel, up to this much a day.
+        'fal_key' => env('CHATFLEX_FAL_KEY'),
+        'fal_daily_usd' => (float) (is_numeric(env('CHATFLEX_NANO_LIBO_FAL_DAILY_USD')) ? env('CHATFLEX_NANO_LIBO_FAL_DAILY_USD') : 0.5),
+        'fal_usd_per_mp' => (float) (env('CHATFLEX_NANO_LIBO_FAL_USD_PER_MP') ?: 0.01),
+        // Paid training on fal: off, and even when on it only starts from the owner's button, never by itself.
+        'train_fal' => filter_var(env('CHATFLEX_NANO_LIBO_TRAIN_FAL', false), FILTER_VALIDATE_BOOL),
+        'train_fal_usd_per_step' => (float) (env('CHATFLEX_NANO_LIBO_TRAIN_FAL_USD_PER_STEP') ?: 0.0046),
+        'train_min_new' => (int) (env('CHATFLEX_NANO_LIBO_TRAIN_MIN_NEW') ?: 200),
+        'train_every_days' => (int) (env('CHATFLEX_NANO_LIBO_TRAIN_EVERY_DAYS') ?: 14),
+        'max_photos' => (int) (env('CHATFLEX_NANO_LIBO_MAX_PHOTOS') ?: 1200),
+        'max_mb' => (int) (env('CHATFLEX_NANO_LIBO_MAX_MB') ?: 500),
+        'lora_scale' => (float) (env('CHATFLEX_NANO_LIBO_LORA_SCALE') ?: 1.0),
+        // train.py, the notebook and the test prompts: inside a release, or in the repository.
+        'files' => is_dir(base_path('resources/nano_libo')) ? base_path('resources/nano_libo') : base_path('../../tools/nano_libo'),
+    ],
     // Invite a friend: the inviter earns this percent of each real payment the friend makes, for this many months.
     // ChatFlex Link (docs/LINKED_APPS.md): our own apps, each shown as "soon" until its base URL is set.
     'links' => [

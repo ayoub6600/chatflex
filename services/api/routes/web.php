@@ -16,6 +16,7 @@ use App\Http\Controllers\Console\ConversationsController;
 use App\Http\Controllers\Console\ErrorsController;
 use App\Http\Controllers\Console\LypayController;
 use App\Http\Controllers\Console\NanoLiboController;
+use App\Http\Controllers\Console\NanoLiboTrainingController;
 use App\Http\Controllers\Console\OverviewController;
 use App\Http\Controllers\Console\SafetyReportsController;
 use App\Http\Controllers\Console\SalesController;
@@ -149,4 +150,14 @@ Route::prefix('admin/api/console/nano-libo')->middleware([RequireAdminHttps::cla
     Route::post('/photos', [NanoLiboController::class, 'store']);
     Route::get('/photos/{id}', [NanoLiboController::class, 'photo'])->whereNumber('id');
     Route::delete('/photos/{id}', [NanoLiboController::class, 'destroy'])->whereNumber('id');
+    // «تدريب نانو ليبو»: pictures customers agreed to share, training, and the blind choice.
+    Route::get('/samples', [NanoLiboTrainingController::class, 'samples']);
+    Route::post('/samples/review', [NanoLiboTrainingController::class, 'review']);
+    Route::get('/samples/{id}/picture', [NanoLiboTrainingController::class, 'sample'])->whereNumber('id');
+    Route::get('/training', [NanoLiboTrainingController::class, 'training']);
+    Route::post('/training', [NanoLiboTrainingController::class, 'start'])->middleware('throttle:10,1,console-nano-libo-train');
+    Route::get('/versions/{id}', [NanoLiboTrainingController::class, 'version'])->whereNumber('id');
+    Route::post('/versions/{id}/compare', [NanoLiboTrainingController::class, 'compare'])->whereNumber('id')->middleware('throttle:10,1,console-nano-libo-train');
+    Route::post('/versions/{id}/choose', [NanoLiboTrainingController::class, 'choose'])->whereNumber('id');
+    Route::get('/versions/{id}/pictures/{pair}/{side}', [NanoLiboTrainingController::class, 'versionPicture'])->whereNumber(['id', 'pair'])->where('side', 'a|b');
 });

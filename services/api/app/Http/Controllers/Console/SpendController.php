@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Console;
 
+use App\Domains\Ai\Search\ImageMaker;
+use App\Domains\NanoLibo\Fal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -86,11 +88,13 @@ class SpendController extends ConsoleController
         $today = $rows(now()->startOfDay());
         $month = $rows(now()->startOfMonth());
         $providers = [];
-        foreach (['nano_libo', 'gemini', 'pollinations'] as $provider) {
+        foreach (['nano_libo', 'gemini', 'pollinations', 'nano_libo_fal', 'nano_libo_eval'] as $provider) {
             $providers[] = [
                 'provider' => $provider,
                 'ready' => match ($provider) {
                     'nano_libo' => filled(config('chatflex.images.nano_libo.url')),
+                    'nano_libo_fal' => ImageMaker::nanoLiboFalReady(),
+                    'nano_libo_eval' => Fal::ready(),
                     'gemini' => (bool) config('chatflex.images.gemini') && filled(config('chatflex.speech.gemini.key')),
                     default => true,
                 },
