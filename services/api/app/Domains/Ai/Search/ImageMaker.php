@@ -10,6 +10,7 @@ use App\Models\Message;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
@@ -328,10 +329,36 @@ final class ImageMaker
         return trim((string) config('chatflex.images.nano_libo.url', '')) !== '';
     }
 
+    /** Cloudflare Workers AI is set up (account and token). */
+    public static function cloudflareReady(): bool
+    {
+        return trim((string) config('chatflex.images.cloudflare.account_id', '')) !== ''
+            && trim((string) config('chatflex.images.cloudflare.token', '')) !== '';
+    }
+
+    /**
+     * Cloudflare's free allowance resets at 00:00 UTC, so its count and its stop are kept per UTC day.
+     *
+     * @return array{today: int, daily_limit: int, stopped: bool}
+     */
+    public static function cloudflareToday(): array
+    {
+        return [
+            'today' => (int) Cache::get(self::cloudflareKey('count'), 0),
+            'daily_limit' => (int) config('chatflex.images.cloudflare.daily_limit', 90),
+            'stopped' => Cache::has(self::cloudflareKey('stopped')) || Cache::has('cloudflare-draw:busy'),
+        ];
+    }
+
+    private static function cloudflareKey(string $what): string
+    {
+        return 'cloudflare-draw:'.$what.':'.now('UTC')->format('Y-m-d');
+    }
+
     /** Redrawing someone's photo needs a model that reads pictures. */
     public static function canRestyle(): bool
     {
-        return self::nanoLiboReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
+        return self::nanoLiboReady() || self::cloudflareReady() || config('chatflex.images.gemini') || trim((string) config('chatflex.images.pollinations_key', '')) !== '';
     }
 
     /**
@@ -391,9 +418,9 @@ final class ImageMaker
      * Makes one picture and keeps it; returns its file name under generated/.
      *
      * «نانو ليبو» draws first: on our own GPU, else on fal with the last approved version (up to a
-     * daily ceiling). Nano Banana (Gemini, billed per picture) only draws paid pictures:
-     * first for redrawing a customer's photo (the hard job), otherwise only when Libo fails.
-     * Pollinations (free) is the last resort.
+     * daily ceiling). Then Cloudflare Workers AI (free up to its daily limit). Nano Banana (Gemini,
+     * billed per picture) only draws paid pictures: first for the hard ones (a customer's photo,
+     * people, writing), otherwise only when the others fail. Pollinations (free) is the last resort.
      *
      * @param  array{0: int, 1: int}  $size
      */
@@ -401,7 +428,8 @@ final class ImageMaker
     {
         // The strongest model first for a paid picture that is hard to get right: a customer's photo,
         // people and faces, hands, writing. Easy pictures (food, places, things) stay on our own Nano Libo.
-        $order = $paid && ($source !== null || self::hard($prompt)) ? ['gemini', 'nano_libo', 'nano_libo_fal', 'pollinations'] : ['nano_libo', 'nano_libo_fal', 'gemini', 'pollinations'];
+        $order = $paid && ($source !== null || self::hard($prompt)) ? ['gemini', 'nano_libo', 'nano_libo_fal', 'cloudflare', 'pollinations']
+            : ['nano_libo', 'nano_libo_fal', 'cloudflare', 'gemini', 'pollinations'];
         // Free Pollinations ignores the photo (its photo model needs a key) and would draw a stranger.
         if ($source !== null && trim((string) config('chatflex.images.pollinations_key', '')) === '') {
             $order = array_values(array_diff($order, ['pollinations']));
@@ -410,6 +438,7 @@ final class ImageMaker
             $image = match ($provider) {
                 'nano_libo' => $this->nanoLiboWaking(self::polish($prompt), $seed, $size, $source),
                 'nano_libo_fal' => $source === null ? $this->nanoLiboFal(self::polish($prompt), $seed, $size) : null,
+                'cloudflare' => $this->cloudflare(self::polish($prompt), $seed, $size, $source),
                 'gemini' => config('chatflex.images.gemini') && $paid && self::geminiBudgetLeft() ? $this->gemini($prompt, $source, $size) : null,
                 default => $this->pollinations(self::polish($prompt), $seed, $size, $source),
             };
@@ -435,6 +464,7 @@ final class ImageMaker
             $cost = match ($provider) {
                 'nano_libo' => (float) config('chatflex.images.nano_libo.cost_usd', 0),
                 'nano_libo_fal' => Fal::cost(Fal::fit($size)),
+                'cloudflare' => (float) config('chatflex.images.cloudflare.cost_usd', 0),
                 'gemini' => (float) config('chatflex.images.gemini_cost_usd', 0),
                 default => 0.0,
             };
@@ -524,9 +554,13 @@ final class ImageMaker
         if ($scale <= 1.0) {
             return null;
         }
-        $big = imagescale($picture, (int) round($width * $scale), (int) round($height * $scale), IMG_BICUBIC);
+        $big = @imagescale($picture, (int) round($width * $scale), (int) round($height * $scale), IMG_BICUBIC);
         if ($big === false) {
-            return null;
+            // Some GD builds have no bicubic scaling: resample instead.
+            $big = imagecreatetruecolor((int) round($width * $scale), (int) round($height * $scale));
+            if ($big === false || ! imagecopyresampled($big, $picture, 0, 0, 0, 0, imagesx($big), imagesy($big), $width, $height)) {
+                return null;
+            }
         }
         imageconvolution($big, [[0, -1, 0], [-1, 12, -1], [0, -1, 0]], 8, 0);
         ob_start();
@@ -719,6 +753,108 @@ final class ImageMaker
         }
 
         return $response->successful() ? self::checked($response->body()) : null;
+    }
+
+    /**
+     * Cloudflare Workers AI, FLUX.2 klein 4B: a multipart form in, the picture as base64 JSON out.
+     *
+     * It draws at most `daily_limit` pictures a UTC day, and a 429 from Cloudflare (the free
+     * allowance is used up) stops it until the next UTC day. With a customer's photo, a refusal
+     * gives null: the photo is never dropped to draw a stranger from the words alone.
+     *
+     * @param  array{0: int, 1: int}  $size
+     * @return array{bytes: string, extension: string}|null
+     */
+    private function cloudflare(string $prompt, int $seed, array $size, ?string $source): ?array
+    {
+        if (! self::cloudflareReady() || Cache::has(self::cloudflareKey('stopped')) || Cache::has('cloudflare-draw:busy')) {
+            return null;
+        }
+        $reference = null;
+        if ($source !== null) {
+            $reference = Storage::disk('local')->exists('generated/'.$source)
+                ? self::cloudflareReference((string) Storage::disk('local')->get('generated/'.$source)) : null;
+            if ($reference === null) {
+                return null;
+            }
+        }
+        // One place in today's allowance is taken before asking, and given back when no picture comes.
+        $counter = self::cloudflareKey('count');
+        Cache::add($counter, 0, now()->addDays(2));
+        if (Cache::increment($counter) > (int) config('chatflex.images.cloudflare.daily_limit', 90)) {
+            Cache::decrement($counter);
+
+            return null;
+        }
+        // The model draws 256 to 1920 on each side; bigger asks keep their shape.
+        $fit = min(1.0, 1920 / max($size[0], $size[1], 1));
+        $side = fn (int $pixels): int => max(256, min(1920, (int) (round($pixels * $fit / 16) * 16)));
+        $url = 'https://api.cloudflare.com/client/v4/accounts/'.rawurlencode(trim((string) config('chatflex.images.cloudflare.account_id')))
+            .'/ai/run/'.ltrim((string) config('chatflex.images.cloudflare.model'), '/');
+        $image = null;
+        try {
+            $request = Http::withToken(trim((string) config('chatflex.images.cloudflare.token')))->acceptJson()
+                ->asMultipart()->connectTimeout(5)->timeout(80);
+            if ($reference !== null) {
+                $request = $request->attach('input_image_0', $reference, 'reference.jpg', ['Content-Type' => 'image/jpeg']);
+            }
+            $response = $request->post($url, [
+                ['name' => 'prompt', 'contents' => $prompt],
+                ['name' => 'width', 'contents' => (string) $side($size[0])],
+                ['name' => 'height', 'contents' => (string) $side($size[1])],
+                ['name' => 'seed', 'contents' => (string) $seed],
+            ]);
+            $status = $response->status();
+            $code = (int) $response->json('errors.0.code', 0);
+            if ($response->successful()) {
+                // The REST answer wraps the picture in «result»; the binding's shape has it at the top.
+                $encoded = $response->json('result.image') ?? $response->json('image');
+                $image = is_string($encoded) ? self::checked((string) base64_decode($encoded, true)) : null;
+            } elseif ($status === 429 && $code === 3040) {
+                // Cloudflare is out of capacity for the moment, not out of our allowance.
+                Cache::put('cloudflare-draw:busy', true, now()->addMinutes(5));
+            } elseif ($status === 429) {
+                Cache::put(self::cloudflareKey('stopped'), true, now('UTC')->endOfDay());
+            }
+            if ($image === null) {
+                // Only the status and Cloudflare's error number: never the token, the prompt or the photo.
+                Log::warning('Cloudflare picture failed', ['status' => $status, 'code' => $code]);
+            }
+        } catch (Throwable $exception) {
+            Log::warning('Cloudflare picture failed', ['error' => class_basename($exception)]);
+        }
+        if ($image === null) {
+            Cache::decrement($counter);
+        }
+
+        return $image;
+    }
+
+    /** Cloudflare only takes reference photos smaller than 512x512: the customer's photo, made to fit. */
+    private static function cloudflareReference(string $bytes): ?string
+    {
+        if (! function_exists('imagecreatefromstring')) {
+            return null;
+        }
+        $picture = @imagecreatefromstring($bytes);
+        if ($picture === false) {
+            return null;
+        }
+        $width = imagesx($picture);
+        $height = imagesy($picture);
+        $scale = min(1.0, 504 / max($width, $height, 1));
+        if ($scale < 1.0) {
+            $small = imagecreatetruecolor(max(1, (int) floor($width * $scale)), max(1, (int) floor($height * $scale)));
+            if ($small === false || ! imagecopyresampled($small, $picture, 0, 0, 0, 0, imagesx($small), imagesy($small), $width, $height)) {
+                return null;
+            }
+            $picture = $small;
+        }
+        ob_start();
+        imagejpeg($picture, null, 90);
+        $reference = (string) ob_get_clean();
+
+        return $reference === '' ? null : $reference;
     }
 
     /**

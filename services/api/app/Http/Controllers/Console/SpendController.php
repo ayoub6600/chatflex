@@ -88,13 +88,14 @@ class SpendController extends ConsoleController
         $today = $rows(now()->startOfDay());
         $month = $rows(now()->startOfMonth());
         $providers = [];
-        foreach (['nano_libo', 'gemini', 'pollinations', 'nano_libo_fal', 'nano_libo_eval'] as $provider) {
+        foreach (['nano_libo', 'cloudflare', 'gemini', 'pollinations', 'nano_libo_fal', 'nano_libo_eval'] as $provider) {
             $providers[] = [
                 'provider' => $provider,
                 'ready' => match ($provider) {
                     'nano_libo' => filled(config('chatflex.images.nano_libo.url')),
                     'nano_libo_fal' => ImageMaker::nanoLiboFalReady(),
                     'nano_libo_eval' => Fal::ready(),
+                    'cloudflare' => ImageMaker::cloudflareReady(),
                     'gemini' => (bool) config('chatflex.images.gemini') && filled(config('chatflex.speech.gemini.key')),
                     default => true,
                 },
@@ -108,6 +109,8 @@ class SpendController extends ConsoleController
 
         return [
             'providers' => $providers,
+            // Cloudflare's free day (UTC): pictures drawn, the limit we set, and whether it stopped (limit or 429).
+            'cloudflare' => ImageMaker::cloudflareToday(),
             'gemini_budget_usd' => $budget > 0 ? $budget : null,
             // Nano Banana has no wallet: 'near_budget' means this month's pictures are close to the ceiling.
             'gemini_advice' => $budget > 0 && $gemini >= 0.8 * $budget ? 'near_budget' : 'ok',

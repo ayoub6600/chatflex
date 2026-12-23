@@ -24,7 +24,7 @@ final class Samples
     public const CATEGORIES = ['food', 'places', 'clothing', 'ads', 'other'];
 
     /** Drawing services whose pictures may be used for training. */
-    private const ALLOWED_PROVIDERS = ['nano_libo', 'nano_libo_fal', 'pollinations'];
+    private const ALLOWED_PROVIDERS = ['nano_libo', 'nano_libo_fal', 'cloudflare', 'pollinations'];
 
     private const PEOPLE = '/\b(man|men|woman|women|person|people|boy|girl|child|children|kids?|baby|face|portrait|selfie|family|couple|bride|groom|guy|lady|grandfather|grandmother|father|mother|doctor|teacher|player|president|actor|singer|crowd)s?\b/i';
 

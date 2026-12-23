@@ -44,6 +44,8 @@ class _SpendCardState extends State<SpendCard> {
           final days = deepseek['days_left'] as num?;
           final advice = deepseek['advice'] as String?;
           final budget = images['gemini_budget_usd'] as num?;
+          final cloudflare = (images['cloudflare'] as Map?)
+              ?.cast<String, dynamic>();
           final providers = (images['providers'] as List).cast<Map>().map(
             (e) => e.cast<String, dynamic>(),
           );
@@ -55,6 +57,10 @@ class _SpendCardState extends State<SpendCard> {
             'nano_libo_eval' => t(
               'صور مقارنة النسخ (fal)',
               'Version comparison (fal)',
+            ),
+            'cloudflare' => t(
+              'Cloudflare (مجاني للحد)',
+              'Cloudflare (free to limit)',
             ),
             'gemini' => t('نانو بنانا (جوجل)', 'Nano Banana (Google)'),
             _ => t('Pollinations (مجاني)', 'Pollinations (free)'),
@@ -126,6 +132,15 @@ class _SpendCardState extends State<SpendCard> {
                     p['ready'] == true
                         ? '${formatNumber(asInt(p['month']))} ${t('صورة', 'pictures')} (${t('اليوم', 'today')} ${formatNumber(asInt(p['today']))}) · ${usd(p['month_usd'])}'
                         : t('مش مفعّل', 'Not set up'),
+                  ),
+                ),
+              if (cloudflare != null)
+                InfoRow(
+                  t('Cloudflare اليوم', 'Cloudflare today'),
+                  _advice(
+                    '${formatNumber(asInt(cloudflare['today']))} / ${formatNumber(asInt(cloudflare['daily_limit']))}${cloudflare['stopped'] == true ? t(' · واقف لبكرة (الحد المجاني خلص)', ' · stopped until tomorrow (free allowance used)') : ''}',
+                    cloudflare['stopped'] == true,
+                    false,
                   ),
                 ),
               InfoRow(
