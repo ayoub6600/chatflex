@@ -20,5 +20,6 @@ abstract final class StorePolicy {
   /// so the iPhone app does not offer it. A shared reply still goes through
   /// the phone's own share sheet as text.
   static bool get chatSharing =>
-      debugChatSharing ?? (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS);
+      debugChatSharing ??
+      (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS);
 }

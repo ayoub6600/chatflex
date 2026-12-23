@@ -49,6 +49,7 @@ class OctopusOutfits {
       canvas.drawPath(hood, _fill(const Color(0xFF3F4A5C)));
       canvas.drawPath(hood, _stroke(const Color(0xFF2B3340), 8));
     }
+    if (!look.isOctopus) return;
     switch (look.style) {
       case 'kitten':
         for (final side in [-1.0, 1.0]) {
@@ -125,6 +126,7 @@ class OctopusOutfits {
   }
 
   static void onHead(Canvas canvas, OctopusLook look, double t) {
+    if (!look.isOctopus) return;
     switch (look.style) {
       case 'ninja':
         canvas.save();
@@ -167,7 +169,7 @@ class OctopusOutfits {
   }
 
   static void front(Canvas canvas, OctopusLook look, double t) {
-    if (look.style == 'kitten') {
+    if (look.isOctopus && look.style == 'kitten') {
       final whisker = _stroke(_cocoa.withValues(alpha: .55), 5);
       for (final side in [-1.0, 1.0]) {
         for (final dy in [-12.0, 8.0]) {
@@ -179,12 +181,30 @@ class OctopusOutfits {
         }
       }
     }
-    _outfit(canvas, look, t);
+    // Other characters wear their clothes on the body (see [outfit]).
+    if (look.isOctopus) outfit(canvas, look, t);
     _glasses(canvas, look.glasses, t);
     _hat(canvas, look.hat, t);
   }
 
-  static void _outfit(Canvas canvas, OctopusLook look, double t) {
+  /// The clothes. On the octopus they sit at the bottom of the head; other
+  /// characters pass their [body] outline and how far down it starts.
+  static void outfit(
+    Canvas canvas,
+    OctopusLook look,
+    double t, {
+    Path? body,
+    double shift = 0,
+  }) {
+    if (look.outfit == 'none') return;
+    canvas.save();
+    canvas.translate(0, shift);
+    _clothes(canvas, look, t, body?.shift(Offset(0, -shift)));
+    canvas.restore();
+  }
+
+  static void _clothes(Canvas canvas, OctopusLook look, double t, Path? body) {
+    Path head() => body ?? OctopusOutfits.head();
     switch (look.outfit) {
       case 'bowtie':
         _bow(canvas, const Offset(512, 642), const Color(0xFFE53935), 1);

@@ -81,7 +81,8 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -89,7 +90,9 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5896,13 +5899,13 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @myOctopus.
   ///
   /// In en, this message translates to:
-  /// **'My octopus'**
+  /// **'My character'**
   String get myOctopus;
 
   /// No description provided for @myOctopusIntro.
   ///
   /// In en, this message translates to:
-  /// **'Dress it, name it, make it yours. It floats at the top of your chats and reacts while you talk.'**
+  /// **'Pick who it is: the octopus, a cat, anime or a cartoon person. Then dress it and name it. It floats at the top of your chats and reacts while you talk.'**
   String get myOctopusIntro;
 
   /// No description provided for @octopusName.
@@ -5920,7 +5923,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @octopusStyleTitle.
   ///
   /// In en, this message translates to:
-  /// **'Character'**
+  /// **'Octopus extras'**
   String get octopusStyleTitle;
 
   /// No description provided for @octopusSkinTitle.
@@ -5968,7 +5971,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @octopusSaved.
   ///
   /// In en, this message translates to:
-  /// **'Your octopus is ready 🐙'**
+  /// **'Your character is ready ✨'**
   String get octopusSaved;
 
   /// No description provided for @octopusSaveError.
@@ -6004,7 +6007,7 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @octopusHidden.
   ///
   /// In en, this message translates to:
-  /// **'Hidden. Bring it back from «My octopus».'**
+  /// **'Hidden. Bring it back from «My character».'**
   String get octopusHidden;
 
   /// No description provided for @octopusOptNone.
@@ -6378,6 +6381,120 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Ends {date}'**
   String ledgerEndsOn(String date);
+
+  /// No description provided for @characterTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who is it'**
+  String get characterTitle;
+
+  /// No description provided for @toneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Skin tone'**
+  String get toneTitle;
+
+  /// No description provided for @clothesColorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clothes colour'**
+  String get clothesColorTitle;
+
+  /// No description provided for @furColorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fur colour'**
+  String get furColorTitle;
+
+  /// No description provided for @octopusOptOctopus.
+  ///
+  /// In en, this message translates to:
+  /// **'Octopus'**
+  String get octopusOptOctopus;
+
+  /// No description provided for @octopusOptCat.
+  ///
+  /// In en, this message translates to:
+  /// **'Cat'**
+  String get octopusOptCat;
+
+  /// No description provided for @octopusOptBear.
+  ///
+  /// In en, this message translates to:
+  /// **'Teddy bear'**
+  String get octopusOptBear;
+
+  /// No description provided for @octopusOptAnime.
+  ///
+  /// In en, this message translates to:
+  /// **'Anime'**
+  String get octopusOptAnime;
+
+  /// No description provided for @octopusOptWoman.
+  ///
+  /// In en, this message translates to:
+  /// **'Woman'**
+  String get octopusOptWoman;
+
+  /// No description provided for @octopusOptMan.
+  ///
+  /// In en, this message translates to:
+  /// **'Man'**
+  String get octopusOptMan;
+
+  /// No description provided for @octopusOptGirl.
+  ///
+  /// In en, this message translates to:
+  /// **'Girl'**
+  String get octopusOptGirl;
+
+  /// No description provided for @octopusOptBoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Boy'**
+  String get octopusOptBoy;
+
+  /// No description provided for @octopusOptBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get octopusOptBrown;
+
+  /// No description provided for @octopusOptGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray'**
+  String get octopusOptGray;
+
+  /// No description provided for @octopusOptHijab.
+  ///
+  /// In en, this message translates to:
+  /// **'Hijab'**
+  String get octopusOptHijab;
+
+  /// No description provided for @toneLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get toneLight;
+
+  /// No description provided for @toneTan.
+  ///
+  /// In en, this message translates to:
+  /// **'Tan'**
+  String get toneTan;
+
+  /// No description provided for @toneBrown.
+  ///
+  /// In en, this message translates to:
+  /// **'Brown'**
+  String get toneBrown;
+
+  /// No description provided for @toneDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get toneDark;
 }
 
 class _ChatFlexLocalizationsDelegate

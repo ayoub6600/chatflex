@@ -3267,11 +3267,11 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get sharedChatGone => 'This link was stopped or doesn\'t exist.';
 
   @override
-  String get myOctopus => 'My octopus';
+  String get myOctopus => 'My character';
 
   @override
   String get myOctopusIntro =>
-      'Dress it, name it, make it yours. It floats at the top of your chats and reacts while you talk.';
+      'Pick who it is: the octopus, a cat, anime or a cartoon person. Then dress it and name it. It floats at the top of your chats and reacts while you talk.';
 
   @override
   String get octopusName => 'Its name';
@@ -3280,7 +3280,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get octopusNameHint => 'e.g. Bobo';
 
   @override
-  String get octopusStyleTitle => 'Character';
+  String get octopusStyleTitle => 'Octopus extras';
 
   @override
   String get octopusSkinTitle => 'Colour';
@@ -3305,7 +3305,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get octopusSave => 'Save';
 
   @override
-  String get octopusSaved => 'Your octopus is ready 🐙';
+  String get octopusSaved => 'Your character is ready ✨';
 
   @override
   String get octopusSaveError => 'Couldn\'t save it. Try again.';
@@ -3323,7 +3323,7 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get octopusDress => 'Change my look';
 
   @override
-  String get octopusHidden => 'Hidden. Bring it back from «My octopus».';
+  String get octopusHidden => 'Hidden. Bring it back from «My character».';
 
   @override
   String get octopusOptNone => 'None';
@@ -3521,4 +3521,61 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String ledgerEndsOn(String date) {
     return 'Ends $date';
   }
+
+  @override
+  String get characterTitle => 'Who is it';
+
+  @override
+  String get toneTitle => 'Skin tone';
+
+  @override
+  String get clothesColorTitle => 'Clothes colour';
+
+  @override
+  String get furColorTitle => 'Fur colour';
+
+  @override
+  String get octopusOptOctopus => 'Octopus';
+
+  @override
+  String get octopusOptCat => 'Cat';
+
+  @override
+  String get octopusOptBear => 'Teddy bear';
+
+  @override
+  String get octopusOptAnime => 'Anime';
+
+  @override
+  String get octopusOptWoman => 'Woman';
+
+  @override
+  String get octopusOptMan => 'Man';
+
+  @override
+  String get octopusOptGirl => 'Girl';
+
+  @override
+  String get octopusOptBoy => 'Boy';
+
+  @override
+  String get octopusOptBrown => 'Brown';
+
+  @override
+  String get octopusOptGray => 'Gray';
+
+  @override
+  String get octopusOptHijab => 'Hijab';
+
+  @override
+  String get toneLight => 'Light';
+
+  @override
+  String get toneTan => 'Tan';
+
+  @override
+  String get toneBrown => 'Brown';
+
+  @override
+  String get toneDark => 'Dark';
 }

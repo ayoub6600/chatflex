@@ -20,7 +20,8 @@ class OctopusAndLedgerTest extends TestCase
         $token = $user->createToken('mobile')->plainTextToken;
         $this->withToken($token)->getJson('/api/v1/octopus')->assertOk()
             ->assertJsonPath('data.name', '')->assertJsonPath('data.skin', 'orange')->assertJsonPath('data.style', 'classic')
-            ->assertJsonPath('data.bubble', true)->assertJsonPath('options.hat.1', 'chechia');
+            ->assertJsonPath('data.bubble', true)->assertJsonPath('options.hat.1', 'chechia')
+            ->assertJsonPath('data.character', 'octopus')->assertJsonPath('data.tone', 'tan');
 
         $this->withToken($token)->putJson('/api/v1/octopus', ['name' => '  «بوبو» ', 'skin' => 'purple', 'hat' => 'chechia', 'outfit' => 'farmla'])
             ->assertOk()->assertJsonPath('data.name', 'بوبو')->assertJsonPath('data.hat', 'chechia')->assertJsonPath('data.glasses', 'none');
@@ -28,6 +29,11 @@ class OctopusAndLedgerTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/octopus', ['glasses' => 'sun', 'bubble' => false])->assertOk()
             ->assertJsonPath('data.skin', 'purple')->assertJsonPath('data.glasses', 'sun')->assertJsonPath('data.bubble', false);
 
+        // Another character instead of the octopus: a cartoon woman in a hijab.
+        $this->withToken($token)->putJson('/api/v1/octopus', ['character' => 'woman', 'tone' => 'brown', 'hat' => 'hijab'])->assertOk()
+            ->assertJsonPath('data.character', 'woman')->assertJsonPath('data.tone', 'brown')->assertJsonPath('data.hat', 'hijab')
+            ->assertJsonPath('data.skin', 'purple');
+        $this->withToken($token)->putJson('/api/v1/octopus', ['character' => 'dragon'])->assertUnprocessable();
         $this->withToken($token)->putJson('/api/v1/octopus', ['hat' => 'tophat'])->assertUnprocessable();
         $this->withToken($token)->putJson('/api/v1/octopus', ['name' => str_repeat('ا', 21)])->assertUnprocessable();
         $this->app['auth']->forgetGuards();
@@ -41,11 +47,12 @@ class OctopusAndLedgerTest extends TestCase
         Http::fake(['openrouter.ai/*' => Http::response(['choices' => [['message' => ['content' => 'أهلين!']]],
             'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 4]])]);
         $token = User::factory()->create()->createToken('mobile')->plainTextToken;
-        $this->withToken($token)->putJson('/api/v1/octopus', ['name' => 'زعتر'])->assertOk();
+        $this->withToken($token)->putJson('/api/v1/octopus', ['name' => 'زعتر', 'character' => 'cat'])->assertOk();
         $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'سلام', 'request_key' => fake()->uuid()])->json('data.id');
 
         $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'شن اسمك؟', 'request_key' => fake()->uuid()])->assertCreated();
-        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'الزبون سمّاك «زعتر»'));
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'الزبون سمّاك «زعتر»')
+            && str_contains($request['messages'][0]['content'], 'شكل قطوس كرتوني'));
     }
 
     public function test_the_ledger_explains_where_the_messages_went(): void

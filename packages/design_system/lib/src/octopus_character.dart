@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+import 'character_bodies.dart';
 import 'chatflex_theme.dart';
 import 'octopus_look.dart';
 import 'octopus_outfits.dart';
@@ -287,12 +288,18 @@ class _OctopusPainter extends CustomPainter {
     // Visible part of the artwork: x 230..794, y 150..950 → keep aspect.
     // Tall ears, antennas, hats and the ninja's knot need a little more room.
     final top = switch ((look.style, look.hat)) {
+      _ when !look.isOctopus => switch (look.hat) {
+        'none' ||
+        'flower' ||
+        'hijab' => look.character == 'cat' ? 170.0 : 180.0,
+        _ => 100.0,
+      },
       ('bunny', _) => 30.0,
       ('robot' || 'alien', _) => 66.0,
       (_, 'none' || 'flower') => 150.0,
       _ => 66.0,
     };
-    final right = look.style == 'ninja'
+    final right = look.isOctopus && look.style == 'ninja'
         ? 856.0
         : look.hat == 'cap'
         ? 812.0
@@ -332,7 +339,18 @@ class _OctopusPainter extends CustomPainter {
 
     canvas.save();
     canvas.translate(0, bob);
-    _arms(canvas, t);
+    if (look.isOctopus) {
+      _arms(canvas, t);
+    } else {
+      CharacterBodies.back(
+        canvas,
+        look,
+        t,
+        energy: p.energy,
+        point: p.point,
+        pointDir: p.pointDir,
+      );
+    }
 
     // The head leans in and tilts a little while listening.
     final tilt = p.lean * .05 * math.sin(t * .9) + .015 * math.sin(t * .6);
@@ -343,8 +361,14 @@ class _OctopusPainter extends CustomPainter {
     canvas.scale(1 / math.sqrt(squash) * (1 + p.lean * .03), squash);
     canvas.translate(-512, -640);
     OctopusOutfits.behind(canvas, look, t);
-    _head(canvas);
-    OctopusOutfits.onHead(canvas, look, t);
+    if (look.isOctopus) {
+      _head(canvas);
+      OctopusOutfits.onHead(canvas, look, t);
+    } else {
+      CharacterBodies.hairBehind(canvas, look, t);
+      CharacterBodies.head(canvas, look, t);
+      CharacterBodies.front(canvas, look, t);
+    }
     _face(canvas, t);
     OctopusOutfits.front(canvas, look, t);
     canvas.restore();
@@ -515,7 +539,27 @@ class _OctopusPainter extends CustomPainter {
     );
   }
 
+  /// People and animals have smaller eyes than the octopus; anime eyes are
+  /// big and tall with a coloured iris.
+  double get _eyeScale => switch (look.character) {
+    'octopus' => 1.0,
+    'anime' => .92,
+    'cat' || 'bear' => .78,
+    _ => .7,
+  };
+
   void _eye(Canvas canvas, Offset center, double close) {
+    final s = _eyeScale;
+    if (s == 1) return _drawEye(canvas, center, close);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(s, look.character == 'anime' ? s * 1.2 : s);
+    canvas.translate(-center.dx, -center.dy);
+    _drawEye(canvas, center, close);
+    canvas.restore();
+  }
+
+  void _drawEye(Canvas canvas, Offset center, double close) {
     final radius = 54.0 + 7 * p.wide;
     final open = 1 - close;
     if (open < .08) {
@@ -548,9 +592,17 @@ class _OctopusPainter extends CustomPainter {
       ),
     );
     canvas.drawCircle(center, radius, Paint()..color = _ivory);
-    final look = Offset(p.gaze.dx * 18, p.gaze.dy * 16);
-    final pupil = center + const Offset(8, -8) * .5 + look;
+    final gaze = Offset(p.gaze.dx * 18, p.gaze.dy * 16);
+    final pupil = center + const Offset(8, -8) * .5 + gaze;
     final pupilRadius = 27 + p.level * 4 - p.wide * 5;
+    if (look.character == 'anime') {
+      canvas.drawCircle(pupil, pupilRadius * 1.6, Paint()..color = skin.middle);
+      canvas.drawCircle(
+        pupil + const Offset(0, 10),
+        pupilRadius * 1.1,
+        Paint()..color = skin.light.withValues(alpha: .6),
+      );
+    }
     canvas.drawCircle(pupil, pupilRadius, Paint()..color = _cocoa);
     canvas.drawCircle(
       pupil + const Offset(10, -11),
@@ -568,7 +620,9 @@ class _OctopusPainter extends CustomPainter {
         Offset(center.dx - radius * .92, top),
         Offset(center.dx + radius * .92, top),
         Paint()
-          ..color = _head3.withValues(alpha: .7)
+          ..color = (look.isPerson ? look.toneColors.$2 : _head3).withValues(
+            alpha: .7,
+          )
           ..strokeWidth = 6
           ..strokeCap = StrokeCap.round,
       );

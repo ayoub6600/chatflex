@@ -2455,6 +2455,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               MaterialPageRoute(
                 fullscreenDialog: true,
                 builder: (_) => LiveCallScreen(
+                  look: _octopus.value,
                   call: call,
                   voice: current.voice,
                   translate: current.translate,
@@ -2573,6 +2574,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           transitionDuration: const Duration(milliseconds: 380),
           reverseTransitionDuration: const Duration(milliseconds: 260),
           pageBuilder: (context, _, _) => VoiceCallScreen(
+            look: _octopus.value,
             session: activeSession,
             reducedVoice: reducedVoice,
           ),
@@ -4100,9 +4102,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                               _conversationId ==
                                                                   null
                                                           ? null
-                                                          : () => _report(
-                                                              reply,
-                                                            ),
+                                                          : () =>
+                                                                _report(reply),
                                                       onAskAgain:
                                                           last &&
                                                               !_busy &&
