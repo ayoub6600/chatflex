@@ -195,17 +195,6 @@ class _MyOctopusPageState extends State<MyOctopusPage> {
                 _look.glasses,
                 (v) => _look.copyWith(glasses: v),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 8, 0),
-                child: SwitchListTile(
-                  key: const ValueKey('octopus-bubble'),
-                  value: _look.bubble,
-                  onChanged: (v) =>
-                      setState(() => _look = _look.copyWith(bubble: v)),
-                  title: Text(l10n.octopusBubble),
-                  subtitle: Text(l10n.octopusBubbleHint),
-                ),
-              ),
             ],
           ),
           Positioned(

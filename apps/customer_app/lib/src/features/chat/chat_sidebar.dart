@@ -200,33 +200,8 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     ),
                   ),
                 ),
-              if (widget.onStudy != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
-                  child: ListTile(
-                    key: const ValueKey('sidebar-study'),
-                    dense: true,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    leading: const Icon(
-                      Icons.school_rounded,
-                      color: ChatFlexColors.orange,
-                    ),
-                    title: Text(
-                      tr(context, 'وضع الدراسة', 'Study mode'),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      tr(
-                        context,
-                        'شرح، امتحانات وملخصات',
-                        'Explain, exams, summaries',
-                      ),
-                    ),
-                    onTap: widget.onStudy,
-                  ),
-                ),
+              // The app's sections, in one tidy grid under the search.
+              _tools(context),
               if (_searching)
                 const LinearProgressIndicator(minHeight: 2)
               else
@@ -291,90 +266,157 @@ class _ChatSidebarState extends State<ChatSidebar> {
                   ),
                 ),
               ),
-              if (widget.onMarket != null)
-                ListTile(
-                  key: const ValueKey('sidebar-market'),
-                  dense: true,
-                  leading: const Icon(
-                    Icons.query_stats_rounded,
-                    color: ChatFlexColors.orange,
-                  ),
-                  title: Text(
-                    l10n.marketTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: widget.onMarket,
-                ),
-              if (widget.onOctopus != null)
-                ListTile(
-                  key: const ValueKey('sidebar-octopus'),
-                  dense: true,
-                  leading: SizedBox.square(
-                    dimension: 26,
-                    child: widget.octopus == null
-                        ? const Icon(Icons.face_rounded)
-                        : ValueListenableBuilder<OctopusLook>(
-                            valueListenable: widget.octopus!,
-                            builder: (context, look, _) => OverflowBox(
-                              maxHeight: 36,
-                              child: OctopusCharacter(
-                                mood: OctopusMood.idle,
-                                size: 30,
-                                look: look,
-                              ),
-                            ),
-                          ),
-                  ),
-                  title: Text(
-                    l10n.myOctopus,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: widget.onOctopus,
-                ),
-              if (widget.onExpenses != null)
-                ListTile(
-                  key: const ValueKey('sidebar-expenses'),
-                  dense: true,
-                  leading: const Icon(
-                    Icons.account_balance_wallet_outlined,
-                    color: ChatFlexColors.orange,
-                  ),
-                  title: Text(
-                    Localizations.localeOf(context).languageCode == 'ar'
-                        ? 'مصاريفي'
-                        : 'My spending',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: widget.onExpenses,
-                ),
-              if (widget.onTasks != null)
-                ListTile(
-                  key: const ValueKey('sidebar-tasks'),
-                  dense: true,
-                  leading: const Icon(
-                    Icons.auto_mode_rounded,
-                    color: ChatFlexColors.orange,
-                  ),
-                  title: const Text(
-                    'مهامي',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  onTap: widget.onTasks,
-                ),
               if (signedIn) _wallet(context),
-              if (signedIn)
-                ListTile(
-                  key: const ValueKey('album-button'),
-                  leading: const Icon(Icons.photo_library_outlined),
-                  title: const Text('ألبومي'),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => AlbumPage(api: widget.api),
+              const Divider(height: 1),
+              _account(context),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The sections (study, market, spending, tasks, album, character) as a
+  /// grid of small tiles, the way the big apps group their tools.
+  Widget _tools(BuildContext context) {
+    final l10n = context.l10n;
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    final signedIn = widget.user != null;
+    final items = <Widget>[
+      if (widget.onStudy != null)
+        _tool(
+          context,
+          key: 'sidebar-study',
+          icon: Icons.school_rounded,
+          color: const Color(0xFF4F7CFF),
+          label: ar ? 'الدراسة' : 'Study',
+          onTap: widget.onStudy!,
+        ),
+      if (widget.onMarket != null)
+        _tool(
+          context,
+          key: 'sidebar-market',
+          icon: Icons.query_stats_rounded,
+          color: const Color(0xFF1FA67A),
+          label: l10n.marketTitle,
+          onTap: widget.onMarket!,
+        ),
+      if (widget.onExpenses != null)
+        _tool(
+          context,
+          key: 'sidebar-expenses',
+          icon: Icons.receipt_long_rounded,
+          color: const Color(0xFFE0A100),
+          label: ar ? 'مصاريفي' : 'Spending',
+          onTap: widget.onExpenses!,
+        ),
+      if (widget.onTasks != null)
+        _tool(
+          context,
+          key: 'sidebar-tasks',
+          icon: Icons.auto_mode_rounded,
+          color: const Color(0xFF8E62E8),
+          label: ar ? 'مهامي' : 'Tasks',
+          onTap: widget.onTasks!,
+        ),
+      if (signedIn)
+        _tool(
+          context,
+          key: 'album-button',
+          icon: Icons.photo_library_rounded,
+          color: const Color(0xFFE5577A),
+          label: ar ? 'ألبومي' : 'Album',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (context) => AlbumPage(api: widget.api),
+            ),
+          ),
+        ),
+      if (widget.onOctopus != null)
+        _tool(
+          context,
+          key: 'sidebar-octopus',
+          icon: Icons.face_rounded,
+          color: ChatFlexColors.orange,
+          label: l10n.myOctopus,
+          onTap: widget.onOctopus!,
+          picture: widget.octopus == null
+              ? null
+              : ValueListenableBuilder<OctopusLook>(
+                  valueListenable: widget.octopus!,
+                  builder: (context, look, _) => OverflowBox(
+                    maxHeight: 40,
+                    child: OctopusCharacter(
+                      mood: OctopusMood.idle,
+                      size: 34,
+                      look: look,
                     ),
                   ),
                 ),
-              const Divider(height: 1),
-              _account(context),
+        ),
+    ];
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 2, 10, 6),
+      child: GridView.count(
+        key: const ValueKey('sidebar-tools'),
+        crossAxisCount: 3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        mainAxisSpacing: 6,
+        crossAxisSpacing: 6,
+        childAspectRatio: 1.12,
+        children: items,
+      ),
+    );
+  }
+
+  Widget _tool(
+    BuildContext context, {
+    required String key,
+    required IconData icon,
+    required Color color,
+    required String label,
+    required VoidCallback onTap,
+    Widget? picture,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.onSurface.withValues(alpha: .04),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: .5)),
+      ),
+      child: InkWell(
+        key: ValueKey(key),
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: .16),
+                  shape: BoxShape.circle,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: picture ?? Icon(icon, size: 18, color: color),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           ),
         ),
