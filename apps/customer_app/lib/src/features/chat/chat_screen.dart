@@ -3201,25 +3201,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                     _openOctopus();
                   },
                 ),
-                ListTile(
-                  key: const ValueKey('octopus-menu-hide'),
-                  leading: const Icon(Icons.visibility_off_outlined),
-                  title: Text(l10n.octopusHide),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    final messenger = ScaffoldMessenger.of(context);
-                    _octopus
-                        .update(look.copyWith(bubble: false))
-                        .then(
-                          (_) => messenger.showSnackBar(
-                            SnackBar(content: Text(l10n.octopusHidden)),
-                          ),
-                          onError: (_) => messenger.showSnackBar(
-                            SnackBar(content: Text(l10n.octopusSaveError)),
-                          ),
-                        );
-                  },
-                ),
               ],
             ),
           ),
@@ -3775,22 +3756,22 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 104),
-                child: _user != null && _messages.isNotEmpty
+                // Always there once signed in, on an empty chat too; the old
+                // «hide the floating bubble» choice no longer hides it.
+                child: _user != null
                     ? ListenableBuilder(
                         listenable: _octopus,
-                        builder: (context, _) => !_octopus.value.bubble
-                            ? const SizedBox.shrink()
-                            : FloatingOctopus(
-                                key: const ValueKey('floating-octopus'),
-                                look: _octopus.value,
-                                mood: _octopusMood,
-                                feeling: _octopusFeeling,
-                                top: 0,
-                                reactionKey: _octopusReactions,
-                                emoji: _octopusEmoji,
-                                onTap: _octopusMenu,
-                                docked: true,
-                              ),
+                        builder: (context, _) => FloatingOctopus(
+                          key: const ValueKey('floating-octopus'),
+                          look: _octopus.value,
+                          mood: _octopusMood,
+                          feeling: _octopusFeeling,
+                          top: 0,
+                          reactionKey: _octopusReactions,
+                          emoji: _octopusEmoji,
+                          onTap: _octopusMenu,
+                          docked: true,
+                        ),
                       )
                     : wide
                     ? Text(
