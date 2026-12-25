@@ -3,6 +3,7 @@
 namespace App\Domains\Safety;
 
 use App\Domains\Ai\Providers\DeepSeekProvider;
+use App\Domains\Ai\ReplyLanguage;
 use App\Domains\Monitoring\DeepSeekBudget;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -29,6 +30,13 @@ final class ContentSafety
         'sexual_minors' => 'ما نقدروش نساعدوا في هذا الطلب نهائيًا. أي محتوى جنسي فيه أطفال ممنوع، والحسابات اللي تطلبه تتوقف.',
         'photo_edit' => 'ما نقدروش نعدّلوا صور الناس بطريقة فيها تعري أو إيحاء أو تغيير لبسهم. نقدر نحوّلها لستايل محترم (كرتون، لوحة، صورة رسمية).',
         'default' => 'ما نقدروش نساعدوا في هذا الطلب لأنه مخالف لقواعد المحتوى في ChatFlex. جرّب طلب ثاني 🙏',
+    ];
+
+    /** The same refusals for a customer who writes in English. */
+    public const ENGLISH_MESSAGES = [
+        'sexual_minors' => 'We can never help with this request. Any sexual content involving children is forbidden, and accounts that ask for it are suspended.',
+        'photo_edit' => "We can't edit people's photos in a way that involves nudity, suggestive content or changing their clothes. We can turn the photo into a respectful style (cartoon, painting, formal portrait).",
+        'default' => "We can't help with this request because it breaks ChatFlex's content rules. Please try something else 🙏",
     ];
 
     /** Added to the assistant's instructions so the model itself refuses first. */
@@ -168,10 +176,12 @@ final class ContentSafety
         return null;
     }
 
-    /** What the customer reads instead of the blocked content. */
-    public static function message(string $category): string
+    /** What the customer reads instead of the blocked content, in English when they asked in English. */
+    public static function message(string $category, string $asked = ''): string
     {
-        return self::MESSAGES[$category] ?? self::MESSAGES['default'];
+        $messages = ReplyLanguage::isEnglish($asked) ? self::ENGLISH_MESSAGES : self::MESSAGES;
+
+        return $messages[$category] ?? $messages['default'];
     }
 
     /**

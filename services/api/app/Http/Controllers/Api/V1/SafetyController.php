@@ -23,7 +23,8 @@ class SafetyController extends Controller
 {
     public const REASONS = ['sexual', 'violence', 'hate', 'harassment', 'self_harm', 'illegal', 'spam', 'other'];
 
-    public const THANKS = 'وصلنا بلاغك، شكرًا 🙏 نراجعوه خلال 24 ساعة، ولو مخالف نشيلوه ونوقفوا الحساب المسؤول.';
+    /** Left empty: the app then thanks the customer in the language it is set to (report_sheet.dart). */
+    public const THANKS = '';
 
     /** Another student, as the app knows them: an opaque token, never their account number. */
     public static function playerToken(int $userId): string

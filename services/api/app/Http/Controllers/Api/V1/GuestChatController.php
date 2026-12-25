@@ -6,6 +6,7 @@ use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Ai\ReplyLanguage;
 use App\Domains\Safety\ContentSafety;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\EmotionReader;
@@ -52,7 +53,7 @@ class GuestChatController extends Controller
         if (($blocked = $safety->text($data['content'], 'chat')) !== null) {
             $safety->record(null, 'guest', $blocked, $data['content']);
 
-            return response()->json(['data' => ['reply' => ContentSafety::message($blocked), 'mood' => 'neutral']])->header('Cache-Control', 'no-store');
+            return response()->json(['data' => ['reply' => ContentSafety::message($blocked, $data['content']), 'mood' => 'neutral']])->header('Cache-Control', 'no-store');
         }
         $mood = $emotions->read($data['content']);
         $lessons = $teacher->relevantLessons($data['content']);
@@ -61,6 +62,7 @@ class GuestChatController extends Controller
                 'messages' => array_map(fn ($line) => ['role' => $line['role'], 'content' => $line['content']], $data['history'] ?? []),
                 'lessons' => $lessons, 'mood' => $mood, 'unpaid' => true,
                 'system' => $teacher->instructions($lessons, [], $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge()).self::GUEST_NOTE.ContentSafety::INSTRUCTION,
+                'system_tail' => ReplyLanguage::isEnglish($data['content']) ? ReplyLanguage::ENGLISH_INSTRUCTION : null,
             ]));
         } catch (Throwable) {
             return response()->json(['code' => 'guest_failed', 'message' => 'Try again in a moment.'], 503);
@@ -70,7 +72,7 @@ class GuestChatController extends Controller
         $text = $reply['escalate'] ? 'ما فهمتكش مزبوط 😅 تقدر توضحلي شوية شن تقصد؟' : $reply['text'];
         if (($slipped = ContentSafety::local($text, 'chat')) !== null) {
             $safety->record(null, 'reply', $slipped, mb_substr($text, 0, 300));
-            $text = ContentSafety::message($slipped);
+            $text = ContentSafety::message($slipped, $data['content']);
         }
 
         return response()->json(['data' => ['reply' => $text, 'mood' => $mood]])->header('Cache-Control', 'no-store');

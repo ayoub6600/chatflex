@@ -2,6 +2,7 @@
 
 namespace App\Domains\Ai\Search;
 
+use App\Domains\Ai\ReplyLanguage;
 use App\Domains\NanoLibo\Fal;
 use App\Domains\NanoLibo\Versions;
 use App\Domains\Safety\ContentSafety;
@@ -170,6 +171,10 @@ final class ImageMaker
         if ($refusal !== null) {
             return ($text === '' ? '' : $text."\n\n").$refusal;
         }
+        if (ReplyLanguage::isEnglish($asked)) {
+            // Only for the language of a refusal, if the finished picture is blocked.
+            $job['asked'] = mb_substr($asked, 0, 200);
+        }
 
         return ($text === '' ? '🎨' : $text).self::pending($job);
     }
@@ -198,7 +203,7 @@ final class ImageMaker
         }
         $safety->record(Conversation::whereKey($conversationId)->value('user_id'), 'draw_prompt', $category, mb_substr($asked !== '' ? $asked : (string) $job['p'], 0, 300));
 
-        return ContentSafety::message($editsPhoto && $category !== 'sexual_minors' ? 'photo_edit' : $category);
+        return ContentSafety::message($editsPhoto && $category !== 'sexual_minors' ? 'photo_edit' : $category, $asked);
     }
 
     /**
@@ -405,7 +410,7 @@ final class ImageMaker
             }
         }
         if ($names === [] && $this->lastBlocked !== null) {
-            return "\n\n".ContentSafety::message($source !== null && $this->lastBlocked !== 'sexual_minors' ? 'photo_edit' : $this->lastBlocked);
+            return "\n\n".ContentSafety::message($source !== null && $this->lastBlocked !== 'sexual_minors' ? 'photo_edit' : $this->lastBlocked, (string) ($job['asked'] ?? ''));
         }
         if ($names === []) {
             return $source !== null ? "\n\n(ما قدرتش نرسمها من صورتك توا 🙏 الرسّام كان نايم وقاعد يصحى، قول «عاود» بعد دقيقة.)" : self::FAILED;

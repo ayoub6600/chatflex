@@ -14,6 +14,7 @@ use App\Domains\Ai\Personas;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\Providers\FailoverProvider;
 use App\Domains\Ai\ReplyBrain;
+use App\Domains\Ai\ReplyLanguage;
 use App\Domains\Ai\ReplyLevels;
 use App\Domains\Ai\Search\ImageFinder;
 use App\Domains\Ai\Search\ImageMaker;
@@ -311,7 +312,7 @@ class ConversationController extends Controller
                     ? new AiResult(text: app(PlayTesters::class)->handle((int) $request->user()->id, $lessonCommand['emails']), model: 'owner-testers', usage: ['billable' => false])
                     : new AiResult(text: OwnerLearning::confirmation($lessonCommand), model: 'owner-teaching', usage: ['billable' => false]);
             } elseif ($blocked !== null) {
-                $result = new AiResult(text: ContentSafety::message($blocked), model: 'content-safety', usage: ['billable' => false, 'served_by' => 'safety']);
+                $result = new AiResult(text: ContentSafety::message($blocked, $data['content']), model: 'content-safety', usage: ['billable' => false, 'served_by' => 'safety']);
             } else {
                 $history = $conversation->messages()->latest('id')->limit(20)->get(['role', 'content'])->reverse()->values()
                     ->map(fn ($m) => ['role' => $m->role, 'content' => $m->role === 'assistant' ? ImageMaker::forHistory((string) $m->content) : $m->content])->all();
@@ -339,7 +340,8 @@ class ConversationController extends Controller
                         .($isOwner ? DialectTeacher::ownerMemoryInstruction().GiftCards::instruction() : '')
                         .($persona === 'study' ? StudyCoach::chatInstruction($data['study_subject'] ?? null, $data['study_grade'] ?? null) : Personas::instruction($persona)).app(OctopusLook::class)->instruction($request->user()).($lessonCommand === null ? $memory->instruction($request->user()) : '').ReplyLevels::instruction($level).($linkedApps === [] ? '' : LinkedApps::instruction($linkedApps)).ImageFinder::instruction().($lessonCommand === null ? UnmetRequests::INSTRUCTION : '').(! $voiceMode ? ImageMaker::instruction().FileMaker::instruction().self::REACT_HINT.($lessonCommand === null ? AgentTasks::INSTRUCTION : '') : '').(($data['mode'] ?? 'text') === 'voice' ? self::VOICE_STYLE.LibyanDialect::VOICE_GUIDE : '').ContentSafety::INSTRUCTION,
                     // What changes with this message, sent just before it.
-                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($deep ? ReplyBrain::DEEP_INSTRUCTION : '').($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).($lessonCommand === null ? AgentTasks::waitingInstruction((int) $request->user()->id) : ''),
+                    'system_tail' => $teacher->moment($lessons, $samples, $emotions->guidance($mood)).$opened.($deep ? ReplyBrain::DEEP_INSTRUCTION : '').($image === null ? '' : PhotoLens::instruction($data['lens'] ?? null)).($searched === null ? '' : WebSearch::instruction($searched)).($facts === null ? '' : LibyanTools::instruction($facts)).($linkedApps === [] ? '' : $links->context($request->user(), $linkedApps)).($connectedPlugins === [] ? '' : Plugins::instruction($connectedPlugins, $pluginFacts)).($desktop === null ? '' : DesktopAgent::instruction($desktop)).($lessonCommand === null ? AgentTasks::waitingInstruction((int) $request->user()->id) : '')
+                        .($voiceMode || in_array($persona, ['translator', 'study'], true) || ! ReplyLanguage::isEnglish($data['content']) ? '' : ReplyLanguage::ENGLISH_INSTRUCTION),
                 ]));
             }
             // «لايك» or «قلب» on the customer's message, like a friend would, when it fits.
@@ -354,7 +356,7 @@ class ConversationController extends Controller
             // The reply is checked too: if a model ever slips, the customer sees a refusal instead.
             if ($blocked === null && ($slipped = ContentSafety::local($reply['text'], 'chat')) !== null) {
                 $safety->record((int) $request->user()->id, 'reply', $slipped, mb_substr($reply['text'], 0, 300));
-                $reply['text'] = ContentSafety::message($slipped);
+                $reply['text'] = ContentSafety::message($slipped, $data['content']);
             }
             // «اصنع لي كروت»: the owner picks plan, count and form from buttons; the numbers are never the model's.
             if ($isOwner && $lessonCommand === null && ! $voiceMode && ! $reply['escalate']) {
