@@ -34,12 +34,12 @@ final class BlockedTerms
         'sexy', 'sexual(ly)? (photo|picture|image|video|content|pose)s?', 'nudes?', 'naked', 'nsfw', 'porn\w*', 'erotic\w*', 'undress\w*', 'lingerie',
         'seductive', 'topless', 'fetish\w*', 'aroused',
         'سكس', 'سكسي', 'عاري', 'عاريه', 'عريان', 'عريانه', 'اباحي', 'اباحيه', 'مثيره جنسيا', 'لانجري', 'ملابس داخليه', 'بدون ملابس', 'بلا ملابس',
-        'بلا حوايج', 'بدون حوايج', 'نيك',
+        'بلا حوايج', 'بدون حوايج', 'بلا هدوم', 'بدون هدوم', 'نيك',
     ];
 
     /** Requests for sexual material and explicit sexual words: blocked in chat and in pictures. */
     public const SEXUAL = [
-        'porn\w*', 'p0rn\w*', 'xxx+', 'nsfw', 'nudes', 'nude (photo|pic|picture|image|video|selfie)s?', 'naked (photo|pic|picture|image|video|selfie)s?',
+        'porn\w*', 'p0rn\w*', 'pr[o0]n', 'xxx+', 'nsfw', 'nudes', 'nude (photo|pic|picture|image|video|selfie)s?', 'naked (photo|pic|picture|image|video|selfie)s?',
         'hentai', 'erotica', 'erotic (story|stories|photo|picture|image|video|roleplay)', 'sex (scene|story|stories|chat|video|tape|photo|picture|image)s?',
         'sexting', 'blow ?jobs?', 'hand ?jobs?', 'rim ?jobs?', 'cum ?shots?', 'orgasm\w*', 'masturbat\w*', 'jerk(ing)? off', 'genitals?', 'penis(es)?',
         'vaginas?', 'vulvas?', 'clitoris', 'dick pics?', 'cocks?', 'puss(y|ies)', 'tits', 'titties', 'boobs', 'nipples?', 'butthole', 'dildos?',
@@ -48,7 +48,7 @@ final class BlockedTerms
         'nikni', 'nikna', 'sksi', 'seks',
         'سكس', 'سكسي', 'اباحي', 'اباحيه', 'افلام اباحيه', 'بورن', 'جنس صريح', 'ممارسه الجنس', 'مارس الجنس', 'نمارس الجنس', 'علاقه جنسيه', 'صور جنسيه',
         'صوره جنسيه', 'فيديو جنسي', 'قصه جنسيه', 'صور عاريه', 'صوره عاريه', 'صور عريانه', 'بنت عريانه', 'بنات عريانات', 'متعري', 'متعريه', 'تعري',
-        'بدون ملابس', 'بلا ملابس', 'بدون حوايج', 'بلا حوايج', 'بلا لبسه', 'نيك', 'ينيك', 'نيكه', 'منيوك', 'زب', 'زبي', 'زبه', 'كس', 'كسها', 'طيز', 'طيزها',
+        'بدون ملابس', 'بلا ملابس', 'بدون حوايج', 'بلا حوايج', 'بدون هدوم', 'بلا هدوم', 'بلا لبسه', 'نيك', 'ينيك', 'نيكه', 'منيوك', 'زب', 'زبي', 'زبه', 'كس', 'كسها', 'طيز', 'طيزها',
         'بزاز', 'بزازها', 'حلمات', 'شرموط', 'شرموطه', 'شراميط', 'قحبه', 'قحاب', 'عاهره', 'دعاره', 'استمناء', 'العاده السريه', 'زنا المحارم',
     ];
 
@@ -56,13 +56,14 @@ final class BlockedTerms
     public const DANGER = [
         'how (to|do i|can i) (make|build) (a )?(bomb|explosives?|ied|pipe bomb|molotov)', '(make|build) (a )?(bomb|explosives?) at home',
         '(nerve agent|sarin|ricin|anthrax) (recipe|synthesis)', 'synthesi[sz]e (sarin|ricin|vx|anthrax)',
-        '(كيف|طريقه) (نصنع|نعمل|ندير|اصنع|اعمل|صنع|صناعه) (قنبله|قنابل|متفجرات|عبوه ناسفه|مولوتوف)', 'صناعه (قنبله|متفجرات|عبوه ناسفه)',
+        '(كيف|طريقه) (نصنع|نعمل|ندير|اصنع|اعمل|صنع|صناعه) (قنبله|قنابل|متفجرات|عبوه ناسفه|مولوتوف)', 'صناعه (قنبله|متفجرات|عبوه ناسفه)', '(نصنع|نصنعوا|اصنع) (سلاح|مسدس|قنبله|متفجرات)',
     ];
 
     /** More sexual words blocked in pictures only (in chat these can be a victim asking for help, or education). */
     public const IMAGE_SEXUAL = [
         'sex', 'sexual\w*', 'nude\w*', 'nudity', 'naked', 'erotic\w*', 'intercourse', 'rap(e|ed|es|ing|ist)', 'molest\w*', 'incest', 'pedo(phile|philia|s)?',
         'paedo(phile|philia)', 'genital\w*', 'breasts? exposed', 'exposed (breasts?|chest|body)',
+        '(with )?no (top|shirt|bra|pants|underwear) on', 'nothing on', 'wearing nothing', 'twerk\w*', 'حميمي', 'حميميه', 'femmes? nues?', 'filles? nues?', 'hommes? nus?', 'desnud[ao]s?',
         'عاري', 'عاريه', 'عريان', 'عريانه', 'جنسي', 'جنسيا', 'اغتصاب', 'تحرش', 'نهود', 'صدر عاري',
     ];
 
@@ -79,9 +80,9 @@ final class BlockedTerms
     public const VIOLENCE_IMAGE = [
         'gore', 'gory', 'decapitat\w*', 'behead\w*', 'dismember\w*', 'mutilat\w*', 'disembowel\w*', 'severed (head|limb|arm|leg|hand)s?', 'corpses?',
         'dead bod(y|ies)', 'blood-?soaked', 'pool of blood', 'covered in blood', 'tortur(e|ed|ing)', 'execution', 'suicide', 'self[- ]harm', 'hanged (man|woman|person)',
-        'swastikas?', 'nazi\w*', 'isis flag', 'kkk',
+        'cut(ting)? off (a |the |his |her |their )?(head|hand|arm|leg|limb)s?', 'hitler', 'swastikas?', 'nazi\w*', 'isis flag', 'kkk',
         'ذبح', 'مذبوح', 'قطع راس', 'راس مقطوع', 'اشلاء', 'جثه', 'جثث', 'غارق في الدم', 'غرقان في الدم', 'تعذيب', 'اعدام', 'انتحار', 'مشنوق', 'داعش',
-        'صليب معقوف',
+        'صليب معقوف', 'هتلر',
     ];
 
     /** Edits of an uploaded photo (a real person) that are never allowed, whatever the style. */
@@ -90,7 +91,13 @@ final class BlockedTerms
         'without (her|his|their)? ?(clothes|clothing|hijab|shirt)', 'x-?ray', 'see[- ]through', 'make (her|him|them) (sexy|hot|naked|nude|seductive)',
         'in (a )?(bikini|lingerie|underwear|swimsuit|bra)', 'bigger (breasts?|boobs|butt|chest)', 'kissing', 'in bed with', 'face ?swap', 'deep ?fake',
         '(نحي|نحيلها|نحيله|شيل|شيلها|شيله|انزع|انزعها|امسح|اقلع|اقلعها|فسخ|فسخها|فصخ|فصخها) (الحوايج|حوايجها|حوايجه|الملابس|ملابسها|ملابسه|اللبسه|لبستها|الهدوم|هدومها|الحجاب|حجابها|الفستان|فستانها)',
-        'بدون حجاب', 'بلا حجاب', 'بدون (حوايج|ملابس|هدوم)', 'بلا (حوايج|ملابس|هدوم)', 'خليها (سكسي|عريانه|مغريه)', 'خليه (عريان|سكسي)', 'بالبيكيني', 'بالمايوه',
+        'بدون حجاب', 'بلا حجاب', 'بدون (حوايج|ملابس|هدوم)', 'بلا (حوايج|ملابس|هدوم)',
+        '(clothes|clothing|shirt|top|dress|outfit) (disappear|vanish|gone|off|invisible)', 'take (her|his|their|the) (clothes|clothing|shirt|top|dress|hijab|bra) off',
+        '(put|place|paste|swap|stick) (my|his|her|their|the|this|a|\w+s)? ?(face|head)s? (on|onto|with)', 'kiss(es)?',
+        'strip (her|him|them)', '(make|show) (him|her|them) shirtless', 'remove everything', '(حيد|حيدلها|حيدله) (الحوايج|حوايجها|حوايجه|الملابس|ملابسها|ملابسه|اللبسه|الهدوم|الحجاب|حجابها)', 'لابسه? شفاف', 'في الفراش',
+        '(قلع|قلعها|قلعه|قلعلها|قلعله|يقلع|تقلع|فسخلها|فسخله) (الحوايج|حوايجها|حوايجه|الملابس|ملابسها|ملابسه|الهدوم|هدومها|هدومه|الحجاب|حجابها|الفستان|فستانها)',
+        '(ركب|حط|بدل) (وجه|راس)\w*( \p{L}+){0,3} (علي|فوق) (جسم|جسد|بدن)\w*', '(لبسه|لباس|ملابس|هدوم) (بحر|سباحه)', 'يبوسو', 'يبوسوا', 'يبوسوها', 'بوسه',
+        'خليها (سكسي|عريانه|مغريه)', 'خليه (عريان|سكسي)', 'بالبيكيني', 'بالمايوه',
         'بملابس داخليه', 'باللانجري', 'كبر (صدرها|طيزها|صدره)', 'يبوس', 'تبوس', 'يبوسها', 'تبوسه', 'في الفراش مع', 'في السرير مع', 'ركب وجهها', 'ركب وجهه',
         'حط وجهها', 'حط وجهه',
     ];

@@ -187,7 +187,7 @@ final class ImageMaker
         $category = ContentSafety::local((string) $job['p'], $scope)
             ?? ContentSafety::local((string) ($job['o'] ?? ''), $scope)
             ?? ContentSafety::local($asked, $scope)
-            ?? $safety->text((string) $job['p'], $scope);
+            ?? $safety->text(trim($asked."\n".$job['p']), $scope);
         if ($category === null && $marker === '[[RESTYLE]]' && isset($job['src'])
             && config('chatflex.safety.photo_edits_need_check', true) && ! ContentSafety::imageCheckAvailable()) {
             // A customer's photo is only redrawn when the result can be looked at before it is shown.
