@@ -95,3 +95,17 @@ App ids: `otlop`, `taxista`, `goalmaster`, `facecar`.
   20 s while the order is active (up to 40 minutes).
 - The assistant is told the customer's orders from the last 24 hours with their status, so «وين وصل طلبي؟»
   gets a real answer; for a cancel it points to the card's button (it never cancels by itself).
+
+## «خذ موقعي الحالي» (Dec 25)
+
+- The assistant writes `"pickup":{"current":true}` (or `"address"` for Otlop). With no fresh point (5 minutes),
+  the reply carries a card with `needs_location: true` (`link_quotes.status = locating`) instead of a price.
+- The card's button calls `POST /api/v1/location/link` and opens `/here/{token}` (3 minutes, one use) over the app.
+  The browser asks for the location permission, so the app needs no native location plugin and ships as a patch.
+  The page names the account that gets the location and sends nothing before a tap.
+- The app waits on `GET /api/v1/location`, then `POST /api/v1/links/quotes/{id}/locate` returns the price card
+  (409 `location_missing`, 422 with `message_ar`). The order still needs «تأكيد».
+- Only apps that send `can_locate: true` with the message (or live tool call) get the card; older ones are asked to
+  type the place. In a live call the card shows on the call screen and `prepare_order` runs again when it arrives.
+- The point lives in the cache for 5 minutes; the order card keeps its pickup like any other ride.
+- A place the map can't find is now named to the customer, and a map outage is no longer remembered as «not found».

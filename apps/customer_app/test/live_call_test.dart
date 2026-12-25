@@ -41,6 +41,7 @@ class _Api extends ChatFlexApiClient {
     String name,
     Map<String, dynamic> args, {
     String heard = '',
+    bool canLocate = false,
   }) async {
     tools.add([name, args, heard]);
     return {
@@ -731,7 +732,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('وضع السواقة · كله بالصوت'), findsOneWidget);
+    expect(find.text('في السيارة · كله بالصوت'), findsOneWidget);
     expect(find.byKey(const ValueKey('live-camera-button')), findsNothing);
     expect(find.byKey(const ValueKey('live-task')), findsOneWidget);
     expect(find.textContaining('قول «ايه»'), findsOneWidget);

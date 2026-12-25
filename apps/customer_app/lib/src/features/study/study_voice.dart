@@ -294,7 +294,8 @@ class _VoiceStudyScreenState extends State<VoiceStudyScreen> {
         Text(
           tr(
             context,
-            'الأخطبوط يقرالك 5 أسئلة وانت تجاوب بصوتك. تنفع وانت ماشي ولا في السيارة.',
+            'الأخطبوط يقرالك 5 أسئلة وانت تجاوب بصوتك. تنفع وانت ماشي ولا في السيارة.'
+                .called,
             'The octopus reads 5 questions; you answer out loud.',
           ),
         ),

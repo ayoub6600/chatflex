@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\GuestChatController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\LinkController;
 use App\Http\Controllers\Api\V1\LiveCallController;
+use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\LypayController;
 use App\Http\Controllers\Api\V1\MarketController;
 use App\Http\Controllers\Api\V1\MemoryController;
@@ -75,6 +76,7 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/whatsapp/connect', [WhatsAppController::class, 'connect'])->middleware('throttle:10,1');
     Route::get('/meta/webhook', [MetaInboxController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/meta/webhook', [MetaInboxController::class, 'receive'])->middleware('throttle:600,1');
+    Route::post('/here/{token}', [LocationController::class, 'store'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:20,1');
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
     Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
@@ -198,6 +200,9 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/links/quotes/{quote}/order', [LinkController::class, 'track'])->whereNumber('quote')->middleware('throttle:30,1');
         Route::post('/links/quotes/{quote}/cancel', [LinkController::class, 'cancel'])->whereNumber('quote')->middleware('throttle:10,1');
         Route::post('/links/quotes/{quote}/requote', [LinkController::class, 'requote'])->whereNumber('quote')->middleware('throttle:20,1');
+        Route::post('/links/quotes/{quote}/locate', [LinkController::class, 'locate'])->whereNumber('quote')->middleware('throttle:20,1');
+        Route::post('/location/link', [LocationController::class, 'link'])->middleware('throttle:20,1');
+        Route::get('/location', [LocationController::class, 'show'])->middleware('throttle:120,1');
         Route::post('/links/{app}/places', [LinkController::class, 'savePlace'])->where('app', '[a-z]+')->middleware('throttle:10,1');
         Route::get('/auth/me', [AuthController::class, 'me']);
         Route::post('/auth/logout', [AuthController::class, 'logout']);

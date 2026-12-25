@@ -2981,13 +2981,13 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
   String get replyStopped => 'وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.';
 
   @override
-  String get liveDriveChip => 'سواقة';
+  String get liveDriveChip => 'في السيارة';
 
   @override
-  String get liveDriveTooltip => 'وضع السواقة: ردود قصيرة وكله بالصوت';
+  String get liveDriveTooltip => 'لما تكون تسوق: ردود قصيرة وكله بالصوت';
 
   @override
-  String get liveDriveMode => 'وضع السواقة · كله بالصوت';
+  String get liveDriveMode => 'في السيارة · كله بالصوت';
 
   @override
   String get liveTaskSayYes => 'قول «ايه» باش يتأكد';
@@ -3522,4 +3522,23 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get toneDark => 'غامق';
+
+  @override
+  String get locateTitle => 'منين نركبوك؟';
+
+  @override
+  String get locateDeliverTitle => 'وين نوصلولك؟';
+
+  @override
+  String get locateHint => 'ناخذو موقعك مرة وحدة، وبعدها يطلعلك السعر.';
+
+  @override
+  String get locateButton => 'استعمل موقعي الحالي';
+
+  @override
+  String get locateWaiting => 'نستنو في موقعك…';
+
+  @override
+  String get locateFailed =>
+      'ما وصلش موقعك. جرّب مرة ثانية، ولا اكتبلي اسم المكان.';
 }

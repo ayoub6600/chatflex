@@ -3047,14 +3047,14 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
   String get replyStopped => 'Stopped. Edit your message or send a new one.';
 
   @override
-  String get liveDriveChip => 'Driving';
+  String get liveDriveChip => 'In the car';
 
   @override
   String get liveDriveTooltip =>
-      'Hands-free driving mode: short answers, nothing to read';
+      'While you drive: short answers, nothing to read';
 
   @override
-  String get liveDriveMode => 'Driving · hands-free';
+  String get liveDriveMode => 'In the car · hands-free';
 
   @override
   String get liveTaskSayYes => 'Say «yes» to confirm';
@@ -3596,4 +3596,24 @@ class ChatFlexLocalizationsEn extends ChatFlexLocalizations {
 
   @override
   String get toneDark => 'Dark';
+
+  @override
+  String get locateTitle => 'Where should we pick you up?';
+
+  @override
+  String get locateDeliverTitle => 'Where should we deliver?';
+
+  @override
+  String get locateHint =>
+      'We take your location once, then show you the price.';
+
+  @override
+  String get locateButton => 'Use my current location';
+
+  @override
+  String get locateWaiting => 'Waiting for your location…';
+
+  @override
+  String get locateFailed =>
+      'Your location did not arrive. Try again, or type the place\'s name.';
 }

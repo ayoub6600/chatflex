@@ -439,10 +439,16 @@ class ChatFlexApiClient {
     String name,
     Map<String, dynamic> args, {
     String heard = '',
+    bool canLocate = false,
   }) async {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/live/sessions/$sessionId/tool',
-      data: {'name': name, 'args': args, 'heard': heard},
+      data: {
+        'name': name,
+        'args': args,
+        'heard': heard,
+        if (canLocate) 'can_locate': true,
+      },
     );
     return Map<String, dynamic>.from(response.data!['data'] as Map);
   }
@@ -775,9 +781,11 @@ class ChatFlexApiClient {
     void Function()? onThinking,
     bool deep = false,
     void Function(String thoughts)? onThought,
+    bool canLocate = false,
   }) async {
     final fields = <String, dynamic>{
       if (deep) 'deep': true,
+      if (canLocate) 'can_locate': true,
       if (photo != null) 'lens': ?lens,
       if (search) 'search': true,
       if (!tools) 'tools': false,
@@ -1007,6 +1015,29 @@ class ChatFlexApiClient {
     final response = await _dio.post<Map<String, dynamic>>(
       '/api/v1/links/quotes/$quote/requote',
       data: {'ride_type': rideType},
+    );
+    return response.data!['data'] as Map<String, dynamic>;
+  }
+
+  /// A short-lived page where the phone shares its current location once.
+  Future<String> locationLink() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/location/link',
+    );
+    return (response.data!['data'] as Map)['url'] as String;
+  }
+
+  /// Whether that location has arrived.
+  Future<bool> locationReady() async {
+    final response = await _dio.get<Map<String, dynamic>>('/api/v1/location');
+    return (response.data!['data'] as Map)['ready'] == true;
+  }
+
+  /// The price card of an order that was waiting for the location.
+  Future<Map<String, dynamic>> locateQuote(int quote) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/api/v1/links/quotes/$quote/locate',
+      options: Options(receiveTimeout: const Duration(seconds: 45)),
     );
     return response.data!['data'] as Map<String, dynamic>;
   }

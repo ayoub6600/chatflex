@@ -2,6 +2,7 @@
 
 namespace App\Domains\Ai\Live;
 
+use App\Domains\Octopus\OctopusLook;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\LibyanDialect;
 use App\Models\User;
@@ -40,7 +41,7 @@ final class LiveCalls
     /** Call modes: a normal chat, hands-free while driving, or the interpreter. */
     public const MODES = ['chat', 'drive'];
 
-    public function __construct(private DialectTeacher $teacher, private LiveTools $tools) {}
+    public function __construct(private DialectTeacher $teacher, private LiveTools $tools, private OctopusLook $looks) {}
 
     public function key(): string
     {
@@ -90,7 +91,7 @@ final class LiveCalls
             ],
             'systemInstruction' => ['parts' => [['text' => $translate !== null
                 ? $this->interpreterInstructions($translate)
-                : $this->instructions($name, (bool) $user->is_admin).$this->tools->instructions($user, $mode)]]],
+                : $this->instructions($name, (bool) $user->is_admin).$this->looks->instruction($user).$this->tools->instructions($user, $mode)]]],
             'outputAudioTranscription' => new stdClass,
             // Google closes a connection after about 10 minutes: the phone reconnects with this
             // handle and the octopus carries on where it was, like one long call.

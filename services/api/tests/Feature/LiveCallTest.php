@@ -267,7 +267,7 @@ class LiveCallTest extends TestCase
         Http::fake([self::AUTH_URL => Http::response(['name' => 'auth_tokens/one'])]);
         $user = $this->customer();
         $drive = $this->startCall($user, ['mode' => 'drive']);
-        $this->assertStringContainsString('وضع السواقة', $drive['setup']['systemInstruction']['parts'][0]['text']);
+        $this->assertStringContainsString('وضع السيارة', $drive['setup']['systemInstruction']['parts'][0]['text']);
         $this->assertDatabaseHas('live_sessions', ['id' => $drive['session_id'], 'mode' => 'drive']);
         $this->postJson('/api/v1/live/sessions', ['mode' => 'flying'])->assertUnprocessable();
 
@@ -348,6 +348,24 @@ class LiveCallTest extends TestCase
         $tool('confirm_order', ['quote_id' => $quote], 'ايه أكد')->assertJsonPath('data.placed', true)->assertJsonPath('data.show.state', 'done');
         Http::assertSent(fn (ClientRequest $r) => str_ends_with($r->url(), '/v1/orders') && $r['quote_id'] === 'q1');
         $tool('my_orders')->assertJsonPath('data.orders.0.quote_id', $quote)->assertJsonPath('data.orders.0.app_name', 'أطلب');
+    }
+
+    public function test_the_call_knows_the_name_the_customer_gave_and_asks_the_phone_for_its_location(): void
+    {
+        Http::fake([self::AUTH_URL => Http::response(['name' => 'auth_tokens/one'])]);
+        $owner = $this->owner();
+        $owner->forceFill(['octopus' => ['name' => 'مرجان', 'character' => 'cat']])->save();
+        config(['chatflex.links.apps.taxista' => ['base_url' => 'https://taxista.test', 'secret' => 's']]);
+        DB::table('linked_accounts')->insert(['user_id' => $owner->id, 'app' => 'taxista', 'token' => Crypt::encryptString('t'), 'linked_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+
+        $call = $this->actingAs($owner, 'sanctum')->postJson('/api/v1/live/sessions')->assertCreated()->json('data');
+        $prompt = $call['setup']['systemInstruction']['parts'][0]['text'];
+        $this->assertStringContainsString('اسمك «مرجان»', $prompt);
+        $this->assertStringContainsString('خذ موقعي', $prompt);
+
+        $this->postJson("/api/v1/live/sessions/{$call['session_id']}/tool", ['name' => 'prepare_order', 'can_locate' => true,
+            'args' => ['app' => 'taxista', 'request_json' => '{"pickup":{"current":true}}']])->assertOk()
+            ->assertJsonPath('data.needs_location', true)->assertJsonPath('data.show.state', 'locate');
     }
 
     public function test_yes_words(): void

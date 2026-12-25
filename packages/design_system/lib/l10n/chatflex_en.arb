@@ -1461,9 +1461,9 @@
   "copyMessage": "Copy message",
   "stopReply": "Stop",
   "replyStopped": "Stopped. Edit your message or send a new one.",
-  "liveDriveChip": "Driving",
-  "liveDriveTooltip": "Hands-free driving mode: short answers, nothing to read",
-  "liveDriveMode": "Driving · hands-free",
+  "liveDriveChip": "In the car",
+  "liveDriveTooltip": "While you drive: short answers, nothing to read",
+  "liveDriveMode": "In the car · hands-free",
   "liveTaskSayYes": "Say «yes» to confirm",
   "liveScreenHintAndroid": "Tap \"Start\" in Android's message. The octopus sees your screen and keeps talking with you even outside the app.",
   "liveAskLook": "What's this?",
@@ -1711,5 +1711,11 @@
   "toneLight": "Light",
   "toneTan": "Tan",
   "toneBrown": "Brown",
-  "toneDark": "Dark"
+  "toneDark": "Dark",
+  "locateTitle": "Where should we pick you up?",
+  "locateDeliverTitle": "Where should we deliver?",
+  "locateHint": "We take your location once, then show you the price.",
+  "locateButton": "Use my current location",
+  "locateWaiting": "Waiting for your location…",
+  "locateFailed": "Your location did not arrive. Try again, or type the place's name."
 }

@@ -81,8 +81,7 @@ abstract class ChatFlexLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -90,9 +89,7 @@ abstract class ChatFlexLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5509,19 +5506,19 @@ abstract class ChatFlexLocalizations {
   /// No description provided for @liveDriveChip.
   ///
   /// In en, this message translates to:
-  /// **'Driving'**
+  /// **'In the car'**
   String get liveDriveChip;
 
   /// No description provided for @liveDriveTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Hands-free driving mode: short answers, nothing to read'**
+  /// **'While you drive: short answers, nothing to read'**
   String get liveDriveTooltip;
 
   /// No description provided for @liveDriveMode.
   ///
   /// In en, this message translates to:
-  /// **'Driving · hands-free'**
+  /// **'In the car · hands-free'**
   String get liveDriveMode;
 
   /// No description provided for @liveTaskSayYes.
@@ -6531,6 +6528,42 @@ abstract class ChatFlexLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get toneDark;
+
+  /// No description provided for @locateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should we pick you up?'**
+  String get locateTitle;
+
+  /// No description provided for @locateDeliverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Where should we deliver?'**
+  String get locateDeliverTitle;
+
+  /// No description provided for @locateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'We take your location once, then show you the price.'**
+  String get locateHint;
+
+  /// No description provided for @locateButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Use my current location'**
+  String get locateButton;
+
+  /// No description provided for @locateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for your location…'**
+  String get locateWaiting;
+
+  /// No description provided for @locateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your location did not arrive. Try again, or type the place\'s name.'**
+  String get locateFailed;
 }
 
 class _ChatFlexLocalizationsDelegate

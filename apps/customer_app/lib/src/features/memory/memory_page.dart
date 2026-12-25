@@ -80,7 +80,7 @@ class _MemoryPageState extends State<MemoryPage> {
     final sure = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        content: Text(l10n.memoryClearConfirm),
+        content: Text(l10n.memoryClearConfirm.called),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -146,7 +146,7 @@ class _MemoryPageState extends State<MemoryPage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  l10n.memoryIntro,
+                  l10n.memoryIntro.called,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: scheme.onSurfaceVariant, height: 1.6),
                 ),
@@ -160,7 +160,7 @@ class _MemoryPageState extends State<MemoryPage> {
                         : (on) => _run(() => widget.api.setMemoryEnabled(on)),
                     secondary: const Text('🧠', style: TextStyle(fontSize: 26)),
                     title: Text(
-                      l10n.memoryToggle,
+                      l10n.memoryToggle.called,
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(l10n.memoryToggleHint),

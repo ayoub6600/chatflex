@@ -399,7 +399,7 @@ class _StoryPageState extends State<StoryPage> {
                     children: [
                       const CircularProgressIndicator(),
                       const SizedBox(height: 12),
-                      Text(l10n.storiesWriting),
+                      Text(l10n.storiesWriting.called),
                     ],
                   ),
                 ),

@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../../links/current_location.dart';
 import 'call_audio.dart';
 import 'live_protocol.dart';
 import 'translate_language.dart';
@@ -41,7 +42,7 @@ class LiveCall extends ChangeNotifier {
   /// Interpreter mode: the other person's language, or null for a chat.
   final TranslateLanguage? translate;
 
-  /// «سواقة»: hands-free while driving (short answers, big buttons).
+  /// «في السيارة»: hands-free while driving (short answers, big buttons).
   final bool drive;
 
   /// The octopus's face: how it feels about what it is saying.
@@ -305,6 +306,7 @@ class LiveCall extends ChangeNotifier {
           call.name,
           call.args,
           heard: lastHeard,
+          canLocate: canLocate,
         );
         final shown = LiveTask.fromJson(response.remove('show'));
         if (shown != null) {
@@ -345,6 +347,17 @@ class LiveCall extends ChangeNotifier {
       }
     });
   }
+
+  /// The person shared where they are (the call asked for it): the character
+  /// prepares the ride with it.
+  void locationArrived() {
+    task = null;
+    if (_ready && !_closing) _socket?.sink.add(liveClientText(locationNote));
+    notifyListeners();
+  }
+
+  static const locationNote =
+      '(موقع الشخص الحالي وصل توا. استعمل prepare_order من جديد بنفس الطلب و"current":true، واقراله السعر واسأله «نأكد الطلب؟».)';
 
   /// Clears the task card (the person tapped it away).
   void dismissTask() {
@@ -555,9 +568,9 @@ class LiveCall extends ChangeNotifier {
     eyes = on;
     _lastLook = DateTime.now();
     if (on) {
-      ask(eyesStartNote);
+      ask(eyesStartNote.called);
     } else if (_ready && !_closing) {
-      _socket?.sink.add(liveClientText(eyesStopNote));
+      _socket?.sink.add(liveClientText(eyesStopNote.called));
     }
     notifyListeners();
   }
@@ -569,7 +582,7 @@ class LiveCall extends ChangeNotifier {
     if (now.difference(_heard) < const Duration(seconds: 3)) return;
     if (now.difference(_lastLook) < eyesEvery) return;
     _lastLook = now;
-    _socket?.sink.add(liveClientText(eyesWatchNote));
+    _socket?.sink.add(liveClientText(eyesWatchNote.called));
   }
 
   /// The shortest gap between two looks (shorter only in tests).

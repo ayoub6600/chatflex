@@ -66,8 +66,9 @@ final class OctopusLook
         $look = $this->get($user);
         $out = '';
         if ($look['name'] !== '') {
-            $out .= "\nالزبون سمّاك «{$look['name']}». هذا اسمك معاه: لو ناداك بيه رد عادي، ولو سألك شن اسمك قول «{$look['name']}» "
-                ."(وتقدر تقول إنك من شات فليكس). ما تعاودش الاسم في كل رد.\n";
+            $out .= "\nاسمك «{$look['name']}»، الزبون هو اللي سمّاك. هذا اسمك الوحيد معاه: لو ناداك بيه رد عادي، ولو سألك شن اسمك ولا عرّفت بروحك قول «{$look['name']}» "
+                .'(وتقدر تقول إنك من شات فلكس). ما تقولش على روحك «الأخطبوط» ولا «ChatFlex» ولا «ليبو»، ولو لقيت اسم ثاني ليك في كلام قديم انساه: الزبون بدّله. '
+                ."ما تعاودش الاسم في كل رد.\n";
         }
         $shape = self::CHARACTER_NAMES[$look['character']] ?? null;
         if ($shape !== null) {
@@ -75,6 +76,14 @@ final class OctopusLook
         }
 
         return $out;
+    }
+
+    /** What the app calls the character in its own words: the customer's name for it, or the octopus. */
+    public function callName(?User $user): ?string
+    {
+        $name = $user === null ? '' : $this->get($user)['name'];
+
+        return $name === '' ? null : $name;
     }
 
     /** @param array<string, mixed> $look */

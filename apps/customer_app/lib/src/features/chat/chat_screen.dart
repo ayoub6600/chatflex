@@ -15,6 +15,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/store_policy.dart';
+import '../links/current_location.dart';
+import '../links/locate_card.dart';
 import '../links/offer_card.dart';
 import '../offline/local_model_runtime.dart';
 import '../offline/offline_brain.dart';
@@ -1893,8 +1895,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     } catch (_) {
       if (mounted && generation == _generation && position < _answers.length) {
         setState(
-          () =>
-              _answers[position] = _Reply.notice((l10n) => l10n.guestTryLater),
+          () => _answers[position] = _Reply.notice(
+            (l10n) => l10n.guestTryLater.called,
+          ),
         );
       }
     } finally {
@@ -1931,7 +1934,9 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                 const OctopusCharacter(mood: OctopusMood.idle, size: 84),
                 const SizedBox(height: 10),
                 Text(
-                  advanced ? l10n.guestAdvancedTitle : l10n.guestMoreTitle,
+                  advanced
+                      ? l10n.guestAdvancedTitle
+                      : l10n.guestMoreTitle.called,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 20,
@@ -2157,6 +2162,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
         lens: pending.lens,
         tools: _libyaTools,
         deep: pending.deep,
+        canLocate: canLocate,
         onThought: pending.voice
             ? null
             : (text) {
@@ -3555,7 +3561,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                           const ValueKey('attach-search'),
                           Icons.travel_explore_rounded,
                           l10n.plusWebSearch,
-                          l10n.plusWebSearchDetail,
+                          l10n.plusWebSearchDetail.called,
                           () => run(() => setState(() => _webSearch = true)),
                         ),
                         section(tr(context, 'أقسام التطبيق', 'App sections')),
@@ -4017,7 +4023,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                     onPressed: _openMemory,
                                                     icon: const Text('🧠'),
                                                     label: Text(
-                                                      context.l10n.memoryInvite,
+                                                      context
+                                                          .l10n
+                                                          .memoryInvite
+                                                          .called,
                                                     ),
                                                   ),
                                                 SizedBox(height: 10),
@@ -4258,7 +4267,17 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                         _api.ownerCardOptions,
                                                     make: _api.makeOwnerCards,
                                                   ),
-                                                if (reply.quote != null)
+                                                if (reply
+                                                        .quote?['needs_location'] ==
+                                                    true)
+                                                  LocateCard(
+                                                    key: ValueKey(
+                                                      'locate-${reply.quote!['id']}',
+                                                    ),
+                                                    api: _api,
+                                                    quote: reply.quote!,
+                                                  )
+                                                else if (reply.quote != null)
                                                   OfferCard(
                                                     key: ValueKey(
                                                       'offer-${reply.quote!['id']}',
@@ -4476,7 +4495,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                 subtitle: Text(
                                                   context
                                                       .l10n
-                                                      .documentReadyHint,
+                                                      .documentReadyHint
+                                                      .called,
                                                 ),
                                                 trailing: IconButton(
                                                   tooltip:
