@@ -10,6 +10,10 @@ return [
         'telegram_feed' => (bool) env('CHATFLEX_LYD_TELEGRAM_FEED', true),
         'telegram_channels' => env('CHATFLEX_LYD_TELEGRAM_CHANNELS', 'dollar_ly,lydollar'),
     ],
+    'limits' => [
+        // Sign-in and sign-up tries a minute from one address (each email also has its own limit of 5).
+        'sign_in_per_ip' => (int) env('CHATFLEX_SIGN_IN_PER_IP', 60),
+    ],
     'plans_enforced' => (bool) env('CHATFLEX_PLANS_ENFORCED', false),
     'allow_admin_live_activation' => env('CHATFLEX_ALLOW_ADMIN_LIVE_AI', false),
     // Natural voice for spoken replies. Empty provider = the phone's own voice.
@@ -264,6 +268,8 @@ return [
     'guest' => [
         'enabled' => (bool) env('CHATFLEX_GUEST_ENABLED', true),
         'daily_limit' => (int) env('CHATFLEX_GUEST_DAILY_LIMIT', 500),
+        // Many phones share one address on Libyan mobile networks.
+        'hourly_per_ip' => (int) env('CHATFLEX_GUEST_HOURLY_PER_IP', 120),
     ],
     // Voice typing («الإملاء»): a strong engine hears the words, then a short pass fixes them.
     // Groq's Whisper large v3 is free (rate-limited) and never trains on the audio; OpenAI is the
@@ -280,6 +286,8 @@ return [
     'deepseek' => [
         'api_key' => env('DEEPSEEK_API_KEY'),
         'model' => env('CHATFLEX_DEEPSEEK_MODEL', 'deepseek-flash'),
+        // Ceiling a day (USD, UTC day) for visitors and free accounts; then the free models answer them. 0 = none.
+        'daily_usd' => (float) (is_numeric(env('CHATFLEX_DEEPSEEK_DAILY_USD')) ? env('CHATFLEX_DEEPSEEK_DAILY_USD') : 5),
         // USD per million tokens (peak price of deepseek-flash, so the console's estimate errs high).
         'input_per_million' => (float) env('CHATFLEX_DEEPSEEK_INPUT_PER_MILLION', 0.3),
         'output_per_million' => (float) env('CHATFLEX_DEEPSEEK_OUTPUT_PER_MILLION', 1.2),

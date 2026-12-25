@@ -175,6 +175,8 @@ class ConversationController extends Controller
             'study_subject' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::SUBJECTS))],
             'study_grade' => ['sometimes', 'nullable', 'string', 'in:'.implode(',', array_keys(StudyCoach::GRADES))],
             'level' => ['sometimes', 'string', 'in:'.implode(',', ReplyLevels::NAMES)], 'search' => ['sometimes', 'boolean'], 'tools' => ['sometimes', 'boolean'], 'deep' => ['sometimes', 'boolean'],
+            // This app version can share the phone's location for an order.
+            'can_locate' => ['sometimes', 'boolean'],
             'lens' => ['sometimes', 'string', 'in:'.implode(',', PhotoLens::NAMES)]]);
         $data['request_key'] = strtolower($data['request_key']);
         $image = $this->photo($request);
@@ -329,7 +331,7 @@ class ConversationController extends Controller
                 $askedAt = microtime(true);
                 $result = $provider->respond(new AiRequest(message: $asked, context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood, 'level' => $level,
-                    'think' => $think, 'deep' => $deep, 'strong' => $isOwner || $plan !== null,
+                    'think' => $think, 'deep' => $deep, 'strong' => $isOwner || $plan !== null, 'unpaid' => ! $isOwner && $plan === null,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
@@ -407,9 +409,9 @@ class ConversationController extends Controller
                     $reply['text'] .= $links->find($request->user(), $find['app'], $find['query']) ?? "\n\n(".LinkedApps::NAMES[$find['app']].' ما ردش توا، جرّب بعد شوية.)';
                 }
                 if ($order !== null && in_array($order['app'], $linkedApps, true)) {
-                    $quote = $links->quote($request->user(), $order['app'], $order['request']);
-                    $reply['text'] .= $quote === null ? "\n\n(ما قدرتش نجهز الطلب في ".LinkedApps::NAMES[$order['app']].'، '.($links->lastError ?? 'تأكد من التفاصيل.').')'
-                        : "\n\n🧾 ".($quote['summary'] !== '' ? $quote['summary'] : LinkedApps::NAMES[$order['app']]).($quote['total_minor'] === null ? ' — بالعداد' : ' — '.LinkedApps::money($quote['total_minor'])).'. اضغط «تأكيد» باش يتطلب.';
+                    $quote = $links->prepare($request->user(), $order['app'], $order['request'], (bool) ($data['can_locate'] ?? false));
+                    $reply['text'] .= isset($quote['needs_location']) ? "\n\n📍 اضغط «استعمل موقعي الحالي» ونجهزلك الطلب طول." : ($quote === null ? "\n\n(ما قدرتش نجهز الطلب في ".LinkedApps::NAMES[$order['app']].'، '.($links->lastError ?? 'تأكد من التفاصيل.').')'
+                        : "\n\n🧾 ".($quote['summary'] !== '' ? $quote['summary'] : LinkedApps::NAMES[$order['app']]).($quote['total_minor'] === null ? ' — بالعداد' : ' — '.LinkedApps::money($quote['total_minor'])).'. اضغط «تأكيد» باش يتطلب.');
                 }
                 if (trim($reply['text']) === '') {
                     $reply['text'] = '👇';

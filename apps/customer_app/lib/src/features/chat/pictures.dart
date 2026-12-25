@@ -373,11 +373,12 @@ class _AlbumPageState extends State<AlbumPage> {
             return const Center(child: CircularProgressIndicator());
           }
           if (all.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(32),
                 child: Text(
-                  'مازال ما فيش صور. قول للأخطبوط «وريني…» أو «ارسملي…» 🎨',
+                  'مازال ما فيش صور. قول للأخطبوط «وريني…» أو «ارسملي…» 🎨'
+                      .called,
                   textAlign: TextAlign.center,
                 ),
               ),

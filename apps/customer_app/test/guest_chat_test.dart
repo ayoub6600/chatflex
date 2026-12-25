@@ -66,6 +66,11 @@ void main() {
     await tester.tap(find.byTooltip('إضافة مرفق'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('plus-menu')), findsOneWidget);
+    // The secondary tools stay folded, and the old demo upload is gone.
+    expect(find.text('الإضافات'), findsNothing);
+    expect(find.text('إضافة صورة'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('plus-more')));
+    await tester.pumpAndSettle();
     for (final label in ['الكاميرا', 'الصور', 'الملفات', 'الإضافات']) {
       expect(find.text(label), findsOneWidget);
     }
@@ -104,6 +109,8 @@ void main() {
     expect(api.tools, [true]);
 
     await tester.tap(find.byTooltip('إضافة مرفق'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('plus-more')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('attach-plugins')));
     await tester.pumpAndSettle();

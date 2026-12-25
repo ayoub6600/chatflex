@@ -91,28 +91,29 @@ class _VoiceCallScreenState extends State<VoiceCallScreen>
   String _status(ChatFlexLocalizations l10n) {
     final session = widget.session;
     return switch (session.phase) {
-      VoicePhase.ready => l10n.voiceReady,
+      VoicePhase.ready => l10n.voiceReady.called,
       VoicePhase.greeting => l10n.voiceGreetingStatus,
       VoicePhase.starting => l10n.voiceStarting,
       VoicePhase.listening => l10n.listeningStatus,
       VoicePhase.thinking => l10n.thinkingStatus,
       VoicePhase.speaking => l10n.speakingStatus,
-      VoicePhase.paused => l10n.voicePausedStatus,
+      VoicePhase.paused => l10n.voicePausedStatus.called,
       VoicePhase.failed => switch (session.problem) {
         VoiceProblem.permission => l10n.voicePermissionError,
         VoiceProblem.language => l10n.voiceLanguageError,
         VoiceProblem.delivery => l10n.voiceDeliveryError,
-        VoiceProblem.playback => l10n.voicePlaybackError,
+        VoiceProblem.playback => l10n.voicePlaybackError.called,
         VoiceProblem.limit => l10n.voiceLimitReached,
-        _ => l10n.voiceRecognitionError,
+        _ => l10n.voiceRecognitionError.called,
       },
       VoicePhase.closed => l10n.close,
     };
   }
 
   String? _hint(ChatFlexLocalizations l10n) => switch (widget.session.phase) {
-    VoicePhase.speaking || VoicePhase.greeting => l10n.voiceTapToInterrupt,
-    VoicePhase.listening => l10n.voiceTapToSend,
+    VoicePhase.speaking ||
+    VoicePhase.greeting => l10n.voiceTapToInterrupt.called,
+    VoicePhase.listening => l10n.voiceTapToSend.called,
     _ => null,
   };
 

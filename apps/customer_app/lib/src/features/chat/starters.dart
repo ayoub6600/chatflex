@@ -62,7 +62,7 @@ class PersonaSheet extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
-                l10n.personaTitle,
+                l10n.personaTitle.called,
                 style: Theme.of(context).textTheme.titleLarge
                     ?.copyWith(fontWeight: FontWeight.w800),
               ),
@@ -252,6 +252,156 @@ List<WelcomeExample> welcomeExamplesFor(
       WelcomeExample(icon, text, text),
   ],
 };
+
+/// A few quick questions under the four main cards; each goes straight away.
+const homeExamples = [
+  WelcomeExample(
+    Icons.restaurant_outlined,
+    'شن نطيب اليوم؟',
+    'شن نطيب اليوم؟ عطيني فكرة طبخة ليبية ساهلة بالمقادير',
+  ),
+  WelcomeExample(
+    Icons.edit_note_rounded,
+    'اكتبلي رسالة',
+    'اكتبلي رسالة رسمية بخصوص ',
+    send: false,
+  ),
+  WelcomeExample(
+    Icons.storefront_outlined,
+    'فكرة مشروع',
+    'عطيني 3 أفكار مشاريع صغيرة تنفع في ليبيا',
+  ),
+];
+
+/// The first screen: the four things people come for (voice, pictures,
+/// study, the camera) and a line of quick questions. Writing is the box
+/// below; everything else is in «+» and the side menu.
+class HomeActions extends StatelessWidget {
+  const HomeActions({
+    super.key,
+    required this.onVoice,
+    required this.onDraw,
+    required this.onStudy,
+    required this.onSnap,
+    required this.examples,
+    required this.onExample,
+  });
+
+  final VoidCallback onVoice;
+  final VoidCallback onDraw;
+  final VoidCallback onStudy;
+  final VoidCallback onSnap;
+  final List<WelcomeExample> examples;
+  final ValueChanged<WelcomeExample> onExample;
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = Localizations.localeOf(context).languageCode == 'ar';
+    String t(String arabic, String english) => ar ? arabic : english;
+    final cards = [
+      WelcomeCard(
+        key: const ValueKey('home-voice'),
+        icon: Icons.graphic_eq_rounded,
+        title: t('كلّمني بصوتك', 'Talk to me'),
+        subtitle: t('مكالمة بالليبي', 'A voice call'),
+        highlight: true,
+        onTap: onVoice,
+      ),
+      WelcomeCard(
+        key: const ValueKey('home-draw'),
+        icon: Icons.brush_rounded,
+        title: t('ارسملي صورة', 'Draw a picture'),
+        subtitle: t('اوصفها ونرسمها', 'Describe it, I draw it'),
+        onTap: onDraw,
+      ),
+      WelcomeCard(
+        key: const ValueKey('home-study'),
+        icon: Icons.school_rounded,
+        title: t('ساعدني ندرس', 'Help me study'),
+        subtitle: t('شرح وامتحانات', 'Lessons and exams'),
+        onTap: onStudy,
+      ),
+      WelcomeCard(
+        key: const ValueKey('starter-snap'),
+        icon: Icons.center_focus_strong_rounded,
+        title: context.l10n.snapTitle,
+        subtitle: t('فاتورة، دواء، ورقة', 'A bill, a label, a page'),
+        onTap: onSnap,
+      ),
+    ];
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: Column(
+        children: [
+          for (var i = 0; i < cards.length; i += 2) ...[
+            Row(
+              children: [
+                Expanded(child: cards[i]),
+                const SizedBox(width: 10),
+                Expanded(child: cards[i + 1]),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final (index, example) in examples.indexed)
+                _QuickQuestion(
+                  key: ValueKey('welcome-example-$index'),
+                  example: example,
+                  onTap: () => onExample(example),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A small pill; it grows with the text, so Arabic letters are never cut.
+class _QuickQuestion extends StatelessWidget {
+  const _QuickQuestion({super.key, required this.example, required this.onTap});
+
+  final WelcomeExample example;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainer.withValues(alpha: .7),
+      shape: StadiumBorder(
+        side: BorderSide(color: scheme.onSurface.withValues(alpha: .09)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(example.icon, size: 17, color: ChatFlexColors.orange),
+              const SizedBox(width: 6),
+              Text(
+                example.title,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// The welcome cards in two neat columns, like the big chat apps.
 class WelcomeCards extends StatelessWidget {

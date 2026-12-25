@@ -150,12 +150,15 @@ class _ChatSidebarState extends State<ChatSidebar> {
                     ChatFlexMark(size: 36),
                     const SizedBox(width: 10),
                     const Expanded(
-                      child: Text(
-                        'ChatFlex',
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 19,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          'ChatFlex',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 19,
+                          ),
                         ),
                       ),
                     ),
@@ -276,13 +279,18 @@ class _ChatSidebarState extends State<ChatSidebar> {
     );
   }
 
+  /// The secondary sections are open.
+  bool _moreTools = false;
+
   /// The sections (study, market, spending, tasks, album, character) as a
   /// grid of small tiles, the way the big apps group their tools.
   Widget _tools(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     final ar = Localizations.localeOf(context).languageCode == 'ar';
     final signedIn = widget.user != null;
-    final items = <Widget>[
+    // Study and pictures are what people come for; the rest opens from «المزيد».
+    final main = <Widget>[
       if (widget.onStudy != null)
         _tool(
           context,
@@ -291,6 +299,43 @@ class _ChatSidebarState extends State<ChatSidebar> {
           color: const Color(0xFF4F7CFF),
           label: ar ? 'الدراسة' : 'Study',
           onTap: widget.onStudy!,
+        ),
+      if (signedIn)
+        _tool(
+          context,
+          key: 'album-button',
+          icon: Icons.photo_library_rounded,
+          color: const Color(0xFFE5577A),
+          label: ar ? 'ألبومي' : 'Album',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (context) => AlbumPage(api: widget.api),
+            ),
+          ),
+        ),
+    ];
+    final more = <Widget>[
+      if (widget.onOctopus != null)
+        _tool(
+          context,
+          key: 'sidebar-octopus',
+          icon: Icons.face_rounded,
+          color: ChatFlexColors.orange,
+          label: l10n.myOctopus,
+          onTap: widget.onOctopus!,
+          picture: widget.octopus == null
+              ? null
+              : ValueListenableBuilder<OctopusLook>(
+                  valueListenable: widget.octopus!,
+                  builder: (context, look, _) => OverflowBox(
+                    maxHeight: 40,
+                    child: OctopusCharacter(
+                      mood: OctopusMood.idle,
+                      size: 34,
+                      look: look,
+                    ),
+                  ),
+                ),
         ),
       if (widget.onMarket != null)
         _tool(
@@ -319,41 +364,22 @@ class _ChatSidebarState extends State<ChatSidebar> {
           label: ar ? 'مهامي' : 'Tasks',
           onTap: widget.onTasks!,
         ),
-      if (signedIn)
+    ];
+    final fold = main.isNotEmpty && more.length > 1;
+    final items = <Widget>[
+      ...main,
+      if (fold)
         _tool(
           context,
-          key: 'album-button',
-          icon: Icons.photo_library_rounded,
-          color: const Color(0xFFE5577A),
-          label: ar ? 'ألبومي' : 'Album',
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => AlbumPage(api: widget.api),
-            ),
-          ),
+          key: 'sidebar-more',
+          icon: _moreTools
+              ? Icons.expand_less_rounded
+              : Icons.grid_view_rounded,
+          color: scheme.onSurfaceVariant,
+          label: _moreTools ? (ar ? 'أقل' : 'Less') : (ar ? 'المزيد' : 'More'),
+          onTap: () => setState(() => _moreTools = !_moreTools),
         ),
-      if (widget.onOctopus != null)
-        _tool(
-          context,
-          key: 'sidebar-octopus',
-          icon: Icons.face_rounded,
-          color: ChatFlexColors.orange,
-          label: l10n.myOctopus,
-          onTap: widget.onOctopus!,
-          picture: widget.octopus == null
-              ? null
-              : ValueListenableBuilder<OctopusLook>(
-                  valueListenable: widget.octopus!,
-                  builder: (context, look, _) => OverflowBox(
-                    maxHeight: 40,
-                    child: OctopusCharacter(
-                      mood: OctopusMood.idle,
-                      size: 34,
-                      look: look,
-                    ),
-                  ),
-                ),
-        ),
+      if (!fold || _moreTools) ...more,
     ];
     if (items.isEmpty) return const SizedBox.shrink();
     return Padding(

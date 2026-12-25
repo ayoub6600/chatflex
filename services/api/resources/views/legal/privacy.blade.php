@@ -1,7 +1,7 @@
 @extends('legal.layout', ['title' => 'سياسة الخصوصية'])
 @section('content')
 <h1>سياسة الخصوصية</h1>
-<p class="muted">شات فلكس (ChatFlex) — آخر تحديث: 23 ديسمبر 2026</p>
+<p class="muted">شات فلكس (ChatFlex) — آخر تحديث: 25 ديسمبر 2026</p>
 
 <h2>شن نجمعو</h2>
 <ul>
@@ -10,6 +10,7 @@
   <li><b>الاشتراكات والمدفوعات:</b> الباقات وسجل الدفع. بيانات البطاقة تتدخل في صفحة مزوّد الدفع (معاملات ولا ليبي باي) وما توصلناش.</li>
   <li><b>الجهاز:</b> رمز الإشعارات لو سمحت بالإشعارات، ونوع النظام.</li>
   <li><b>الكاميرا والمايك:</b> يخدمو بس لما انت تفتحهم في المحادثة الصوتية ولا الكاميرا الحية.</li>
+  <li><b>الموقع:</b> ناخذوه بس لما تضغط «استعمل موقعي الحالي» باش نجهزو تاكسي ولا طلبية. نستعملو خريطة OpenStreetMap باش نعرفو اسم المنطقة، ونبعتوه للتطبيق اللي تطلب منه، ويقعد مع بطاقة الطلب في محادثتك. ما نتبعوش موقعك.</li>
 </ul>
 
 <h2>كيف نستعملوها</h2>
@@ -47,8 +48,8 @@
 
 <section lang="en">
 <h1>Privacy Policy</h1>
-<p class="muted">ChatFlex — last updated December 23, 2026</p>
-<p>We collect your account details (name, email; from Google or Apple sign-in only your name and email), what you send in chat (text, photos, files, voice) and the assistant's replies, your plans and payment history (card details are entered on the payment provider's page and never reach us), and your push token if you allow notifications. Camera and microphone are used only while you open voice chat or the live camera.</p>
+<p class="muted">ChatFlex — last updated December 25, 2026</p>
+<p>We collect your account details (name, email; from Google or Apple sign-in only your name and email), what you send in chat (text, photos, files, voice) and the assistant's replies, your plans and payment history (card details are entered on the payment provider's page and never reach us), and your push token if you allow notifications. Camera and microphone are used only while you open voice chat or the live camera. Your location is taken only when you tap "Use my current location" to prepare a ride or a delivery: it goes to OpenStreetMap (to name the area, without your identity) and to the app you order from, and stays with that order card in your chat. We do not track your location.</p>
 <p>We use this to answer you: messages are sent to AI providers (such as DeepSeek, OpenRouter, OpenAI and Google Gemini) and voice to speech services (Google, Microsoft Azure). To improve the service and teach our assistant the Libyan dialect, we may use chat text after removing names, phone numbers, emails and other identifying details. We do not sell your data or use it for ads.</p>
 <p><b>"Help Libo learn from my pictures" (optional):</b> this is off unless you turn it on, and is for people aged 18 or over. When on, we keep a copy of the pictures Libo draws for you in chat, with their description, to train our own drawing model. We never take photos you send, pictures made from them, pictures with a clear face, or pictures you rated 👎. Names, numbers and emails are removed from the description, and the owner of ChatFlex reviews the pictures before training. For training they are uploaded privately to a training service (Kaggle), and removed from it afterwards. You can stop at any time under "My memory": your pictures are deleted from the training folder and left out of the next training. A version trained before you stopped cannot be made to forget.</p>
 <p>If you link Otlop, Taxista, GoalMaster or FaceCar, we keep the link key encrypted and use it only to search and prepare orders you ask for; nothing is ordered until you tap "Confirm". You can unlink at any time.</p>

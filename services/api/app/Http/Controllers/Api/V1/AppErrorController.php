@@ -22,7 +22,7 @@ class AppErrorController extends Controller
         ]);
         $user = Auth::guard('sanctum')->user();
         AppErrors::record('app', $data['kind'], $data['code'] ?? null, $data['message'] ?? null,
-            array_map(fn ($value) => is_string($value) ? mb_substr($value, 0, 200) : $value, $data['context'] ?? []),
+            collect($data['context'] ?? [])->map(fn ($value, $key) => is_string($value) ? mb_substr($value, 0, $key === 'stack' ? 1500 : 200) : $value)->all(),
             $user?->id, $data['platform'] ?? null, $data['app_version'] ?? null);
 
         return response()->json(['ok' => true], 202);

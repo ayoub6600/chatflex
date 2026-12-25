@@ -225,4 +225,79 @@ class LinkedAppsTest extends TestCase
         $this->assertStringStartsWith('taxistarider://open/chatflex/authorize?state=', $data['app_url']);
         $this->assertStringStartsWith('https://taxista.test/chatflex/authorize?state=', $data['url']);
     }
+
+    public function test_a_ride_from_my_current_location_waits_for_the_phone_then_gets_its_price(): void
+    {
+        config(['chatflex.links.geocode' => true]);
+        Http::fake([
+            'nominatim.openstreetmap.org/reverse*' => Http::response(['address' => ['road' => 'طريق قرجي', 'suburb' => 'قرجي', 'city' => 'طرابلس']]),
+            'nominatim.openstreetmap.org/search*' => Http::response([['lat' => '32.89', 'lon' => '13.27']]),
+            'taxista.test/api/chatflex/v1/places' => Http::response(['saved' => [], 'recent' => []]),
+            'taxista.test/api/chatflex/v1/prefs' => Http::response([]),
+            'taxista.test/api/chatflex/v1/quote' => Http::response(['quote_id' => 'q5', 'summary_ar' => 'تاكسي للمطار', 'total_minor' => 35000]),
+            'openrouter.ai/*' => Http::response(['choices' => [['message' => ['content' => "باهي.\n[[ORDER taxista]] {\"pickup\":{\"current\":true},\"dropoff\":{\"text\":\"مطار معيتيقة، طرابلس\"}}"]]]]),
+        ]);
+        $user = User::factory()->create(['name' => 'سالم <b>']);
+        $this->taxi($user);
+        $token = $user->createToken('mobile')->plainTextToken;
+        $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'تاكسي', 'request_key' => '4b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a31'])->json('data.id');
+
+        $card = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'خذ موقعي الحالي', 'can_locate' => true, 'request_key' => '5b7f3a1e-1c2d-4e5f-9a8b-7c6d5e4f3a31'])
+            ->assertCreated()->assertJsonPath('meta.quote.needs_location', true)->assertJsonMissingPath('meta.quote.request')->json('meta.quote.id');
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains($r['messages'][0]['content'], '"pickup":{"current":true}'));
+        Http::assertNotSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote'));
+        $this->withToken($token)->getJson("/api/v1/conversations/{$id}")->assertJsonPath('data.messages.1.quote.state', 'locating')->assertJsonMissingPath('data.messages.1.quote.request');
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$card}/confirm")->assertStatus(422);
+        $this->withToken($token)->postJson("/api/v1/links/quotes/{$card}/locate")->assertStatus(409);
+
+        $url = $this->withToken($token)->postJson('/api/v1/location/link')->assertCreated()->json('data.url');
+        $this->withToken($token)->getJson('/api/v1/location')->assertJsonPath('data.ready', false);
+        $path = parse_url($url, PHP_URL_PATH);
+        $this->get($path)->assertOk()->assertSee('خذ موقعي الحالي')->assertSee('سالم')->assertDontSee('<b>', false);
+        $this->postJson('/api/v1'.$path, ['lat' => 200, 'lng' => 13])->assertStatus(422);
+        $this->postJson('/api/v1'.$path, ['lat' => 32.8612, 'lng' => 13.1204])->assertCreated();
+        // One use only.
+        $this->postJson('/api/v1'.$path, ['lat' => 1, 'lng' => 1])->assertStatus(410);
+        $this->get($path)->assertStatus(410);
+        $this->withToken($token)->getJson('/api/v1/location')->assertJsonPath('data.ready', true)->assertJsonPath('data.text', 'طريق قرجي، قرجي، طرابلس');
+
+        $stranger = User::factory()->create()->createToken('mobile')->plainTextToken;
+        $this->app['auth']->forgetGuards();
+        $this->withToken($stranger)->getJson('/api/v1/location')->assertJsonPath('data.ready', false);
+        $this->withToken($stranger)->postJson("/api/v1/links/quotes/{$card}/locate")->assertStatus(409);
+
+        $this->app['auth']->forgetGuards();
+        $price = $this->withToken($token)->postJson("/api/v1/links/quotes/{$card}/locate")->assertOk()
+            ->assertJsonPath('data.total_minor', 35000)->assertJsonPath('data.route.from.text', 'طريق قرجي، قرجي، طرابلس')->json('data.id');
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), '/v1/quote') && $r['pickup']['lat'] === 32.8612);
+        $this->withToken($token)->getJson("/api/v1/conversations/{$id}")->assertJsonPath('data.messages.1.quote.id', $price)->assertJsonPath('data.messages.1.quote.state', 'open');
+
+        // The point is old after a few minutes: the phone is asked again.
+        $this->assertArrayNotHasKey('needs_location', app(LinkedApps::class)->prepare($user, 'taxista', ['pickup' => ['text' => 'موقعي الحالي']], true));
+        $this->travel(6)->minutes();
+        $this->assertTrue(app(LinkedApps::class)->prepare($user, 'taxista', ['pickup' => ['text' => 'من مكاني']], true)['needs_location']);
+        // An older app without the button gets a clear way out, not a dead card.
+        $links = app(LinkedApps::class);
+        $this->assertNull($links->prepare($user, 'taxista', ['pickup' => ['current' => true]], false));
+        $this->assertStringContainsString('حدّث التطبيق', $links->lastError);
+    }
+
+    public function test_an_unknown_place_is_named_and_a_silent_map_is_asked_again(): void
+    {
+        config(['chatflex.links.geocode' => true]);
+        $user = User::factory()->create();
+        $this->taxi($user);
+        Http::fake([
+            'nominatim.openstreetmap.org/*' => Http::sequence()->push('', 503)->push([])->push([['lat' => '32.86', 'lon' => '13.12']]),
+            'taxista.test/api/chatflex/v1/places' => Http::response(['saved' => [], 'recent' => []]),
+            'taxista.test/api/chatflex/v1/quote' => Http::response(['quote_id' => 'q6', 'total_minor' => 9000]),
+        ]);
+        $links = app(LinkedApps::class);
+        $ride = ['pickup' => ['text' => 'جنب جامع القدس، طرابلس'], 'dropoff' => ['text' => 'المطار', 'lat' => 32.9, 'lng' => 13.2]];
+
+        $this->assertNull($links->quote($user, 'taxista', $ride));
+        $this->assertStringContainsString('ما لقيتش «جنب جامع القدس، طرابلس»', $links->lastError);
+        $this->assertSame(9000, $links->quote($user, 'taxista', $ride)['total_minor']);
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'nominatim') && $r['q'] === 'جامع القدس، طرابلس');
+    }
 }

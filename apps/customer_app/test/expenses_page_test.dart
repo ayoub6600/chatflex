@@ -111,6 +111,8 @@ void main() {
     // The read receipt opens for checking; saving keeps the fixed amount.
     expect(find.textContaining('قريناها'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('expense-amount')), '38');
+    // Typing scrolls back to the field; wait for it before going to the button.
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('expense-save')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('expense-save')));

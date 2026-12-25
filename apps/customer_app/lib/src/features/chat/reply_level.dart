@@ -59,7 +59,7 @@ class ReplyLevelSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Text(
-              l10n.levelSubtitle,
+              l10n.levelSubtitle.called,
               style: TextStyle(color: scheme.onSurfaceVariant),
             ),
           ),

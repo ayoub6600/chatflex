@@ -6,6 +6,7 @@ use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\Data\AiResult;
 use App\Domains\Ai\Streaming\OpenAiChat;
+use App\Domains\Monitoring\DeepSeekBudget;
 use RuntimeException;
 
 /**
@@ -46,6 +47,10 @@ final class DeepSeekProvider implements AiProvider
         if (! is_string($key) || trim($key) === '') {
             throw new RuntimeException('DeepSeek is not configured.');
         }
+        // Visitors and free accounts stop at the daily ceiling; the next provider (free models) answers.
+        if (($request->context['unpaid'] ?? false) === true && ! DeepSeekBudget::openToUnpaid()) {
+            throw new RuntimeException('DeepSeek daily ceiling reached.');
+        }
         // «ذكي» in the app: the stronger model, thinking first, room for a fuller answer.
         $smart = ($request->context['level'] ?? null) === 'smart';
         // «تفكير عميق» turned on by the customer: think long, with the most room and time.
@@ -74,6 +79,8 @@ final class DeepSeekProvider implements AiProvider
             'max_tokens' => $thinks ? ($file || $deep ? 12288 : 8192) : ($file ? 8192 : max(self::MIN_OUTPUT_TOKENS, min(2048, $this->configuredOutputTokens ?? 512))),
             'thinking' => ['type' => $thinks ? 'enabled' : 'disabled'],
         ], $file || $deep ? 170 : ($thinks ? 120 : 45));
+
+        DeepSeekBudget::record($model, $reply['input'], $reply['output']);
 
         return new AiResult(text: $reply['text'], model: $model, usage: [
             'input_tokens' => $reply['input'],

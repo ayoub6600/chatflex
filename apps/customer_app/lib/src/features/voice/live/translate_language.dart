@@ -101,7 +101,7 @@ class LiveRestart {
   const LiveRestart(this.voice, {this.translate, this.drive = false});
   final LiveVoice voice;
 
-  /// «سواقة»: the hands-free call for driving.
+  /// «في السيارة»: the hands-free call for driving.
   final bool drive;
 
   /// The interpreter's language, or null for the normal voice chat.
@@ -162,7 +162,7 @@ Future<TranslateLanguage?> pickTranslateLanguage(
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 8),
               child: Text(
-                l10n.translatePickHint,
+                l10n.translatePickHint.called,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurface
                       .withValues(alpha: .65),

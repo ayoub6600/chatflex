@@ -208,7 +208,7 @@ final class AgentTasks
         }
         try {
             $result = $this->provider($user)->respond(new AiRequest(message: self::prompt($task, $state, $tooLong), context: [
-                'messages' => [], 'system' => self::SYSTEM, 'strong' => $user->is_admin || self::activePlan($user->id) !== null,
+                'messages' => [], 'system' => self::SYSTEM, 'strong' => $paid = $user->is_admin || self::activePlan($user->id) !== null, 'unpaid' => ! $paid,
             ]));
             $action = self::parse($result->text);
         } catch (Throwable $e) {

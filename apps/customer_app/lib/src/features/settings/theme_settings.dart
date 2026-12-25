@@ -110,7 +110,7 @@ class AppearanceSettings extends StatelessWidget {
                 key: const ValueKey('settings-memory'),
                 leading: const Text('🧠', style: TextStyle(fontSize: 22)),
                 title: Text(context.l10n.memoryTitle),
-                subtitle: Text(context.l10n.memoryToggle),
+                subtitle: Text(context.l10n.memoryToggle.called),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: onMemory,
               ),

@@ -1,6 +1,7 @@
 <?php
 
 use App\Domains\Monitoring\AppErrors;
+use App\Http\Middleware\ThrottlePerRoute;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias(['throttle' => ThrottlePerRoute::class]);
         $middleware->redirectGuestsTo(fn (Request $request): ?string => $request->is('api/*', 'admin/*') || $request->expectsJson() ? null : '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

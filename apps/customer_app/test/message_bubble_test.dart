@@ -47,6 +47,7 @@ class RatingApi extends FakeChatApi {
     void Function(String text)? onText,
     void Function()? onThinking,
     bool deep = false,
+    bool canLocate = false,
     void Function(String thoughts)? onThought,
   }) async {
     final result = await super.sendMessage(

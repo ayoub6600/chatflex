@@ -110,6 +110,13 @@ class _SpendCardState extends State<SpendCard> {
                   '${formatNumber(asInt(today['replies']))} ${t('رد', 'replies')} · ${formatNumber(asInt(today['tokens']))} ${t('توكن', 'tokens')} · ~${usd(today['usd'])}',
                 ),
               ),
+              if (deepseek['daily_limit_usd'] is num)
+                InfoRow(
+                  t('حد المجاني لليوم', 'Free accounts ceiling today'),
+                  Text(
+                    '${usd(deepseek['spent_today_usd'])} / ${usd(deepseek['daily_limit_usd'])}${((deepseek['spent_today_usd'] as num?) ?? 0) >= (deepseek['daily_limit_usd'] as num) ? t(' · المجاني على الموديلات المجانية لبكرة', ' · free accounts on free models until tomorrow') : ''}',
+                  ),
+                ),
               InfoRow(
                 t('آخر 30 يوم', 'Last 30 days'),
                 Text(
