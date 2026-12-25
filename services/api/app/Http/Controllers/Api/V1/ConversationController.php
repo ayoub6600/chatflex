@@ -170,6 +170,12 @@ class ConversationController extends Controller
         OwnerLearning $learning, EmotionReader $emotions, VoiceAllowance $voice, ProviderFactory $factory, VisionRouter $vision, WebSearch $web, ImageFinder $images, ImageMaker $maker, ShopDirectory $directory, LibyanTools $tools, LinkedApps $links, Plugins $plugins, PersonalMemory $memory): JsonResponse
     {
         $conversation = $this->owned($request, $id);
+        // With a photo or file the app sends a form, where true and false arrive as words.
+        foreach (['search', 'tools', 'deep', 'can_locate'] as $flag) {
+            if (in_array($request->input($flag), ['true', 'false'], true)) {
+                $request->merge([$flag => $request->input($flag) === 'true']);
+            }
+        }
         $data = $request->validate(['content' => ['required', 'string', 'max:2000'],
             'image' => ['sometimes', 'file', 'max:'.self::IMAGE_KB], 'document' => ['sometimes', 'file', 'max:'.self::DOCUMENT_KB], 'request_key' => ['required', 'uuid'], 'mode' => ['sometimes', 'in:text,voice'],
             'persona' => ['sometimes', 'string', 'in:'.implode(',', Personas::NAMES)], 'opener' => ['sometimes', 'integer', 'min:1'],

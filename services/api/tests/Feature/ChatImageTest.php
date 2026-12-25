@@ -29,6 +29,8 @@ class ChatImageTest extends TestCase
 
         $data = $this->withToken($token)->post("/api/v1/conversations/{$id}/messages", [
             'content' => 'شن هذا؟', 'request_key' => '14a1e9d9-71fd-4f39-9516-2f9389ed4ef2', 'image' => $this->png(),
+            // As the app sends them beside a photo: a form carries words, not true and false.
+            'can_locate' => 'true', 'search' => 'false', 'tools' => 'true', 'deep' => 'false',
         ], ['Accept' => 'application/json'])->assertCreated()->assertJsonPath('data.0.has_image', true)->json('data');
         $this->assertStringContainsString('شفت الصورة (image/png)', $data[1]['content']);
 
