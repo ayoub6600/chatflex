@@ -30,10 +30,9 @@ use App\Http\Middleware\RequireAdminHttps;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    // Production releases ship the Flutter customer app under public/app.
-    return is_file(public_path('app/index.html')) ? redirect('/app/') : view('welcome');
-});
+// The showcase website, Arabic first. The Flutter customer app lives under /app/.
+Route::view('/', 'site.home', ['en' => false])->name('site');
+Route::view('/en', 'site.home', ['en' => true])->name('site.en');
 
 // ChatFlex for Windows: the zip the desktop workflow builds, copied to storage/app/downloads on deploy.
 Route::get('/windows', function () {
