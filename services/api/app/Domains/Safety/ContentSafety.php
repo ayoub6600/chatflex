@@ -5,8 +5,10 @@ namespace App\Domains\Safety;
 use App\Domains\Ai\Providers\DeepSeekProvider;
 use App\Domains\Ai\ReplyLanguage;
 use App\Domains\Monitoring\DeepSeekBudget;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -154,9 +156,13 @@ final class ContentSafety
         return self::openAiKey() !== null || self::geminiKey() !== null;
     }
 
+    /** A checker is set up but could not look at the picture (it is down, slow, or answered nothing). */
+    public const UNCHECKED = 'unchecked';
+
     /**
-     * Why this picture may not be used or shown, or null when it is fine (or when no picture
-     * checker is set up: callers that need a real check ask imageCheckAvailable() first).
+     * Why this picture may not be used or shown, null when it is fine (or when no picture checker
+     * is set up: callers that need a real check ask imageCheckAvailable() first), or UNCHECKED when
+     * no checker could look at it. A picture we made is never shown unchecked.
      */
     public function image(string $bytes, string $mime): ?string
     {
@@ -167,13 +173,21 @@ final class ContentSafety
             }
         }
         if (self::geminiKey() !== null) {
-            $verdict = $this->geminiImage($bytes, $mime);
-            if ($verdict !== false) {
-                return $verdict;
+            foreach ([1, 2] as $_) {
+                $verdict = $this->geminiImage($bytes, $mime);
+                if ($verdict !== false) {
+                    return $verdict;
+                }
             }
         }
+        if (! self::imageCheckAvailable()) {
+            return null;
+        }
+        if (Cache::add('safety:picture-check-failed', 1, now()->addHour())) {
+            report(new RuntimeException('The picture safety check could not run; drawn pictures are held back until it does.'));
+        }
 
-        return null;
+        return self::UNCHECKED;
     }
 
     /** What the customer reads instead of the blocked content, in English when they asked in English. */
@@ -365,7 +379,8 @@ final class ContentSafety
                 ->timeout((int) config('chatflex.safety.timeout_seconds', 8))->withOptions(['allow_redirects' => false])
                 ->post(config('chatflex.live.base_url').'/v1beta/models/'.config('chatflex.vision.gemini_model', 'gemini-3.8-flash').':generateContent', [
                     'contents' => [['role' => 'user', 'parts' => [['text' => $prompt], ['inline_data' => ['mime_type' => $mime, 'data' => base64_encode($bytes)]]]]],
-                    'generationConfig' => ['maxOutputTokens' => 8, 'temperature' => 0],
+                    // The model thinks before its one word, and thinking counts: a small limit leaves no answer at all.
+                    'generationConfig' => ['maxOutputTokens' => 1024, 'temperature' => 0],
                 ]);
         } catch (Throwable) {
             return false;

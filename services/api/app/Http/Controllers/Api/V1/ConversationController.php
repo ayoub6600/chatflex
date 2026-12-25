@@ -205,6 +205,11 @@ class ConversationController extends Controller
         if ($blocked === null && $image !== null && ContentSafety::imageCheckAvailable()) {
             $blocked = $safety->image($image['bytes'], $image['mime']);
             $blockedWhere = 'photo';
+            if ($blocked === ContentSafety::UNCHECKED) {
+                // The checker is down: the photo is still answered (the seeing model has its own rules),
+                // and anything drawn from it is checked again before it is shown.
+                $blocked = null;
+            }
         }
         if ($blocked !== null) {
             $safety->record((int) $request->user()->id, $blockedWhere, $blocked, $data['content']);

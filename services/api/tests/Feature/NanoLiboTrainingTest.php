@@ -527,7 +527,7 @@ class NanoLiboTrainingTest extends TestCase
         Http::fake([
             'libo.example/*' => fn () => Http::response(base64_decode(self::PNG).random_bytes(8)),
             '*generateContent' => fn (ClientRequest $r) => Http::response(['candidates' => [['content' => ['parts' => [
-                ['text' => str_contains($r->body(), 'recognisable') ? $face : '{"blocked": false, "category": "none"}'],
+                ['text' => str_contains($r->body(), 'recognisable') ? $face : 'SAFE'],
             ]]]]]),
         ]);
     }

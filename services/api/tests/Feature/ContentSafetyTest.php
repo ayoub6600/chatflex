@@ -160,6 +160,28 @@ class ContentSafetyTest extends TestCase
         $this->assertFalse(ReplyLanguage::isEnglish('shen ndir tawa ya khouy'));
     }
 
+    public function test_a_picture_the_checker_could_not_look_at_is_not_shown(): void
+    {
+        Storage::fake('local');
+        config(['chatflex.openai.api_key' => '', 'chatflex.speech.gemini.key' => 'g-test', 'chatflex.live.base_url' => 'https://gemini.test']);
+        $silent = ['candidates' => [['finishReason' => 'MAX_TOKENS', 'content' => ['role' => 'model']]]];
+        $says = fn (string $word) => ['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => $word]]]]]];
+        Http::fake([
+            'image.pollinations.ai/*' => Http::response(base64_decode(self::PNG), 200, ['Content-Type' => 'image/png']),
+            'gemini.test/*' => Http::sequence()->push($silent)->push($silent)->push($silent)->push($says('SAFE'))->push($says('SEXUAL')),
+        ]);
+        $job = ['p' => 'a quiet street', 'seed' => 5, 'n' => 1];
+        $maker = app(ImageMaker::class);
+
+        // Thinking used up the answer, twice: nothing is shown or kept.
+        $this->assertSame(ImageMaker::FAILED, $maker->finish($job, 'https://x/api/v1/pictures/'));
+        $this->assertSame([], Storage::disk('local')->allFiles('generated'));
+        // Silent once, then an answer.
+        $this->assertStringContainsString('![', $maker->finish($job, 'https://x/api/v1/pictures/'));
+        $this->assertStringContainsString(ContentSafety::message('sexual'), $maker->finish($job, 'https://x/api/v1/pictures/'));
+        Http::assertSent(fn (ClientRequest $r) => str_contains($r->url(), 'gemini.test') && $r['generationConfig']['maxOutputTokens'] >= 1024);
+    }
+
     public function test_a_model_reads_picture_requests_the_word_lists_do_not_know(): void
     {
         config(['chatflex.deepseek.api_key' => 'ds-test', 'chatflex.openai.api_key' => '']);
