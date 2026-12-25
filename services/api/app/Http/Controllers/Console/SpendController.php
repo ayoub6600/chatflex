@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Console;
 
 use App\Domains\Ai\Search\ImageMaker;
+use App\Domains\Monitoring\DeepSeekBudget;
 use App\Domains\NanoLibo\Fal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
@@ -47,6 +48,9 @@ class SpendController extends ConsoleController
             'available' => $balance['available'],
             'today' => ['replies' => (int) $today->replies, 'tokens' => (int) $today->input + (int) $today->output, 'usd' => $cost($today)],
             'month' => ['replies' => (int) $month->replies, 'tokens' => (int) $month->input + (int) $month->output, 'usd' => $cost($month)],
+            // Every DeepSeek call today (chat, visitors, study, files…) against the daily ceiling (null = none).
+            'daily_limit_usd' => DeepSeekBudget::dailyUsd() > 0 ? DeepSeekBudget::dailyUsd() : null,
+            'spent_today_usd' => round(DeepSeekBudget::spentToday(), 4),
             'usd_per_day' => round($perDay, 4),
             'days_left' => $daysLeft,
             // 'top_up' | 'ok' | 'unknown' (no key, or DeepSeek did not answer)

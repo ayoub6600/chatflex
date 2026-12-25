@@ -59,7 +59,7 @@ class GuestChatController extends Controller
         try {
             $result = $live->respond(new AiRequest(message: $data['content'], context: [
                 'messages' => array_map(fn ($line) => ['role' => $line['role'], 'content' => $line['content']], $data['history'] ?? []),
-                'lessons' => $lessons, 'mood' => $mood,
+                'lessons' => $lessons, 'mood' => $mood, 'unpaid' => true,
                 'system' => $teacher->instructions($lessons, [], $emotions->guidance($mood), $teacher->rules(), knowledge: $teacher->knowledge()).self::GUEST_NOTE.ContentSafety::INSTRUCTION,
             ]));
         } catch (Throwable) {

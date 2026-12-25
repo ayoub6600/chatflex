@@ -5,8 +5,10 @@ namespace App\Domains\Ai\Files;
 use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Monitoring\DeepSeekBudget;
 use App\Models\Message;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -147,10 +149,19 @@ final class FileMaker
         $profile['max_output_tokens'] = self::OUTPUT_TOKENS[$kind];
         $result = $this->factory->make($profile)->respond(new AiRequest(
             message: "اسم الملف: {$title}\nالمطلوب: {$brief}\n\nآخر الدردشة (للمعلومات اللي يحتاجها الملف):\n{$history}",
-            context: ['system' => self::SYSTEM[$kind].self::COMMON, 'file' => $kind],
+            context: ['system' => self::SYSTEM[$kind].self::COMMON, 'file' => $kind, 'unpaid' => ! self::paid($conversationId)],
         ));
 
         return self::unfence($result->text);
+    }
+
+    /** The owner and accounts with a running plan: the daily free ceiling of DeepSeek is not theirs. */
+    private static function paid(int $conversationId): bool
+    {
+        $user = DB::table('users')->join('conversations', 'conversations.user_id', '=', 'users.id')
+            ->where('conversations.id', $conversationId)->first(['users.id', 'users.is_admin']);
+
+        return $user !== null && ((bool) $user->is_admin || DeepSeekBudget::hasPlan((int) $user->id));
     }
 
     /** Drops ```html fences and any talk around the content. */

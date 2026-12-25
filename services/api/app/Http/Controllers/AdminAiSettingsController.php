@@ -35,7 +35,7 @@ class AdminAiSettingsController extends Controller
             'provider' => ['required', 'in:mock,openrouter_free,deepseek'],
             'free_model' => ['required', 'string', 'max:160', 'regex:/^[a-zA-Z0-9][a-zA-Z0-9._:\/-]*$/'],
             'max_output_tokens' => ['required', 'integer', 'min:1', 'max:2048'],
-            'platform_daily_limit' => ['required', 'integer', 'min:1', 'max:1000'],
+            'platform_daily_limit' => ['required', 'integer', 'min:1', 'max:20000'],
             'account_daily_limit' => ['required', 'integer', 'min:1', 'max:100', 'lte:platform_daily_limit'],
             'revision' => ['required', 'integer', 'min:1'],
         ]);

@@ -920,11 +920,11 @@ class ChatFlexLocalizationsAr extends ChatFlexLocalizations {
 
   @override
   String get dailyTrialReached =>
-      'كمّلت رسايلك المجانية اليوم. ترجع بعد نص الليل بتوقيت UTC، أو اعزم صاحب وخذ رسايل مجانية، أو اشترك.';
+      'كمّلت رسايلك المجانية اليوم. ترجعلك الساعة 2 في الليل، أو اعزم صاحب وخذ رسايل مجانية، أو اشترك.';
 
   @override
   String get platformTrialReached =>
-      'وصلت المنصة لحد التجربة اليومي. حاول بعد تجدد الحد عند منتصف الليل بتوقيت UTC.';
+      'الزحمة كبيرة اليوم والرسايل المجانية خلصت. ترجع الساعة 2 في الليل، وبالاشتراك تكمّل توا.';
 
   @override
   String get aiSettingsChanged =>

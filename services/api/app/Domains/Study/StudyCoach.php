@@ -289,7 +289,7 @@ final class StudyCoach
 
     public function ask(bool $paid, string $system, string $message, string $kind): string
     {
-        $result = $this->provider($paid)->respond(new AiRequest(message: $message, context: ['system' => $system, 'study' => $kind]));
+        $result = $this->provider($paid)->respond(new AiRequest(message: $message, context: ['system' => $system, 'study' => $kind, 'unpaid' => ! $paid]));
 
         return $result->text;
     }

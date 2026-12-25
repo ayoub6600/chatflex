@@ -255,10 +255,10 @@ void main() {
           .widget<TextField>(find.byKey(const ValueKey('composer')))
           .controller!
           .text,
-      startsWith('اكتب لي رسالة رسمية'),
+      startsWith('اكتبلي رسالة رسمية'),
     );
 
-    // «ارسملي صورة» goes straight away.
+    // «شن نطيب اليوم؟» goes straight away.
     await tester.tap(find.byKey(const ValueKey('welcome-example-0')));
     await tester.pumpAndSettle();
     expect(api.sentKeys, hasLength(1));
@@ -271,7 +271,7 @@ void main() {
           .widget<TextField>(find.byKey(const ValueKey('composer')))
           .controller!
           .text,
-      contains('قطوس'),
+      contains('طبخة ليبية'),
     );
   });
 

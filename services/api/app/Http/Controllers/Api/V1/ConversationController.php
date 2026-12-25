@@ -329,7 +329,7 @@ class ConversationController extends Controller
                 $askedAt = microtime(true);
                 $result = $provider->respond(new AiRequest(message: $asked, context: [
                     'messages' => $history, 'lessons' => $lessons, 'mood' => $mood, 'level' => $level,
-                    'think' => $think, 'deep' => $deep, 'strong' => $isOwner || $plan !== null,
+                    'think' => $think, 'deep' => $deep, 'strong' => $isOwner || $plan !== null, 'unpaid' => ! $isOwner && $plan === null,
                     'image' => $image === null ? null : ['mime' => $image['mime'], 'base64' => base64_encode($image['bytes'])],
                     // Fixed for this customer and mode: an identical prefix DeepSeek bills at the cache price.
                     'system' => $teacher->instructions($lessons, $samples, null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)

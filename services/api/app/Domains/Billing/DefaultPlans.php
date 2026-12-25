@@ -90,6 +90,10 @@ final class DefaultPlans
             if (Schema::hasColumn('plans', 'price_usd_cents')) {
                 $row['price_usd_cents'] = self::USD_CENTS[$tier['code']];
             }
+            // A brand-new server runs this from a migration older than the picture quota column.
+            if (! Schema::hasColumn('plans', 'image_count')) {
+                unset($row['image_count']);
+            }
             DB::table('plans')->insert($row);
             $added++;
         }

@@ -156,7 +156,15 @@ abstract final class ChatFlexTheme {
         backgroundColor: surfaceContainer,
         side: BorderSide(color: outline),
         shape: const StadiumBorder(),
-        labelStyle: TextStyle(color: onSurface, fontWeight: FontWeight.w600),
+        // Without the bundled font and its line height, Arabic labels are cut
+        // off inside the chip.
+        labelStyle: TextStyle(
+          fontFamily: 'packages/design_system/ChatFlexArabic',
+          fontSize: 14,
+          height: 1.5,
+          color: onSurface,
+          fontWeight: FontWeight.w600,
+        ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       ),
       snackBarTheme: SnackBarThemeData(

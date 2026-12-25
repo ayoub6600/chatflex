@@ -369,7 +369,7 @@ class _AiSettingsPanelState extends State<AiSettingsPanel> {
                     _platform,
                     context.l10n.platformDailyLimit,
                     'platform-limit',
-                    1000,
+                    20000,
                   ),
                   const SizedBox(height: 18),
                   _number(

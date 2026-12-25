@@ -4,6 +4,7 @@ namespace App\Domains\Dictation;
 
 use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Ai\Streaming\OpenAiChat;
+use App\Domains\Monitoring\DeepSeekBudget;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -134,6 +135,7 @@ final class Dictation
                 'response_format' => ['type' => 'json_object'],
                 'thinking' => ['type' => 'disabled'],
             ], 20);
+            DeepSeekBudget::record((string) config('chatflex.deepseek.model', 'deepseek-flash'), $reply['input'], $reply['output']);
             $json = json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $reply['text'])), true);
             $fixed = is_array($json) && is_string($json['text'] ?? null) ? trim($json['text']) : '';
             // A «fix» that is much shorter or longer answered instead of fixing: keep the original.

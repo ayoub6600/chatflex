@@ -67,7 +67,7 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/market', [MarketController::class, 'show'])->middleware('throttle:60,1');
     // A visitor chats before signing up (free models, nothing saved).
     Route::post('/app-errors', [AppErrorController::class, 'store'])->middleware('throttle:30,1');
-    Route::post('/guest/messages', GuestChatController::class)->middleware('throttle:30,60');
+    Route::post('/guest/messages', GuestChatController::class)->middleware('throttle:guest-chat');
     // Meta's webhook for merchants' hosted WhatsApp numbers (signed with the app secret).
     Route::get('/whatsapp/webhook', [WhatsAppController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('/whatsapp/webhook', [WhatsAppController::class, 'receive'])->middleware('throttle:600,1');
@@ -78,9 +78,9 @@ Route::prefix('v1')->group(function (): void {
     Route::get('/links/{app}/callback', [LinkController::class, 'callback'])->where('app', '[a-z]+')->middleware('throttle:20,1');
     Route::get('/auth/social/config', [SocialAuthController::class, 'config'])->middleware('throttle:60,1');
     Route::middleware(RequireSecureAuthTransport::class)->group(function (): void {
-        Route::post('/auth/social', [SocialAuthController::class, 'authenticate'])->middleware('throttle:10,1');
-        Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-        Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+        Route::post('/auth/social', [SocialAuthController::class, 'authenticate'])->middleware('throttle:sign-in');
+        Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:sign-in');
+        Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:sign-in');
         Route::post('/auth/forgot-password', [AccountRecoveryController::class, 'forgot'])->middleware('throttle:5,1');
         Route::post('/auth/reset-password', [AccountRecoveryController::class, 'reset'])->middleware('throttle:5,1');
         Route::post('/auth/email/verify/{id}/{hash}', [AccountRecoveryController::class, 'verify'])

@@ -169,7 +169,15 @@ class GlassSheet extends StatelessWidget {
               top: BorderSide(color: Colors.white.withValues(alpha: .16)),
             ),
           ),
-          child: Material(type: MaterialType.transparency, child: child),
+          child: Material(
+            type: MaterialType.transparency,
+            // The drag handle sits above the glass, so the title needs its
+            // own room or its letters touch the rounded edge.
+            child: Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: child,
+            ),
+          ),
         ),
       ),
     );

@@ -618,44 +618,80 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   Future<void> _restoreSession() async {
     if (kIsWeb) return;
+    final String? token;
     try {
-      final token = await _storage.read(key: 'chatflex_session');
-      if (token == null) return;
-      _api.setToken(token);
-      unawaited(DesktopAgent.instance.start());
-      try {
-        final user = await _api.currentUser();
-        final history = await _api.conversations();
-        unawaited(_cache.saveUser(user));
-        if (mounted) {
-          setState(() {
-            _user = user;
-            _setHistory(history);
-            _offline = false;
-          });
-          unawaited(_refreshBalance());
-          unawaited(_octopus.refresh());
-          unawaited(_loadMemory());
-          unawaited(_octopus.refresh());
-          _registerPush();
-        }
-      } catch (error) {
-        // Offline: stay signed in and show what was saved on the phone.
-        final cached = _noConnection(error) ? await _cache.user() : null;
-        if (cached == null) rethrow;
-        final history = await _cache.history() ?? [];
-        if (mounted) {
-          setState(() {
-            _user = cached;
-            _history = history;
-            _offline = true;
-          });
-        }
-      }
+      token = await _storage.read(key: 'chatflex_session');
     } catch (_) {
-      _api.setToken(null);
+      return;
+    }
+    if (token == null) return;
+    final signOuts = _lockSignOuts;
+    _api.setToken(token);
+    unawaited(DesktopAgent.instance.start());
+    // What this phone already knows shows at once; the server's answer
+    // replaces it a moment later, so a slow network never delays the start.
+    // Both start together, so neither waits for the other.
+    var answered = false;
+    final showing = _showCachedAccount(
+      () => answered || _lockSignOuts != signOuts,
+    );
+    try {
+      final (user, history) = await (
+        _api.currentUser(),
+        _api.conversations(),
+      ).wait;
+      answered = true;
+      // Signed out from the lock screen meanwhile.
+      if (!mounted || _lockSignOuts != signOuts) return;
+      unawaited(_cache.saveUser(user));
+      setState(() {
+        _user = user;
+        _setHistory(history);
+        _offline = false;
+      });
+      unawaited(_refreshBalance());
+      unawaited(_loadMemory());
+      unawaited(_octopus.refresh());
+      _registerPush();
+    } on ParallelWaitError catch (failed) {
+      final (AsyncError? a, AsyncError? b) =
+          failed.errors as (AsyncError?, AsyncError?);
+      final errors = [?a?.error, ?b?.error];
+      final cached = await showing;
+      if (!mounted || _lockSignOuts != signOuts) return;
+      // Only the server saying «this session is over» signs the person out;
+      // no internet or a server that is restarting does not.
+      if (errors.any(_signedOutByServer)) {
+        _api.setToken(null);
+        unawaited(_cache.clear());
+        setState(() {
+          _user = null;
+          _history = [];
+        });
+      } else if (!cached) {
+        _api.setToken(null);
+      } else {
+        setState(() => _offline = errors.any(_noConnection));
+      }
     }
   }
+
+  /// The account and chats kept on this phone, unless it is [late] by then.
+  Future<bool> _showCachedAccount(bool Function() late) async {
+    final user = await _cache.user();
+    if (user == null) return false;
+    final history = await _cache.history() ?? [];
+    if (!mounted || late()) return true;
+    setState(() {
+      _user = user;
+      _history = history;
+    });
+    return true;
+  }
+
+  static bool _signedOutByServer(Object error) =>
+      error is DioException &&
+      const {401, 403}.contains(error.response?.statusCode);
 
   /// Pin, rename, file in a folder or delete a chat from the side list.
   Future<void> _manageConversation(
@@ -958,16 +994,42 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     });
     List<Map<String, dynamic>>? messages;
     var fromPhone = false;
+    // Kept on this phone: readable at once while the server's copy arrives.
+    // One with a card or a picture still being made waits for the server.
+    var shown = 0;
+    var answered = false;
+    final kept = _cache.messages(id);
+    unawaited(
+      kept.then((saved) {
+        if (!mounted ||
+            answered ||
+            generation != _generation ||
+            saved == null ||
+            saved.isEmpty ||
+            saved.any((m) => '${m['content']}'.contains('[['))) {
+          return;
+        }
+        _showMessages(id, saved);
+        shown = _messages.length;
+      }),
+    );
     try {
       messages = await _api.conversationMessages(id);
+      answered = true;
       unawaited(_cache.saveMessages(id, messages));
     } catch (error) {
       if (_noConnection(error)) {
-        messages = await _cache.messages(id);
+        messages = await kept;
         fromPhone = messages != null;
       }
     }
     if (!mounted || generation != _generation) return;
+    // Already writing in the copy from the phone: leave it on the screen.
+    if (shown > 0 &&
+        (messages == null || fromPhone || _busy || _messages.length != shown)) {
+      if (fromPhone) setState(() => _offline = true);
+      return;
+    }
     if (messages == null) {
       setState(() => _loadingConversation = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -975,7 +1037,15 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       );
       return;
     }
-    final loaded = messages;
+    _showMessages(id, messages, fromPhone: fromPhone);
+  }
+
+  /// Puts a saved chat's messages on the screen.
+  void _showMessages(
+    int id,
+    List<Map<String, dynamic>> loaded, {
+    bool fromPhone = false,
+  }) {
     setState(() {
       if (fromPhone) _offline = true;
       _conversationId = id;
@@ -2720,31 +2790,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _pickImage() async {
-    final generation = _generation;
-    try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: ['jpg', 'jpeg', 'png', 'webp'],
-      );
-      if (file == null) return;
-      final length = await file.length();
-      if (length == null || length > 5 * 1024 * 1024) throw StateError('size');
-      final bytes = await file.readAsBytes();
-      if (mounted && generation == _generation) {
-        setState(() {
-          _image = bytes;
-          _filename = file.name;
-        });
-      }
-    } catch (_) {
-      if (mounted && generation == _generation) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(context.l10n.invalidImage)));
-      }
-    }
-  }
-
   String _newKey() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
@@ -3366,50 +3411,6 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
               ),
             );
 
-        Widget row(
-          Key key,
-          IconData icon,
-          String title,
-          String subtitle,
-          VoidCallback onTap,
-        ) => ListTile(
-          key: key,
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-          leading: CircleAvatar(
-            radius: 18,
-            backgroundColor: ChatFlexColors.orange.withValues(alpha: .14),
-            child: Icon(icon, size: 20, color: ChatFlexColors.orange),
-          ),
-          title: Text(
-            title,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-          ),
-          subtitle: Text(
-            subtitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          onTap: onTap,
-        );
-
-        // A titled group, so the menu reads in sections instead of one
-        // long list.
-        Widget section(String title) => Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(8, 14, 8, 4),
-          child: Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 12.5,
-                fontWeight: FontWeight.w800,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        );
-
         // A small square for the app's sections, four in a row.
         Widget mini(
           Key key,
@@ -3497,7 +3498,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                             ),
                           ],
                         ),
-                        section(tr(context, 'الصور والتصميم', 'Pictures')),
+                        const SizedBox(height: 10),
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -3509,97 +3510,116 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                               () => run(() => _prefill('ارسملي ')),
                             ),
                             mini(
-                              const ValueKey('attach-ad'),
-                              Icons.campaign_rounded,
-                              tr(context, 'إعلان لمحلك', 'Shop ad'),
-                              const Color(0xFFF59E0B),
-                              () => run(() => _prefill('صمملي إعلان لمحلي: ')),
-                            ),
-                            mini(
-                              const ValueKey('attach-cutout'),
-                              Icons.content_cut_rounded,
-                              tr(context, 'فرّغ منتج', 'Cut out'),
-                              const Color(0xFF14B8A6),
-                              () => run(() {
-                                _prefill(
-                                  'فرّغلي المنتج اللي في الصورة وحطه على خلفية بيضاء',
-                                );
-                                _choosePhoto(camera: false);
-                              }),
-                            ),
-                            mini(
-                              const ValueKey('attach-album'),
-                              Icons.photo_library_rounded,
-                              tr(context, 'ألبومي', 'Album'),
-                              const Color(0xFF6366F1),
-                              () => run(_openAlbum),
-                            ),
-                          ],
-                        ),
-                        section(tr(context, 'ساعدني في', 'Help me with')),
-                        row(
-                          const ValueKey('attach-snap'),
-                          Icons.center_focus_strong_rounded,
-                          l10n.snapTitle,
-                          l10n.snapMenuDetail,
-                          () => run(_snapAndUnderstand),
-                        ),
-                        row(
-                          const ValueKey('attach-invoice'),
-                          Icons.receipt_long_outlined,
-                          l10n.addImage,
-                          l10n.imageDemoHint,
-                          () => run(_pickImage),
-                        ),
-                        row(
-                          const ValueKey('attach-search'),
-                          Icons.travel_explore_rounded,
-                          l10n.plusWebSearch,
-                          l10n.plusWebSearchDetail,
-                          () => run(() => setState(() => _webSearch = true)),
-                        ),
-                        section(tr(context, 'أقسام التطبيق', 'App sections')),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (_user != null)
-                              mini(
-                                const ValueKey('attach-study'),
-                                Icons.school_rounded,
-                                tr(context, 'الدراسة', 'Study'),
-                                const Color(0xFF3B82F6),
-                                () => run(_openStudy),
-                              ),
-                            mini(
-                              const ValueKey('attach-market'),
-                              Icons.query_stats_rounded,
-                              l10n.marketTitle,
-                              const Color(0xFF16A34A),
-                              () => run(_openMarket),
-                            ),
-                            if (_user != null)
-                              mini(
-                                const ValueKey('attach-expenses'),
-                                Icons.account_balance_wallet_rounded,
-                                tr(context, 'مصاريفي', 'My spending'),
-                                const Color(0xFF0EA5E9),
-                                () => run(_openExpenses),
-                              ),
-                            mini(
-                              const ValueKey('attach-stories'),
-                              Icons.auto_stories_rounded,
-                              l10n.storiesTitle,
-                              const Color(0xFFA855F7),
-                              () => run(_openStories),
-                            ),
-                            mini(
-                              const ValueKey('attach-plugins'),
-                              Icons.extension_outlined,
-                              l10n.plusPlugins,
+                              const ValueKey('attach-snap'),
+                              Icons.center_focus_strong_rounded,
+                              l10n.snapTitle,
                               ChatFlexColors.orange,
-                              () => run(_openPlugins),
+                              () => run(_snapAndUnderstand),
+                            ),
+                            mini(
+                              const ValueKey('attach-study'),
+                              Icons.school_rounded,
+                              tr(context, 'الدراسة', 'Study'),
+                              const Color(0xFF3B82F6),
+                              () => run(_openStudy),
+                            ),
+                            mini(
+                              const ValueKey('attach-search'),
+                              Icons.travel_explore_rounded,
+                              tr(context, 'بحث', 'Search'),
+                              const Color(0xFF14B8A6),
+                              () =>
+                                  run(() => setState(() => _webSearch = true)),
                             ),
                           ],
+                        ),
+                        // Everything else is one tap away, so a new customer
+                        // is not met by a wall of buttons.
+                        Theme(
+                          data: Theme.of(sheetContext)
+                              .copyWith(dividerColor: Colors.transparent),
+                          child: ExpansionTile(
+                            key: const ValueKey('plus-more'),
+                            tilePadding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                            ),
+                            title: Text(
+                              tr(context, 'أدوات أكثر', 'More tools'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  mini(
+                                    const ValueKey('attach-ad'),
+                                    Icons.campaign_rounded,
+                                    tr(context, 'إعلان لمحلك', 'Shop ad'),
+                                    const Color(0xFFF59E0B),
+                                    () => run(
+                                      () => _prefill('صمملي إعلان لمحلي: '),
+                                    ),
+                                  ),
+                                  mini(
+                                    const ValueKey('attach-cutout'),
+                                    Icons.content_cut_rounded,
+                                    tr(context, 'فرّغ منتج', 'Cut out'),
+                                    const Color(0xFF14B8A6),
+                                    () => run(() {
+                                      _prefill(
+                                        'فرّغلي المنتج اللي في الصورة وحطه على خلفية بيضاء',
+                                      );
+                                      _choosePhoto(camera: false);
+                                    }),
+                                  ),
+                                  mini(
+                                    const ValueKey('attach-album'),
+                                    Icons.photo_library_rounded,
+                                    tr(context, 'ألبومي', 'Album'),
+                                    const Color(0xFF6366F1),
+                                    () => run(_openAlbum),
+                                  ),
+                                  mini(
+                                    const ValueKey('attach-stories'),
+                                    Icons.auto_stories_rounded,
+                                    l10n.storiesTitle,
+                                    const Color(0xFFA855F7),
+                                    () => run(_openStories),
+                                  ),
+                                ],
+                              ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  mini(
+                                    const ValueKey('attach-market'),
+                                    Icons.query_stats_rounded,
+                                    l10n.marketTitle,
+                                    const Color(0xFF16A34A),
+                                    () => run(_openMarket),
+                                  ),
+                                  mini(
+                                    const ValueKey('attach-expenses'),
+                                    Icons.account_balance_wallet_rounded,
+                                    tr(context, 'مصاريفي', 'My spending'),
+                                    const Color(0xFF0EA5E9),
+                                    () => run(_openExpenses),
+                                  ),
+                                  mini(
+                                    const ValueKey('attach-plugins'),
+                                    Icons.extension_outlined,
+                                    l10n.plusPlugins,
+                                    ChatFlexColors.orange,
+                                    () => run(_openPlugins),
+                                  ),
+                                  const Expanded(child: SizedBox.shrink()),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(height: 4),
                       ],
@@ -4031,29 +4051,34 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   ),
                                                 ),
                                                 SizedBox(height: 18),
-                                                WelcomeCards(
-                                                  examples: welcomeExamplesFor(
-                                                    _persona,
-                                                    context.l10n,
+                                                if (_persona ==
+                                                    ChatPersona.chat)
+                                                  HomeActions(
+                                                    onVoice: _user == null
+                                                        ? () => _offerAccount(
+                                                            advanced: true,
+                                                          )
+                                                        : _openVoice,
+                                                    onDraw: () =>
+                                                        _prefill('ارسملي '),
+                                                    onStudy: _user == null
+                                                        ? () => _offerAccount(
+                                                            advanced: true,
+                                                          )
+                                                        : _openStudy,
+                                                    onSnap: _snapAndUnderstand,
+                                                    examples: homeExamples,
+                                                    onExample: _useExample,
+                                                  )
+                                                else
+                                                  WelcomeCards(
+                                                    examples:
+                                                        welcomeExamplesFor(
+                                                          _persona,
+                                                          context.l10n,
+                                                        ),
+                                                    onExample: _useExample,
                                                   ),
-                                                  onExample: _useExample,
-                                                  leading: WelcomeCard(
-                                                    key: const ValueKey(
-                                                      'starter-snap',
-                                                    ),
-                                                    icon: Icons
-                                                        .center_focus_strong_rounded,
-                                                    title:
-                                                        context.l10n.snapTitle,
-                                                    subtitle: tr(
-                                                      context,
-                                                      'صوّر وافهم أي حاجة',
-                                                      'Snap and understand',
-                                                    ),
-                                                    highlight: true,
-                                                    onTap: _snapAndUnderstand,
-                                                  ),
-                                                ),
                                               ],
                                             ),
                                           ),
