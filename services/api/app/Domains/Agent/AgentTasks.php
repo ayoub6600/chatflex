@@ -8,6 +8,7 @@ use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\Search\WebSearch;
 use App\Domains\Notifications\PushNotifier;
+use App\Domains\Safety\ContentSafety;
 use App\Models\Conversation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,11 @@ final class AgentTasks
         $goal = trim(mb_substr($goal, 0, 1200));
         if (mb_strlen($goal) < 4) {
             return ['ok' => false, 'code' => 'goal_too_short'];
+        }
+        if (($blocked = ContentSafety::local($goal)) !== null) {
+            app(ContentSafety::class)->record((int) $user->id, 'task', $blocked, $goal);
+
+            return ['ok' => false, 'code' => 'content_blocked'];
         }
         if (DB::table('agent_tasks')->where('user_id', $user->id)->whereIn('status', self::OPEN)->count() >= 3) {
             return ['ok' => false, 'code' => 'too_many_open'];
@@ -208,7 +214,7 @@ final class AgentTasks
         }
         try {
             $result = $this->provider($user)->respond(new AiRequest(message: self::prompt($task, $state, $tooLong), context: [
-                'messages' => [], 'system' => self::SYSTEM, 'strong' => $paid = $user->is_admin || self::activePlan($user->id) !== null, 'unpaid' => ! $paid,
+                'messages' => [], 'system' => self::SYSTEM.ContentSafety::INSTRUCTION, 'strong' => $paid = $user->is_admin || self::activePlan($user->id) !== null, 'unpaid' => ! $paid,
             ]));
             $action = self::parse($result->text);
         } catch (Throwable $e) {
@@ -386,6 +392,10 @@ final class AgentTasks
         $report = trim((string) $report);
         if ($failure === null && $report === '') {
             $report = self::notesReport($state);
+        }
+        if ($failure === null && ($blocked = ContentSafety::local($report)) !== null) {
+            app(ContentSafety::class)->record((int) $task->user_id, 'task_report', $blocked, $report);
+            $failure = ContentSafety::message($blocked, $task->goal);
         }
         $text = $failure === null ? '✅ خلصت المهمة: «'.mb_substr($task->goal, 0, 120)."»\n\n".$report : '⚠️ '.$failure;
         $messageId = $this->post($task, $text);

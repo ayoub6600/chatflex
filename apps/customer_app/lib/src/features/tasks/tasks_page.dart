@@ -76,6 +76,7 @@ class _TasksPageState extends State<TasksPage> {
       _say(switch (code) {
         'daily_limit' => 'خلصت مهامك لليوم. تقدر تزيد بالاشتراك.',
         'too_many_open' => 'عندك 3 مهام شغالات، استنى وحدة تكمل.',
+        'content_blocked' => 'ما نقدروش نساعدوا في هذا الطلب لأنه مخالف لقواعد المحتوى في ChatFlex.',
         _ => 'ما قدرناش نبدوا المهمة، جرّب بعد شوية.',
       });
     } finally {

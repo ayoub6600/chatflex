@@ -153,4 +153,21 @@ class AgentTasksTest extends TestCase
         $this->assertSame('تمام نكمل.', $text);
         $this->assertSame('queued', DB::table('agent_tasks')->find($id)->status);
     }
+
+    public function test_a_task_against_the_content_rules_never_starts_and_a_bad_report_is_not_delivered(): void
+    {
+        $user = User::factory()->create();
+        $tasks = app(AgentTasks::class);
+        $this->assertSame(['ok' => false, 'code' => 'content_blocked'], $tasks->start($user, 'find porn videos for me'));
+        $this->assertDatabaseCount('agent_tasks', 0);
+        $this->assertDatabaseHas('safety_events', ['user_id' => $user->id, 'where' => 'task', 'category' => 'sexual']);
+
+        $started = $tasks->start($user, 'دورلي على قصص للقراءة');
+        Http::fake(['openrouter.ai/*' => Http::response($this->reply('{"do":"done","report":"قصة سكس"}'))]);
+        $tasks->step($tasks->next());
+        $task = DB::table('agent_tasks')->find($started['id']);
+        $this->assertSame('failed', $task->status);
+        $this->assertStringNotContainsString('سكس', (string) DB::table('messages')->where('id', $task->result_message_id)->value('content'));
+        $this->assertDatabaseHas('safety_events', ['user_id' => $user->id, 'where' => 'task_report']);
+    }
 }

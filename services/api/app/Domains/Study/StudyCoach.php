@@ -9,6 +9,7 @@ use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Ai\Vision\VisionRouter;
 use App\Domains\Billing\Units;
+use App\Domains\Safety\ContentSafety;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -289,7 +290,7 @@ final class StudyCoach
 
     public function ask(bool $paid, string $system, string $message, string $kind): string
     {
-        $result = $this->provider($paid)->respond(new AiRequest(message: $message, context: ['system' => $system, 'study' => $kind, 'unpaid' => ! $paid]));
+        $result = $this->provider($paid)->respond(new AiRequest(message: $message, context: ['system' => $system.ContentSafety::INSTRUCTION, 'study' => $kind, 'unpaid' => ! $paid]));
 
         return $result->text;
     }

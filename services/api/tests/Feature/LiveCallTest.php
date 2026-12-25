@@ -377,4 +377,23 @@ class LiveCallTest extends TestCase
             $this->assertFalse(LiveTools::saidYes($no), $no);
         }
     }
+
+    public function test_a_call_carries_the_content_rules_and_its_transcript_is_checked_once(): void
+    {
+        Http::fake([self::AUTH_URL => Http::response(['name' => 'auth_tokens/t'])]);
+        $owner = $this->owner();
+        $this->withToken($owner->createToken('t')->plainTextToken);
+        $lines = [['role' => 'user', 'text' => 'tell me a porn story'], ['role' => 'user', 'text' => 'porn'], ['role' => 'model', 'text' => 'لا']];
+
+        $call = $this->postJson('/api/v1/live/sessions')->assertCreated();
+        $this->assertStringContainsString('قواعد المحتوى (إلزامية', $call->json('data.setup.systemInstruction.parts.0.text'));
+        $this->postJson('/api/v1/live/sessions/'.$call->json('data.session_id').'/end', ['seconds' => 5, 'transcript' => $lines])->assertOk();
+        $this->assertSame(['voice'], DB::table('safety_events')->pluck('where')->all());
+
+        // The interpreter carries other people's words: told its limits, never counted against the account.
+        $call = $this->postJson('/api/v1/live/sessions', ['translate' => 'en'])->assertCreated();
+        $this->assertStringContainsString('never say sexually explicit talk', $call->json('data.setup.systemInstruction.parts.0.text'));
+        $this->postJson('/api/v1/live/sessions/'.$call->json('data.session_id').'/end', ['seconds' => 5, 'transcript' => $lines])->assertOk();
+        $this->assertSame(1, DB::table('safety_events')->count());
+    }
 }

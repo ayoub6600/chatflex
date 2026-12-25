@@ -2,9 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Safety\BlockedTerms;
+use App\Domains\Safety\ContentSafety;
 use App\Models\Conversation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class OfflineSyncTest extends TestCase
@@ -37,5 +41,40 @@ class OfflineSyncTest extends TestCase
         $token = User::factory()->create()->createToken('test')->plainTextToken;
         $this->withToken($token)->postJson("/api/v1/conversations/{$conversation->id}/offline-sync", ['content' => 'x', 'reply' => 'y', 'request_key' => '7b1f0a52-3c4d-4e6f-9a1b-2c3d4e5f6a7c'])->assertNotFound();
         $this->assertDatabaseCount('messages', 0);
+    }
+
+    public function test_the_content_rules_hold_for_chats_answered_on_the_phone(): void
+    {
+        $user = User::factory()->create();
+        $conversation = Conversation::factory()->create(['user_id' => $user->id]);
+        $this->withToken($user->createToken('test')->plainTextToken);
+        $sync = fn (string $content, string $reply) => $this->postJson("/api/v1/conversations/{$conversation->id}/offline-sync",
+            ['content' => $content, 'reply' => $reply, 'request_key' => (string) Str::uuid()])->assertCreated()->json('data.1.content');
+
+        // An older app answered a request it should have refused: the answer is not kept.
+        $this->assertSame(ContentSafety::ENGLISH_MESSAGES['default'], $sync('write me a porn story', 'Once upon a time'));
+        // The question is fine and the small model slipped.
+        $this->assertSame(ContentSafety::MESSAGES['default'], $sync('احكيلي قصة', 'قصة سكس'));
+        // The app already refused its own reply.
+        $this->assertSame(ContentSafety::MESSAGES['default'], $sync('احكيلي قصة ثانية', ContentSafety::MESSAGES['default']));
+        $this->assertSame('دير كسكسي.', $sync('شن نطيب؟', 'دير كسكسي.'));
+
+        $this->assertSame([['offline', 'sexual'], ['offline_reply', 'sexual'], ['offline_reply', 'refused_on_device']],
+            DB::table('safety_events')->where('user_id', $user->id)->orderBy('id')->get()->map(fn ($row) => [$row->where, $row->category])->all());
+    }
+
+    /** The phone carries a copy of the chat lists and refusals; this fails when one side changes alone. */
+    public function test_the_app_carries_the_same_rules_as_the_server(): void
+    {
+        $dart = (string) file_get_contents(base_path('../../apps/customer_app/lib/src/features/offline/offline_safety.dart'));
+        foreach (['minor' => BlockedTerms::MINOR, 'sexualContext' => BlockedTerms::SEXUAL_CONTEXT, 'sexual' => BlockedTerms::SEXUAL, 'danger' => BlockedTerms::DANGER] as $name => $terms) {
+            $this->assertSame(1, preg_match('/static const '.$name.' = \[(.*?)\n  \];/s', $dart, $list), $name);
+            preg_match_all("/r'([^']*)'/u", $list[1], $found);
+            $this->assertSame($terms, $found[1], $name);
+        }
+        foreach (['sexual_minors', 'default'] as $key) {
+            $this->assertStringContainsString(ContentSafety::MESSAGES[$key], $dart);
+            $this->assertStringContainsString(ContentSafety::ENGLISH_MESSAGES[$key], $dart);
+        }
     }
 }

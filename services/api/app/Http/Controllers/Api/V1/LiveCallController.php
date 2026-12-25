@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domains\Ai\Live\LiveCalls;
 use App\Domains\Ai\Live\LiveTools;
 use App\Domains\Ai\Speech\VoiceAllowance;
+use App\Domains\Safety\ContentSafety;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\OwnerLearning;
 use App\Http\Controllers\Controller;
@@ -100,11 +101,32 @@ class LiveCallController extends Controller
                 'usage' => isset($data['usage']) ? json_encode($data['usage']) : null,
             ]);
             $allowance->recordSeconds($user, $seconds);
+            if ($row->translate === null) {
+                $this->checkTranscript((int) $user->id, $data['transcript'] ?? []);
+            }
 
             return $seconds;
         });
 
         return response()->json(['data' => ['seconds' => $seconds]]);
+    }
+
+    /**
+     * The voice goes straight between the phone and Google, so what was said is checked when the call ends.
+     * One entry a call at most: speech is sometimes misheard, and one call must not suspend an account.
+     * An interpreter call is not checked: the words are someone else's (a patient, a witness).
+     *
+     * @param  array<int, array{role: string, text: string}>  $transcript
+     */
+    private function checkTranscript(int $userId, array $transcript): void
+    {
+        foreach ($transcript as $line) {
+            if (($blocked = ContentSafety::local($line['text'])) !== null) {
+                app(ContentSafety::class)->record($userId, $line['role'] === 'user' ? 'voice' : 'voice_reply', $blocked, $line['text']);
+
+                return;
+            }
+        }
     }
 
     /**

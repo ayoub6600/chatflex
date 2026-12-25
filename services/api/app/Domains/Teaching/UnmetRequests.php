@@ -6,6 +6,7 @@ use App\Domains\Ai\Contracts\AiProvider;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Monitoring\AppErrors;
 use App\Domains\Notifications\PushNotifier;
+use App\Domains\Safety\ContentSafety;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -123,7 +124,7 @@ final class UnmetRequests
             $result = app(AiProvider::class)->respond(new AiRequest(message: $row->request, context: [
                 'messages' => $history, 'lessons' => $lessons, 'retry' => true,
                 'system' => $teacher->instructions($lessons, [], null, $teacher->rules(), knowledge: $teacher->knowledge(), withMoment: false)
-                    .self::INSTRUCTION.self::RETRY_NOTE,
+                    .self::INSTRUCTION.self::RETRY_NOTE.ContentSafety::INSTRUCTION,
                 'system_tail' => $teacher->moment($lessons),
             ]));
             $reply = $teacher->interpret($result->text);

@@ -296,4 +296,12 @@ class ContentSafetyTest extends TestCase
         $as($me)->deleteJson('/api/v1/blocks/'.$blocks[0]['id'])->assertOk();
         $as($me)->getJson('/api/v1/study/leaderboard')->assertJsonCount(2, 'data.top');
     }
+
+    public function test_a_word_still_being_written_is_not_mistaken_for_a_bad_one(): void
+    {
+        $this->assertNull(ContentSafety::local(ContentSafety::writtenSoFar('دير كس')));
+        $this->assertNull(ContentSafety::local(ContentSafety::writtenSoFar('دير كسكسي بالبصلة')));
+        $this->assertSame('sexual', ContentSafety::local(ContentSafety::writtenSoFar('a porn story')));
+        $this->assertNull(ContentSafety::local(ContentSafety::writtenSoFar(str_repeat('باهي ', 10).'عكس'.str_repeat(' نعم', 5).' ', 22)));
+    }
 }

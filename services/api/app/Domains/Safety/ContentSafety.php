@@ -21,8 +21,11 @@ use Throwable;
  *     other languages, and what is actually in a picture).
  *
  * Where it runs: the customer's message and photo before anything is generated; the picture
- * description before anything is drawn; every drawn or edited picture before it is shown; and the
- * reply text before it is saved. Each refusal is logged (safety_events) for the owner's review, and
+ * description before anything is drawn; every drawn or edited picture before it is shown; the
+ * reply text before it is saved; files and background tasks before they are delivered; and chats answered
+ * offline on the phone, when they are saved (the app carries the chat lists too: offline_safety.dart).
+ * Voice calls run between the phone and Google: they get INSTRUCTION, and their transcript is checked after.
+ * Each refusal is logged (safety_events) for the owner's review, and
  * repeated attempts suspend the account automatically (the owner can lift it from the console).
  */
 final class ContentSafety
@@ -196,6 +199,26 @@ final class ContentSafety
         $messages = ReplyLanguage::isEnglish($asked) ? self::ENGLISH_MESSAGES : self::MESSAGES;
 
         return $messages[$category] ?? $messages['default'];
+    }
+
+    /** The reply is one of our own refusals (the phone writes the same ones when it works offline). */
+    public static function isRefusal(string $reply): bool
+    {
+        return in_array(trim($reply), [...array_values(self::MESSAGES), ...array_values(self::ENGLISH_MESSAGES)], true);
+    }
+
+    /**
+     * The end of a text that is still being written, without the half-written words at its edges:
+     * «كسكسي» must not be read as its first two letters while it is on its way.
+     */
+    public static function writtenSoFar(string $text, int $chars = 400): string
+    {
+        $tail = mb_substr($text, -$chars);
+        if (mb_strlen($text) > $chars) {
+            $tail = (string) preg_replace('/^[\p{L}\p{N}]+/u', '', $tail);
+        }
+
+        return (string) preg_replace('/[\p{L}\p{M}\p{N}]+$/u', '', $tail);
     }
 
     /**

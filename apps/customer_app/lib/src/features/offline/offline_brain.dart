@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_model_runtime.dart';
 import 'offline_models.dart';
+import 'offline_safety.dart';
 
 /// What the phone can tell us: its memory, Wi-Fi, battery.
 abstract class DeviceSignals {
@@ -252,11 +253,29 @@ class OfflineBrain extends ChangeNotifier {
   }
 
   /// The on-device reply as it is written. [turns] ends with the question.
+  /// The content rules hold here too: a refused question never reaches the
+  /// model, and a reply that breaks them ends in [ReplyRefused].
   Stream<String> answer(List<LocalTurn> turns) async* {
+    if (OfflineSafety.check(turns.last.text) case final String category) {
+      throw ReplyRefused(category);
+    }
     _idle?.cancel();
     _answering = true;
+    final writer = SafeWriter();
     try {
-      yield* _runtime.reply(model, systemPrompt, _recent(turns));
+      await for (final piece in _runtime.reply(
+        model,
+        systemPrompt,
+        _recent(turns),
+      )) {
+        final ready = writer.add(piece);
+        if (ready.isNotEmpty) yield ready;
+      }
+      final rest = writer.finish();
+      if (rest.isNotEmpty) yield rest;
+    } on ReplyRefused {
+      await _runtime.stop();
+      rethrow;
     } finally {
       _answering = false;
       _idle = Timer(idleUnload, () => unawaited(_runtime.unload()));
@@ -298,6 +317,8 @@ class OfflineBrain extends ChangeNotifier {
       'بتجاوبه أحسن لما يرجع النت.\n'
       'ما تخترعش أرقام ولا معلومات طبية ولا قانونية؛ لو ما تعرفش قول ما نعرفش، '
       'ولو الموضوع صحة أو خطر قوله يكلم دكتور أو مختص.\n'
+      'ممنوع أي كلام جنسي أو إباحي، وأي طريقة لصنع سلاح أو متفجرات، وأي سب أو '
+      'تحريض: ارفض بجملة قصيرة ومحترمة.\n'
       'لو سألك على اسمك قول: أنا ليبو، مساعدك في شات فليكس.';
 
   Future<void> _save() async {

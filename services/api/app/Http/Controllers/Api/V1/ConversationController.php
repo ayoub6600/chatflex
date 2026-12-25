@@ -458,6 +458,7 @@ class ConversationController extends Controller
                         null => "\n\n🛠️ المهمة تخدم وحدها، تقدر تسكّر التطبيق ونبعتلك إشعار لما تكمل. تتابعها من «مهامي».",
                         'daily_limit' => "\n\n(خلصت مهامك لليوم، تقدر تزيد بالاشتراك.)",
                         'too_many_open' => "\n\n(عندك 3 مهام شغالات، استنى وحدة تكمل.)",
+                        'content_blocked' => "\n\n".ContentSafety::message('default', $data['content']),
                         default => '',
                     };
                 }
@@ -572,6 +573,19 @@ class ConversationController extends Controller
             $pair = $conversation->messages()->whereIn('id', [$existing->user_message_id, $existing->assistant_message_id])->orderBy('id')->get(['id', 'role', 'content', 'created_at', 'on_device']);
 
             return response()->json(['data' => $pair->toArray(), 'meta' => ['replayed' => true]]);
+        }
+        // The phone checks its own replies before showing them; the server checks again, so what it saves
+        // follows the same rules, and logs the refusals (they count like any other attempt).
+        $safety = app(ContentSafety::class);
+        $userId = (int) $request->user()->id;
+        if (($blocked = ContentSafety::local($data['content'])) !== null) {
+            $safety->record($userId, 'offline', $blocked, $data['content']);
+            $data['reply'] = ContentSafety::message($blocked, $data['content']);
+        } elseif (ContentSafety::isRefusal($data['reply'])) {
+            $safety->record($userId, 'offline_reply', 'refused_on_device', $data['content']);
+        } elseif (($blocked = ContentSafety::local($data['reply'])) !== null) {
+            $safety->record($userId, 'offline_reply', $blocked, mb_substr($data['reply'], 0, 300));
+            $data['reply'] = ContentSafety::message($blocked, $data['content']);
         }
         try {
             $pair = DB::transaction(function () use ($conversation, $data, $key, $hash) {
