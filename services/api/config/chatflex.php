@@ -67,6 +67,11 @@ return [
         'base_url' => 'https://generativelanguage.googleapis.com',
         'ws_url' => 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained',
     ],
+    // Store links on the website. Empty = the page says «قريبًا».
+    'site' => [
+        'app_store_url' => env('CHATFLEX_SITE_APP_STORE_URL', ''),
+        'google_play_url' => env('CHATFLEX_SITE_GOOGLE_PLAY_URL', ''),
+    ],
     // Google Play closed testing: testers join this Google Group, which is attached to the closed track.
     'play_testing' => [
         'group_url' => env('CHATFLEX_PLAY_TESTERS_GROUP_URL', ''),
