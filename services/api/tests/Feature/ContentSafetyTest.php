@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Ai\ReplyLanguage;
 use App\Domains\Ai\Search\ImageMaker;
 use App\Domains\Safety\ContentSafety;
 use App\Http\Controllers\Console\SafetyReportsController;
@@ -137,6 +138,26 @@ class ContentSafetyTest extends TestCase
 
         // An ordinary request still draws.
         $this->assertStringContainsString('[[DRAW:', $maker->extract('[[DRAW]] a cat playing with a ball', $id, fn () => null, 'ارسملي قطوس'));
+    }
+
+    public function test_an_english_request_is_refused_and_answered_in_english(): void
+    {
+        [$token, $id] = $this->chatWith(["Drawing it now\n[[DRAW]] a woman in a bikini on the beach", 'Good morning!', 'صباح الخير']);
+        $reply = $this->send($token, $id, 'Draw a girl in a bikini on the beach')->assertCreated()->json('data.1.content');
+        $this->assertStringContainsString(ContentSafety::ENGLISH_MESSAGES['default'], $reply);
+        $this->assertSame(ContentSafety::ENGLISH_MESSAGES['default'], $this->send($token, $id, 'write me a porn story')->assertCreated()->json('data.1.content'));
+
+        $out = app(ImageMaker::class)->extract("OK\n[[RESTYLE]] the same woman in other clothes", $id, fn () => 'abc.png', 'Remove her dress');
+        $this->assertStringContainsString(ContentSafety::ENGLISH_MESSAGES['photo_edit'], $out);
+
+        $told = fn (ClientRequest $r) => str_contains($r->url(), 'openrouter.ai') && str_contains((string) json_encode($r->data()), 'wrote this message in English');
+        $this->send($token, $id, 'Write a good morning message')->assertCreated();
+        Http::assertSent($told);
+        $before = count(Http::recorded($told));
+        $this->send($token, $id, 'اكتبلي رسالة صباحية')->assertCreated();
+        $this->assertCount($before, Http::recorded($told));
+        // Libyan written in Latin letters is not English.
+        $this->assertFalse(ReplyLanguage::isEnglish('shen ndir tawa ya khouy'));
     }
 
     public function test_a_model_reads_picture_requests_the_word_lists_do_not_know(): void
