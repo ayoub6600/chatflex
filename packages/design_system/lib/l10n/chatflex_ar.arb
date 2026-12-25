@@ -1461,9 +1461,9 @@
   "copyMessage": "انسخ الرسالة",
   "stopReply": "وقّف",
   "replyStopped": "وقّفت الطلب. عدّل رسالتك ولا ابعت وحدة جديدة.",
-  "liveDriveChip": "سواقة",
-  "liveDriveTooltip": "وضع السواقة: ردود قصيرة وكله بالصوت",
-  "liveDriveMode": "وضع السواقة · كله بالصوت",
+  "liveDriveChip": "في السيارة",
+  "liveDriveTooltip": "لما تكون تسوق: ردود قصيرة وكله بالصوت",
+  "liveDriveMode": "في السيارة · كله بالصوت",
   "liveTaskSayYes": "قول «ايه» باش يتأكد",
   "liveScreenHintAndroid": "اضغط «ابدأ» في رسالة الأندرويد. الأخطبوط يشوف شاشتك ويكمل معاك حتى لو طلعت من التطبيق.",
   "liveAskLook": "شنو قدامي؟",
@@ -1711,5 +1711,11 @@
   "toneLight": "فاتح",
   "toneTan": "قمحي",
   "toneBrown": "أسمر",
-  "toneDark": "غامق"
+  "toneDark": "غامق",
+  "locateTitle": "منين نركبوك؟",
+  "locateDeliverTitle": "وين نوصلولك؟",
+  "locateHint": "ناخذو موقعك مرة وحدة، وبعدها يطلعلك السعر.",
+  "locateButton": "استعمل موقعي الحالي",
+  "locateWaiting": "نستنو في موقعك…",
+  "locateFailed": "ما وصلش موقعك. جرّب مرة ثانية، ولا اكتبلي اسم المكان."
 }

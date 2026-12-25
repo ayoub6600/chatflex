@@ -96,7 +96,7 @@ Future<LiveVoice?> pickLiveVoice(BuildContext context, LiveVoice current) {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
-                l10n.voicePickTitle,
+                l10n.voicePickTitle.called,
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,

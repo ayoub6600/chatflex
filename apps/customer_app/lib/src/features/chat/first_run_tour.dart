@@ -59,8 +59,10 @@ class _FirstRunTourSheetState extends State<FirstRunTourSheet> {
         tr(context, 'أهلاً بيك في ChatFlex 🐙', 'Welcome to ChatFlex 🐙'),
         tr(
           context,
-          'اكتب ولا احكي بالليبي زي ما تحكي مع صاحبك. اضغط على الأخطبوط وتولّي مكالمة صوتية.',
-          'Type or talk the way you talk to a friend. Tap the octopus for a voice chat.',
+          'اكتب ولا احكي بالليبي زي ما تحكي مع صاحبك. اضغط على الأخطبوط وتولّي مكالمة صوتية.'
+              .called,
+          'Type or talk the way you talk to a friend. Tap the octopus for a voice chat.'
+              .called,
         ),
       ),
       (

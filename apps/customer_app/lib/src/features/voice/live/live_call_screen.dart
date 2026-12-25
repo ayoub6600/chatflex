@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 
+import '../../links/current_location.dart';
 import 'live_call.dart';
 import 'live_camera.dart';
 import 'live_protocol.dart';
@@ -28,7 +29,7 @@ class LiveCallScreen extends StatefulWidget {
   /// «شخصيتي»: the character the customer chose and dressed.
   final OctopusLook look;
 
-  /// «سواقة»: hands-free for driving. Nothing to read, big buttons, and the
+  /// «في السيارة»: hands-free for driving. Nothing to read, big buttons, and the
   /// octopus answers in one short sentence.
   final bool drive;
 
@@ -100,8 +101,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
         SnackBar(
           content: Text(
             ScreenShare.android
-                ? context.l10n.liveScreenHintAndroid
-                : context.l10n.liveScreenHint,
+                ? context.l10n.liveScreenHintAndroid.called
+                : context.l10n.liveScreenHint.called,
           ),
         ),
       );
@@ -171,6 +172,24 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
     if (mounted) Navigator.of(context).pop(next);
   }
 
+  bool _locating = false;
+
+  /// «استعمل موقعي الحالي» during the call: the sharing page opens over it
+  /// and the ride is prepared as soon as the location arrives.
+  Future<void> _shareLocation() async {
+    if (_locating) return;
+    setState(() => _locating = true);
+    final got = await shareCurrentLocation(call.api, active: () => mounted);
+    if (!mounted) return;
+    setState(() => _locating = false);
+    if (got) {
+      call.locationArrived();
+    } else {
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(context.l10n.locateFailed)));
+    }
+  }
+
   /// The camera is open: the octopus sees what is in front of the person.
   bool _camera = false;
 
@@ -210,7 +229,7 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
   }
 
   String _status(ChatFlexLocalizations l10n) => switch (call.state) {
-    LiveCallState.connecting => l10n.liveConnecting,
+    LiveCallState.connecting => l10n.liveConnecting.called,
     LiveCallState.failed =>
       call.errorCode == 'voice_limit' ? l10n.liveLimit : l10n.liveFailed,
     LiveCallState.ended => l10n.liveEnded,
@@ -315,9 +334,9 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
                 if (translate == null && !drive)
                   chip(
                     key: const ValueKey('live-eyes'),
-                    tooltip: l10n.liveEyesTooltip,
+                    tooltip: l10n.liveEyesTooltip.called,
                     icon: Icons.remove_red_eye_rounded,
-                    label: l10n.liveEyesChip,
+                    label: l10n.liveEyesChip.called,
                     active: call.eyes,
                     onPressed: _toggleEyes,
                   ),
@@ -455,6 +474,8 @@ class _LiveCallScreenState extends State<LiveCallScreen> {
               _TaskCard(
                 key: const ValueKey('live-task'),
                 task: task,
+                busy: _locating,
+                onTap: task.state == 'locate' ? _shareLocation : null,
                 onClose: call.dismissTask,
               ),
             // The conversation so far, newest at the bottom, like a chat.
@@ -642,15 +663,26 @@ class _Round extends StatelessWidget {
 /// What the octopus is doing for the person: an order waiting for their yes,
 /// a placed order, a note written to the chat, today's prices.
 class _TaskCard extends StatelessWidget {
-  const _TaskCard({super.key, required this.task, required this.onClose});
+  const _TaskCard({
+    super.key,
+    required this.task,
+    required this.onClose,
+    this.onTap,
+    this.busy = false,
+  });
 
   final LiveTask task;
   final VoidCallback onClose;
+
+  /// The card is a button («استعمل موقعي الحالي»).
+  final VoidCallback? onTap;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final icon = switch (task.icon) {
       'taxi' => Icons.local_taxi_rounded,
+      'location' => Icons.my_location_rounded,
       'food' => Icons.restaurant_rounded,
       'done' => Icons.check_circle_rounded,
       'cancel' => Icons.cancel_rounded,
@@ -666,8 +698,15 @@ class _TaskCard extends StatelessWidget {
       child: Material(
         color: Colors.white.withValues(alpha: .1),
         borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
         child: ListTile(
-          leading: Icon(icon, color: ChatFlexColors.orange, size: 30),
+          onTap: busy ? null : onTap,
+          leading: busy
+              ? const SizedBox.square(
+                  dimension: 30,
+                  child: CircularProgressIndicator(strokeWidth: 3),
+                )
+              : Icon(icon, color: ChatFlexColors.orange, size: 30),
           title: Text(
             task.title,
             style: const TextStyle(

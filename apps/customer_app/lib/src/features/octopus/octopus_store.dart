@@ -8,7 +8,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// «أخطبوطي»: the customer's octopus, kept on the phone so it shows at once
 /// and on the server so it is the same on every phone.
 class OctopusStore extends ValueNotifier<OctopusLook> {
-  OctopusStore({this.load, this.save}) : super(OctopusLook.classic);
+  OctopusStore({this.load, this.save}) : super(OctopusLook.classic) {
+    calledLook = value;
+  }
+
+  /// The app's own words follow the character's name at once.
+  @override
+  set value(OctopusLook look) {
+    calledLook = look;
+    super.value = look;
+  }
 
   /// `GET /api/v1/octopus`; null for visitors without an account.
   Future<Map<String, dynamic>> Function()? load;

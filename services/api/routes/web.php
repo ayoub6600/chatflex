@@ -9,6 +9,7 @@ use App\Http\Controllers\AdminSessionController;
 use App\Http\Controllers\AdminTeachingController;
 use App\Http\Controllers\Api\V1\ChatShareController;
 use App\Http\Controllers\Api\V1\DemoInvoiceController;
+use App\Http\Controllers\Api\V1\LocationController;
 use App\Http\Controllers\Api\V1\ModelCatalogController;
 use App\Http\Controllers\Api\V1\WhatsAppController;
 use App\Http\Controllers\Console\ActivityController;
@@ -56,6 +57,7 @@ Route::view('/terms', 'legal.terms')->name('terms');
 Route::view('/account/delete', 'legal.delete-account')->name('account.delete');
 
 // Meta's Embedded Signup for a number that stays in the WhatsApp Business app («يخدم في الزوز»).
+Route::get('/here/{token}', [LocationController::class, 'page'])->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:30,1');
 Route::get('/whatsapp/connect', [WhatsAppController::class, 'connectPage'])->name('whatsapp.connect')->middleware('throttle:20,1');
 
 Route::prefix('admin')->middleware(RequireAdminHttps::class)->group(function () {

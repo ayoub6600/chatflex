@@ -56,7 +56,7 @@ class OctopusAndLedgerTest extends TestCase
         $id = $this->withToken($token)->postJson('/api/v1/conversations', ['title' => 'سلام', 'request_key' => fake()->uuid()])->json('data.id');
 
         $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages", ['content' => 'شن اسمك؟', 'request_key' => fake()->uuid()])->assertCreated();
-        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'الزبون سمّاك «زعتر»')
+        Http::assertSent(fn ($request) => str_contains($request['messages'][0]['content'], 'اسمك «زعتر»')
             && str_contains($request['messages'][0]['content'], 'شكل قطوس كرتوني'));
     }
 

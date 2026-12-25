@@ -296,3 +296,23 @@ class OctopusSkin {
     ),
   };
 }
+
+/// The customer's character, as the app's own words should call it. Kept in
+/// step with the saved look by whoever loads it.
+OctopusLook calledLook = OctopusLook.classic;
+
+extension CharacterCalled on String {
+  /// This interface text with «الأخطبوط» replaced by the name the customer
+  /// gave their character («شخصيتك» when it is another character without a
+  /// name). The unnamed octopus keeps its own word.
+  String get called {
+    final name = calledLook.name.trim();
+    if (name.isEmpty && calledLook.character == 'octopus') return this;
+    final ar = name.isEmpty ? 'شخصيتك' : name;
+    return replaceAll('للأخطبوط', 'ل$ar')
+        .replaceAll('الأخطبوط', ar)
+        .replaceAll('The octopus', name.isEmpty ? 'Your character' : name)
+        .replaceAll('the octopus', name.isEmpty ? 'your character' : name)
+        .replaceAll('Octopus eyes', name.isEmpty ? 'Its eyes' : "$name's eyes");
+  }
+}

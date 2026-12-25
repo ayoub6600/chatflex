@@ -138,6 +138,20 @@ class LinkController extends Controller
         return response()->json(['data' => $fresh]);
     }
 
+    /** The customer shared their location for a waiting card: the price card takes its place. */
+    public function locate(Request $request, LinkedApps $links, int $quote): JsonResponse
+    {
+        if (! $links->located($request->user())) {
+            return response()->json(['code' => 'location_missing', 'message' => 'The location has not arrived yet.'], 409);
+        }
+        $fresh = $links->locate($request->user(), $quote);
+        if ($fresh === null) {
+            return response()->json(['code' => 'quote_unavailable', 'message' => 'The app could not prepare this order.', 'message_ar' => $links->lastError], 422);
+        }
+
+        return response()->json(['data' => $fresh]);
+    }
+
     /** «تبي نحفظوا المكان هذا؟» → yes: saved in the app's own favorites. */
     public function savePlace(Request $request, LinkedApps $links, string $app): JsonResponse
     {

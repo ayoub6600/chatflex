@@ -52,7 +52,7 @@ class LiveCallController extends Controller
             'voice' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::VOICES))],
             // Interpreter mode: the other person's language.
             'translate' => ['nullable', 'string', Rule::in(array_keys(LiveCalls::LANGUAGES))],
-            // «سواقة»: hands-free while driving (short answers, nothing to look at).
+            // «في السيارة»: hands-free while driving (short answers, nothing to look at).
             'mode' => ['nullable', 'string', Rule::in(LiveCalls::MODES)],
         ]);
         $voice = $data['voice'] ?? null;
@@ -143,13 +143,15 @@ class LiveCallController extends Controller
             'name' => ['required', 'string', Rule::in(LiveTools::SERVER_TOOLS)],
             'args' => ['sometimes', 'array', 'max:10'],
             'heard' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            // This app version can share the phone's location for an order.
+            'can_locate' => ['sometimes', 'boolean'],
         ]);
         $row = DB::table('live_sessions')->where('id', $session)->where('user_id', $user->id)->where('status', 'started')->first(['id', 'mode']);
         abort_if($row === null, 404);
         // The interpreter only translates: it never acts for anyone.
         abort_if($row->mode === 'translate' || DB::table('live_sessions')->where('id', $row->id)->whereNotNull('translate')->exists(), 403);
 
-        return response()->json(['data' => $tools->run($user, $data['name'], $data['args'] ?? [], (string) ($data['heard'] ?? ''))]);
+        return response()->json(['data' => $tools->run($user, $data['name'], $data['args'] ?? [], (string) ($data['heard'] ?? ''), (bool) ($data['can_locate'] ?? false))]);
     }
 
     /** The owner said «remember this» during a live call (the phone relays Gemini's tool call). */

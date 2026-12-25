@@ -122,7 +122,7 @@ final class LiveTools
                 'description' => 'Prepare an order or a taxi ride in a linked app and get its price. Nothing is ordered yet: read the summary and price to the person and ask them to say yes before confirm_order.',
                 'parameters' => ['type' => 'OBJECT', 'properties' => [
                     'app' => $string('The app.', $apps),
-                    'request_json' => $string('The order as JSON. otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}}. taxista: {"pickup":{"text"},"dropoff":{"text"},"ride_type"} (no dropoff for an open ride; write places with the city, for example «حي الأندلس، طرابلس»).'),
+                    'request_json' => $string('The order as JSON. otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}}. taxista: {"pickup":{"text"},"dropoff":{"text"},"ride_type"} (no dropoff for an open ride; when they want their current location use {"current":true} as the pickup or address, the phone shares it; write other places with the city, for example «حي الأندلس، طرابلس»).'),
                 ], 'required' => ['app', 'request_json']],
             ];
             $tools[] = [
@@ -168,7 +168,7 @@ final class LiveTools
                 ."- خلي في بالك وين شفت الحاجات (مفاتيح، نظارات، محفظة، موبايل، دوا). لو سألك «وين حطيت…؟» قوله آخر مكان شفتها فيه وامتى تقريباً، ولو ما شفتهاش قوله بصراحة.\n";
         }
         if ($mode === 'drive') {
-            $text .= "\nالشخص يسوق توا (وضع السواقة):\n"
+            $text .= "\nالشخص يسوق توا (وضع السيارة):\n"
                 ."- سلامته أول: ردود قصيرة جداً، جملة وحدة، وما تطلبش منه يشوف الشاشة ولا يكتب ولا يضغط.\n"
                 ."- ما تفتحش مواضيع طويلة. لو يبي تفاصيل، ابعتها للدردشة يقراها بعدين.\n"
                 ."- لو حسيته متوتر ولا تعبان، هدّيه ونبّهه بلطف ياخذ راحة.\n";
@@ -177,7 +177,8 @@ final class LiveTools
         if ($apps !== []) {
             $names = implode('، ', array_map(fn ($app) => LinkedApps::NAMES[$app].' ('.$app.')', $apps));
             $text .= "\nالشخص رابط حسابه في: {$names}. تقدر تطلبله أكل ولا تاكسي وانت تحكي:\n"
-                ."- للأكل: find_in_app باش تلقى المحل والمنتج، بعدين prepare_order. للتاكسي: prepare_order طول (اسأله على مكان الركوب لو ناقص).\n"
+                ."- للأكل: find_in_app باش تلقى المحل والمنتج، بعدين prepare_order. للتاكسي: prepare_order طول.\n"
+                ."- تقدر تاخذ موقعه الحالي من تلفونه: لو قال «خذ موقعي» ولا «من مكاني» ولا «من هني»، حط \"pickup\":{\"current\":true} في prepare_order. ما تقولش أبداً إنك ما تقدرش، وما تطلبش منه اسم المكان. لو ما قالش منين، اسأله: «نركبوك من موقعك الحالي؟».\n"
                 ."- بعد prepare_order اقراله الملخص والسعر بوضوح واسأله «نأكد الطلب؟». ما تستعملش confirm_order إلا لما يقول «ايه» ولا «أكد» بصوته. لو ما ردش واضح، عاود اسأله.\n"
                 ."- «وين وصل طلبي؟» = my_orders. الإلغاء: اسأله «نلغيه؟» وبعد «ايه» استعمل cancel_order.\n"
                 ."- ما تقولش أبداً إنك طلبت ولا لغيت إلا لما الأداة ترجعلك إنها تمت.\n";
@@ -231,7 +232,7 @@ final class LiveTools
      * @param  array<string, mixed>  $args
      * @return array<string, mixed>
      */
-    public function run(User $user, string $name, array $args, string $heard = ''): array
+    public function run(User $user, string $name, array $args, string $heard = '', bool $canLocate = false): array
     {
         try {
             return match ($name) {
@@ -241,7 +242,7 @@ final class LiveTools
                 'send_to_chat' => $this->sendToChat($user, $args),
                 'market_prices' => $this->marketPrices(),
                 'find_in_app' => $this->findInApp($user, $args),
-                'prepare_order' => $this->prepareOrder($user, $args),
+                'prepare_order' => $this->prepareOrder($user, $args, $canLocate),
                 'confirm_order' => $this->confirmOrder($user, $args, $heard),
                 'my_orders' => $this->myOrders($user),
                 'cancel_order' => $this->cancelOrder($user, $args, $heard),
@@ -351,7 +352,7 @@ final class LiveTools
         return $found === null ? ['error' => 'search failed, try again'] : ['results' => trim($found)];
     }
 
-    private function prepareOrder(User $user, array $args): array
+    private function prepareOrder(User $user, array $args, bool $canLocate): array
     {
         $app = $this->linked($user, $args);
         if ($app === null) {
@@ -361,9 +362,14 @@ final class LiveTools
         if (! is_array($request)) {
             return ['error' => 'request_json is not valid JSON'];
         }
-        $quote = $this->links->quote($user, $app, $request);
+        $quote = $this->links->prepare($user, $app, $request, $canLocate);
         if ($quote === null) {
             return ['error' => $this->links->lastError ?? 'could not prepare it, ask for the missing details'];
+        }
+        if (isset($quote['needs_location'])) {
+            return ['needs_location' => true,
+                'next' => 'Tell them in one short sentence to tap «استعمل موقعي الحالي» on the screen, then wait. A hidden note tells you when it arrives; then call prepare_order again with the same request.',
+                'show' => ['icon' => 'location', 'title' => 'استعمل موقعي الحالي', 'subtitle' => 'اضغط هني باش ناخذو موقعك ونجهزو الطلب', 'state' => 'locate']];
         }
         $total = $quote['total_minor'] === null ? 'بالعداد' : LinkedApps::money((int) $quote['total_minor']);
 

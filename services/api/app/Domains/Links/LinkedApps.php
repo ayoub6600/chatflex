@@ -35,6 +35,9 @@ final class LinkedApps
 
     public const ORDER = '[[ORDER';
 
+    /** A card waiting for the customer's location. */
+    private const LOCATING = 'locating';
+
     /** Apps whose own phone app shows the consent screen (one tap, no password). */
     public const APP_CONSENT = [
         'taxista' => 'taxistarider://open/chatflex/authorize',
@@ -46,7 +49,7 @@ final class LinkedApps
     /** The partner app's own Arabic reason for the last refusal («عندك رحلة مفتوحة»…). */
     public ?string $lastError = null;
 
-    public function __construct(private readonly PlaceFinder $places) {}
+    public function __construct(private readonly PlaceFinder $places, private readonly CurrentLocation $here) {}
 
     public function available(string $app): bool
     {
@@ -193,6 +196,64 @@ final class LinkedApps
     }
 
     /**
+     * An order the assistant wrote: its price card, or («خذ موقعي الحالي») a card whose button shares
+     * the phone's location first. Null when it can't be prepared ($lastError says why).
+     *
+     * @param  array<string, mixed>  $request
+     * @param  bool  $canLocate  this app version knows the location card
+     * @return array<string, mixed>|null
+     */
+    public function prepare(User $user, string $app, array $request, bool $canLocate): ?array
+    {
+        $this->lastError = null;
+        $request = $this->here->fill($user, $request);
+        if (! CurrentLocation::wanted($request)) {
+            return $this->quote($user, $app, $request);
+        }
+        if (! $canLocate) {
+            $this->lastError = 'حدّث التطبيق باش ناخذو موقعك، ولا اكتبلي اسم المنطقة ومعلم قريب.';
+
+            return null;
+        }
+        $shown = ['app' => $app, 'app_name' => self::NAMES[$app], 'needs_location' => true];
+        $id = DB::table('link_quotes')->insertGetId([
+            'user_id' => $user->id, 'app' => $app, 'partner_quote_id' => '', 'status' => self::LOCATING,
+            'quote' => json_encode($shown + ['request' => $request], JSON_UNESCAPED_UNICODE),
+            'idempotency_key' => (string) Str::uuid(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return ['id' => $id] + $shown;
+    }
+
+    /** Whether the customer's current location is here (shared in the last few minutes). */
+    public function located(User $user): bool
+    {
+        return $this->here->get($user) !== null;
+    }
+
+    /**
+     * The customer shared their location for a waiting card: the real price card takes its place.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function locate(User $user, int $quoteId): ?array
+    {
+        $row = DB::table('link_quotes')->where('id', $quoteId)->where('user_id', $user->id)->where('status', self::LOCATING)->first();
+        $request = $row === null ? null : (json_decode($row->quote, true)['request'] ?? null);
+        if (! is_array($request)) {
+            return null;
+        }
+        $request = $this->here->fill($user, $request);
+        $quote = CurrentLocation::wanted($request) ? null : $this->quote($user, $row->app, $request);
+        if ($quote !== null) {
+            DB::table('link_quotes')->where('id', $row->id)->update(['status' => 'replaced', 'updated_at' => now()]);
+            DB::table('link_quotes')->where('id', $quote['id'])->update(['message_id' => $row->message_id]);
+        }
+
+        return $quote;
+    }
+
+    /**
      * Asks the partner app for a price, kept until the customer confirms.
      *
      * @param  array<string, mixed>  $request
@@ -201,6 +262,12 @@ final class LinkedApps
     public function quote(User $user, string $app, array $request): ?array
     {
         $request = $this->places->fill($request, $app === 'taxista' ? $this->knownPlaces($user, $app) : []);
+        $lost = $app === 'taxista' && config('chatflex.links.geocode', true) ? PlaceFinder::missing($request) : null;
+        if ($lost !== null) {
+            $this->lastError = 'ما لقيتش «'.mb_substr($lost, 0, 60).'» على الخريطة. اكتبلي المنطقة ولا معلم معروف قريب منها';
+
+            return null;
+        }
         $quote = $this->call($user, $app, 'POST', 'quote', $request);
         $open = ($quote['open_ride'] ?? false) === true;
         if (! is_string($quote['quote_id'] ?? null) || (! $open && ! is_numeric($quote['total_minor'] ?? null))) {
@@ -385,7 +452,7 @@ final class LinkedApps
             }
             $pickup = $prefs['usual_pickup'] ?? $prefs['pickup'] ?? null;
             if (is_array($pickup) && is_string($pickup['text'] ?? null) && $pickup['text'] !== '') {
-                $lines[] = 'مكان ركوبه المعتاد: '.mb_substr($pickup['text'], 0, 120).'. لو قال «من مكاني» ولا «من هني» اقترحه عليه وتأكد منه.';
+                $lines[] = 'مكان ركوبه المعتاد: '.mb_substr($pickup['text'], 0, 120).'. اقترحه عليه بس لو ما حددش منين يركب.';
             }
             $type = $prefs['ride_type'] ?? null;
             if (is_array($type) && is_string($type['title'] ?? null) && is_scalar($type['id'] ?? null)) {
@@ -416,10 +483,12 @@ final class LinkedApps
 
         return "\n\nالشخص رابط حسابه في تطبيقاتنا: {$names}. لو طلب يدوّر على حاجة فيهم، كمّل ردك بسطر لحاله في الآخر: "
             .'[[FIND app]] كلمات البحث (مثلاً: [[FIND otlop]] بيتزا). النتائج تطلعله تحت ردك وفيها أرقام [#…]. '
-            .'للتاكسي (taxista) ما تدوّرش: لو عندك مكان الركوب والوصول جهّز الطلب طول، ولو ناقص مكان الركوب اسأله عليه. '
+            .'للتاكسي (taxista) ما تدوّرش: لو عندك مكان الركوب والوصول جهّز الطلب طول، ولو ناقص حاجة اسأله في جملة وحدة: «نركبوك من موقعك الحالي؟ ووين ماشي؟». '
+            .'تقدر تاخذ موقعه الحالي من تلفونه: لو قال «خذ موقعي» ولا «من مكاني» ولا «من هني» ولا وافق، حط "pickup":{"current":true} (وفي otlop "address":{"current":true}) وجهّز الطلب طول، والتطبيق يطلعله زر ياخذ الموقع. '
+            .'ما تقولش أبداً إنك ما تقدرش تاخذ موقعه، وما تطلبش منه اسم المكان بعد ما قالك خذ موقعي. '
             .'لو قال «رحلة مفتوحة» ولا ما عندهش وجهة محددة، جهّز الطلب من غير dropoff (تمشي بالعداد). '
             .'المعالم كيف «جامع كذا» ولا «مستشفى كذا» اكتبها بالاسم والمنطقة والمدينة (مثلاً «جامع مولاي محمد، طرابلس»). '
-            .'قبل ما تجهز التاكسي تأكد معاه من نوع الرحلة (عادية ولا غيرها، وابدأ بآخر نوع استعمله) وحط معرّفه في "ride_type" لو تعرفه. '
+            .'ما تسألهش على نوع الرحلة: لو تعرف معرّف آخر نوع استعمله حطه في "ride_type"، وهو يقدر يبدله من البطاقة. '
             .'لو اختار حاجة واضحة وتبي تجهزله الطلب، كمّل بسطر: [[ORDER app]] ومعاه JSON الطلب حسب التطبيق '
             .'(otlop: {"store_id","items":[{"product_id","qty"}],"address":{"text"}} ، taxista: {"pickup":{"text"},"dropoff":{"text"},"ride_type"} (dropoff يتشال في الرحلة المفتوحة) (اكتب المكان بالمدينة، مثلاً «حي الأندلس، طرابلس») ، '
             .'goalmaster: {"pitch_id","date","start","hours"} ، facecar: {"car_id","action":"contact" ولا "offer","amount_minor" للعرض بالدرهم,"note"} — فيس كار بيع بس، ما فيهاش كراء). '
@@ -483,6 +552,7 @@ final class LinkedApps
         foreach ($rows as $row) {
             $shown = json_decode($row->quote, true);
             $expired = $row->status === 'open' && $row->expires_at !== null && now()->greaterThan($row->expires_at);
+            unset($shown['request']);
             $cards[(int) $row->message_id] = ['id' => (int) $row->id] + (is_array($shown) ? $shown : []) + [
                 'state' => $expired ? 'expired' : (string) $row->status,
                 'order' => $row->status === 'ordered' ? $this->orderView($row) : null,
