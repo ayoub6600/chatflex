@@ -67,6 +67,7 @@ import 'chat_cache.dart';
 import '../memory/memory_page.dart';
 import 'chat_sidebar.dart';
 import 'drawing_card.dart';
+import 'image_paste.dart';
 import 'message_bubble.dart';
 import 'picture_save.dart';
 import 'picture_viewer.dart';
@@ -222,9 +223,6 @@ class _Photo {
   final int? messageId;
 }
 
-/// A photo picked from the camera or the gallery.
-typedef PickedPhoto = ({Uint8List bytes, String name});
-
 Future<PickedPhoto?> _pickWithImagePicker(bool camera) async {
   final file = await ImagePicker().pickImage(
     source: camera ? ImageSource.camera : ImageSource.gallery,
@@ -245,6 +243,7 @@ class ChatScreen extends StatefulWidget {
     this.cache,
     this.share,
     this.pickPhoto,
+    this.imagePaste,
     this.push,
     this.shares,
     this.tour,
@@ -272,6 +271,9 @@ class ChatScreen extends StatefulWidget {
 
   @visibleForTesting
   final Future<PickedPhoto?> Function(bool camera)? pickPhoto;
+
+  @visibleForTesting
+  final ImagePaste? imagePaste;
 
   @visibleForTesting
   final ShareSender? share;
@@ -306,6 +308,13 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
 
   /// A photo for the octopus to look at, waiting in the message box.
   PickedPhoto? _photo;
+  late final _imagePaste = widget.imagePaste ?? ImagePaste();
+
+  /// The paste being loaded; a newer paste, removing it or a new chat ends it.
+  Object? _pasting;
+
+  /// Send was tapped while the pasted picture was still loading.
+  bool _sendWhenPasted = false;
 
   /// «صوّر وافهم»: what the photo is of, when it came from that sheet.
   SnapLens? _lens;
@@ -429,6 +438,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (mounted) _libyaTools = on;
     });
     WidgetsBinding.instance.addObserver(this);
+    _imagePaste.listen((picture) => unawaited(_pastePhoto(picture)));
+    _composerFocus.addListener(_composerFocusChanged);
     if (kIsWeb) unawaited(PendingInvite.capture(Uri.base));
     if (kIsWeb) unawaited(SharedChatLink.capture(Uri.base));
     _api = widget.api ?? ChatFlexApiClient(baseUrl: ApiConfiguration.baseUrl);
@@ -1116,6 +1127,7 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
     unawaited(_recorderAudio?.stop());
     if (_readingAloud != null) unawaited(_dictationDevice.stopSpeaking());
     _input.dispose();
+    _imagePaste.dispose();
     _composerFocus.dispose();
     super.dispose();
   }
@@ -1818,6 +1830,10 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _send() async {
+    if (_pasting != null) {
+      setState(() => _sendWhenPasted = true);
+      return;
+    }
     // Sending ends dictation, so late words can't refill the cleared box.
     if (_dictating) {
       _dictationRun++;
@@ -2721,6 +2737,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       if (picked.bytes.length > 6 * 1024 * 1024) throw StateError('size');
       setState(() {
         _photo = picked;
+        _pasting = null;
+        _sendWhenPasted = false;
         _lens = lens;
         // One kind of picture at a time: the photo replaces an invoice.
         _image = null;
@@ -2732,6 +2750,130 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
             .showSnackBar(SnackBar(content: Text(context.l10n.photoFailed)));
       }
     }
+  }
+
+  /// A picture pasted into the message box: it shows there at once as a small
+  /// loading tile, and the customer sends it when ready, with words or without.
+  Future<void> _pastePhoto(Future<Uint8List?> picture) async {
+    if (!mounted) return;
+    if (_user == null) {
+      picture.ignore();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.photoSignIn)));
+      return;
+    }
+    final paste = Object();
+    setState(() {
+      _pasting = paste;
+      _photo = null;
+      _lens = null;
+      _document = null;
+      _image = null;
+      _filename = null;
+    });
+    Uint8List? bytes;
+    try {
+      // Long enough for the loading tile to be seen instead of flickering.
+      (bytes, _) = await (
+        picture.timeout(const Duration(seconds: 30)),
+        Future<void>.delayed(const Duration(milliseconds: 350)),
+      ).wait;
+      if (bytes != null && bytes.length > 6 * 1024 * 1024) bytes = null;
+    } catch (_) {
+      bytes = null;
+    }
+    if (!mounted || !identical(_pasting, paste)) return;
+    final send = _sendWhenPasted && bytes != null;
+    setState(() {
+      _pasting = null;
+      _sendWhenPasted = false;
+      if (bytes != null) _photo = (bytes: bytes, name: 'pasted.jpg');
+    });
+    if (bytes == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.photoFailed)));
+    } else if (send) {
+      await _send();
+    }
+  }
+
+  static Future<Uint8List?> _shrunk(Future<Uint8List?> picture) async {
+    final bytes = await picture;
+    return bytes == null || bytes.isEmpty ? null : shrinkPastedImage(bytes);
+  }
+
+  void _composerFocusChanged() =>
+      unawaited(_imagePaste.setActive(_composerFocus.hasFocus));
+
+  /// The long-press menu, with «لصق» also when a picture was copied: Flutter
+  /// offers it for text only.
+  Widget _composerMenu(BuildContext context, EditableTextState field) =>
+      ValueListenableBuilder(
+        valueListenable: _imagePaste.available,
+        builder: (context, hasImage, _) {
+          if (SystemContextMenu.isSupportedByField(field)) {
+            final items = SystemContextMenu.getDefaultItems(field);
+            return SystemContextMenu.editableText(
+              editableTextState: field,
+              items: [
+                if (hasImage &&
+                    !items.any((item) => item is IOSSystemContextMenuItemPaste))
+                  const IOSSystemContextMenuItemPaste(),
+                ...items,
+              ],
+            );
+          }
+          return AdaptiveTextSelectionToolbar.buttonItems(
+            anchors: field.contextMenuAnchors,
+            buttonItems: [
+              if (hasImage)
+                ContextMenuButtonItem(
+                  label: tr(context, 'لصق الصورة', 'Paste image'),
+                  onPressed: () {
+                    field.hideToolbar();
+                    unawaited(_pastePhoto(_shrunk(_imagePaste.read())));
+                  },
+                ),
+              ...field.contextMenuButtonItems,
+            ],
+          );
+        },
+      );
+
+  Widget _composerPhoto() {
+    if (_photo == null && _pasting == null) {
+      return const SizedBox(width: double.infinity);
+    }
+    return Padding(
+      key: const ValueKey('photo-preview'),
+      padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+      child: Row(
+        children: [
+          ComposerPhoto(
+            bytes: _photo?.bytes,
+            removeTooltip: context.l10n.removeImage,
+            loadingLabel: tr(context, 'الصورة تتحمّل', 'Loading picture'),
+            onRemove: () => setState(() {
+              _photo = null;
+              _lens = null;
+              _pasting = null;
+              _sendWhenPasted = false;
+            }),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _lens == null
+                ? const SizedBox.shrink()
+                : Text(
+                    context.l10n.snapReadyHint(_lens!.label(context.l10n)),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _photoView(_Photo photo) {
@@ -2791,6 +2933,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           _document = (bytes: bytes, name: file.name);
           _photo = null;
           _lens = null;
+          _pasting = null;
+          _sendWhenPasted = false;
         });
       }
     } catch (_) {
@@ -2859,6 +3003,8 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
       _reactions.clear();
       _photo = null;
       _lens = null;
+      _pasting = null;
+      _sendWhenPasted = false;
       _image = null;
       _filename = null;
       _quotedImage = null;
@@ -4448,65 +4594,14 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                         padding: EdgeInsets.all(7),
                                         child: Column(
                                           children: [
-                                            if (_photo != null)
-                                              Padding(
-                                                key: const ValueKey(
-                                                  'photo-preview',
-                                                ),
-                                                padding: EdgeInsets.fromLTRB(
-                                                  8,
-                                                  6,
-                                                  8,
-                                                  0,
-                                                ),
-                                                child: Row(
-                                                  children: [
-                                                    ClipRRect(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                            12,
-                                                          ),
-                                                      child: Image.memory(
-                                                        _photo!.bytes,
-                                                        width: 64,
-                                                        height: 64,
-                                                        fit: BoxFit.cover,
-                                                      ),
-                                                    ),
-                                                    SizedBox(width: 10),
-                                                    Expanded(
-                                                      child: Text(
-                                                        _lens == null
-                                                            ? context
-                                                                  .l10n
-                                                                  .photoReadyHint
-                                                            : context.l10n
-                                                                  .snapReadyHint(
-                                                                    _lens!.label(
-                                                                      context
-                                                                          .l10n,
-                                                                    ),
-                                                                  ),
-                                                        style: TextStyle(
-                                                          color: scheme
-                                                              .onSurfaceVariant,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                    IconButton(
-                                                      tooltip: context
-                                                          .l10n
-                                                          .removeImage,
-                                                      icon: Icon(Icons.close),
-                                                      onPressed: () =>
-                                                          setState(() {
-                                                            _photo = null;
-                                                            _lens = null;
-                                                          }),
-                                                    ),
-                                                  ],
-                                                ),
+                                            AnimatedSize(
+                                              duration: const Duration(
+                                                milliseconds: 220,
                                               ),
+                                              curve: Curves.easeOutCubic,
+                                              alignment: Alignment.bottomCenter,
+                                              child: _composerPhoto(),
+                                            ),
                                             if (_document != null)
                                               ListTile(
                                                 key: const ValueKey(
@@ -4560,38 +4655,66 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
                                                   }),
                                                 ),
                                               ),
-                                            TextField(
-                                              key: const ValueKey('composer'),
-                                              controller: _input,
-                                              focusNode: _composerFocus,
-                                              minLines: 1,
-                                              maxLines: 5,
-                                              textDirection: Directionality.of(
-                                                context,
+                                            Listener(
+                                              onPointerDown: (_) => unawaited(
+                                                _imagePaste.refresh(),
                                               ),
-                                              decoration: InputDecoration(
-                                                hintText: _dictating
-                                                    ? context
-                                                          .l10n
-                                                          .listeningStatus
-                                                    : _study != null
-                                                    ? tr(
-                                                        context,
-                                                        'صوّر المسألة ولا اكتب سؤالك في ${_study!.subjectName}…',
-                                                        'Snap or type your ${_study!.subjectName} question…',
-                                                      )
-                                                    : context
-                                                          .l10n
-                                                          .messagePlaceholder,
-                                                filled: false,
-                                                border: InputBorder.none,
-                                                enabledBorder: InputBorder.none,
-                                                focusedBorder: InputBorder.none,
-                                                contentPadding:
-                                                    EdgeInsets.symmetric(
-                                                      horizontal: 14,
-                                                      vertical: 12,
+                                              child: TextField(
+                                                key: const ValueKey('composer'),
+                                                controller: _input,
+                                                focusNode: _composerFocus,
+                                                contextMenuBuilder:
+                                                    _composerMenu,
+                                                contentInsertionConfiguration:
+                                                    ContentInsertionConfiguration(
+                                                      onContentInserted:
+                                                          (
+                                                            content,
+                                                          ) => unawaited(
+                                                            _pastePhoto(
+                                                              _shrunk(
+                                                                Future.value(
+                                                                  content.data,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ),
                                                     ),
+                                                minLines: 1,
+                                                maxLines: 5,
+                                                textDirection:
+                                                    Directionality.of(context),
+                                                decoration: InputDecoration(
+                                                  hintText: _dictating
+                                                      ? context
+                                                            .l10n
+                                                            .listeningStatus
+                                                      : _photo != null ||
+                                                            _pasting != null
+                                                      ? context
+                                                            .l10n
+                                                            .photoReadyHint
+                                                      : _study != null
+                                                      ? tr(
+                                                          context,
+                                                          'صوّر المسألة ولا اكتب سؤالك في ${_study!.subjectName}…',
+                                                          'Snap or type your ${_study!.subjectName} question…',
+                                                        )
+                                                      : context
+                                                            .l10n
+                                                            .messagePlaceholder,
+                                                  filled: false,
+                                                  border: InputBorder.none,
+                                                  enabledBorder:
+                                                      InputBorder.none,
+                                                  focusedBorder:
+                                                      InputBorder.none,
+                                                  contentPadding:
+                                                      EdgeInsets.symmetric(
+                                                        horizontal: 14,
+                                                        vertical: 12,
+                                                      ),
+                                                ),
                                               ),
                                             ),
                                             if (!_dictating &&
