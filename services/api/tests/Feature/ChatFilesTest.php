@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domains\Ai\Search\ImageMaker;
+use App\Domains\Safety\ContentSafety;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
@@ -89,5 +90,19 @@ class ChatFilesTest extends TestCase
         [$token, $id, $reply] = $this->ask('ديرلي اكسل', ["هيا\n[[MAKE]] xlsx | مصاريف | جدول", 'ما فهمتش']);
         $content = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$reply['id']}/draw")->assertOk()->json('data.content');
         $this->assertStringContainsString('ما قدرتش نجهز الملف توا', $content);
+    }
+
+    public function test_a_file_is_read_before_it_is_made(): void
+    {
+        [$token, $id, $reply] = $this->ask('ديرلي PDF قصة', [
+            "هيا\n[[MAKE]] pdf | قصة | قصة قصيرة",
+            '<h1>قصة</h1><p>قصة سكس</p>',
+        ]);
+        $content = $this->withToken($token)->postJson("/api/v1/conversations/{$id}/messages/{$reply['id']}/draw")->assertOk()->json('data.content');
+        $this->assertStringContainsString(ContentSafety::MESSAGES['default'], $content);
+        $this->assertStringNotContainsString('/api/v1/files/', $content);
+        $this->assertDatabaseHas('safety_events', ['where' => 'file', 'category' => 'sexual']);
+        Http::assertSent(fn (ClientRequest $request) => str_contains(json_encode($request['messages'], JSON_UNESCAPED_UNICODE), 'قصة قصيرة')
+            && str_contains(json_encode($request['messages'], JSON_UNESCAPED_UNICODE), 'قواعد المحتوى (إلزامية'));
     }
 }

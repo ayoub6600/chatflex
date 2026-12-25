@@ -5,6 +5,7 @@ namespace App\Domains\Inbox;
 use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
+use App\Domains\Safety\ContentSafety;
 use App\Domains\Shop\ShopProfile;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -39,7 +40,7 @@ final class ReplyDrafter
             $system .= "\n\nمعلومات النشاط (استعملها للأسعار والمواعيد):\n".$brief;
         }
         $result = app(ProviderFactory::class)->single('openrouter_free', $runtime->snapshot())
-            ->respond(new AiRequest(message: $last['content'], context: ['messages' => $messages, 'system' => $system]));
+            ->respond(new AiRequest(message: $last['content'], context: ['messages' => $messages, 'system' => $system.ContentSafety::INSTRUCTION]));
 
         return trim($result->text);
     }

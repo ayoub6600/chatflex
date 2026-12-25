@@ -8,6 +8,7 @@ use App\Domains\Ai\ProviderFactory;
 use App\Domains\Billing\Units;
 use App\Domains\Inbox\MetaPages;
 use App\Domains\Notifications\PushNotifier;
+use App\Domains\Safety\ContentSafety;
 use App\Domains\WhatsApp\WhatsAppBusiness;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -118,7 +119,7 @@ final class ShopAssistant
         $last = array_pop($messages) ?? throw new RuntimeException('no_messages');
         $profile = app(AiRuntime::class)->snapshot();
         $result = app(ProviderFactory::class)->make($profile)
-            ->respond(new AiRequest(message: $last['content'], context: ['messages' => $messages, 'system' => $this->instructions($merchantId, $business, $channel, count($history) <= 1)]));
+            ->respond(new AiRequest(message: $last['content'], context: ['messages' => $messages, 'system' => $this->instructions($merchantId, $business, $channel, count($history) <= 1).ContentSafety::INSTRUCTION]));
 
         return $this->parse($result->text);
     }

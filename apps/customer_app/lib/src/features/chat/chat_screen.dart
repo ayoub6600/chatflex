@@ -21,6 +21,7 @@ import '../links/offer_card.dart';
 import '../offline/local_model_runtime.dart';
 import '../offline/offline_brain.dart';
 import '../offline/offline_outbox.dart';
+import '../offline/offline_safety.dart';
 import '../offline/offline_settings.dart';
 import '../desktop/desktop_agent.dart';
 import '../expenses/expenses_page.dart';
@@ -2115,6 +2116,11 @@ class _ChatScreenState extends State<ChatScreen> with WidgetsBindingObserver {
           }
         }
       }
+    } on ReplyRefused catch (refused) {
+      // The refusal is the reply: it is saved and logged when online again.
+      written
+        ..clear()
+        ..write(OfflineSafety.message(refused.category, pending.content));
     } catch (_) {
       return false;
     }

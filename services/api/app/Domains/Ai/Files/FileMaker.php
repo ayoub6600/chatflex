@@ -6,6 +6,7 @@ use App\Domains\Ai\AiRuntime;
 use App\Domains\Ai\Data\AiRequest;
 use App\Domains\Ai\ProviderFactory;
 use App\Domains\Monitoring\DeepSeekBudget;
+use App\Domains\Safety\ContentSafety;
 use App\Models\Message;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -122,6 +123,13 @@ final class FileMaker
         $title = (string) ($job['t'] ?? 'ملف من ChatFlex');
         try {
             $content = $this->write($kind, $title, (string) $job['p'], $conversationId, $messageId);
+            // The file is read before it is made: what may not be written in chat may not be put in a file.
+            if (($blocked = ContentSafety::local($title."\n".strip_tags($content))) !== null) {
+                $userId = DB::table('conversations')->where('id', $conversationId)->value('user_id');
+                app(ContentSafety::class)->record($userId === null ? null : (int) $userId, 'file', $blocked, $title.': '.$job['p']);
+
+                return "\n\n".ContentSafety::message($blocked, (string) $job['p']);
+            }
             $bytes = $content === '' ? null : $this->builder->build($kind, $title, $content);
         } catch (Throwable $e) {
             report($e);
@@ -149,7 +157,7 @@ final class FileMaker
         $profile['max_output_tokens'] = self::OUTPUT_TOKENS[$kind];
         $result = $this->factory->make($profile)->respond(new AiRequest(
             message: "اسم الملف: {$title}\nالمطلوب: {$brief}\n\nآخر الدردشة (للمعلومات اللي يحتاجها الملف):\n{$history}",
-            context: ['system' => self::SYSTEM[$kind].self::COMMON, 'file' => $kind, 'unpaid' => ! self::paid($conversationId)],
+            context: ['system' => self::SYSTEM[$kind].self::COMMON.ContentSafety::INSTRUCTION, 'file' => $kind, 'unpaid' => ! self::paid($conversationId)],
         ));
 
         return self::unfence($result->text);

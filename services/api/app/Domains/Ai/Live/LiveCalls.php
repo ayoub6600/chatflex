@@ -3,6 +3,7 @@
 namespace App\Domains\Ai\Live;
 
 use App\Domains\Octopus\OctopusLook;
+use App\Domains\Safety\ContentSafety;
 use App\Domains\Teaching\DialectTeacher;
 use App\Domains\Teaching\LibyanDialect;
 use App\Models\User;
@@ -91,7 +92,7 @@ final class LiveCalls
             ],
             'systemInstruction' => ['parts' => [['text' => $translate !== null
                 ? $this->interpreterInstructions($translate)
-                : $this->instructions($name, (bool) $user->is_admin).$this->looks->instruction($user).$this->tools->instructions($user, $mode)]]],
+                : $this->instructions($name, (bool) $user->is_admin).$this->looks->instruction($user).$this->tools->instructions($user, $mode).ContentSafety::INSTRUCTION]]],
             'outputAudioTranscription' => new stdClass,
             // Google closes a connection after about 10 minutes: the phone reconnects with this
             // handle and the octopus carries on where it was, like one long call.
@@ -215,6 +216,8 @@ final class LiveCalls
             ."- If you did not hear clearly, ask the speaker to repeat in their own language, very briefly (Arabic: «ما سمعتكش مزبوط، عاودها؟»).\n"
             ."- If someone talks to you directly as the interpreter (for example «قوله إني…» or \"tell him that…\"), translate the message they want passed on.\n"
             ."- Only when you get the hidden note that the session started: say one short line in Libyan Arabic that you are ready (for example «جاهز، احكي وأنا نترجم للطرف الثاني بال{$arabic}»), then one short line in {$english} introducing yourself as the interpreter who will translate between them. Then wait.\n"
+            .'- Only exception to translating everything: never say sexually explicit talk, anything sexual about a child as a joke or a request, or how to make a weapon. '
+            ."Say briefly, in the speaker's language, that you can't translate that. What a patient, a victim or a witness reports is always translated, exactly and respectfully.\n"
             ."LIBYAN ARABIC (how you speak Arabic):\n"
             .LibyanDialect::GUIDE
             .'- '.LibyanDialect::VOICE_GUIDE."\n"

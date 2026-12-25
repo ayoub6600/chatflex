@@ -58,7 +58,7 @@ final class ReplyStream
         }
         // App Store 1.2: a reply that turns objectionable is taken off the screen at once;
         // the saved reply (checked again at the end) replaces it.
-        if (ContentSafety::local(mb_substr($this->text, -400), 'chat') !== null) {
+        if (ContentSafety::local(ContentSafety::writtenSoFar($this->text), 'chat') !== null) {
             $this->muted = true;
             ($this->sink)(['reset' => true]);
 
