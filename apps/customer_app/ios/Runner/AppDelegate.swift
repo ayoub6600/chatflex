@@ -39,6 +39,9 @@ import UserNotifications
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatFlexScreenShare") {
       ScreenShare.shared.attach(to: registrar)
     }
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ChatFlexImagePaste") {
+      ImagePaste.shared.attach(to: registrar)
+    }
   }
 }
 
@@ -112,6 +115,120 @@ final class PushBridge: NSObject, UNUserNotificationCenterDelegate {
     tappedBeforeDart = data
     channel?.invokeMethod("tapped", arguments: data)
     completionHandler()
+  }
+}
+
+/// Pasting a copied picture into the chat's message box. Flutter's text field
+/// refuses anything but text, so the keyboard's «Paste from Screenshots» and
+/// the menu's Paste did nothing. This wraps the field's two paste methods:
+/// a copied picture goes to Dart, and text still pastes the usual way.
+final class ImagePaste {
+  static let shared = ImagePaste()
+
+  /// The message box has the focus; every other field keeps Flutter's paste.
+  private var active = false
+  private var installed = false
+  private var channel: FlutterMethodChannel?
+  private static let maxSide: CGFloat = 1600
+
+  func attach(to registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(
+      name: "chatflex/image_paste", binaryMessenger: registrar.messenger())
+    self.channel = channel
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self = self else { return result(nil) }
+      switch call.method {
+      case "setActive":
+        self.active = call.arguments as? Bool ?? false
+        result(nil)
+      case "hasImage":
+        result(UIPasteboard.general.hasImages)
+      case "read":
+        self.load { result($0) }
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    install()
+  }
+
+  private func install() {
+    guard !installed, let field = NSClassFromString("FlutterTextInputView") else { return }
+    let canPerform = #selector(UIResponder.canPerformAction(_:withSender:))
+    let paste = #selector(UIResponderStandardEditActions.paste(_:))
+    guard let canPerformMethod = class_getInstanceMethod(field, canPerform),
+      let pasteMethod = class_getInstanceMethod(field, paste)
+    else { return }
+    installed = true
+
+    typealias CanPerform = @convention(c) (AnyObject, Selector, Selector, AnyObject?) -> Bool
+    let originalCanPerform = unsafeBitCast(
+      method_getImplementation(canPerformMethod), to: CanPerform.self)
+    let newCanPerform: @convention(block) (AnyObject, Selector, AnyObject?) -> Bool = {
+      [weak self] view, action, sender in
+      if action == paste, self?.active == true, UIPasteboard.general.hasImages { return true }
+      return originalCanPerform(view, canPerform, action, sender)
+    }
+    class_replaceMethod(
+      field, canPerform, imp_implementationWithBlock(newCanPerform),
+      method_getTypeEncoding(canPerformMethod))
+
+    typealias Paste = @convention(c) (AnyObject, Selector, AnyObject?) -> Void
+    let originalPaste = unsafeBitCast(method_getImplementation(pasteMethod), to: Paste.self)
+    let newPaste: @convention(block) (AnyObject, AnyObject?) -> Void = {
+      [weak self] view, sender in
+      guard let self = self, self.active, self.holdsPicture() else {
+        return originalPaste(view, paste, sender)
+      }
+      self.channel?.invokeMethod("pasting", arguments: nil)
+      self.load { self.channel?.invokeMethod("pasted", arguments: $0) }
+    }
+    class_replaceMethod(
+      field, paste, imp_implementationWithBlock(newPaste), method_getTypeEncoding(pasteMethod))
+  }
+
+  /// A picture, and not writing that merely carries one (as Word and Notes
+  /// copy it). Safari copies a picture together with its link: that counts.
+  private func holdsPicture() -> Bool {
+    let board = UIPasteboard.general
+    guard board.hasImages else { return false }
+    guard board.hasStrings, !board.hasURLs, let text = board.string else { return true }
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty
+      || (trimmed.hasPrefix("http") && trimmed.rangeOfCharacter(from: .whitespacesAndNewlines) == nil)
+  }
+
+  /// Loads and shrinks the picture away from the main thread; nil when it can't.
+  private func load(_ done: @escaping (FlutterStandardTypedData?) -> Void) {
+    let provider = UIPasteboard.general.itemProviders.first {
+      $0.canLoadObject(ofClass: UIImage.self)
+    }
+    guard let provider = provider else { return done(nil) }
+    provider.loadObject(ofClass: UIImage.self) { object, _ in
+      let jpeg = (object as? UIImage).flatMap(Self.shrink)
+      DispatchQueue.main.async { done(jpeg.map { FlutterStandardTypedData(bytes: $0) }) }
+    }
+  }
+
+  private static func shrink(_ image: UIImage) -> Data? {
+    let pixels = CGSize(
+      width: image.size.width * image.scale, height: image.size.height * image.scale)
+    guard pixels.width > 0, pixels.height > 0 else { return nil }
+    let ratio = min(1, maxSide / max(pixels.width, pixels.height))
+    let size = CGSize(
+      width: max(1, (pixels.width * ratio).rounded()),
+      height: max(1, (pixels.height * ratio).rounded()))
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    return UIGraphicsImageRenderer(size: size, format: format).jpegData(
+      withCompressionQuality: 0.82
+    ) { context in
+      // JPEG has no transparency: see-through parts turn white, not black.
+      UIColor.white.setFill()
+      context.fill(CGRect(origin: .zero, size: size))
+      image.draw(in: CGRect(origin: .zero, size: size))
+    }
   }
 }
 

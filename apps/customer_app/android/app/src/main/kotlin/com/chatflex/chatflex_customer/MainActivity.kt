@@ -14,6 +14,7 @@ class MainActivity : FlutterFragmentActivity() {
     // The octopus's live voice chat: echo-cancelled call audio and «شارك الشاشة».
     callAudio = CallAudio(applicationContext).also { it.attach(messenger) }
     screenShare = ScreenShare(this).also { it.attach(messenger) }
+    ImagePaste(applicationContext).attach(messenger)
   }
 
   @Deprecated("Deprecated in Java")
