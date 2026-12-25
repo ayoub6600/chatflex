@@ -470,6 +470,9 @@ final class ImageMaker
                 };
                 $safety = app(ContentSafety::class);
                 $verdict = $safety->image($image['bytes'], $mime);
+                if ($verdict === ContentSafety::UNCHECKED) {
+                    return null;
+                }
                 if ($verdict !== null) {
                     $this->lastBlocked = $verdict;
                     $safety->record($userId, 'picture', $verdict, mb_substr($prompt, 0, 300));
