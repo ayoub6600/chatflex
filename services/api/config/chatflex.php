@@ -75,8 +75,8 @@ return [
     // Google Play closed testing: testers join this Google Group, which is attached to the closed track.
     'play_testing' => [
         'group_url' => env('CHATFLEX_PLAY_TESTERS_GROUP_URL', ''),
-        'opt_in_url' => env('CHATFLEX_PLAY_OPT_IN_URL', 'https://play.google.com/apps/testing/com.chatflex.chatflex_customer'),
-        'store_url' => env('CHATFLEX_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=com.chatflex.chatflex_customer'),
+        'opt_in_url' => env('CHATFLEX_PLAY_OPT_IN_URL', 'https://play.google.com/apps/testing/com.aljidartech.chatflex'),
+        'store_url' => env('CHATFLEX_PLAY_STORE_URL', 'https://play.google.com/store/apps/details?id=com.aljidartech.chatflex'),
     ],
     'account_mail' => [
         'enabled' => env('CHATFLEX_ACCOUNT_MAIL_ENABLED', false),
