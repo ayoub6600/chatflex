@@ -1,7 +1,7 @@
 @extends('legal.layout', ['title' => 'حذف الحساب'])
 @section('content')
 <h1>حذف حسابك في شات فلكس</h1>
-<p class="muted">شات فلكس (ChatFlex) — com.chatflex.chatflex_customer</p>
+<p class="muted">شات فلكس (ChatFlex) — com.aljidartech.chatflex (Android) · com.chatflex.chatflex_customer (iPhone)</p>
 
 <h2>من التطبيق (أسرع طريقة)</h2>
 <ol>
